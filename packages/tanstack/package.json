@@ -21,9 +21,9 @@
       "default": "./src/client.ts"
     },
     "./react": {
-      "types": "./src/react.ts",
-      "import": "./src/react.ts",
-      "default": "./src/react.ts"
+      "types": "./src/react.tsx",
+      "import": "./src/react.tsx",
+      "default": "./src/react.tsx"
     },
     "./protocol": {
       "types": "./src/protocol.ts",

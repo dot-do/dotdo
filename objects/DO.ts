@@ -20,7 +20,7 @@ import { Hono } from 'hono'
 import type { Context as HonoContext } from 'hono'
 import * as schema from '../db'
 import { isValidNounName } from '../db/nouns'
-import type { WorkflowContext, DomainProxy, OnProxy, OnNounProxy, EventHandler, DomainEvent, ScheduleBuilder, ScheduleTimeProxy, ScheduleExecutor, ScheduleHandler, TryOptions, DoOptions, RetryPolicy, ActionStatus, ActionError } from '../types/WorkflowContext'
+import type { WorkflowContext, DomainProxy, OnProxy, OnNounProxy, EventHandler, DomainEvent, ScheduleBuilder, ScheduleTimeProxy, ScheduleExecutor, ScheduleHandler, TryOptions, DoOptions, RetryPolicy, ActionStatus, ActionError, HandlerOptions, HandlerRegistration, EnhancedDispatchResult, EventFilter } from '../types/WorkflowContext'
 import { createScheduleBuilderProxy, type ScheduleBuilderConfig } from '../workflows/schedule-builder'
 import { ScheduleManager, type Schedule } from '../workflows/ScheduleManager'
 import type { Thing } from '../types/Thing'
@@ -343,8 +343,11 @@ export class DO<E extends Env = Env> extends DurableObject<E> {
 
   // Event handler registry for $.on.Noun.verb() registration
   // Key format: "Noun.verb" (e.g., "Customer.created")
-  // Value: Array of registered handler functions
-  protected _eventHandlers: Map<string, Function[]> = new Map()
+  // Value: Array of registered handler registrations with metadata
+  protected _eventHandlers: Map<string, HandlerRegistration[]> = new Map()
+
+  // Counter for generating unique handler names
+  private _handlerCounter: number = 0
 
   // Schedule handler registry for $.every scheduling
   // Key format: schedule name
@@ -438,10 +441,30 @@ export class DO<E extends Env = Env> extends DurableObject<E> {
 
   /**
    * DLQStore - Dead Letter Queue for failed events
+   *
+   * The DLQ integrates with event handlers for replay functionality.
+   * When a handler fails, the event is added to the DLQ and can be replayed.
    */
   get dlq(): DLQStore {
     if (!this._dlq) {
-      this._dlq = new DLQStore(this.getStoreContext(), this._eventHandlers)
+      // Create an adapter map for DLQ that extracts handlers from registrations
+      const handlerMap = new Map<string, (data: unknown) => Promise<unknown>>()
+      for (const [eventKey, registrations] of this._eventHandlers) {
+        // Use the first handler for DLQ replay (or could combine all)
+        if (registrations.length > 0) {
+          handlerMap.set(eventKey, async (data) => {
+            const event: DomainEvent = {
+              id: `dlq-replay-${crypto.randomUUID()}`,
+              verb: eventKey.split('.')[1] || '',
+              source: `https://${this.ns}/${eventKey.split('.')[0]}/replay`,
+              data,
+              timestamp: new Date(),
+            }
+            await this.dispatchEventToHandlers(event)
+          })
+        }
+      }
+      this._dlq = new DLQStore(this.getStoreContext(), handlerMap)
     }
     return this._dlq
   }
@@ -4146,19 +4169,46 @@ export class DO<E extends Env = Env> extends DurableObject<E> {
     return new Proxy({} as OnProxy, {
       get: (_, noun: string): OnNounProxy => {
         return new Proxy({} as OnNounProxy, {
-          get: (_, verb: string): (handler: EventHandler) => void => {
-            return (handler: EventHandler): void => {
+          get: (_, verb: string): ((handler: EventHandler, options?: HandlerOptions) => void) => {
+            return (handler: EventHandler, options?: HandlerOptions): void => {
               // Build the event key in format "Noun.verb"
               const eventKey = `${noun}.${verb}`
 
               // Get or create the handlers array for this event
-              const handlers = self._eventHandlers.get(eventKey) ?? []
+              const registrations = self._eventHandlers.get(eventKey) ?? []
 
-              // Add the handler to the array
-              handlers.push(handler)
+              // Generate handler name if not provided
+              const handlerName = options?.name
+                || (handler as Function).name
+                || `handler_${++self._handlerCounter}`
+
+              // Create the handler registration with metadata
+              const registration: HandlerRegistration = {
+                name: handlerName,
+                priority: options?.priority ?? 0,
+                registeredAt: Date.now(),
+                sourceNs: self.ns,
+                handler,
+                filter: options?.filter,
+                maxRetries: options?.maxRetries ?? 3,
+                executionCount: 0,
+                successCount: 0,
+                failureCount: 0,
+              }
+
+              // Add the registration to the array
+              registrations.push(registration)
+
+              // Sort by priority (higher priority first), then by registration order
+              registrations.sort((a, b) => {
+                if (b.priority !== a.priority) {
+                  return b.priority - a.priority
+                }
+                return a.registeredAt - b.registeredAt
+              })
 
               // Store back in the registry
-              self._eventHandlers.set(eventKey, handlers)
+              self._eventHandlers.set(eventKey, registrations)
             }
           },
         })
@@ -4319,17 +4369,130 @@ export class DO<E extends Env = Env> extends DurableObject<E> {
    * ```
    */
   getEventHandlers(eventKey: string): Function[] {
+    const registrations = this._eventHandlers.get(eventKey) ?? []
+    return registrations.map((r) => r.handler)
+  }
+
+  /**
+   * Get handler registrations sorted by priority for a specific event key
+   *
+   * @param eventKey - The event key in format "Noun.verb"
+   * @returns Array of handler registrations with priority info
+   */
+  getHandlersByPriority(eventKey: string): Array<{ handler: Function; priority: number }> {
+    const registrations = this._eventHandlers.get(eventKey) ?? []
+    return registrations.map((r) => ({ handler: r.handler, priority: r.priority }))
+  }
+
+  /**
+   * Get handler metadata by event key and handler name
+   *
+   * @param eventKey - The event key in format "Noun.verb"
+   * @param handlerName - The name of the handler
+   * @returns Handler registration metadata or undefined
+   */
+  getHandlerMetadata(eventKey: string, handlerName: string): HandlerRegistration | undefined {
+    const registrations = this._eventHandlers.get(eventKey) ?? []
+    return registrations.find((r) => r.name === handlerName)
+  }
+
+  /**
+   * Get all handler registrations for an event key
+   *
+   * @param eventKey - The event key in format "Noun.verb"
+   * @returns Array of all handler registrations
+   */
+  getHandlerRegistrations(eventKey: string): HandlerRegistration[] {
     return this._eventHandlers.get(eventKey) ?? []
+  }
+
+  /**
+   * List all registered handlers across all events
+   *
+   * @returns Map of event keys to handler registrations
+   */
+  listAllHandlers(): Map<string, HandlerRegistration[]> {
+    return new Map(this._eventHandlers)
+  }
+
+  /**
+   * Collect handlers matching an event, including wildcards
+   *
+   * Matches:
+   * - Exact match: "Customer.created"
+   * - Wildcard noun: "*.created"
+   * - Wildcard verb: "Customer.*"
+   * - Global wildcard: "*.*"
+   *
+   * Handlers are returned in priority order (higher priority first).
+   * Specific handlers come before wildcard handlers at the same priority.
+   *
+   * @param noun - The noun from the event
+   * @param verb - The verb from the event
+   * @returns Array of matching handler registrations sorted by priority
+   */
+  private collectMatchingHandlers(noun: string, verb: string): HandlerRegistration[] {
+    const matchingHandlers: Array<{ registration: HandlerRegistration; isWildcard: boolean }> = []
+
+    // Exact match
+    const exactKey = `${noun}.${verb}`
+    const exactHandlers = this._eventHandlers.get(exactKey) ?? []
+    for (const reg of exactHandlers) {
+      matchingHandlers.push({ registration: reg, isWildcard: false })
+    }
+
+    // Wildcard noun: *.verb
+    const wildcardNounKey = `*.${verb}`
+    const wildcardNounHandlers = this._eventHandlers.get(wildcardNounKey) ?? []
+    for (const reg of wildcardNounHandlers) {
+      matchingHandlers.push({ registration: reg, isWildcard: true })
+    }
+
+    // Wildcard verb: Noun.*
+    const wildcardVerbKey = `${noun}.*`
+    const wildcardVerbHandlers = this._eventHandlers.get(wildcardVerbKey) ?? []
+    for (const reg of wildcardVerbHandlers) {
+      matchingHandlers.push({ registration: reg, isWildcard: true })
+    }
+
+    // Global wildcard: *.*
+    const globalWildcardKey = '*.*'
+    const globalWildcardHandlers = this._eventHandlers.get(globalWildcardKey) ?? []
+    for (const reg of globalWildcardHandlers) {
+      matchingHandlers.push({ registration: reg, isWildcard: true })
+    }
+
+    // Sort by priority (higher first), then specific before wildcard, then by registration time
+    matchingHandlers.sort((a, b) => {
+      // Higher priority first
+      if (b.registration.priority !== a.registration.priority) {
+        return b.registration.priority - a.registration.priority
+      }
+      // Specific handlers before wildcards at same priority
+      if (a.isWildcard !== b.isWildcard) {
+        return a.isWildcard ? 1 : -1
+      }
+      // Earlier registration first
+      return a.registration.registeredAt - b.registration.registeredAt
+    })
+
+    return matchingHandlers.map((h) => h.registration)
   }
 
   /**
    * Dispatch an event to all registered handlers
    *
-   * Handlers are executed sequentially. Errors in one handler do not prevent
+   * Handlers are executed sequentially by priority. Errors in one handler do not prevent
    * other handlers from executing. All errors are collected and returned.
    *
+   * Enhanced features:
+   * - Wildcard matching (*.verb, Noun.*, *.*)
+   * - Filter predicates for conditional handling
+   * - DLQ integration for failed handlers
+   * - Handler metadata tracking (execution count, success/failure counts)
+   *
    * @param event - The domain event to dispatch
-   * @returns Object with count of successful handlers and array of errors
+   * @returns Enhanced result with handled count, errors, DLQ entries, and metadata
    *
    * @example
    * ```typescript
@@ -4344,31 +4507,81 @@ export class DO<E extends Env = Env> extends DurableObject<E> {
    * console.log(`${result.handled} handlers executed, ${result.errors.length} errors`)
    * ```
    */
-  async dispatchEventToHandlers(event: DomainEvent): Promise<{ handled: number; errors: Error[] }> {
+  async dispatchEventToHandlers(event: DomainEvent): Promise<EnhancedDispatchResult> {
     // Extract noun from source URL (format: "https://ns/Noun/id")
     const sourceParts = event.source.split('/')
     const noun = sourceParts[sourceParts.length - 2] || ''
 
-    // Build event key
-    const eventKey = `${noun}.${event.verb}`
-
-    // Get registered handlers
-    const handlers = this._eventHandlers.get(eventKey) ?? []
+    // Collect all matching handlers including wildcards
+    const registrations = this.collectMatchingHandlers(noun, event.verb)
 
     let handled = 0
+    let filtered = 0
+    let wildcardMatches = 0
     const errors: Error[] = []
+    const dlqEntries: string[] = []
+
+    // Track which registrations are wildcards for counting
+    const exactKey = `${noun}.${event.verb}`
+    const exactRegistrations = new Set(
+      (this._eventHandlers.get(exactKey) ?? []).map((r) => r.name)
+    )
 
     // Execute each handler, catching errors
-    for (const handler of handlers) {
+    for (const registration of registrations) {
+      // Track wildcard matches
+      if (!exactRegistrations.has(registration.name)) {
+        wildcardMatches++
+      }
+
+      // Apply filter predicate if present
+      if (registration.filter) {
+        try {
+          const shouldExecute = await registration.filter(event)
+          if (!shouldExecute) {
+            filtered++
+            continue
+          }
+        } catch (filterError) {
+          // Filter errors skip the handler but don't add to DLQ
+          filtered++
+          continue
+        }
+      }
+
+      // Update execution metadata
+      registration.executionCount++
+      registration.lastExecutedAt = Date.now()
+
       try {
-        await handler(event)
+        await registration.handler(event)
+        registration.successCount++
         handled++
       } catch (e) {
-        errors.push(e instanceof Error ? e : new Error(String(e)))
+        registration.failureCount++
+        const error = e instanceof Error ? e : new Error(String(e))
+        errors.push(error)
+
+        // Add to DLQ for retry
+        try {
+          const dlqEntry = await this.dlq.add({
+            eventId: event.id,
+            verb: `${noun}.${event.verb}`,
+            source: event.source,
+            data: event.data as Record<string, unknown>,
+            error: error.message,
+            errorStack: error.stack,
+            maxRetries: registration.maxRetries,
+          })
+          dlqEntries.push(dlqEntry.id)
+        } catch (dlqError) {
+          // DLQ add failed - log but don't throw
+          console.error(`Failed to add event to DLQ: ${dlqError}`)
+        }
       }
     }
 
-    return { handled, errors }
+    return { handled, errors, dlqEntries, filtered, wildcardMatches }
   }
 
   /**
@@ -4387,15 +4600,15 @@ export class DO<E extends Env = Env> extends DurableObject<E> {
    * ```
    */
   unregisterEventHandler(eventKey: string, handler: Function): boolean {
-    const handlers = this._eventHandlers.get(eventKey)
+    const registrations = this._eventHandlers.get(eventKey)
 
-    if (!handlers) {
+    if (!registrations) {
       return false
     }
 
-    const index = handlers.indexOf(handler)
+    const index = registrations.findIndex((r) => r.handler === handler)
     if (index > -1) {
-      handlers.splice(index, 1)
+      registrations.splice(index, 1)
       return true
     }
 

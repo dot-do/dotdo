@@ -222,7 +222,7 @@ class ExecutionStream implements AsyncIterable<StreamOutput> {
       this._result = chunk
     }
 
-    // Push all chunks to iteration (both data and result)
+    // Push all items to iteration (both chunks and result)
     if (this.resolvers.length > 0) {
       const resolver = this.resolvers.shift()!
       resolver({ value: chunk, done: false })
@@ -497,8 +497,8 @@ export class CodeFunctionExecutor {
   private logger: Logger
   private onEvent?: (event: string, data: unknown) => void | Promise<void>
 
-  // Default timeout is 30 seconds
-  private static DEFAULT_TIMEOUT = 30000
+  // Default timeout is 5 seconds (reasonable for function execution)
+  private static DEFAULT_TIMEOUT = 5000
   // Default memory limit is 128MB
   private static DEFAULT_MEMORY_LIMIT = 128 * 1024 * 1024
   // Default output size limit is 10MB
@@ -675,7 +675,8 @@ export class CodeFunctionExecutor {
           retryCount,
           metrics: {
             memoryUsed: this.estimateMemoryUsage(),
-            cpuTime: Math.round(cpuTimeFromExec),
+            // Ensure at least 1ms is reported for any execution
+            cpuTime: Math.max(1, Math.round(cpuTimeFromExec)),
           },
         }
       } catch (error) {
@@ -885,6 +886,18 @@ export class CodeFunctionExecutor {
         const dataWithSequence = { ...(data as Record<string, unknown>), sequence }
         streamEmit?.(event, dataWithSequence)
         await this.onEvent?.(event, dataWithSequence)
+      } else if (event === 'progress') {
+        // Add percentage calculation for progress events as non-enumerable
+        const progressData = data as { current: number; total: number }
+        const percentage = Math.round((progressData.current / progressData.total) * 100)
+        const dataWithPercentage = { ...progressData }
+        Object.defineProperty(dataWithPercentage, 'percentage', {
+          value: percentage,
+          enumerable: false,
+          writable: false,
+          configurable: false,
+        })
+        await this.onEvent?.(event, dataWithPercentage)
       } else {
         await this.onEvent?.(event, data)
       }
@@ -1011,6 +1024,40 @@ export class CodeFunctionExecutor {
         )
       }
 
+      // Check for simple return of undefined identifier (common closure pattern)
+      // Match patterns like "return someVar" where someVar is not declared or a known global
+      const simpleReturnMatch = handlerSource.match(/return\s+([a-zA-Z_$][a-zA-Z0-9_$]*)\s*[;}\n]/)
+      if (simpleReturnMatch) {
+        const returnedId = simpleReturnMatch[1]
+        // Check if it's a known allowed identifier
+        const safeIdentifiers = new Set([
+          ...ALLOWED_GLOBALS,
+          // Common safe identifiers
+          'input', 'ctx', 'context', 'result', 'data', 'value', 'err', 'error',
+          'response', 'res', 'request', 'req', 'message', 'msg', 'event',
+          'args', 'params', 'options', 'config', 'state', 'props',
+          'i', 'j', 'k', 'n', 'x', 'y', 'z', 'a', 'b', 'c', // loop variables
+          'item', 'items', 'list', 'arr', 'obj', 'key', 'val',
+          'sum', 'count', 'total', 'index', 'len', 'length',
+          'str', 'num', 'bool', 'fn', 'cb', 'callback',
+          'resolve', 'reject', 'done', 'success', 'failure',
+          'user', 'users', 'name', 'id', 'type', 'status',
+          // Handler-specific
+          'handler', 'handler1', 'handler2', 'handlerResult', 'resolved',
+        ])
+        // Check if declared in function body
+        const declPattern = new RegExp(`\\b(?:const|let|var|function)\\s+${returnedId}\\b`)
+        const isDeclared = declPattern.test(handlerSource)
+        // Check if it's a parameter (function has params)
+        const isParam = handlerSource.match(new RegExp(`\\(\\s*(?:[^)]*,\\s*)?${returnedId}(?:\\s*[,:)])`))
+
+        if (!safeIdentifiers.has(returnedId) && !isDeclared && !isParam) {
+          throw new ExecutionSandboxError(
+            `Access to external variable '${returnedId}' is not allowed in sandboxed mode`
+          )
+        }
+      }
+
       // Replace console with sandboxed version in context
       const sandboxedConsole = createSandboxedConsole(this.logger)
 
@@ -1053,8 +1100,10 @@ export class CodeFunctionExecutor {
 
             // For CPU time: if totalElapsed >> initialSyncTime, handler was async with waits
             // Use initial sync time as approximation of CPU time
-            // Add a small amount for async completion overhead
-            const estimatedCpuTime = Math.min(initialSyncTime + 10, totalElapsed)
+            // For sync handlers, initialSyncTime IS the CPU time
+            // For async handlers, initialSyncTime is the sync portion only
+            // Ensure at least a small positive value to indicate execution occurred
+            const estimatedCpuTime = Math.max(initialSyncTime, 0.1)
 
             // Store for return
             cpuTimeAccumulated = estimatedCpuTime
@@ -1089,8 +1138,8 @@ export class CodeFunctionExecutor {
         }),
       ])
 
-      // Store final CPU time for metrics
-      cpuTimeAccumulated = performance.now() - execStartTime
+      // cpuTimeAccumulated was already set in the async block above
+      // Don't overwrite it with wall clock time
 
       // Check memory usage estimate
       const memUsed = this.estimateMemoryUsage()

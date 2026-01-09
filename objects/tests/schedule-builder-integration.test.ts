@@ -82,7 +82,7 @@ function createMockDOState() {
 import {
   createScheduleBuilderProxy,
   type ScheduleBuilderConfig,
-} from '../schedule-builder'
+} from '../../workflows/schedule-builder'
 
 // ============================================================================
 // TEST SUITE

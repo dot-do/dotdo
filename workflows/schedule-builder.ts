@@ -123,11 +123,15 @@ function parseTime(timeStr: string): { minute: string; hour: string } {
 
 /**
  * Parse natural language schedule strings
- * - 'every 5 minutes' -> '* /5 * * * *'
- * - 'every hour' -> '0 * * * *'
- * - 'daily at 9am' -> '0 9 * * *'
- * - 'Monday at 9am' -> '0 9 * * 1'
- * - 'weekdays at 8:30am' -> '30 8 * * 1-5'
+ *
+ * Supported patterns:
+ * - Minute intervals: 'every 5 minutes', 'every minute'
+ * - Hour intervals: 'every hour', 'hourly', 'every 2 hours'
+ * - Daily: 'daily at 9am', 'everyday at noon', 'every day at 6am'
+ * - Weekdays/weekends: 'weekdays at 9am', 'weekends at 10am'
+ * - Specific days: 'Monday at 9am', 'Friday at 5:30pm'
+ * - Weekly: 'weekly on Monday', 'every week on Friday at 5pm'
+ * - Monthly: 'first day of month', '15th of month', '1st of month at 6am'
  */
 function parseNaturalSchedule(schedule: string): string {
   const lower = schedule.toLowerCase().trim()
@@ -142,6 +146,16 @@ function parseNaturalSchedule(schedule: string): string {
     return `*/${interval} * * * *`
   }
 
+  // Match 'every N hours'
+  const everyHoursMatch = lower.match(/every\s+(\d+)\s+hours?/)
+  if (everyHoursMatch) {
+    const interval = parseInt(everyHoursMatch[1], 10)
+    if (interval < 1 || interval > 23) {
+      throw new Error(`Invalid hour interval: ${interval}`)
+    }
+    return `0 */${interval} * * *`
+  }
+
   // Match 'every hour'
   if (lower === 'every hour' || lower === 'hourly') {
     return '0 * * * *'
@@ -152,15 +166,45 @@ function parseNaturalSchedule(schedule: string): string {
     return '* * * * *'
   }
 
-  // Match 'daily at TIME' or 'everyday at TIME'
-  const dailyMatch = lower.match(/(?:daily|everyday)\s+at\s+(.+)/)
+  // Match 'first day of month' or 'first of month' (with optional time)
+  const firstOfMonthMatch = lower.match(/(?:first\s+(?:day\s+)?of\s+month)(?:\s+at\s+(.+))?/)
+  if (firstOfMonthMatch) {
+    if (firstOfMonthMatch[1]) {
+      const time = parseTime(firstOfMonthMatch[1])
+      return `${time.minute} ${time.hour} 1 * *`
+    }
+    return '0 0 1 * *'
+  }
+
+  // Match 'Nth of month' (1st, 2nd, 3rd, 15th, etc.) with optional time
+  const nthOfMonthMatch = lower.match(/(\d+)(?:st|nd|rd|th)\s+of\s+month(?:\s+at\s+(.+))?/)
+  if (nthOfMonthMatch) {
+    const dayOfMonth = parseInt(nthOfMonthMatch[1], 10)
+    if (dayOfMonth < 1 || dayOfMonth > 31) {
+      throw new Error(`Invalid day of month: ${dayOfMonth}`)
+    }
+    if (nthOfMonthMatch[2]) {
+      const time = parseTime(nthOfMonthMatch[2])
+      return `${time.minute} ${time.hour} ${dayOfMonth} * *`
+    }
+    return `0 0 ${dayOfMonth} * *`
+  }
+
+  // Match 'last day of month' - note: standard cron doesn't support this well
+  // We throw an error for now since proper support would need special handling
+  if (lower.match(/last\s+day\s+of\s+month/)) {
+    throw new Error('last day of month is not supported in standard cron')
+  }
+
+  // Match 'daily at TIME' or 'everyday at TIME' or 'every day at TIME'
+  const dailyMatch = lower.match(/(?:daily|everyday|every\s+day)\s+at\s+(.+)/)
   if (dailyMatch) {
     const time = parseTime(dailyMatch[1])
     return `${time.minute} ${time.hour} * * *`
   }
 
-  // Match 'weekdays at TIME'
-  const weekdaysMatch = lower.match(/weekdays?\s+at\s+(.+)/)
+  // Match 'every weekday at TIME' or 'weekdays at TIME'
+  const weekdaysMatch = lower.match(/(?:every\s+)?weekdays?\s+at\s+(.+)/)
   if (weekdaysMatch) {
     const time = parseTime(weekdaysMatch[1])
     return `${time.minute} ${time.hour} * * 1-5`
@@ -171,6 +215,18 @@ function parseNaturalSchedule(schedule: string): string {
   if (weekendsMatch) {
     const time = parseTime(weekendsMatch[1])
     return `${time.minute} ${time.hour} * * 0,6`
+  }
+
+  // Match 'weekly on DAY' or 'every week on DAY' (with optional time)
+  const weeklyMatch = lower.match(/(?:weekly|every\s+week)\s+on\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:\s+at\s+(.+))?/)
+  if (weeklyMatch) {
+    const dayName = weeklyMatch[1].charAt(0).toUpperCase() + weeklyMatch[1].slice(1)
+    const dayNum = DAYS[dayName]
+    if (weeklyMatch[2]) {
+      const time = parseTime(weeklyMatch[2])
+      return `${time.minute} ${time.hour} * * ${dayNum}`
+    }
+    return `0 0 * * ${dayNum}`
   }
 
   // Match 'DAY at TIME'

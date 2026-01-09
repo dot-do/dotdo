@@ -50,6 +50,7 @@ export default defineConfig({
       'tests/rate-limit/**/*.test.ts',
       'tests/workers/**/*.test.ts',
       'cli/tests/**/*.test.ts',
+      'ai/tests/**/*.test.ts',
     ],
 
     // Exclude workers tests - they require the workers pool

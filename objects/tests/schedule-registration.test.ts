@@ -23,7 +23,7 @@ import {
   ScheduleValidationError,
   ScheduleNotFoundError,
   InvalidCronExpressionError,
-} from '../ScheduleManager'
+} from '../../workflows/ScheduleManager'
 
 // ============================================================================
 // MOCK DO STATE
