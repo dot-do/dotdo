@@ -8,8 +8,8 @@
  * 4. Produce optimal execution order via topological sort
  */
 
-import type { PipelineExpression, PipelinePromise } from './pipeline-promise'
-import { isPipelinePromise } from './pipeline-promise'
+import type { PipelineExpression, PipelinePromise } from './pipeline-types'
+import { isPipelinePromise } from './pipeline-types'
 
 // ============================================================================
 // Types

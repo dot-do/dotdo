@@ -1,5 +1,5 @@
 import type { RpcPromise } from 'capnweb'
-import type { Thing, ThingData, ThingDO } from './Thing'
+import type { Thing, ThingData, ThingDO, ThingCollection } from './Thing'
 
 // ============================================================================
 // THINGS - Typed collection (can BE a Durable Object)
@@ -71,7 +71,7 @@ export interface Query {
 // THINGS<T> - Collection (can be a DO itself)
 // ============================================================================
 
-export interface Things<T extends Thing = Thing> extends ThingsData {
+export interface Things<T extends Thing = Thing> extends ThingsData, ThingCollection<T> {
   // ═══════════════════════════════════════════════════════════════════════════
   // IDENTITY
   // ═══════════════════════════════════════════════════════════════════════════

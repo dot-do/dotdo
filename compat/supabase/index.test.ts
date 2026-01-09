@@ -14,24 +14,24 @@
  * @see https://supabase.com/docs/reference/javascript
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type {
-  SupabaseClient,
-  SupabaseClientOptions,
-  ExtendedSupabaseConfig,
-  PostgrestQueryBuilder,
-  PostgrestFilterBuilder,
-  PostgrestResponse,
-  PostgrestSingleResponse,
-  User,
-  Session,
-  AuthClient,
-  StorageClient,
-  FunctionsClient,
-  RealtimeChannel,
-  RealtimeClient,
-  Row,
-} from './types'
-import { createClient } from './supabase'
+import {
+  createClient,
+  type SupabaseClient,
+  type SupabaseClientOptions,
+  type ExtendedSupabaseConfig,
+  type PostgrestQueryBuilder,
+  type PostgrestFilterBuilder,
+  type PostgrestResponse,
+  type PostgrestSingleResponse,
+  type User,
+  type Session,
+  type AuthClient,
+  type StorageClient,
+  type FunctionsClient,
+  type RealtimeChannel,
+  type RealtimeClient,
+  type Row,
+} from './index'
 
 // ============================================================================
 // TEST DATA TYPES

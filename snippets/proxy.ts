@@ -86,11 +86,12 @@ export type Transform = RequestTransform | ResponseTransform
 /**
  * Policy types
  */
-export type Policy = JwtPolicy | RateLimitCachePolicy | CorsPolicy | GeoBlockPolicy | BotFilterPolicy
+export type Policy = JwtPolicy | RateLimitCachePolicy | CorsPolicy | GeoBlockPolicy | BotFilterPolicy | ApiKeyPolicy
 
 export interface JwtPolicy {
   type: 'jwt'
-  publicKey: string
+  publicKey?: string
+  publicKeys?: string[]
   algorithm?: 'RS256'
 }
 

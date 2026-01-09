@@ -5,52 +5,24 @@
  * that can be analyzed and batched before execution.
  */
 
-// ============================================================================
-// Types
-// ============================================================================
+// Import and re-export types from shared module to break circular dependency
+export type {
+  PipelineExpression,
+  MapperInstruction,
+  PipelinePromise,
+  WorkflowProxyOptions,
+} from './pipeline-types'
 
-export type PipelineExpression =
-  | { type: 'call'; domain: string; method: string[]; context: unknown; args: unknown[] }
-  | { type: 'property'; base: PipelineExpression; property: string }
-  | { type: 'map'; array: PipelineExpression; mapper: MapperInstruction[] }
-  | { type: 'conditional'; condition: PipelineExpression; thenBranch: PipelineExpression; elseBranch: PipelineExpression | null }
-  | { type: 'branch'; value: PipelineExpression; cases: Record<string, PipelineExpression> }
-  | { type: 'match'; value: PipelineExpression; patterns: Array<{ predicateSource: string; result: PipelineExpression }> }
-  | { type: 'waitFor'; eventName: string; options: { timeout?: string; type?: string } }
-  | { type: 'literal'; value: unknown }
-  | { type: 'placeholder'; path: string[] }
+export { isPipelinePromise } from './pipeline-types'
 
-export interface MapperInstruction {
-  operation: 'call' | 'property'
-  path: string[]
-  inputPaths: string[][]
-}
-
-export interface PipelinePromise<T = unknown> extends PromiseLike<T> {
-  readonly __expr: PipelineExpression
-  readonly __isPipelinePromise: true
-  [key: string]: any
-}
-
-export interface WorkflowProxyOptions {
-  /** Called when a PipelinePromise is awaited */
-  execute?: (expr: PipelineExpression) => Promise<unknown>
-  /** Called when any domain method is called (for testing) */
-  onExecute?: (expr: PipelineExpression) => void
-}
+import type { PipelineExpression, MapperInstruction, PipelinePromise, WorkflowProxyOptions } from './pipeline-types'
+import { isPipelinePromise } from './pipeline-types'
 
 // ============================================================================
 // Core Implementation
 // ============================================================================
 
 const PIPELINE_PROMISE_MARKER = Symbol.for('__isPipelinePromise')
-
-/**
- * Type guard to check if a value is a PipelinePromise
- */
-export function isPipelinePromise(value: unknown): value is PipelinePromise {
-  return value !== null && typeof value === 'object' && '__isPipelinePromise' in value && (value as any).__isPipelinePromise === true
-}
 
 /**
  * Creates a PipelinePromise that captures an expression without executing it.

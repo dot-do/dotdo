@@ -54,6 +54,60 @@ import {
   type DeleteManyArgs,
   type DeleteContext,
 } from '../adapter/operations/delete'
+import {
+  createTransactionManager,
+  type Transaction,
+  type Savepoint,
+  type TransactionState_Internal,
+  DEFAULT_TRANSACTION_TIMEOUT,
+} from '../adapter/operations/transactions'
+import {
+  findGlobal as findGlobalOp,
+  updateGlobal as updateGlobalOp,
+  createGlobalVersion as createGlobalVersionOp,
+  findGlobalVersions as findGlobalVersionsOp,
+  restoreGlobalVersion as restoreGlobalVersionOp,
+  getGlobals as getGlobalsOp,
+  type FindGlobalArgs,
+  type UpdateGlobalArgs,
+  type CreateGlobalVersionArgs,
+  type FindGlobalVersionsArgs,
+  type RestoreGlobalVersionArgs,
+  type GlobalContext,
+  type GlobalHooks,
+} from '../adapter/operations/globals'
+import {
+  createMigrationStore,
+  registerMigrations as registerMigrationsOp,
+  migrate as migrateOp,
+  migrateStatus as migrateStatusOp,
+  getMigrationHistory as getMigrationHistoryOp,
+  migrateDown as migrateDownOp,
+  migrateRefresh as migrateRefreshOp,
+  migrateFresh as migrateFreshOp,
+  migrateCreate as migrateCreateOp,
+  getMigrationDir as getMigrationDirOp,
+  setMigrationDir as setMigrationDirOp,
+  getMigrationSearchPaths as getMigrationSearchPathsOp,
+  setMigrationFiles as setMigrationFilesOp,
+  discoverMigrations as discoverMigrationsOp,
+  initSchema as initSchemaOp,
+  isInTransaction as isInTransactionOp,
+  setLockHeld as setLockHeldOp,
+  on as onEventOp,
+  setMode as setModeOp,
+  setSeedFunction as setSeedFunctionOp,
+  push as pushOp,
+  type Migration,
+  type MigrationStore,
+  type MigrateOptions,
+  type MigrateDownOptions,
+  type MigrateFreshOptions,
+  type MigrateCreateOptions,
+  type PushOptions,
+  type SchemaInitHooks,
+  type MigrationFileInfo,
+} from '../adapter/operations/migrations'
 
 // ============================================================================
 // TYPES
@@ -63,7 +117,7 @@ import {
  * Tracked adapter operation
  */
 export interface AdapterOperation {
-  type: 'create' | 'find' | 'findOne' | 'update' | 'delete' | 'deleteMany' | 'updateMany' | 'count' | 'createVersion' | 'findVersions' | 'findVersion' | 'restoreVersion' | 'deleteVersions'
+  type: 'create' | 'find' | 'findOne' | 'update' | 'delete' | 'deleteMany' | 'updateMany' | 'count' | 'createVersion' | 'findVersions' | 'findVersion' | 'restoreVersion' | 'deleteVersions' | 'migrate' | 'migrateDown'
   collection: string
   data?: unknown
   where?: unknown
@@ -431,6 +485,22 @@ export interface MockPayloadAdapter extends PayloadDatabaseAdapter {
   _collections: Map<string, Map<string, PayloadDocument>>
   /** Hooks for adapter operations */
   hooks?: AdapterHooks
+  /** Active transaction if any */
+  activeTransaction?: Transaction
+  /** Begin a new transaction */
+  beginTransaction(options?: { timeout?: number }): Promise<Transaction>
+  /** Commit the active transaction */
+  commitTransaction(tx: Transaction): Promise<void>
+  /** Rollback the active transaction */
+  rollbackTransaction(tx: Transaction): Promise<void>
+  /** Execute a callback within a transaction */
+  transaction<T>(callback: (tx: Transaction) => Promise<T>): Promise<T>
+  /** Create a savepoint within a transaction */
+  savepoint(tx: Transaction, name: string): Promise<Savepoint>
+  /** Rollback to a savepoint */
+  rollbackToSavepoint(tx: Transaction, sp: Savepoint | string): Promise<void>
+  /** Release a savepoint */
+  releaseSavepoint(tx: Transaction, sp: Savepoint | string): Promise<void>
 }
 
 function createMockAdapter(
@@ -441,6 +511,7 @@ function createMockAdapter(
   operations: AdapterOperation[]
 ): MockPayloadAdapter {
   const collections = new Map<string, Map<string, PayloadDocument>>()
+  const txManager = createTransactionManager()
 
   const trackOperation = (
     type: AdapterOperation['type'],
@@ -695,18 +766,125 @@ function createMockAdapter(
           return value
       }
     },
+
+    // Transaction support
+    get activeTransaction() {
+      return txManager.activeTransaction
+    },
+
+    async beginTransaction(options?: { timeout?: number }): Promise<Transaction> {
+      return txManager.beginTransaction(options)
+    },
+
+    async commitTransaction(tx: Transaction): Promise<void> {
+      const applyOperations = async (state: TransactionState_Internal) => {
+        const namespace = config.namespace ?? 'https://test.do'
+
+        // Apply pending things to the real store
+        for (const [id, thing] of state.pendingThings) {
+          things.create(thing)
+        }
+
+        // Apply pending relationships to the real store
+        for (const rel of state.pendingRelationships) {
+          if (rel.action === 'add') {
+            relationships.add({
+              from: rel.from,
+              to: rel.to,
+              verb: rel.verb,
+              data: rel.data,
+            })
+          } else if (rel.action === 'remove') {
+            relationships.remove(rel.from, rel.to, rel.verb)
+          }
+        }
+
+        // Apply pending collection docs to the real collections
+        for (const [collectionName, docs] of state.pendingCollectionDocs) {
+          const col = getCollection(collectionName)
+          for (const [id, doc] of docs) {
+            if (doc.__deleted) {
+              col.delete(id)
+              const thingId = `${namespace}/${collectionName}/${id}`
+              things.delete(thingId)
+            } else {
+              col.set(id, doc)
+            }
+          }
+        }
+      }
+
+      return txManager.commitTransaction(tx, applyOperations)
+    },
+
+    async rollbackTransaction(tx: Transaction): Promise<void> {
+      return txManager.rollbackTransaction(tx)
+    },
+
+    async transaction<T>(callback: (tx: Transaction) => Promise<T>): Promise<T> {
+      const applyOperations = async (state: TransactionState_Internal) => {
+        const namespace = config.namespace ?? 'https://test.do'
+
+        // Apply pending things to the real store
+        for (const [id, thing] of state.pendingThings) {
+          things.create(thing)
+        }
+
+        // Apply pending relationships to the real store
+        for (const rel of state.pendingRelationships) {
+          if (rel.action === 'add') {
+            relationships.add({
+              from: rel.from,
+              to: rel.to,
+              verb: rel.verb,
+              data: rel.data,
+            })
+          } else if (rel.action === 'remove') {
+            relationships.remove(rel.from, rel.to, rel.verb)
+          }
+        }
+
+        // Apply pending collection docs to the real collections
+        for (const [collectionName, docs] of state.pendingCollectionDocs) {
+          const col = getCollection(collectionName)
+          for (const [id, doc] of docs) {
+            if (doc.__deleted) {
+              col.delete(id)
+              const thingId = `${namespace}/${collectionName}/${id}`
+              things.delete(thingId)
+            } else {
+              col.set(id, doc)
+            }
+          }
+        }
+      }
+
+      return txManager.transaction(callback, applyOperations)
+    },
+
+    async savepoint(tx: Transaction, name: string): Promise<Savepoint> {
+      return txManager.savepoint(tx, name)
+    },
+
+    async rollbackToSavepoint(tx: Transaction, sp: Savepoint | string): Promise<void> {
+      return txManager.rollbackToSavepoint(tx, sp)
+    },
+
+    async releaseSavepoint(tx: Transaction, sp: Savepoint | string): Promise<void> {
+      return txManager.releaseSavepoint(tx, sp)
+    },
   }
 
   // Alias methods to match Payload Local API style
   const adapterWithAliases = adapter as MockPayloadAdapter & {
-    create: (args: { collection: string; data: Record<string, unknown> }) => Promise<PayloadDocument>
+    create: (args: { collection: string; data: Record<string, unknown>; transaction?: Transaction }) => Promise<PayloadDocument>
     find: (args: { collection: string; where?: Record<string, unknown>; limit?: number; page?: number; sort?: string; depth?: number }) => Promise<{ docs: Record<string, unknown>[]; totalDocs: number; hasNextPage: boolean; hasPrevPage: boolean; page: number; totalPages: number; limit: number }>
-    findOne: (args: { collection: string; id?: string; where?: Record<string, unknown>; depth?: number }) => Promise<Record<string, unknown> | null>
+    findOne: (args: { collection: string; id?: string; where?: Record<string, unknown>; depth?: number; transaction?: Transaction }) => Promise<Record<string, unknown> | null>
     update: (args: { collection: string; id: string; data: Record<string, unknown> }) => Promise<PayloadDocument>
-    updateOne: (args: { collection: string; id: string; data: Record<string, unknown> }) => Promise<PayloadDocument>
+    updateOne: (args: { collection: string; id: string; data: Record<string, unknown>; transaction?: Transaction }) => Promise<PayloadDocument>
     updateMany: (args: { collection: string; where?: Record<string, unknown>; data: Record<string, unknown> }) => Promise<{ updatedCount: number }>
     delete: (args: { collection: string; id: string }) => Promise<PayloadDocument>
-    deleteOne: (args: { collection: string; id: string }) => Promise<PayloadDocument>
+    deleteOne: (args: { collection: string; id: string; transaction?: Transaction }) => Promise<PayloadDocument>
     deleteMany: (args: { collection: string; where?: Record<string, unknown> }) => Promise<{ deletedCount: number }>
     count: (args: { collection: string; where?: Record<string, unknown> }) => Promise<{ totalDocs: number }>
     createVersion: (args: CreateVersionArgs) => Promise<any>
@@ -715,17 +893,124 @@ function createMockAdapter(
     restoreVersion: (args: RestoreVersionArgs) => Promise<any>
     deleteVersions: (args: DeleteVersionsArgs) => Promise<void>
     updateVersion: (args: any) => Promise<never>
-    hooks?: any
+    findGlobal: (args: FindGlobalArgs) => Promise<Record<string, unknown>>
+    updateGlobal: (args: UpdateGlobalArgs) => Promise<Record<string, unknown>>
+    createGlobalVersion: (args: CreateGlobalVersionArgs) => Promise<any>
+    findGlobalVersions: (args: FindGlobalVersionsArgs) => Promise<any>
+    restoreGlobalVersion: (args: RestoreGlobalVersionArgs) => Promise<Record<string, unknown>>
+    getGlobals: () => Promise<Array<{ slug: string } & Record<string, unknown>>>
+    hooks?: any & GlobalHooks
   }
 
   // Use the createOperation function for create
-  adapterWithAliases.create = async (args: { collection: string; data: Record<string, unknown> }) => {
+  adapterWithAliases.create = async (args: { collection: string; data: Record<string, unknown>; transaction?: Transaction }) => {
     const namespace = config.namespace ?? 'https://test.do'
+    const { transaction: tx } = args
+
+    // Validate transaction if provided
+    if (tx && !txManager.isValidTransaction(tx)) {
+      throw new Error('Cannot create: transaction is invalid, expired, or committed')
+    }
 
     // Get fields schema for the collection (for now, use postFields as default schema)
     // In real implementation, this would be fetched from collection config
     const schema = getCollectionSchema(args.collection)
 
+    // Generate ID if not provided
+    const id = (args.data.id as string) || crypto.randomUUID()
+    const now = new Date()
+    const docWithTimestamps: PayloadDocument = {
+      ...args.data,
+      id,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    }
+
+    // Track the operation
+    trackOperation('create', args.collection, { data: args.data })
+
+    // If within transaction, store in pending state
+    if (tx && txManager.isValidTransaction(tx)) {
+      // Store pending document
+      txManager.addPendingCollectionDoc(args.collection, id, docWithTimestamps)
+
+      // Create pending Thing
+      const thingId = `${namespace}/${args.collection}/${id}`
+      const thingData = {
+        $id: thingId,
+        $type: `${namespace}/${args.collection}`,
+        name: (docWithTimestamps.title as string) ?? (docWithTimestamps.name as string) ?? undefined,
+        data: (() => {
+          const { id: _id, createdAt, updatedAt, _status, ...rest } = docWithTimestamps
+          return Object.keys(rest).length > 0 ? rest as Record<string, unknown> : undefined
+        })(),
+        createdAt: now,
+        updatedAt: now,
+      }
+      txManager.addPendingThing(thingId, thingData)
+
+      // Record pending relationships
+      if (schema) {
+        const fromThingId = thingId
+        for (const field of schema) {
+          const value = docWithTimestamps[field.name]
+          if (value == null) continue
+
+          if (field.type === 'relationship' || field.type === 'upload') {
+            const verb = 'has' + field.name.charAt(0).toUpperCase() + field.name.slice(1)
+            const relationTo = field.relationTo
+
+            if (Array.isArray(relationTo)) {
+              // Polymorphic relationship
+              if (typeof value === 'object' && value !== null && 'relationTo' in value && 'value' in value) {
+                const polyValue = value as { relationTo: string; value: unknown }
+                const toThingId = `${namespace}/${polyValue.relationTo}/${String(polyValue.value)}`
+                txManager.addPendingRelationship({
+                  action: 'add',
+                  from: fromThingId,
+                  to: toThingId,
+                  verb,
+                  data: { relationTo: polyValue.relationTo },
+                })
+              }
+            } else if (field.hasMany && Array.isArray(value)) {
+              for (const relatedId of value) {
+                const toCollection = relationTo || 'unknown'
+                const toThingId = `${namespace}/${toCollection}/${String(relatedId)}`
+                txManager.addPendingRelationship({
+                  action: 'add',
+                  from: fromThingId,
+                  to: toThingId,
+                  verb,
+                })
+              }
+            } else {
+              const toCollection = relationTo || 'unknown'
+              const toThingId = `${namespace}/${toCollection}/${String(value)}`
+              txManager.addPendingRelationship({
+                action: 'add',
+                from: fromThingId,
+                to: toThingId,
+                verb,
+              })
+            }
+          }
+        }
+      }
+
+      // Record operation in transaction
+      txManager.recordOperation({
+        type: 'create',
+        collection: args.collection,
+        id,
+        data: docWithTimestamps,
+        timestamp: Date.now(),
+      })
+
+      return docWithTimestamps
+    }
+
+    // Not in transaction - use original flow
     // Build the context for create operation
     const ctx = {
       namespace,
@@ -735,9 +1020,6 @@ function createMockAdapter(
       schema,
       hooks: adapterWithAliases.hooks,
     }
-
-    // Track the operation
-    trackOperation('create', args.collection, { data: args.data })
 
     // Call the create operation
     const doc = await createOperation(args, ctx)
@@ -791,8 +1073,21 @@ function createMockAdapter(
     return result
   }
 
-  adapterWithAliases.findOne = async (args: { collection: string; id?: string; where?: Record<string, unknown>; depth?: number }) => {
+  adapterWithAliases.findOne = async (args: { collection: string; id?: string; where?: Record<string, unknown>; depth?: number; transaction?: Transaction }) => {
+    const { transaction: tx } = args
     trackOperation('findOne', args.collection, { id: args.id, where: args.where })
+
+    // If within a transaction, check pending state first
+    if (tx && txManager.isValidTransaction(tx) && args.id) {
+      // Check if document was created/updated in this transaction
+      const pendingDoc = txManager.getPendingCollectionDoc(args.collection, args.id)
+      if (pendingDoc) {
+        if (pendingDoc.__deleted) {
+          return null
+        }
+        return pendingDoc as Record<string, unknown>
+      }
+    }
 
     const ctx = buildFindContext()
     ctx.schema = getCollectionSchema(args.collection)
@@ -867,14 +1162,76 @@ function createMockAdapter(
   }
 
   // updateOne operation
-  adapterWithAliases.updateOne = async (args: { collection: string; id: string; data: Record<string, unknown> }) => {
+  adapterWithAliases.updateOne = async (args: { collection: string; id: string; data: Record<string, unknown>; transaction?: Transaction }) => {
     const namespace = config.namespace ?? 'https://test.do'
+    const { transaction: tx } = args
+
+    // Validate transaction if provided
+    if (tx && !txManager.isValidTransaction(tx)) {
+      throw new Error('Cannot update: transaction is invalid, expired, or committed')
+    }
+
     const schema = getCollectionSchema(args.collection)
-    const ctx = buildUpdateDeleteContext()
-    ctx.schema = schema
 
     // Track the operation
     trackOperation('update', args.collection, { data: args.data, id: args.id })
+
+    // If within transaction, update pending state
+    if (tx && txManager.isValidTransaction(tx)) {
+      // Get existing document (check pending first, then committed)
+      let existingDoc = txManager.getPendingCollectionDoc(args.collection, args.id)
+      if (!existingDoc || existingDoc.__deleted) {
+        const col = getCollection(args.collection)
+        existingDoc = col.get(args.id)
+      }
+
+      if (!existingDoc) {
+        throw new Error(`Document with id '${args.id}' not found in collection '${args.collection}'`)
+      }
+
+      // Merge data with existing document
+      const now = new Date()
+      const updatedDoc: PayloadDocument = {
+        ...existingDoc,
+        ...args.data,
+        id: args.id,
+        updatedAt: now.toISOString(),
+      }
+
+      // Store pending updated document
+      txManager.addPendingCollectionDoc(args.collection, args.id, updatedDoc)
+
+      // Update pending Thing
+      const thingId = `${namespace}/${args.collection}/${args.id}`
+      const thingData = {
+        $id: thingId,
+        $type: `${namespace}/${args.collection}`,
+        name: (updatedDoc.title as string) ?? (updatedDoc.name as string) ?? undefined,
+        data: (() => {
+          const { id: _id, createdAt, updatedAt, _status, ...rest } = updatedDoc
+          return Object.keys(rest).length > 0 ? rest as Record<string, unknown> : undefined
+        })(),
+        createdAt: existingDoc.createdAt ? new Date(existingDoc.createdAt as string) : now,
+        updatedAt: now,
+      }
+      txManager.addPendingThing(thingId, thingData)
+
+      // Record operation in transaction
+      txManager.recordOperation({
+        type: 'update',
+        collection: args.collection,
+        id: args.id,
+        data: updatedDoc,
+        previousData: existingDoc,
+        timestamp: Date.now(),
+      })
+
+      return updatedDoc
+    }
+
+    // Not in transaction - use original flow
+    const ctx = buildUpdateDeleteContext()
+    ctx.schema = schema
 
     // Call the update operation
     const doc = await updateOneOperation({
@@ -911,14 +1268,51 @@ function createMockAdapter(
   }
 
   // deleteOne operation
-  adapterWithAliases.deleteOne = async (args: { collection: string; id: string }) => {
+  adapterWithAliases.deleteOne = async (args: { collection: string; id: string; transaction?: Transaction }) => {
     const namespace = config.namespace ?? 'https://test.do'
+    const { transaction: tx } = args
+
+    // Validate transaction if provided
+    if (tx && !txManager.isValidTransaction(tx)) {
+      throw new Error('Cannot delete: transaction is invalid, expired, or committed')
+    }
+
     const schema = getCollectionSchema(args.collection)
-    const ctx = buildUpdateDeleteContext()
-    ctx.schema = schema
 
     // Track the operation
     trackOperation('delete', args.collection, { id: args.id })
+
+    // If within transaction, mark as deleted in pending state
+    if (tx && txManager.isValidTransaction(tx)) {
+      // Get existing document (check pending first, then committed)
+      let existingDoc = txManager.getPendingCollectionDoc(args.collection, args.id)
+      if (!existingDoc || existingDoc.__deleted) {
+        const col = getCollection(args.collection)
+        existingDoc = col.get(args.id)
+      }
+
+      if (!existingDoc) {
+        throw new Error(`Document with id '${args.id}' not found in collection '${args.collection}'`)
+      }
+
+      // Mark as deleted in pending state
+      txManager.markPendingDeleted(args.collection, args.id)
+
+      // Record operation in transaction
+      txManager.recordOperation({
+        type: 'delete',
+        collection: args.collection,
+        id: args.id,
+        previousData: existingDoc,
+        timestamp: Date.now(),
+      })
+
+      return existingDoc
+    }
+
+    // Not in transaction - use original flow
+    const ctx = buildUpdateDeleteContext()
+    ctx.schema = schema
 
     // Call the delete operation
     const doc = await deleteOneOperation({
@@ -1002,6 +1396,71 @@ function createMockAdapter(
     return updateVersionOp()
   }
 
+  // Build global context for globals operations
+  const buildGlobalContext = (): GlobalContext => {
+    const namespace = config.namespace ?? 'https://test.do'
+    // Build schemas map
+    const schemas = new Map<string, PayloadField[]>()
+    for (const [collection, schema] of Object.entries(collectionSchemas)) {
+      schemas.set(collection, schema)
+    }
+    return {
+      namespace,
+      things,
+      relationships,
+      schemas,
+      hooks: adapterWithAliases.hooks,
+      getDocument: async (collection: string, id: string) => {
+        const col = getCollection(collection)
+        return col.get(id) ?? null
+      },
+    }
+  }
+
+  // Globals operations
+  adapterWithAliases.findGlobal = async (args: FindGlobalArgs) => {
+    // Track the operation with a custom type
+    operations.push({
+      type: 'findGlobal' as any,
+      collection: args.slug,
+      timestamp: Date.now(),
+    })
+    const ctx = buildGlobalContext()
+    return findGlobalOp(args, ctx)
+  }
+
+  adapterWithAliases.updateGlobal = async (args: UpdateGlobalArgs) => {
+    // Track the operation with a custom type
+    operations.push({
+      type: 'updateGlobal' as any,
+      collection: args.slug,
+      data: args.data,
+      timestamp: Date.now(),
+    })
+    const ctx = buildGlobalContext()
+    return updateGlobalOp(args, ctx)
+  }
+
+  adapterWithAliases.createGlobalVersion = async (args: CreateGlobalVersionArgs) => {
+    const ctx = buildGlobalContext()
+    return createGlobalVersionOp(args, ctx)
+  }
+
+  adapterWithAliases.findGlobalVersions = async (args: FindGlobalVersionsArgs) => {
+    const ctx = buildGlobalContext()
+    return findGlobalVersionsOp(args, ctx)
+  }
+
+  adapterWithAliases.restoreGlobalVersion = async (args: RestoreGlobalVersionArgs) => {
+    const ctx = buildGlobalContext()
+    return restoreGlobalVersionOp(args, ctx)
+  }
+
+  adapterWithAliases.getGlobals = async () => {
+    const ctx = buildGlobalContext()
+    return getGlobalsOp(ctx)
+  }
+
   // Override delete to also delete versions
   const originalDelete = adapterWithAliases.delete
   adapterWithAliases.delete = async (args: { collection: string; id: string }) => {
@@ -1012,7 +1471,184 @@ function createMockAdapter(
     return originalDelete(args)
   }
 
-  return adapterWithAliases as MockPayloadAdapter
+  // ============================================================================
+  // Migration Operations
+  // ============================================================================
+
+  // Create migration store for this adapter instance
+  const migrationStore = createMigrationStore()
+
+  // Type for adapter with migration methods
+  const adapterWithMigrations = adapterWithAliases as MockPayloadAdapter & {
+    registerMigrations: (migrations: Migration[]) => void
+    migrate: (options?: MigrateOptions) => Promise<any>
+    migrateStatus: () => Promise<any>
+    getMigrationHistory: () => Promise<any[]>
+    migrateDown: (options?: MigrateDownOptions) => Promise<any>
+    migrateRefresh: () => Promise<any>
+    migrateFresh: (options?: MigrateFreshOptions) => Promise<any>
+    migrateCreate: (options: MigrateCreateOptions) => Promise<any>
+    getMigrationDir: () => string
+    setMigrationDir: (dir: string) => void
+    getMigrationSearchPaths: () => string[]
+    setMigrationFiles: (files: MigrationFileInfo[]) => void
+    discoverMigrations: () => Promise<MigrationFileInfo[]>
+    initSchema: () => Promise<void>
+    isInTransaction: () => Promise<boolean>
+    setLockHeld: (held: boolean) => void
+    on: (event: string, listener: (...args: any[]) => void) => void
+    setMode: (mode: 'development' | 'production') => void
+    setSeedFunction: (fn: () => Promise<void>) => void
+    push: (options: PushOptions) => Promise<any>
+    hooks?: SchemaInitHooks & AdapterHooks & GlobalHooks
+  }
+
+  // Register migrations
+  adapterWithMigrations.registerMigrations = (migrations: Migration[]) => {
+    // Call beforeSchemaInit hook if present (before registering migrations)
+    if (migrationStore.hooks?.beforeSchemaInit) {
+      // Trigger initSchema synchronously to set up the call order
+      initSchemaOp(migrationStore)
+    }
+    registerMigrationsOp(migrationStore, migrations)
+  }
+
+  // Run pending migrations
+  adapterWithMigrations.migrate = async (options?: MigrateOptions) => {
+    const result = await migrateOp(migrationStore, options)
+
+    // Track the operation
+    operations.push({
+      type: 'migrate' as any,
+      collection: '_migrations',
+      data: { migrations: result.ran.map((m: { name: string }) => m.name) },
+      timestamp: Date.now(),
+    })
+
+    return result
+  }
+
+  // Get migration status
+  adapterWithMigrations.migrateStatus = async () => {
+    return migrateStatusOp(migrationStore)
+  }
+
+  // Get migration history
+  adapterWithMigrations.getMigrationHistory = async () => {
+    return getMigrationHistoryOp(migrationStore)
+  }
+
+  // Roll back migrations
+  adapterWithMigrations.migrateDown = async (options?: MigrateDownOptions) => {
+    const result = await migrateDownOp(migrationStore, options)
+
+    // Track the operation
+    operations.push({
+      type: 'migrateDown' as any,
+      collection: '_migrations',
+      data: { migrations: result.rolledBack.map((m: { name: string }) => m.name) },
+      timestamp: Date.now(),
+    })
+
+    return result
+  }
+
+  // Refresh migrations (rollback all and re-run)
+  adapterWithMigrations.migrateRefresh = async () => {
+    return migrateRefreshOp(migrationStore)
+  }
+
+  // Fresh migrations (drop all and re-run)
+  adapterWithMigrations.migrateFresh = async (options?: MigrateFreshOptions) => {
+    // Clear all data function
+    const clearData = () => {
+      collections.clear()
+      things.clear()
+      relationships.clear()
+      nouns.clear()
+    }
+
+    return migrateFreshOp(migrationStore, options, clearData)
+  }
+
+  // Create new migration
+  adapterWithMigrations.migrateCreate = async (options: MigrateCreateOptions) => {
+    return migrateCreateOp(migrationStore, options)
+  }
+
+  // Get migration directory
+  adapterWithMigrations.getMigrationDir = () => {
+    return getMigrationDirOp(migrationStore)
+  }
+
+  // Set migration directory
+  adapterWithMigrations.setMigrationDir = (dir: string) => {
+    setMigrationDirOp(migrationStore, dir)
+  }
+
+  // Get migration search paths
+  adapterWithMigrations.getMigrationSearchPaths = () => {
+    return getMigrationSearchPathsOp()
+  }
+
+  // Set mock migration files for testing
+  adapterWithMigrations.setMigrationFiles = (files: MigrationFileInfo[]) => {
+    setMigrationFilesOp(migrationStore, files)
+  }
+
+  // Discover migrations from directory
+  adapterWithMigrations.discoverMigrations = async () => {
+    return discoverMigrationsOp(migrationStore)
+  }
+
+  // Initialize schema with hooks
+  adapterWithMigrations.initSchema = async () => {
+    return initSchemaOp(migrationStore)
+  }
+
+  // Check if in transaction
+  adapterWithMigrations.isInTransaction = async () => {
+    return isInTransactionOp(migrationStore)
+  }
+
+  // Set lock held state (for testing)
+  adapterWithMigrations.setLockHeld = (held: boolean) => {
+    setLockHeldOp(migrationStore, held)
+  }
+
+  // Register event listener
+  adapterWithMigrations.on = (event: string, listener: (...args: any[]) => void) => {
+    onEventOp(migrationStore, event, listener)
+  }
+
+  // Set adapter mode
+  adapterWithMigrations.setMode = (mode: 'development' | 'production') => {
+    setModeOp(migrationStore, mode)
+  }
+
+  // Set seed function
+  adapterWithMigrations.setSeedFunction = (fn: () => Promise<void>) => {
+    setSeedFunctionOp(migrationStore, fn)
+  }
+
+  // Push schema changes (development mode only)
+  adapterWithMigrations.push = async (options: PushOptions) => {
+    return pushOp(migrationStore, options)
+  }
+
+  // Hook into adapter.hooks setter to also set migration store hooks
+  Object.defineProperty(adapterWithMigrations, 'hooks', {
+    get() {
+      return migrationStore.hooks
+    },
+    set(value: SchemaInitHooks & AdapterHooks & GlobalHooks) {
+      migrationStore.hooks = value
+      // Also preserve adapter hooks for other operations
+      ;(adapterWithAliases as any)._hooks = value
+    },
+  })
+
+  return adapterWithMigrations as MockPayloadAdapter
 }
 
 // ============================================================================

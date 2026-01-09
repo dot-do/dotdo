@@ -12,7 +12,7 @@ import type {
   ActResult,
   ObserveResult,
   ScreenshotOptions,
-} from './index'
+} from './types'
 
 /**
  * Browserbase provider implementation

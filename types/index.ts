@@ -75,7 +75,7 @@ export * from './event'
 export * from './fn'
 
 // Re-export key types for convenience
-export type { Thing, ThingData } from './Thing'
+export type { Thing, ThingData, ThingCollection, ThingDO } from './Thing'
 
 export type { Things, ThingsCollection, CreateOptions, ForEachOptions, Query } from './Things'
 

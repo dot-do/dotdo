@@ -21,38 +21,10 @@ export { ThingsDO } from '../objects/ThingsDO'
 export { SandboxDO } from '../objects/SandboxDO'
 export { ObservabilityBroadcaster } from '../objects/ObservabilityBroadcaster'
 
-// Import and re-export the unified CloudflareEnv type
-import type { CloudflareEnv } from '../types/CloudflareBindings'
-export type { CloudflareEnv }
-
-/**
- * Env - API-specific environment type extending CloudflareEnv
- *
- * This type ensures the API has access to all required bindings
- * for routing and handling requests. The unified CloudflareEnv
- * provides all optional bindings, while this interface specifies
- * which are required for the API layer.
- *
- * @see CloudflareEnv in types/CloudflareBindings.ts for all available bindings
- */
-export interface Env extends CloudflareEnv {
-  /** KV namespace - required for sessions and caching */
-  KV: KVNamespace
-  /** Main Durable Object namespace - required for Things */
-  DO: DurableObjectNamespace
-  /** Browser Durable Object namespace */
-  BROWSER_DO: DurableObjectNamespace
-  /** Sandbox Durable Object namespace */
-  SANDBOX_DO: DurableObjectNamespace
-  /** Observability Broadcaster DO namespace */
-  OBS_BROADCASTER: DurableObjectNamespace
-  /** Test KV namespace (dev/test only) */
-  TEST_KV: KVNamespace
-  /** Test DO namespace (dev/test only) */
-  TEST_DO: DurableObjectNamespace
-  /** Static assets fetcher */
-  ASSETS: Fetcher
-}
+// Import and re-export types from the shared types module
+// This breaks circular dependencies with api/routes/*
+import type { Env, CloudflareEnv } from './types'
+export type { Env, CloudflareEnv }
 
 // Create the Hono app
 export const app = new Hono<{ Bindings: Env }>()

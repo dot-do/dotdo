@@ -93,6 +93,32 @@ export interface Thing extends ThingData {
 }
 
 // ============================================================================
+// THING COLLECTION - Generic interface for Things collections
+//
+// This interface is defined here to break circular dependencies.
+// The full Things<T> type in Things.ts extends this interface.
+// ============================================================================
+
+/**
+ * ThingCollection - Generic collection interface for Things
+ *
+ * This is a minimal interface for type-safe collection access from ThingDO.
+ * The full Things<T> implementation provides additional functionality.
+ */
+export interface ThingCollection<T extends Thing = Thing> {
+  // Basic CRUD operations
+  get(id: string): Promise<T | null>
+  list(): Promise<T[]>
+  create(id: string, data?: Partial<ThingData>): Promise<T>
+  update(id: string, data: Partial<ThingData>): Promise<T | null>
+  delete(id: string): Promise<void>
+
+  // Query capabilities (optional - may not be available in all implementations)
+  find?(query: Record<string, unknown>): Promise<T[]>
+  count?(): Promise<number>
+}
+
+// ============================================================================
 // THING DO - A Thing that has been promoted to its own Durable Object
 // ============================================================================
 
@@ -100,8 +126,8 @@ export interface ThingDO extends Thing {
   // This Thing IS a DO (namespace)
   readonly isDO: true
 
-  // Can contain its own Things collections
-  collection<T extends Thing = Thing>(noun: string): import('./Things').Things<T>
+  // Can contain its own Things collections (generic type, concrete impl in Things.ts)
+  collection<T extends Thing = Thing>(noun: string): ThingCollection<T>
 
   // Git binding (when linked to a repository)
   $git?: {

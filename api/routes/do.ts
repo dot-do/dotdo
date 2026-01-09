@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { Env } from '../index'
+import type { Env } from '../types'
 
 /**
  * DO Router - Routes requests to individual Durable Object instances

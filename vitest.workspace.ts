@@ -214,6 +214,9 @@ export default defineWorkspace([
   // Agents SDK tests (Tool, Agent, Providers)
   createNodeWorkspace('agents', ['agents/**/*.test.ts']),
 
+  // Metrics tests (HUNCH metrics pipeline)
+  createNodeWorkspace('metrics', ['metrics/tests/**/*.test.ts']),
+
   // ============================================
   // Workers Environment Tests
   // ============================================
