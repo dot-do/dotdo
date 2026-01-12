@@ -1069,3 +1069,153 @@ describe('HNSWPersistence - Concurrent Access', () => {
     }
   })
 })
+
+// ============================================================================
+// FUTURE FEATURE TESTS (RED Phase - Expected to Fail)
+// ============================================================================
+
+describe('HNSWPersistence - Future Features (RED)', () => {
+  let bucket: ReturnType<typeof createMockR2Bucket>
+  let persistence: HNSWPersistence
+
+  beforeEach(() => {
+    bucket = createMockR2Bucket()
+    persistence = new HNSWPersistence(bucket)
+  })
+
+  it.skip('supports zstd compression', async () => {
+    // RED: zstd compression not yet implemented
+    const zstdPersistence = new HNSWPersistence(bucket, {
+      compression: 'zstd' as any, // Type should be extended
+    })
+
+    const index = createHNSWIndex({ dimensions: 64 })
+    for (let i = 0; i < 100; i++) {
+      index.insert(`vec-${i}`, randomVector(64))
+    }
+
+    await zstdPersistence.save('zstd-test', index)
+    const manifest = await zstdPersistence.getManifest('zstd-test')
+    expect(manifest).not.toBeNull()
+  })
+
+  it.skip('implements true delta saves', async () => {
+    // RED: saveIncremental currently does full save
+    const index = createHNSWIndex({ dimensions: 64 })
+
+    // Initial save with 1000 vectors
+    for (let i = 0; i < 1000; i++) {
+      index.insert(`vec-${i}`, randomVector(64))
+    }
+    await persistence.save('delta-feature', index)
+
+    const initialManifest = await persistence.getManifest('delta-feature')
+    const initialTotalSize = initialManifest!.chunks.reduce((s, c) => s + c.sizeBytes, 0)
+
+    // Add only 10 more vectors
+    for (let i = 1000; i < 1010; i++) {
+      index.insert(`vec-${i}`, randomVector(64))
+    }
+
+    // Incremental save should be much smaller (delta only)
+    await persistence.saveIncremental('delta-feature', index)
+
+    const updatedManifest = await persistence.getManifest('delta-feature')
+    const updatedTotalSize = updatedManifest!.chunks.reduce((s, c) => s + c.sizeBytes, 0)
+
+    // Delta should be significantly smaller than full index
+    // This will fail because saveIncremental does full save currently
+    expect(updatedTotalSize).toBeLessThan(initialTotalSize * 0.1) // Should be ~10% or less
+  })
+
+  it.skip('supports DO SQLite storage adapter', async () => {
+    // RED: Need separate storage adapter for DO SQLite
+    interface DOStorage {
+      get(key: string): Promise<ArrayBuffer | null>
+      put(key: string, value: ArrayBuffer): Promise<void>
+      delete(key: string): Promise<void>
+      list(options?: { prefix?: string }): Promise<Map<string, unknown>>
+    }
+
+    // This would require a new class or constructor overload
+    // const doPersistence = new HNSWPersistence(doStorage as DOStorage)
+    expect(true).toBe(false) // Intentionally fail
+  })
+
+  it.skip('supports streaming deserialize', async () => {
+    // RED: Streaming deserialization for memory efficiency
+    const index = createHNSWIndex({ dimensions: 128 })
+    for (let i = 0; i < 5000; i++) {
+      index.insert(`vec-${i}`, randomVector(128))
+    }
+
+    await persistence.save('stream-test', index)
+
+    // Should have a streaming load API that yields vectors progressively
+    // const stream = persistence.loadStream('stream-test')
+    // let count = 0
+    // for await (const batch of stream) {
+    //   count += batch.length
+    // }
+    // expect(count).toBe(5000)
+    expect(true).toBe(false) // Intentionally fail
+  })
+
+  it.skip('stores per-backup manifests', async () => {
+    // RED: loadBackup requires per-timestamp manifests
+    const index = createHNSWIndex({ dimensions: 32 })
+
+    // First save
+    index.insert('vec-1', seededVector(32, 1))
+    await persistence.save('per-backup-manifest', index)
+    await new Promise((r) => setTimeout(r, 50))
+
+    // Second save
+    index.insert('vec-2', seededVector(32, 2))
+    await persistence.save('per-backup-manifest', index)
+
+    const backups = await persistence.listBackups('per-backup-manifest')
+    expect(backups.length).toBeGreaterThanOrEqual(2)
+
+    // Should be able to load the first backup (with only 1 vector)
+    const firstBackupTimestamp = backups[backups.length - 1].timestamp
+    const firstBackup = await persistence.loadBackup('per-backup-manifest', firstBackupTimestamp)
+
+    // This will fail - current implementation doesn't store per-backup manifests
+    expect(firstBackup.size()).toBe(1)
+  })
+
+  it.skip('supports atomic multi-index transactions', async () => {
+    // RED: Atomic transactions across multiple indexes
+    const index1 = createHNSWIndex({ dimensions: 32 })
+    const index2 = createHNSWIndex({ dimensions: 32 })
+
+    index1.insert('vec-1', randomVector(32))
+    index2.insert('vec-2', randomVector(32))
+
+    // Would need a transaction API:
+    // await persistence.transaction(async (tx) => {
+    //   await tx.save('index1', index1)
+    //   await tx.save('index2', index2)
+    // })
+    expect(true).toBe(false) // Intentionally fail
+  })
+
+  it.skip('supports lazy layer loading', async () => {
+    // RED: On-demand loading of HNSW graph layers
+    const index = createHNSWIndex({ dimensions: 64, M: 32 })
+    for (let i = 0; i < 2000; i++) {
+      index.insert(`vec-${i}`, randomVector(64))
+    }
+
+    await persistence.save('lazy-layer', index)
+
+    // Should have API to load with lazy layers
+    // const lazyIndex = await persistence.loadLazy('lazy-layer')
+    // Only load layers as needed during search
+    // const memBefore = process.memoryUsage().heapUsed
+    // lazyIndex.search(randomVector(64), { k: 10 })
+    // Memory usage should be lower than full load
+    expect(true).toBe(false) // Intentionally fail
+  })
+})

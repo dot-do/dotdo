@@ -3,7 +3,15 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest'
-import { Clerk, createClerkClient, ClerkAPIError } from '../index'
+import {
+  Clerk,
+  createClerkClient,
+  clerkClient,
+  ClerkAPIError,
+  Webhook,
+  WebhookVerificationError,
+  verifyToken,
+} from '../index'
 
 describe('Clerk Backend API', () => {
   let clerk: Clerk
@@ -579,5 +587,215 @@ describe('Clerk Backend API', () => {
     it('should reject token with wrong format', async () => {
       await expect(clerk.verifyToken('not.a.jwt')).rejects.toThrow(ClerkAPIError)
     })
+  })
+})
+
+describe('Webhook', () => {
+
+  describe('constructor', () => {
+    it('should create webhook with raw secret', () => {
+      const wh = new Webhook('my-secret-key')
+      expect(wh).toBeDefined()
+    })
+
+    it('should create webhook with whsec_ prefixed secret', () => {
+      // Base64 encoded secret with whsec_ prefix
+      const wh = new Webhook('whsec_bXktc2VjcmV0LWtleQ==')
+      expect(wh).toBeDefined()
+    })
+  })
+
+  describe('verify', () => {
+    it('should throw on missing svix-id header', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+
+      await expect(
+        wh.verify(payload, {
+          'svix-timestamp': '1234567890',
+          'svix-signature': 'v1,abc123',
+        })
+      ).rejects.toThrow(WebhookVerificationError)
+    })
+
+    it('should throw on missing svix-timestamp header', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+
+      await expect(
+        wh.verify(payload, {
+          'svix-id': 'msg_123',
+          'svix-signature': 'v1,abc123',
+        })
+      ).rejects.toThrow(WebhookVerificationError)
+    })
+
+    it('should throw on missing svix-signature header', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+
+      await expect(
+        wh.verify(payload, {
+          'svix-id': 'msg_123',
+          'svix-timestamp': '1234567890',
+        })
+      ).rejects.toThrow(WebhookVerificationError)
+    })
+
+    it('should throw on invalid timestamp', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+
+      await expect(
+        wh.verify(payload, {
+          'svix-id': 'msg_123',
+          'svix-timestamp': 'not-a-number',
+          'svix-signature': 'v1,abc123',
+        })
+      ).rejects.toThrow(WebhookVerificationError)
+    })
+
+    it('should throw on timestamp too old', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+      const oldTimestamp = Math.floor(Date.now() / 1000) - 600 // 10 minutes ago
+
+      await expect(
+        wh.verify(payload, {
+          'svix-id': 'msg_123',
+          'svix-timestamp': oldTimestamp.toString(),
+          'svix-signature': 'v1,abc123',
+        })
+      ).rejects.toThrow('Message timestamp too old')
+    })
+
+    it('should throw on timestamp too new', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+      const futureTimestamp = Math.floor(Date.now() / 1000) + 600 // 10 minutes in future
+
+      await expect(
+        wh.verify(payload, {
+          'svix-id': 'msg_123',
+          'svix-timestamp': futureTimestamp.toString(),
+          'svix-signature': 'v1,abc123',
+        })
+      ).rejects.toThrow('Message timestamp too new')
+    })
+
+    it('should throw on invalid signature', async () => {
+      const wh = new Webhook('test-secret')
+      const payload = JSON.stringify({ type: 'user.created', data: {} })
+      const now = Math.floor(Date.now() / 1000)
+
+      await expect(
+        wh.verify(payload, {
+          'svix-id': 'msg_123',
+          'svix-timestamp': now.toString(),
+          'svix-signature': 'v1,invalid-signature',
+        })
+      ).rejects.toThrow('Invalid signature')
+    })
+
+    it('should verify valid webhook with generated headers', async () => {
+      const wh = new Webhook('test-secret-key-for-testing')
+      const payload = JSON.stringify({
+        type: 'user.created',
+        object: 'event',
+        data: { id: 'user_123', email: 'test@example.com' },
+      })
+
+      // Generate valid headers
+      const headers = await wh.generateTestHeaders(payload)
+
+      // Verify should succeed
+      const event = await wh.verify(payload, headers)
+
+      expect(event).toBeDefined()
+      expect(event.type).toBe('user.created')
+      expect(event.data.id).toBe('user_123')
+    })
+
+    it('should verify webhook with custom tolerance', async () => {
+      const wh = new Webhook('test-secret-key-for-testing')
+      const payload = JSON.stringify({ type: 'user.updated', object: 'event', data: {} })
+
+      // Generate valid headers
+      const headers = await wh.generateTestHeaders(payload)
+
+      // Verify with custom tolerance
+      const event = await wh.verify(payload, headers, { tolerance: 600 })
+
+      expect(event).toBeDefined()
+      expect(event.type).toBe('user.updated')
+    })
+
+    it('should handle ArrayBuffer payload', async () => {
+      const wh = new Webhook('test-secret-key-for-testing')
+      const payloadString = JSON.stringify({ type: 'session.created', object: 'event', data: {} })
+      const payloadBuffer = new TextEncoder().encode(payloadString).buffer
+
+      const headers = await wh.generateTestHeaders(payloadString)
+
+      const event = await wh.verify(payloadBuffer, headers)
+      expect(event.type).toBe('session.created')
+    })
+
+    it('should throw on invalid JSON payload', async () => {
+      const wh = new Webhook('test-secret-key-for-testing')
+      const payload = 'not valid json'
+
+      const headers = await wh.generateTestHeaders(payload)
+
+      await expect(wh.verify(payload, headers)).rejects.toThrow('Invalid JSON payload')
+    })
+  })
+
+  describe('sign', () => {
+    it('should generate signature in correct format', async () => {
+      const wh = new Webhook('test-secret')
+      const signature = await wh.sign('msg_123', 1234567890, '{"test":true}')
+
+      expect(signature).toMatch(/^v1,/)
+    })
+  })
+
+  describe('generateTestHeaders', () => {
+    it('should generate all required headers', async () => {
+      const wh = new Webhook('test-secret')
+      const headers = await wh.generateTestHeaders('{"test":true}')
+
+      expect(headers['svix-id']).toMatch(/^msg_/)
+      expect(headers['svix-timestamp']).toBeDefined()
+      expect(headers['svix-signature']).toMatch(/^v1,/)
+    })
+  })
+})
+
+describe('clerkClient alias', () => {
+  it('should be exported and work like createClerkClient', () => {
+    expect(clerkClient).toBeDefined()
+    expect(typeof clerkClient).toBe('function')
+
+    const client = clerkClient({ secretKey: 'sk_test_secret_key_at_least_32_chars' })
+    expect(client).toBeDefined()
+    expect(client.users).toBeDefined()
+    expect(client.sessions).toBeDefined()
+    expect(client.organizations).toBeDefined()
+  })
+})
+
+describe('verifyToken standalone function', () => {
+  it('should be exported', () => {
+    expect(verifyToken).toBeDefined()
+    expect(typeof verifyToken).toBe('function')
+  })
+
+  it('should reject invalid token', async () => {
+    await expect(
+      verifyToken('invalid-token', {
+        secretKey: 'sk_test_secret_key_at_least_32_chars',
+      })
+    ).rejects.toThrow(ClerkAPIError)
   })
 })

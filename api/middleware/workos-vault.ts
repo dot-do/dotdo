@@ -203,9 +203,9 @@ function getUserFromSession(
 
   // Parse session token from cookie
   const match = cookie.match(/session_token=([^;]+)/)
-  if (!match) return null
+  if (!match || !match[1]) return null
 
-  const sessionToken = match[1]
+  const sessionToken: string = match[1]
 
   // Mock session validation - in real impl, this would validate against WorkOS
   if (sessionToken === 'admin_session') {

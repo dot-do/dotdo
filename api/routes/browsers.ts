@@ -89,7 +89,7 @@ function validateUrl(url: string): boolean {
   }
 }
 
-async function getSessionStub(c: { env: BrowserEnv }, id: string): Promise<DurableObjectStub> {
+async function getSessionStub(c: { env: BrowserEnv }, id: string) {
   const doId = c.env.BROWSER_DO.idFromName(id)
   return c.env.BROWSER_DO.get(doId)
 }

@@ -129,8 +129,16 @@ export function registerDomain<T extends HandlerMap>(domain: DomainObject<T>): v
 export function resolveHandler(path: string[]): Handler | undefined {
   const [domainName, handlerName] = path
 
+  if (!domainName) {
+    return undefined
+  }
+
   const domain = domainRegistry.get(domainName)
   if (!domain) {
+    return undefined
+  }
+
+  if (!handlerName) {
     return undefined
   }
 

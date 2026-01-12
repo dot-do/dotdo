@@ -271,6 +271,7 @@ export class SearchExecutor {
 
   private executeMatch(match: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(match)[0]
+    if (!field) return []
     const config = match[field]
 
     let queryText: string
@@ -408,6 +409,7 @@ export class SearchExecutor {
 
   private executeMatchPhrase(matchPhrase: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(matchPhrase)[0]
+    if (!field) return []
     const config = matchPhrase[field]
 
     let queryText: string
@@ -427,6 +429,7 @@ export class SearchExecutor {
 
   private executeTerm(term: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(term)[0]
+    if (!field) return []
     const config = term[field]
 
     let value: string | number | boolean
@@ -473,6 +476,7 @@ export class SearchExecutor {
 
   private executeTerms(terms: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(terms)[0]
+    if (!field) return []
     const values = terms[field] as (string | number | boolean)[]
 
     const results: ScoredDoc[] = []
@@ -493,6 +497,7 @@ export class SearchExecutor {
 
   private executeRange(range: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(range)[0]
+    if (!field) return []
     const config = range[field] as {
       gt?: number | string
       gte?: number | string
@@ -560,6 +565,7 @@ export class SearchExecutor {
 
   private executePrefix(prefix: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(prefix)[0]
+    if (!field) return []
     const config = prefix[field]
 
     let prefixValue: string
@@ -605,6 +611,7 @@ export class SearchExecutor {
 
   private executeWildcard(wildcard: Record<string, unknown>): ScoredDoc[] {
     const field = Object.keys(wildcard)[0]
+    if (!field) return []
     const config = wildcard[field]
 
     let pattern: string
@@ -673,11 +680,15 @@ export class SearchExecutor {
     if (mustResults.length > 0 || filterResults.length > 0) {
       // Find intersection of all must clauses
       const allMustResults = [...mustResults, ...filterResults]
-      candidates = new Set(allMustResults[0]?.map((d) => d.docId) || [])
+      const firstResult = allMustResults[0]
+      candidates = new Set(firstResult?.map((d) => d.docId) || [])
 
       for (let i = 1; i < allMustResults.length; i++) {
-        const clauseDocIds = new Set(allMustResults[i].map((d) => d.docId))
-        candidates = new Set([...candidates].filter((id) => clauseDocIds.has(id)))
+        const clauseResult = allMustResults[i]
+        if (clauseResult) {
+          const clauseDocIds = new Set(clauseResult.map((d) => d.docId))
+          candidates = new Set(Array.from(candidates).filter((id) => clauseDocIds.has(id)))
+        }
       }
     } else if (shouldResults.length > 0) {
       // Union of all should clauses
@@ -708,7 +719,7 @@ export class SearchExecutor {
       // Count how many should clauses each candidate matches
       const shouldDocIds = shouldResults.map((r) => new Set(r.map((d) => d.docId)))
 
-      candidates = new Set([...candidates].filter((docId) => {
+      candidates = new Set(Array.from(candidates).filter((docId) => {
         const matchCount = shouldDocIds.filter((s) => s.has(docId)).length
         return matchCount >= minMatch
       }))
@@ -736,13 +747,13 @@ export class SearchExecutor {
     }
 
     // Ensure all candidates have a score
-    for (const docId of candidates) {
+    for (const docId of Array.from(candidates)) {
       if (!docScores.has(docId)) {
         docScores.set(docId, 1.0)
       }
     }
 
-    return [...candidates].map((docId) => ({
+    return Array.from(candidates).map((docId) => ({
       docId,
       numericId: this.indexer.getNumericId(docId) || 0,
       score: (docScores.get(docId) || 1.0) * boost,
@@ -855,6 +866,7 @@ export class SearchExecutor {
 
     for (let i = 0; i < bm25Ranked.length; i++) {
       const doc = bm25Ranked[i]
+      if (!doc) continue
       const rrfScore = 1 / (k + i + 1)
       const existing = rrfScores.get(doc.docId)
       if (existing) {
@@ -866,6 +878,7 @@ export class SearchExecutor {
 
     for (let i = 0; i < vectorRanked.length; i++) {
       const doc = vectorRanked[i]
+      if (!doc) continue
       const rrfScore = 1 / (k + i + 1)
       const existing = rrfScores.get(doc.docId)
       if (existing) {
@@ -920,8 +933,11 @@ export class SearchExecutor {
           const scoreConfig = sortItem._score
           order = typeof scoreConfig === 'string' ? scoreConfig : scoreConfig.order || 'desc'
         } else {
-          field = Object.keys(sortItem)[0]
+          const fieldName = Object.keys(sortItem)[0]
+          if (!fieldName) continue
+          field = fieldName
           const fieldConfig = sortItem[field]
+          if (!fieldConfig) continue
           order = typeof fieldConfig === 'string' ? fieldConfig : fieldConfig.order || 'asc'
         }
 
@@ -1054,8 +1070,8 @@ export class SearchExecutor {
       const fragments = this.highlightField(
         value,
         queryTerms,
-        fieldPreTags[0],
-        fieldPostTags[0],
+        fieldPreTags[0] || '<em>',
+        fieldPostTags[0] || '</em>',
         fragmentSize,
         numFragments
       )
@@ -1073,9 +1089,11 @@ export class SearchExecutor {
 
     if ('match' in query) {
       const field = Object.keys(query.match)[0]
-      const config = query.match[field]
-      const text = typeof config === 'string' ? config : (config as { query: string }).query
-      terms.push(...this.indexer.tokenizeField(field, text))
+      if (field) {
+        const config = query.match[field]
+        const text = typeof config === 'string' ? config : (config as { query: string }).query
+        terms.push(...this.indexer.tokenizeField(field, text))
+      }
     } else if ('multi_match' in query) {
       terms.push(...this.indexer.tokenizeField('', query.multi_match.query))
     } else if ('bool' in query) {
@@ -1085,7 +1103,7 @@ export class SearchExecutor {
       }
     }
 
-    return [...new Set(terms)]
+    return Array.from(new Set(terms))
   }
 
   private highlightField(

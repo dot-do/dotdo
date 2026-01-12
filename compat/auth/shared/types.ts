@@ -31,6 +31,7 @@ export interface User {
   app_metadata: AppMetadata
   identities?: Identity[]
   mfa_factors?: MFAFactor[]
+  blocked?: boolean
 }
 
 /**

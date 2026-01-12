@@ -246,10 +246,11 @@ export function generatePath(
 
     // If first param is 'id' or ends with 'Id', use path parameter
     if (
-      firstParam.name === 'id' ||
-      firstParam.name.endsWith('Id') ||
-      firstParam.name === 'key' ||
-      firstParam.name === 'slug'
+      firstParam &&
+      (firstParam.name === 'id' ||
+        firstParam.name.endsWith('Id') ||
+        firstParam.name === 'key' ||
+        firstParam.name === 'slug')
     ) {
       return `${basePath}/:${firstParam.name}`
     }
@@ -367,14 +368,16 @@ export function generateOpenAPIOperation(
 
   if (signature && signature.parameters.length > 0) {
     const firstParam = signature.parameters[0]
-    const isPathParam =
-      firstParam.name === 'id' ||
-      firstParam.name.endsWith('Id') ||
-      firstParam.name === 'key' ||
-      firstParam.name === 'slug'
+    const isPathParam = firstParam
+      ? firstParam.name === 'id' ||
+        firstParam.name.endsWith('Id') ||
+        firstParam.name === 'key' ||
+        firstParam.name === 'slug'
+      : false
 
     for (let i = 0; i < signature.parameters.length; i++) {
       const param = signature.parameters[i]
+      if (!param) continue
 
       if (i === 0 && isPathParam) {
         // First param as path parameter
@@ -591,7 +594,7 @@ export function createRouteHandler(
       const paramKeys = Object.keys(validatedData)
       if (paramKeys.length === 0) {
         result = await method.call(instance)
-      } else if (paramKeys.length === 1) {
+      } else if (paramKeys.length === 1 && paramKeys[0] !== undefined) {
         result = await method.call(instance, validatedData[paramKeys[0]])
       } else {
         // Pass all params as individual arguments

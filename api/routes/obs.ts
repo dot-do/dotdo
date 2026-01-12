@@ -392,8 +392,10 @@ obsRoutes.get('/trace/:requestId', async (c) => {
   let duration: number | undefined
 
   if (events.length > 0) {
-    startedAt = events[0].timestamp
-    endedAt = events[events.length - 1].timestamp
+    const firstEvent = events[0]!
+    const lastEvent = events[events.length - 1]!
+    startedAt = firstEvent.timestamp
+    endedAt = lastEvent.timestamp
     duration = endedAt - startedAt
   }
 

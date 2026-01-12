@@ -291,7 +291,7 @@ export class TimeSeriesStorage {
 
       for (const [fieldName, values] of fieldValues) {
         const val = values[i]
-        if (!isNaN(val)) {
+        if (val !== undefined && !isNaN(val)) {
           fields[fieldName] = val
         }
       }
@@ -300,7 +300,7 @@ export class TimeSeriesStorage {
         measurement: data.measurement,
         tags: { ...data.tags },
         fields,
-        timestamp: timestamps[i],
+        timestamp: timestamps[i]!,
       })
     }
 

@@ -82,7 +82,7 @@ export class BranchModule implements LifecycleModule {
     // Create branch record
     await this.ctx.db.insert(schema.branches).values({
       name,
-      thingId: currentBranchThings[0].id,
+      thingId: currentBranchThings[0]!.id,
       head,
       base: head,
       forkedFrom: this._currentBranch,
@@ -242,15 +242,15 @@ export class BranchModule implements LifecycleModule {
       if (targetVersions.length === 0) {
         // Thing only exists on source - add to target
         toMerge.push({
-          ...latestSource,
+          ...latestSource!,
           branch: targetBranchFilter,
         })
       } else {
         // Thing exists on both - check for conflicts
-        const latestTarget = targetVersions[targetVersions.length - 1]
+        const latestTarget = targetVersions[targetVersions.length - 1]!
 
         // Compare changes
-        const sourceData = (latestSource.data || {}) as Record<string, unknown>
+        const sourceData = (latestSource!.data || {}) as Record<string, unknown>
         const targetData = (latestTarget.data || {}) as Record<string, unknown>
         const baseVersion = targetVersions[0] || sourceVersions[0]
         const baseData = (baseVersion?.data || {}) as Record<string, unknown>
@@ -296,16 +296,25 @@ export class BranchModule implements LifecycleModule {
             mergedData[field] = targetData[field]
           }
 
-          if (latestSource.deleted || latestTarget.deleted) {
+          if (latestSource!.deleted || latestTarget.deleted) {
             toMerge.push({
-              ...latestTarget,
+              id: latestTarget.id,
+              type: latestTarget.type,
+              branch: latestTarget.branch,
+              name: latestTarget.name,
               data: mergedData,
-              deleted: latestSource.deleted || latestTarget.deleted,
+              deleted: latestSource!.deleted || latestTarget.deleted,
+              visibility: latestTarget.visibility,
             })
           } else if (Object.keys(mergedData).length > 0 || sourceChanges.size > 0) {
             toMerge.push({
-              ...latestTarget,
+              id: latestTarget.id,
+              type: latestTarget.type,
+              branch: latestTarget.branch,
+              name: latestTarget.name,
               data: mergedData,
+              deleted: latestTarget.deleted,
+              visibility: latestTarget.visibility,
             })
           }
         }

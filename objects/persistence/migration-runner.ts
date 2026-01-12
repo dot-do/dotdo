@@ -222,14 +222,14 @@ export class MigrationRunner {
        FROM ${MIGRATIONS_TABLE} ORDER BY version`
     )
 
-    return result.toArray().map((row: {
+    return (result.toArray() as Array<{
       version: number
       name: string
       checksum: string
       applied_at: number
       duration_ms: number
       reversible: number
-    }) => ({
+    }>).map((row) => ({
       version: row.version,
       name: row.name,
       checksum: row.checksum,
@@ -496,8 +496,10 @@ export class MigrationRunner {
       const current = versions[i]
       const next = versions[i + 1]
 
-      for (let v = current + 1; v < next; v++) {
-        gaps.push(v)
+      if (current !== undefined && next !== undefined) {
+        for (let v = current + 1; v < next; v++) {
+          gaps.push(v)
+        }
       }
     }
 
@@ -547,7 +549,7 @@ export class MigrationRunner {
       `SELECT locked_at FROM ${LOCK_TABLE} WHERE id = 1`
     )
     const rows = result.toArray() as { locked_at: number | null }[]
-    return rows.length > 0 && rows[0].locked_at !== null
+    return rows.length > 0 && rows[0]?.locked_at !== null
   }
 
   /**

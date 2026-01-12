@@ -68,7 +68,7 @@ function jsonError(code: string, message: string, status: number) {
   }
 }
 
-async function getSandboxStub(c: { env: SandboxEnv }, id: string): Promise<DurableObjectStub> {
+async function getSandboxStub(c: { env: SandboxEnv }, id: string) {
   const doId = c.env.SANDBOX_DO.idFromName(id)
   return c.env.SANDBOX_DO.get(doId)
 }

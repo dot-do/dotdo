@@ -30,7 +30,7 @@ import { createProjectStage, ProjectSpec } from './stages/project'
 import type { Accumulator } from './stages/group'
 
 // Re-export for convenience
-export { WindowManager, Window, EventTimeTrigger, CountTrigger, ProcessingTimeTrigger, PurgingTrigger, Trigger, TriggerResult, minutes, seconds, hours }
+export { WindowManager, type Window, EventTimeTrigger, CountTrigger, ProcessingTimeTrigger, PurgingTrigger, type Trigger, type TriggerResult, minutes, seconds, hours }
 
 // ============================================================================
 // Types

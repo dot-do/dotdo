@@ -17,12 +17,19 @@ import type {
   Auth0Permission,
   Auth0Client,
   Auth0ResourceServer,
+  Auth0Organization,
+  Auth0OrganizationMember,
+  Auth0OrganizationEnabledConnection,
+  Auth0OrganizationInvitation,
   CreateUserParams,
   UpdateUserParams,
   CreateConnectionParams,
   CreateRoleParams,
   CreateClientParams,
   CreateResourceServerParams,
+  CreateOrganizationParams,
+  UpdateOrganizationParams,
+  CreateOrganizationInvitationParams,
   PaginationParams,
   PaginatedResponse,
 } from './types'
@@ -64,6 +71,12 @@ export class ManagementClient {
   private permissionStore: TemporalStore<Auth0Permission[]>
   private userRoleStore: TemporalStore<string[]> // user_id -> role_ids
   private rolePermissionStore: TemporalStore<Auth0Permission[]> // role_id -> permissions
+  private organizationStore: TemporalStore<Auth0Organization>
+  private orgMemberStore: TemporalStore<string[]> // org_id -> user_ids
+  private orgMemberRoleStore: TemporalStore<string[]> // org_id:user_id -> role_ids
+  private orgConnectionStore: TemporalStore<Auth0OrganizationEnabledConnection[]>
+  private orgInvitationStore: TemporalStore<Auth0OrganizationInvitation>
+  private orgListStore: TemporalStore<string[]> // 'all' -> org_ids
 
   constructor(options: ManagementAPIOptions) {
     this.options = options
@@ -76,6 +89,12 @@ export class ManagementClient {
     this.permissionStore = createTemporalStore<Auth0Permission[]>()
     this.userRoleStore = createTemporalStore<string[]>()
     this.rolePermissionStore = createTemporalStore<Auth0Permission[]>()
+    this.organizationStore = createTemporalStore<Auth0Organization>()
+    this.orgMemberStore = createTemporalStore<string[]>()
+    this.orgMemberRoleStore = createTemporalStore<string[]>()
+    this.orgConnectionStore = createTemporalStore<Auth0OrganizationEnabledConnection[]>()
+    this.orgInvitationStore = createTemporalStore<Auth0OrganizationInvitation>()
+    this.orgListStore = createTemporalStore<string[]>()
   }
 
   // ============================================================================
@@ -283,6 +302,26 @@ export class ManagementClient {
 
       const user = await this.userManager.getUser(params.id)
       return user?.identities ?? []
+    },
+
+    /**
+     * Block a user
+     */
+    block: async (params: { id: string }): Promise<Auth0User> => {
+      const user = await this.userManager.updateUser(params.id, {
+        blocked: true,
+      })
+      return this.toAuth0User(user)
+    },
+
+    /**
+     * Unblock a user
+     */
+    unblock: async (params: { id: string }): Promise<Auth0User> => {
+      const user = await this.userManager.updateUser(params.id, {
+        blocked: false,
+      })
+      return this.toAuth0User(user)
     },
   }
 
@@ -694,6 +733,316 @@ export class ManagementClient {
   }
 
   // ============================================================================
+  // ORGANIZATIONS API
+  // ============================================================================
+
+  /**
+   * organizations namespace
+   */
+  organizations = {
+    /**
+     * Create an organization
+     */
+    create: async (data: CreateOrganizationParams): Promise<Auth0Organization> => {
+      const id = this.generateId('org')
+      const now = new Date().toISOString()
+
+      const organization: Auth0Organization = {
+        id,
+        name: data.name,
+        display_name: data.display_name,
+        branding: data.branding,
+        metadata: data.metadata ?? {},
+        enabled_connections: [],
+        created_at: now,
+        updated_at: now,
+      }
+
+      await this.organizationStore.put(`org:${id}`, organization, Date.now())
+      await this.addOrganizationIndex(data.name, id)
+      await this.addToOrgList(id)
+
+      return organization
+    },
+
+    /**
+     * Get an organization by ID
+     */
+    get: async (params: { id: string }): Promise<Auth0Organization> => {
+      const org = await this.organizationStore.get(`org:${params.id}`)
+      if (!org) {
+        throw new Auth0APIError(404, 'Not Found', `Organization not found: ${params.id}`)
+      }
+      return org
+    },
+
+    /**
+     * Get an organization by name
+     */
+    getByName: async (params: { name: string }): Promise<Auth0Organization> => {
+      const id = await this.getOrganizationIdByName(params.name)
+      if (!id) {
+        throw new Auth0APIError(404, 'Not Found', `Organization not found: ${params.name}`)
+      }
+      const org = await this.organizationStore.get(`org:${id}`)
+      if (!org) {
+        throw new Auth0APIError(404, 'Not Found', `Organization not found: ${params.name}`)
+      }
+      return org
+    },
+
+    /**
+     * Update an organization
+     */
+    update: async (
+      params: { id: string },
+      data: UpdateOrganizationParams
+    ): Promise<Auth0Organization> => {
+      const existing = await this.organizations.get(params)
+      const now = new Date().toISOString()
+
+      // If name is changing, update the index
+      if (data.name && data.name !== existing.name) {
+        await this.removeOrganizationIndex(existing.name)
+        await this.addOrganizationIndex(data.name, existing.id)
+      }
+
+      const updated: Auth0Organization = {
+        ...existing,
+        ...data,
+        id: existing.id,
+        updated_at: now,
+      }
+
+      await this.organizationStore.put(`org:${params.id}`, updated, Date.now())
+
+      return updated
+    },
+
+    /**
+     * Delete an organization
+     */
+    delete: async (params: { id: string }): Promise<void> => {
+      const org = await this.organizationStore.get(`org:${params.id}`)
+      if (org) {
+        await this.removeOrganizationIndex(org.name)
+        await this.removeFromOrgList(org.id)
+      }
+      await this.organizationStore.put(`org:${params.id}`, null as unknown as Auth0Organization, Date.now())
+    },
+
+    /**
+     * Get all organizations
+     */
+    getAll: async (params?: PaginationParams): Promise<Auth0Organization[]> => {
+      const orgIds = (await this.orgListStore.get('org_list:all')) ?? []
+      const orgs: Auth0Organization[] = []
+
+      for (const id of orgIds) {
+        const org = await this.organizationStore.get(`org:${id}`)
+        if (org) orgs.push(org)
+      }
+
+      return orgs
+    },
+
+    /**
+     * Add members to an organization
+     */
+    addMembers: async (params: { id: string }, data: { members: string[] }): Promise<void> => {
+      const existingMembers = (await this.orgMemberStore.get(`org_members:${params.id}`)) ?? []
+      const newMembers = [...new Set([...existingMembers, ...data.members])]
+      await this.orgMemberStore.put(`org_members:${params.id}`, newMembers, Date.now())
+    },
+
+    /**
+     * Get organization members
+     */
+    getMembers: async (params: { id: string }): Promise<Auth0OrganizationMember[]> => {
+      const memberIds = (await this.orgMemberStore.get(`org_members:${params.id}`)) ?? []
+      const members: Auth0OrganizationMember[] = []
+
+      for (const userId of memberIds) {
+        const user = await this.userManager.getUser(userId)
+        if (user) {
+          const memberRoles = (await this.orgMemberRoleStore.get(`org_member_roles:${params.id}:${userId}`)) ?? []
+          const roles: Auth0Role[] = []
+          for (const roleId of memberRoles) {
+            const role = await this.roleStore.get(`role:${roleId}`)
+            if (role) roles.push(role)
+          }
+
+          members.push({
+            user_id: user.id,
+            email: user.email,
+            name: user.name,
+            picture: user.picture,
+            roles,
+          })
+        }
+      }
+
+      return members
+    },
+
+    /**
+     * Remove members from an organization
+     */
+    removeMembers: async (params: { id: string }, data: { members: string[] }): Promise<void> => {
+      const existingMembers = (await this.orgMemberStore.get(`org_members:${params.id}`)) ?? []
+      const newMembers = existingMembers.filter((m) => !data.members.includes(m))
+      await this.orgMemberStore.put(`org_members:${params.id}`, newMembers, Date.now())
+
+      // Also remove their roles
+      for (const userId of data.members) {
+        await this.orgMemberRoleStore.put(`org_member_roles:${params.id}:${userId}`, [], Date.now())
+      }
+    },
+
+    /**
+     * Add roles to an organization member
+     */
+    addMemberRoles: async (
+      params: { id: string; user_id: string },
+      data: { roles: string[] }
+    ): Promise<void> => {
+      const existingRoles = (await this.orgMemberRoleStore.get(`org_member_roles:${params.id}:${params.user_id}`)) ?? []
+      const newRoles = [...new Set([...existingRoles, ...data.roles])]
+      await this.orgMemberRoleStore.put(`org_member_roles:${params.id}:${params.user_id}`, newRoles, Date.now())
+    },
+
+    /**
+     * Get roles for an organization member
+     */
+    getMemberRoles: async (params: { id: string; user_id: string }): Promise<Auth0Role[]> => {
+      const roleIds = (await this.orgMemberRoleStore.get(`org_member_roles:${params.id}:${params.user_id}`)) ?? []
+      const roles: Auth0Role[] = []
+
+      for (const roleId of roleIds) {
+        const role = await this.roleStore.get(`role:${roleId}`)
+        if (role) roles.push(role)
+      }
+
+      return roles
+    },
+
+    /**
+     * Remove roles from an organization member
+     */
+    removeMemberRoles: async (
+      params: { id: string; user_id: string },
+      data: { roles: string[] }
+    ): Promise<void> => {
+      const existingRoles = (await this.orgMemberRoleStore.get(`org_member_roles:${params.id}:${params.user_id}`)) ?? []
+      const newRoles = existingRoles.filter((r) => !data.roles.includes(r))
+      await this.orgMemberRoleStore.put(`org_member_roles:${params.id}:${params.user_id}`, newRoles, Date.now())
+    },
+
+    /**
+     * Add enabled connection to an organization
+     */
+    addEnabledConnection: async (
+      params: { id: string },
+      data: { connection_id: string; assign_membership_on_login?: boolean; show_as_button?: boolean }
+    ): Promise<void> => {
+      const existingConnections = (await this.orgConnectionStore.get(`org_connections:${params.id}`)) ?? []
+
+      // Check if connection already exists
+      const existingIndex = existingConnections.findIndex((c) => c.connection_id === data.connection_id)
+      if (existingIndex >= 0) {
+        existingConnections[existingIndex] = {
+          ...existingConnections[existingIndex],
+          assign_membership_on_login: data.assign_membership_on_login,
+          show_as_button: data.show_as_button,
+        }
+      } else {
+        existingConnections.push({
+          connection_id: data.connection_id,
+          assign_membership_on_login: data.assign_membership_on_login ?? false,
+          show_as_button: data.show_as_button,
+        })
+      }
+
+      await this.orgConnectionStore.put(`org_connections:${params.id}`, existingConnections, Date.now())
+    },
+
+    /**
+     * Get enabled connections for an organization
+     */
+    getEnabledConnections: async (params: { id: string }): Promise<Auth0OrganizationEnabledConnection[]> => {
+      return (await this.orgConnectionStore.get(`org_connections:${params.id}`)) ?? []
+    },
+
+    /**
+     * Remove enabled connection from an organization
+     */
+    removeEnabledConnection: async (params: { id: string; connection_id: string }): Promise<void> => {
+      const existingConnections = (await this.orgConnectionStore.get(`org_connections:${params.id}`)) ?? []
+      const newConnections = existingConnections.filter((c) => c.connection_id !== params.connection_id)
+      await this.orgConnectionStore.put(`org_connections:${params.id}`, newConnections, Date.now())
+    },
+
+    /**
+     * Create an invitation to an organization
+     */
+    createInvitation: async (
+      params: { id: string },
+      data: CreateOrganizationInvitationParams
+    ): Promise<Auth0OrganizationInvitation> => {
+      const id = this.generateId('inv')
+      const now = new Date().toISOString()
+      const ttl = data.ttl_sec ?? 604800 // Default 7 days
+      const expiresAt = new Date(Date.now() + ttl * 1000).toISOString()
+
+      const invitation: Auth0OrganizationInvitation = {
+        id,
+        organization_id: params.id,
+        inviter: data.inviter,
+        invitee: data.invitee,
+        client_id: data.client_id,
+        roles: data.roles,
+        connection_id: data.connection_id,
+        created_at: now,
+        expires_at: expiresAt,
+        app_metadata: data.app_metadata,
+        user_metadata: data.user_metadata,
+      }
+
+      await this.orgInvitationStore.put(`org_invitation:${params.id}:${id}`, invitation, Date.now())
+      await this.addInvitationToOrgList(params.id, id)
+
+      return invitation
+    },
+
+    /**
+     * Get invitations for an organization
+     */
+    getInvitations: async (params: { id: string }): Promise<Auth0OrganizationInvitation[]> => {
+      const invitationIds = (await this.orgListStore.get(`org_invitations:${params.id}`)) ?? []
+      const invitations: Auth0OrganizationInvitation[] = []
+
+      for (const invId of invitationIds) {
+        const invitation = await this.orgInvitationStore.get(`org_invitation:${params.id}:${invId}`)
+        if (invitation) invitations.push(invitation)
+      }
+
+      return invitations
+    },
+
+    /**
+     * Delete an invitation
+     */
+    deleteInvitation: async (params: { id: string; invitation_id: string }): Promise<void> => {
+      await this.orgInvitationStore.put(
+        `org_invitation:${params.id}:${params.invitation_id}`,
+        null as unknown as Auth0OrganizationInvitation,
+        Date.now()
+      )
+      await this.removeInvitationFromOrgList(params.id, params.invitation_id)
+    },
+  }
+
+  // ============================================================================
   // PRIVATE METHODS
   // ============================================================================
 
@@ -701,7 +1050,7 @@ export class ManagementClient {
    * Convert internal user to Auth0 user format
    */
   private toAuth0User(
-    user: { id: string; email?: string; email_verified?: boolean; phone?: string; phone_verified?: boolean; username?: string; name?: string; first_name?: string; last_name?: string; picture?: string; created_at: string; updated_at: string; last_sign_in_at?: string; metadata: Record<string, unknown>; app_metadata: Record<string, unknown>; identities?: Array<{ provider: string; provider_id: string; connection?: string; is_social: boolean; access_token?: string; refresh_token?: string }> },
+    user: { id: string; email?: string; email_verified?: boolean; phone?: string; phone_verified?: boolean; username?: string; name?: string; first_name?: string; last_name?: string; picture?: string; created_at: string; updated_at: string; last_sign_in_at?: string; metadata: Record<string, unknown>; app_metadata: Record<string, unknown>; blocked?: boolean; identities?: Array<{ provider: string; provider_id: string; connection?: string; is_social: boolean; access_token?: string; refresh_token?: string }> },
     connection?: string
   ): Auth0User {
     return {
@@ -720,6 +1069,7 @@ export class ManagementClient {
       last_login: user.last_sign_in_at,
       user_metadata: user.metadata,
       app_metadata: user.app_metadata,
+      blocked: user.blocked,
       identities: user.identities?.map((i) => ({
         connection: i.connection ?? connection ?? 'Username-Password-Authentication',
         user_id: i.provider_id,
@@ -782,6 +1132,48 @@ export class ManagementClient {
 
   private async removeResourceServerIndex(identifier: string): Promise<void> {
     await this.resourceServerStore.put(`rs_identifier:${identifier}`, null as unknown as Auth0ResourceServer, Date.now())
+  }
+
+  // Organization index helpers
+  private async addOrganizationIndex(name: string, id: string): Promise<void> {
+    await this.organizationStore.put(`org_name:${name}`, { id } as unknown as Auth0Organization, Date.now())
+  }
+
+  private async removeOrganizationIndex(name: string): Promise<void> {
+    await this.organizationStore.put(`org_name:${name}`, null as unknown as Auth0Organization, Date.now())
+  }
+
+  private async getOrganizationIdByName(name: string): Promise<string | null> {
+    const data = await this.organizationStore.get(`org_name:${name}`)
+    return (data as unknown as { id: string } | null)?.id ?? null
+  }
+
+  private async addToOrgList(id: string): Promise<void> {
+    const existingList = (await this.orgListStore.get('org_list:all')) ?? []
+    if (!existingList.includes(id)) {
+      existingList.push(id)
+      await this.orgListStore.put('org_list:all', existingList, Date.now())
+    }
+  }
+
+  private async removeFromOrgList(id: string): Promise<void> {
+    const existingList = (await this.orgListStore.get('org_list:all')) ?? []
+    const newList = existingList.filter((i) => i !== id)
+    await this.orgListStore.put('org_list:all', newList, Date.now())
+  }
+
+  private async addInvitationToOrgList(orgId: string, invitationId: string): Promise<void> {
+    const existingList = (await this.orgListStore.get(`org_invitations:${orgId}`)) ?? []
+    if (!existingList.includes(invitationId)) {
+      existingList.push(invitationId)
+      await this.orgListStore.put(`org_invitations:${orgId}`, existingList, Date.now())
+    }
+  }
+
+  private async removeInvitationFromOrgList(orgId: string, invitationId: string): Promise<void> {
+    const existingList = (await this.orgListStore.get(`org_invitations:${orgId}`)) ?? []
+    const newList = existingList.filter((i) => i !== invitationId)
+    await this.orgListStore.put(`org_invitations:${orgId}`, newList, Date.now())
   }
 }
 

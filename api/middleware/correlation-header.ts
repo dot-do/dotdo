@@ -121,6 +121,11 @@ export function parseCorrelationHeader(header: string): ParsedCorrelationHeader 
 
   const [sessionId, requestId, timestampStr] = parts
 
+  // Validate all parts exist
+  if (!sessionId || !requestId || !timestampStr) {
+    return null
+  }
+
   // Parse timestamp
   const timestamp = parseInt(timestampStr, 10)
 

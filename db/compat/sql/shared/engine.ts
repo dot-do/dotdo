@@ -208,7 +208,7 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid CREATE TABLE syntax')
     }
 
-    const tableName = (match[1] || match[2] || match[3]).toLowerCase()
+    const tableName = (match[1] ?? match[2] ?? match[3] ?? '').toLowerCase()
 
     if (this.tables.has(tableName)) {
       if (ifNotExists) {
@@ -217,7 +217,7 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new TableExistsError(tableName)
     }
 
-    const columnDefs = splitColumnDefs(match[4])
+    const columnDefs = splitColumnDefs(match[4] ?? '')
 
     const columns: string[] = []
     const columnTypes: string[] = []
@@ -232,13 +232,13 @@ export class InMemorySQLEngine implements SQLEngine {
       if (/^(PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY|CHECK|CONSTRAINT|INDEX|KEY)/i.test(trimmed)) {
         const pkMatch = trimmed.match(/PRIMARY\s+KEY\s*\(([^)]+)\)/i)
         if (pkMatch) {
-          primaryKey = pkMatch[1].split(',')[0].trim().replace(/["'`]/g, '').toLowerCase()
+          primaryKey = (pkMatch[1] ?? '').split(',')[0]?.trim().replace(/["'`]/g, '').toLowerCase()
         }
         continue
       }
 
       const parts = trimmed.split(/\s+/)
-      const colName = parts[0].replace(/["'`]/g, '').toLowerCase()
+      const colName = (parts[0] ?? '').replace(/["'`]/g, '').toLowerCase()
       const colType = parts[1]?.toUpperCase() ?? 'TEXT'
 
       columns.push(colName)
@@ -296,7 +296,7 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid DROP TABLE syntax')
     }
 
-    const tableName = (match[1] || match[2] || match[3]).toLowerCase()
+    const tableName = (match[1] ?? match[2] ?? match[3] ?? '').toLowerCase()
 
     if (!this.tables.has(tableName)) {
       if (ifExists) {
@@ -319,7 +319,7 @@ export class InMemorySQLEngine implements SQLEngine {
   private executeInsert(sql: string, params: SQLValue[]): ExecutionResult {
     // Handle ON DUPLICATE KEY UPDATE (MySQL upsert)
     const onDuplicateMatch = sql.match(/(.+?)\s+ON\s+DUPLICATE\s+KEY\s+UPDATE\s+(.+)$/i)
-    if (onDuplicateMatch && this.dialect.supportsOnDuplicateKey) {
+    if (onDuplicateMatch && this.dialect.supportsOnDuplicateKey && onDuplicateMatch[1]) {
       return this.executeUpsert(onDuplicateMatch[1], params)
     }
 
@@ -331,14 +331,14 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid INSERT syntax')
     }
 
-    const tableName = (match[1] || match[2] || match[3]).toLowerCase()
+    const tableName = (match[1] ?? match[2] ?? match[3] ?? '').toLowerCase()
     const schema = this.getTableOrThrow(tableName)
 
     const specifiedCols = match[4]
       ? match[4].split(',').map((c) => c.trim().replace(/["'`]/g, '').toLowerCase())
       : schema.columns
 
-    const valuesPart = match[5]
+    const valuesPart = match[5] ?? ''
     const returningCols = match[6]
       ? match[6].split(',').map((c) => c.trim().replace(/["'`]/g, '').toLowerCase())
       : null
@@ -354,7 +354,7 @@ export class InMemorySQLEngine implements SQLEngine {
       // Build row values map
       const values = new Map<string, StorageValue>()
       for (let i = 0; i < specifiedCols.length; i++) {
-        values.set(specifiedCols[i], insertValues[i] ?? null)
+        values.set(specifiedCols[i]!, insertValues[i] ?? null)
       }
 
       // Handle auto-increment
@@ -432,14 +432,14 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid INSERT syntax')
     }
 
-    const tableName = (match[1] || match[2] || match[3]).toLowerCase()
+    const tableName = (match[1] ?? match[2] ?? match[3] ?? '').toLowerCase()
     const schema = this.getTableOrThrow(tableName)
 
     const specifiedCols = match[4]
       ? match[4].split(',').map((c) => c.trim().replace(/["'`]/g, '').toLowerCase())
       : schema.columns
 
-    const valuesPart = match[5]
+    const valuesPart = match[5] ?? ''
     const paramIndex = { current: 0 }
     const insertValues = splitValues(valuesPart).map((v) =>
       resolveValuePart(v, params, paramIndex, this.dialect)
@@ -448,7 +448,8 @@ export class InMemorySQLEngine implements SQLEngine {
     // Build row values map
     const values = new Map<string, StorageValue>()
     for (let i = 0; i < specifiedCols.length; i++) {
-      values.set(specifiedCols[i], insertValues[i] ?? null)
+      const colName = specifiedCols[i]!
+      values.set(colName, insertValues[i] ?? null)
     }
 
     const tableData = this.data.get(tableName) ?? []
@@ -462,7 +463,7 @@ export class InMemorySQLEngine implements SQLEngine {
 
       if (existingRowIndex >= 0) {
         // Update existing row
-        const existingRow = tableData[existingRowIndex]
+        const existingRow = tableData[existingRowIndex]!
         values.forEach((val, col) => {
           existingRow.values.set(col, val)
         })
@@ -525,8 +526,8 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid SELECT syntax')
     }
 
-    const columnsPart = fromMatch[1]
-    const mainTable = (fromMatch[2] || fromMatch[3] || fromMatch[4]).toLowerCase()
+    const columnsPart = fromMatch[1]!
+    const mainTable = (fromMatch[2] ?? fromMatch[3] ?? fromMatch[4] ?? '').toLowerCase()
 
     // Extract rest of query after table name
     const sqlKeywords = 'WHERE|ORDER|LIMIT|OFFSET|JOIN|LEFT|RIGHT|INNER|OUTER|CROSS|ON|GROUP|HAVING|UNION'
@@ -542,32 +543,32 @@ export class InMemorySQLEngine implements SQLEngine {
     let tableData = [...(this.data.get(mainTable) ?? [])]
 
     // Parse selected columns
-    const selectedColumns = columnsPart.trim() === '*'
+    const selectedColumns = columnsPart?.trim() === '*'
       ? [...schema.columns]
-      : parseColumnList(columnsPart)
+      : parseColumnList(columnsPart ?? '')
 
     // Apply WHERE filter
     const whereMatch = restOfQuery.match(/WHERE\s+(.+?)(?:\s+ORDER\s+BY|\s+LIMIT|\s+OFFSET|\s+GROUP\s+BY|\s*$)/i)
-    if (whereMatch) {
+    if (whereMatch && whereMatch[1]) {
       tableData = this.applyWhere(tableData, whereMatch[1], params)
     }
 
     // Apply ORDER BY
     const orderMatch = restOfQuery.match(/ORDER\s+BY\s+(.+?)(?:\s+LIMIT|\s+OFFSET|\s*$)/i)
-    if (orderMatch) {
+    if (orderMatch && orderMatch[1]) {
       tableData = this.applyOrderBy(tableData, orderMatch[1])
     }
 
     // Apply OFFSET first
     const offsetMatch = restOfQuery.match(/OFFSET\s+(\d+)/i)
-    if (offsetMatch) {
+    if (offsetMatch && offsetMatch[1]) {
       const offset = parseInt(offsetMatch[1], 10)
       tableData = tableData.slice(offset)
     }
 
     // Apply LIMIT
     const limitMatch = restOfQuery.match(/LIMIT\s+(\d+)/i)
-    if (limitMatch) {
+    if (limitMatch && limitMatch[1]) {
       tableData = tableData.slice(0, parseInt(limitMatch[1], 10))
     }
 
@@ -599,11 +600,11 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid SELECT syntax')
     }
 
-    const expr = match[1].trim()
+    const expr = match[1]!.trim()
 
     // Handle SELECT 1 as num
     const asMatch = expr.match(/(\d+)\s+as\s+(\w+)/i)
-    if (asMatch) {
+    if (asMatch && asMatch[1] && asMatch[2]) {
       return {
         columns: [asMatch[2]],
         columnTypes: ['INTEGER'],
@@ -667,8 +668,8 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid UPDATE syntax')
     }
 
-    const tableName = (match[1] || match[2] || match[3]).toLowerCase()
-    const setPart = match[4]
+    const tableName = (match[1] ?? match[2] ?? match[3] ?? '').toLowerCase()
+    const setPart = match[4] ?? ''
     const wherePart = match[5]
     const returningCols = match[6]
       ? match[6].split(',').map((c) => c.trim().replace(/["'`]/g, '').toLowerCase())
@@ -757,7 +758,7 @@ export class InMemorySQLEngine implements SQLEngine {
       throw new SQLParseError('Invalid DELETE syntax')
     }
 
-    const tableName = (match[1] || match[2] || match[3]).toLowerCase()
+    const tableName = (match[1] ?? match[2] ?? match[3] ?? '').toLowerCase()
     const wherePart = match[4]
     const returningCols = match[5]
       ? match[5].split(',').map((c) => c.trim().replace(/["'`]/g, '').toLowerCase())
@@ -1078,7 +1079,7 @@ class InMemorySQLEngineWithParser implements SQLEngine {
       const validation = this.parser.validate(sql, dialect)
 
       if (!validation.valid && validation.issues.length > 0) {
-        const firstIssue = validation.issues[0]
+        const firstIssue = validation.issues[0]!
         throw new SQLParseError(firstIssue.message || 'SQL validation failed')
       }
     }

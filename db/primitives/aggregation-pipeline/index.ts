@@ -134,6 +134,7 @@ class PipelineImpl<TInput, TOutput> implements Pipeline<TInput, TOutput> {
 
     for (let i = 0; i < this.stages.length; i++) {
       const stage = this.stages[i]
+      if (!stage) continue
 
       try {
         // Run validation if defined
@@ -302,9 +303,9 @@ export class PipelineBuilder<TInput, TOutput = TInput> {
 // Re-exports
 // ============================================================================
 
-export { createMatchStage, MatchPredicate, MatchStage, CompoundPredicate, FieldPredicate } from './stages/match'
-export { createGroupStage, GroupSpec, GroupStage, Accumulator, AccumulatorType, GroupKey, GroupResult } from './stages/group'
-export { createProjectStage, ProjectSpec, ProjectStage, FieldProjection, ComputedField } from './stages/project'
-export { createSortStage, createLimitStage, createSkipStage, SortSpec, SortStage, LimitStage, SkipStage, SortDirection, NullPosition, SortOptions, LimitOptions } from './stages/sort-limit'
-export { createCubeStage, createRollupStage, createGroupingSetsStage, CubeStage, RollupStage, GroupingSetsStage, CubeSpec, RollupSpec, GroupingSetsSpec, grouping, groupingId } from './stages/cube-rollup'
-export { createStreamingPipeline, StreamingPipeline, StreamingPipelineOptions, WindowedAggregation, IncrementalResult, LateDataOutput, CheckpointState } from './streaming'
+export { createMatchStage, type MatchPredicate, type MatchStage, type CompoundPredicate, type FieldPredicate } from './stages/match'
+export { createGroupStage, type GroupSpec, type GroupStage, type Accumulator, type AccumulatorType, type GroupKey, type GroupResult } from './stages/group'
+export { createProjectStage, type ProjectSpec, type ProjectStage, type FieldProjection, type ComputedField } from './stages/project'
+export { createSortStage, createLimitStage, createSkipStage, type SortSpec, type SortStage, type LimitStage, type SkipStage, type SortDirection, type NullPosition, type SortOptions, type LimitOptions } from './stages/sort-limit'
+export { createCubeStage, createRollupStage, createGroupingSetsStage, type CubeStage, type RollupStage, type GroupingSetsStage, type CubeSpec, type RollupSpec, type GroupingSetsSpec, grouping, groupingId, type GroupedRow } from './stages/cube-rollup'
+export { createStreamingPipeline, type StreamingPipeline, type StreamingPipelineOptions, type WindowedAggregation, type IncrementalResult, type LateDataOutput, type CheckpointState } from './streaming'

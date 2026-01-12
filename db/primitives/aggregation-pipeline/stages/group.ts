@@ -153,21 +153,25 @@ function evaluateExpression(expr: unknown, doc: unknown): unknown {
 
   // $subtract
   if (exprObj.$subtract) {
-    const [a, b] = (exprObj.$subtract as (string | number)[]).map((v) =>
+    const mapped = (exprObj.$subtract as (string | number)[]).map((v) =>
       typeof v === 'string' && v.startsWith('$')
         ? (getFieldValue(doc, v) as number) || 0
         : (v as number)
     )
+    const a = mapped[0] ?? 0
+    const b = mapped[1] ?? 0
     return a - b
   }
 
   // $divide
   if (exprObj.$divide) {
-    const [a, b] = (exprObj.$divide as (string | number)[]).map((v) =>
+    const mapped = (exprObj.$divide as (string | number)[]).map((v) =>
       typeof v === 'string' && v.startsWith('$')
         ? (getFieldValue(doc, v) as number) || 0
         : (v as number)
     )
+    const a = mapped[0] ?? 0
+    const b = mapped[1] ?? 0
     return b !== 0 ? a / b : 0
   }
 
@@ -214,21 +218,25 @@ function evaluateCondition(condition: unknown, doc: unknown): boolean {
 
   // $gt
   if (condObj.$gt) {
-    const [a, b] = (condObj.$gt as (string | number)[]).map((v) =>
+    const mapped = (condObj.$gt as (string | number)[]).map((v) =>
       typeof v === 'string' && v.startsWith('$')
         ? (getFieldValue(doc, v) as number) || 0
         : (v as number)
     )
+    const a = mapped[0] ?? 0
+    const b = mapped[1] ?? 0
     return a > b
   }
 
   // $lt
   if (condObj.$lt) {
-    const [a, b] = (condObj.$lt as (string | number)[]).map((v) =>
+    const mapped = (condObj.$lt as (string | number)[]).map((v) =>
       typeof v === 'string' && v.startsWith('$')
         ? (getFieldValue(doc, v) as number) || 0
         : (v as number)
     )
+    const a = mapped[0] ?? 0
+    const b = mapped[1] ?? 0
     return a < b
   }
 
@@ -244,11 +252,13 @@ function evaluateCondition(condition: unknown, doc: unknown): boolean {
 
   // $gte
   if (condObj.$gte) {
-    const [a, b] = (condObj.$gte as (string | number)[]).map((v) =>
+    const mapped = (condObj.$gte as (string | number)[]).map((v) =>
       typeof v === 'string' && v.startsWith('$')
         ? (getFieldValue(doc, v) as number) || 0
         : (v as number)
     )
+    const a = mapped[0] ?? 0
+    const b = mapped[1] ?? 0
     return a >= b
   }
 

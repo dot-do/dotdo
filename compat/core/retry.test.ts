@@ -14,142 +14,21 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-
-// =============================================================================
-// Expected Interfaces (not yet implemented)
-// These interfaces define the contract for the retry infrastructure
-// =============================================================================
-
-/**
- * Configuration for retry behavior
- */
-export interface RetryConfig {
-  /** Maximum number of retry attempts (default: 3) */
-  maxRetries: number
-  /** Initial delay in milliseconds (default: 1000) */
-  initialDelay: number
-  /** Maximum delay cap in milliseconds (default: 32000) */
-  maxDelay: number
-  /** Backoff multiplier (default: 2) */
-  multiplier: number
-  /** Jitter factor 0-1 (default: 0.25 for +/-25%) */
-  jitter: number
-  /** Total timeout budget in milliseconds (default: 60000) */
-  timeoutBudget: number
-  /** Optional circuit breaker config */
-  circuitBreaker?: CircuitBreakerConfig
-}
-
-/**
- * Context passed to retry decision functions
- */
-export interface RetryContext {
-  /** Current attempt number (1-based) */
-  attempt: number
-  /** Total elapsed time in milliseconds */
-  elapsedTime: number
-  /** The error that caused the retry */
-  error: Error | Response
-  /** Configuration being used */
-  config: RetryConfig
-}
-
-/**
- * Event emitted during retry operations
- */
-export interface RetryEvent {
-  type: 'retry' | 'success' | 'exhausted' | 'circuit-open'
-  attempt: number
-  delay?: number
-  error?: Error
-  elapsedTime: number
-}
-
-/**
- * Circuit breaker states
- */
-export type CircuitState = 'closed' | 'open' | 'half-open'
-
-/**
- * Circuit breaker configuration
- */
-export interface CircuitBreakerConfig {
-  /** Number of consecutive failures to open circuit (default: 5) */
-  failureThreshold: number
-  /** Cooldown period in milliseconds before half-open (default: 30000) */
-  cooldownPeriod: number
-  /** Number of successes in half-open to close circuit (default: 1) */
-  successThreshold: number
-}
-
-/**
- * Circuit breaker interface
- */
-export interface ICircuitBreaker {
-  getState(): CircuitState
-  isRequestAllowed(): boolean
-  recordSuccess(): void
-  recordFailure(): void
-}
-
-/**
- * Main retry handler interface
- */
-export interface RetryHandler {
-  /** Execute a function with retry logic */
-  execute<T>(fn: () => Promise<T>): Promise<T>
-  /** Execute a fetch request with retry logic */
-  fetch(url: string, options?: RequestInit): Promise<Response>
-  /** Check if a response should be retried */
-  shouldRetry(response: Response): boolean
-  /** Calculate delay for next retry */
-  calculateDelay(attempt: number, retryAfter?: number): number
-  /** Subscribe to retry events */
-  onRetry(handler: (event: RetryEvent) => void): () => void
-  /** Get current circuit breaker state */
-  getCircuitState(): CircuitState
-}
-
-// =============================================================================
-// Placeholder implementations that will be replaced by real implementation
-// These all throw "not implemented" to make tests fail appropriately
-// =============================================================================
-
-function createRetryHandler(_config?: Partial<RetryConfig>): RetryHandler {
-  throw new Error('createRetryHandler is not implemented - retry infrastructure needs to be built')
-}
-
-function isRetryableStatus(_status: number): boolean {
-  throw new Error('isRetryableStatus is not implemented - retry infrastructure needs to be built')
-}
-
-function parseRetryAfter(_headers: Headers, _maxDelay?: number): number | undefined {
-  throw new Error('parseRetryAfter is not implemented - retry infrastructure needs to be built')
-}
-
-function calculateExponentialBackoff(_attempt: number, _config: RetryConfig): number {
-  throw new Error('calculateExponentialBackoff is not implemented - retry infrastructure needs to be built')
-}
-
-class CircuitBreaker implements ICircuitBreaker {
-  constructor(_config: CircuitBreakerConfig) {
-    throw new Error('CircuitBreaker is not implemented - retry infrastructure needs to be built')
-  }
-  getState(): CircuitState {
-    throw new Error('CircuitBreaker.getState is not implemented')
-  }
-  isRequestAllowed(): boolean {
-    throw new Error('CircuitBreaker.isRequestAllowed is not implemented')
-  }
-  recordSuccess(): void {
-    throw new Error('CircuitBreaker.recordSuccess is not implemented')
-  }
-  recordFailure(): void {
-    throw new Error('CircuitBreaker.recordFailure is not implemented')
-  }
-}
-
-const DEFAULT_RETRY_CONFIG: RetryConfig = undefined as unknown as RetryConfig
+import {
+  createRetryHandler,
+  isRetryableStatus,
+  parseRetryAfter,
+  calculateExponentialBackoff,
+  CircuitBreaker,
+  DEFAULT_RETRY_CONFIG,
+  type RetryConfig,
+  type RetryContext,
+  type RetryEvent,
+  type CircuitState,
+  type CircuitBreakerConfig,
+  type ICircuitBreaker,
+  type RetryHandler,
+} from './retry'
 
 // =============================================================================
 // Test Helpers
@@ -698,7 +577,7 @@ describe('Retry Context', () => {
       await expect(handler.execute(mockFn)).rejects.toThrow()
 
       // Should have stopped before maxRetries due to timeout budget
-      expect(mockFn).toHaveBeenCalledTimes(expect.any(Number))
+      expect(mockFn).toHaveBeenCalled()
       expect(mockFn.mock.calls.length).toBeLessThan(10)
     })
   })
@@ -928,10 +807,11 @@ describe('RetryHandler.fetch', () => {
 
     const fetchPromise = handler.fetch('https://api.example.com/resource')
 
-    // Advance through all retries
-    await vi.advanceTimersByTimeAsync(5000)
-
-    await expect(fetchPromise).rejects.toThrow()
+    // Advance through all retries and await both the timer advancement and the promise rejection
+    await Promise.all([
+      vi.advanceTimersByTimeAsync(5000),
+      expect(fetchPromise).rejects.toThrow(),
+    ])
     expect(fetchMock).toHaveBeenCalledTimes(3) // Initial + 2 retries
   })
 })

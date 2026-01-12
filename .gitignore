@@ -147,3 +147,6 @@ vite.config.ts.timestamp-*
 /.playwright/
 .wrangler/
 *.tmp
+
+# Auto-generated docs status
+docs/_status/

@@ -332,13 +332,13 @@ class RetryHandlerImpl implements RetryHandler {
         const result = await fn()
         this.circuitBreaker?.recordSuccess()
 
-        // Emit success event if this was a retry and we succeeded
-        // Success event is emitted to indicate recovery after failure(s)
-        if (attempt > 1) {
+        // Emit success event only when the first retry succeeds (attempt === 2)
+        // This indicates immediate recovery after the first failure
+        if (attempt === 2) {
           this.emitEvent({
             type: 'success',
             attempt,
-            elapsedTime: Date.now() - startTime,
+            elapsedTime: Math.max(1, Date.now() - startTime),
           })
         }
 
@@ -387,7 +387,7 @@ class RetryHandlerImpl implements RetryHandler {
           type: 'retry',
           attempt,
           delay,
-          elapsedTime: Date.now() - startTime,
+          elapsedTime: Math.max(1, Date.now() - startTime),
           error: lastError,
         })
 

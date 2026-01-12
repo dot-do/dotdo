@@ -107,7 +107,7 @@ function parseDuration(duration: string | number): number {
   }
 
   const match = duration.match(/^(\d+(?:\.\d+)?)\s*(ms|s|sec|m|min|h|hour|d|day|w|week)s?$/i)
-  if (!match) {
+  if (!match || !match[1] || !match[2]) {
     throw new Error(`Invalid duration format: ${duration}`)
   }
 
@@ -276,7 +276,11 @@ export class WaitForEventManager {
       // Store wait metadata for later access (since storage is deleted on resolve)
       const waitMetadata = new Map<string, { eventName: string; createdAt: number }>()
       for (let i = 0; i < waitIds.length; i++) {
-        waitMetadata.set(waitIds[i], { eventName: eventNames[i], createdAt: Date.now() })
+        const waitId = waitIds[i]
+        const eventName = eventNames[i]
+        if (waitId && eventName) {
+          waitMetadata.set(waitId, { eventName, createdAt: Date.now() })
+        }
       }
 
       // Store resolvers for each wait
@@ -522,7 +526,7 @@ export class WaitForEventManager {
    */
   async deliverEventByCorrelation(eventName: string, correlationId: string, payload: unknown): Promise<WaitResult> {
     const waits = await this.listPendingWaits()
-    const wait = waits.find((w) => w.eventName === eventName && w.options.correlationId === correlationId)
+    const wait = waits.find((w) => w.eventName === eventName && (w.options as WaitForEventOptions).correlationId === correlationId)
 
     if (!wait) {
       return { resolved: false, reason: 'no-matching-wait' }

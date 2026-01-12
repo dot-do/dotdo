@@ -713,6 +713,10 @@ export class WorkersAI {
 
     const embedding = response.data[0]
 
+    if (!embedding) {
+      throw new Error('No embedding returned from Workers AI')
+    }
+
     return {
       embedding,
       dimension: embedding.length,

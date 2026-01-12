@@ -202,7 +202,7 @@ function parseDuration(duration: string | number): number {
 
   // Support formats like "100ms", "1 second", "30 seconds", "1 hour", etc.
   const match = duration.match(/^(\d+(?:\.\d+)?)\s*(ms|millisecond|s|sec|second|m|min|minute|h|hr|hour|d|day|w|week)s?$/i)
-  if (!match) {
+  if (!match || !match[1] || !match[2]) {
     throw new Error(`Invalid duration format: ${duration}`)
   }
 
@@ -590,7 +590,7 @@ export class WorkflowRuntime {
     const stepStates = await this.storage.list<PersistedStepState>({ prefix: 'workflow:step:' })
     for (const [key, stepState] of stepStates) {
       const indexMatch = key.match(/workflow:step:(\d+)/)
-      if (indexMatch) {
+      if (indexMatch && indexMatch[1]) {
         const index = parseInt(indexMatch[1], 10)
         this._stepResults[index] = {
           name: stepState.name,
@@ -612,7 +612,7 @@ export class WorkflowRuntime {
     for (const [key, parallelState] of parallelStates) {
       // Key format: workflow:parallel:{stepIndex}:{stepName}
       const match = key.match(/workflow:parallel:(\d+):(.+)/)
-      if (match) {
+      if (match && match[1] && match[2]) {
         const stepIndex = parseInt(match[1], 10)
         const parallelStepName = match[2]
 
@@ -631,17 +631,20 @@ export class WorkflowRuntime {
         }
 
         // Add the parallel step result
-        this._stepResults[stepIndex].parallelResults![parallelStepName] = {
-          name: parallelState.name,
-          status: parallelState.status as 'pending' | 'running' | 'completed' | 'failed',
-          output: parallelState.output,
-          duration: parallelState.duration,
-          startedAt: parallelState.startedAt ? new Date(parallelState.startedAt) : undefined,
-          completedAt: parallelState.completedAt ? new Date(parallelState.completedAt) : undefined,
-        }
-        if (parallelState.error) {
-          this._stepResults[stepIndex].parallelResults![parallelStepName].error = new Error(parallelState.error.message)
-          this._stepResults[stepIndex].parallelResults![parallelStepName].error!.name = parallelState.error.name
+        const stepResult = this._stepResults[stepIndex]
+        if (stepResult?.parallelResults) {
+          stepResult.parallelResults[parallelStepName] = {
+            name: parallelState.name,
+            status: parallelState.status as 'pending' | 'running' | 'completed' | 'failed',
+            output: parallelState.output,
+            duration: parallelState.duration,
+            startedAt: parallelState.startedAt ? new Date(parallelState.startedAt) : undefined,
+            completedAt: parallelState.completedAt ? new Date(parallelState.completedAt) : undefined,
+          }
+          if (parallelState.error) {
+            stepResult.parallelResults[parallelStepName].error = new Error(parallelState.error.message)
+            stepResult.parallelResults[parallelStepName].error!.name = parallelState.error.name
+          }
         }
       }
     }
@@ -656,6 +659,9 @@ export class WorkflowRuntime {
   private async executeSteps(): Promise<void> {
     while (this._currentStepIndex < this._steps.length && this._state === 'running') {
       const step = this._steps[this._currentStepIndex]
+      if (!step) {
+        throw new Error(`Invalid step index: ${this._currentStepIndex}`)
+      }
       const stepResult = await this.executeStep(step, this._currentStepIndex)
 
       this._stepResults[this._currentStepIndex] = stepResult
@@ -676,7 +682,7 @@ export class WorkflowRuntime {
       })
 
       if (stepResult.status === 'failed') {
-        throw stepResult.error || new Error(`Step '${step.name}' failed`)
+        throw stepResult.error || new Error(`Step '${stepResult.name}' failed`)
       }
 
       // Check if workflow was paused (e.g., by waitForEvent)

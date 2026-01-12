@@ -293,6 +293,9 @@ export class OpenAIProvider extends BaseProvider {
     }
 
     const choice = response.choices[0]
+    if (!choice) {
+      throw new Error('No response choice returned from OpenAI')
+    }
     const message = choice.message
 
     const toolCalls: ToolCall[] | undefined = message.tool_calls?.map((tc) => ({

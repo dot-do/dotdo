@@ -408,7 +408,7 @@ function parseCollectionRpcMethod(method: string): { noun: string; action: strin
   if (!match) return null
 
   const [, noun, action] = match
-  return { noun, action }
+  return { noun: noun!, action: action! }
 }
 
 /**
@@ -840,7 +840,7 @@ export class RPCServer {
    */
   handleWebSocketRpc(): Response {
     const pair = new WebSocketPair()
-    const [client, server] = Object.values(pair)
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket]
 
     const ctx = this.createSession()
 
@@ -1057,40 +1057,41 @@ export class RPCServer {
     let current: unknown = this.doInstance
 
     // If the first step is accessing '$', use the WorkflowContext directly
-    if (chain.length > 0 && chain[0].type === 'property' && (chain[0] as ChainPropertyStep).key === '$' && workflowContext) {
+    if (chain.length > 0 && chain[0]!.type === 'property' && (chain[0] as ChainPropertyStep).key === '$' && workflowContext) {
       current = workflowContext
       chain = chain.slice(1) // Skip the '$' step
     }
 
     for (let i = 0; i < chain.length; i++) {
-      const step = chain[i]
+      const step = chain[i]!
 
       switch (step.type) {
         case 'property': {
+          const propStep = step as ChainPropertyStep
           // Validate the step
-          if (typeof step.key !== 'string') {
+          if (typeof propStep.key !== 'string') {
             throw { code: 'INVALID_STEP', message: 'Property step requires a string key', status: 400 }
           }
 
           // Block access to private/internal properties
-          if (step.key.startsWith('_')) {
-            throw { code: 'BLOCKED_ACCESS', message: `Access to private property '${step.key}' is blocked`, status: 404 }
+          if (propStep.key.startsWith('_')) {
+            throw { code: 'BLOCKED_ACCESS', message: `Access to private property '${propStep.key}' is blocked`, status: 404 }
           }
 
           // Block access to internal DO methods on first step (from root)
-          if (i === 0 && this.blockedMethods.has(step.key)) {
-            throw { code: 'BLOCKED_ACCESS', message: `Access to '${step.key}' is blocked`, status: 404 }
+          if (i === 0 && this.blockedMethods.has(propStep.key)) {
+            throw { code: 'BLOCKED_ACCESS', message: `Access to '${propStep.key}' is blocked`, status: 404 }
           }
 
           if (current === null || current === undefined) {
-            throw { code: 'NOT_FOUND', message: `Cannot access property '${step.key}' of ${current}`, status: 404 }
+            throw { code: 'NOT_FOUND', message: `Cannot access property '${propStep.key}' of ${current}`, status: 404 }
           }
 
           // For objects with a Proxy get trap (like WorkflowContext), accessing the property triggers the proxy
-          const value = (current as Record<string, unknown>)[step.key]
+          const value = (current as Record<string, unknown>)[propStep.key]
 
-          if (value === undefined && !(step.key in (current as object))) {
-            throw { code: 'NOT_FOUND', message: `Property '${step.key}' not found`, status: 404 }
+          if (value === undefined && !(propStep.key in (current as object))) {
+            throw { code: 'NOT_FOUND', message: `Property '${propStep.key}' not found`, status: 404 }
           }
 
           current = value
@@ -1098,12 +1099,13 @@ export class RPCServer {
         }
 
         case 'call': {
-          const args = step.args ?? []
+          const callStep = step as ChainCallStep & { key?: string }
+          const args = callStep.args ?? []
 
           // SDK Combined Format: { type: 'call', key: 'methodName', args: [...] }
           // This combines property access and method call in one step.
           // When 'key' is present, first access the property, then call it.
-          const combinedKey = (step as { key?: string }).key
+          const combinedKey = callStep.key
 
           if (combinedKey !== undefined) {
             // Combined call step - first access the property, then call it
@@ -1171,7 +1173,8 @@ export class RPCServer {
         }
 
         case 'index': {
-          if (typeof step.index !== 'number') {
+          const indexStep = step as ChainIndexStep
+          if (typeof indexStep.index !== 'number') {
             throw { code: 'INVALID_STEP', message: 'Index step requires a numeric index', status: 400 }
           }
 
@@ -1179,15 +1182,15 @@ export class RPCServer {
             throw { code: 'NOT_INDEXABLE', message: 'Value is not an array, cannot use index access', status: 400 }
           }
 
-          if (step.index < 0 || step.index >= current.length) {
+          if (indexStep.index < 0 || indexStep.index >= current.length) {
             throw {
               code: 'INDEX_OUT_OF_BOUNDS',
-              message: `Index ${step.index} is out of bounds (array length: ${current.length})`,
+              message: `Index ${indexStep.index} is out of bounds (array length: ${current.length})`,
               status: 404
             }
           }
 
-          current = current[step.index]
+          current = current[indexStep.index]
           break
         }
 
@@ -1699,7 +1702,7 @@ export class RPCServer {
 
         // Extract the first identifier
         const match = cleaned.match(/^\s*(\w+)/)
-        return match?.[1] || ''
+        return match?.[1] ?? ''
       })
       .filter((p) => p.length > 0)
   }

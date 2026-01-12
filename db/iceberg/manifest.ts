@@ -323,6 +323,7 @@ function manifestMatchesFilter(entry: ManifestListEntry, filterKeys: string[], f
     }
 
     const summary = entry.partitions[partitionIndex]
+    if (!summary) continue
 
     // No bounds for this field - cannot prune
     if (!summary.lowerBound && !summary.upperBound) {

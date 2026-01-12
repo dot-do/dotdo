@@ -328,7 +328,7 @@ class StreamImpl<T> implements Stream<T> {
   }
 
   filter(predicate: (item: T) => boolean | Promise<boolean>): Stream<T> {
-    const newStream = new StreamImpl<T>(this.source, this.ctx, this as unknown as StreamImpl<unknown>)
+    const newStream = new StreamImpl<T>(this.source, this.ctx, this as StreamImpl<unknown>)
     newStream.pipeline.push(async (item) => {
       const result = await predicate(item as T)
       if (!result) return Symbol.for('skip')
@@ -339,12 +339,12 @@ class StreamImpl<T> implements Stream<T> {
       const op = newStream.processItem(item as unknown)
       newStream.pendingOperations.push(op)
     })
-    this.ctx.registerStream(newStream)
+    this.ctx.registerStream(newStream as StreamImpl<unknown>)
     return newStream
   }
 
   map<U>(fn: (item: T) => U | Promise<U>): Stream<U> {
-    const newStream = new StreamImpl<U>(this.source, this.ctx, this as unknown as StreamImpl<unknown>)
+    const newStream = new StreamImpl<U>(this.source, this.ctx, this as StreamImpl<unknown>)
     newStream.pipeline.push(async (item) => {
       return await fn(item as T)
     })
@@ -353,12 +353,12 @@ class StreamImpl<T> implements Stream<T> {
       const op = newStream.processItem(item as unknown)
       newStream.pendingOperations.push(op)
     })
-    this.ctx.registerStream(newStream)
+    this.ctx.registerStream(newStream as StreamImpl<unknown>)
     return newStream
   }
 
   flatMap<U>(fn: (item: T) => U[] | Promise<U[]>): Stream<U> {
-    const newStream = new StreamImpl<U>(this.source, this.ctx, this as unknown as StreamImpl<unknown>)
+    const newStream = new StreamImpl<U>(this.source, this.ctx, this as StreamImpl<unknown>)
     newStream.pipeline.push(async (item) => {
       const result = await fn(item as T)
       return { __flatMap: result }
@@ -368,21 +368,21 @@ class StreamImpl<T> implements Stream<T> {
       const op = newStream.processItem(item as unknown)
       newStream.pendingOperations.push(op)
     })
-    this.ctx.registerStream(newStream)
+    this.ctx.registerStream(newStream as StreamImpl<unknown>)
     return newStream
   }
 
   enrich<U>(fn: (item: T, ctx: StreamContext) => U | Promise<U>): Stream<U> {
-    const newStream = new StreamImpl<U>(this.source, this.ctx, this as unknown as StreamImpl<unknown>)
+    const newStream = new StreamImpl<U>(this.source, this.ctx, this as StreamImpl<unknown>)
     newStream.pipeline.push(async (item) => {
-      return await fn(item as T, this.ctx)
+      return await fn(item as T, this.ctx as unknown as StreamContext)
     })
     // Subscribe to parent to receive items, tracking async operations
     this.subscribe((item) => {
       const op = newStream.processItem(item as unknown)
       newStream.pendingOperations.push(op)
     })
-    this.ctx.registerStream(newStream)
+    this.ctx.registerStream(newStream as StreamImpl<unknown>)
     return newStream
   }
 
@@ -461,9 +461,39 @@ class StreamImpl<T> implements Stream<T> {
       this.throttleTimer = null
     }
     for (const item of this.throttleQueue) {
-      await this.deliverItem(item)
+      await this.deliverItem(item, true) // Skip throttle when flushing
     }
     this.throttleQueue = []
+
+    // Deliver buffered items
+    if (this._buffer.length > 0) {
+      const items = [...this._buffer]
+      this._buffer = []
+      for (const item of items) {
+        for (const subscriber of this.subscribers) {
+          subscriber(item)
+        }
+        if (this.forEachHandler) {
+          await this.forEachHandler(item)
+        }
+        // Also deliver to sinks
+        if (this.sink) {
+          if (this.sink.type === 'track' && this.sink.event) {
+            const handlers = this.ctx.getTrackHandlers(this.sink.event)
+            for (const handler of handlers) {
+              handler(item)
+            }
+          } else if (this.sink.type === 'measure' && this.sink.metric) {
+            const handlers = this.ctx.getMeasureHandlers(this.sink.metric)
+            for (const handler of handlers) {
+              const value = typeof item === 'number' ? item : (item as Record<string, unknown>)?.value as number ?? 0
+              const labels = (item as Record<string, unknown>)?.labels as Record<string, string> ?? {}
+              handler(value, labels)
+            }
+          }
+        }
+      }
+    }
   }
 
   async start(): Promise<void> {
@@ -594,16 +624,16 @@ class StreamImpl<T> implements Stream<T> {
     }
   }
 
-  private async deliverItem(item: T): Promise<void> {
-    // Handle throttling
-    if (this.throttleMs > 0) {
+  private async deliverItem(item: T, skipThrottle = false): Promise<void> {
+    // Handle throttling (skipped when flushing throttled items)
+    if (this.throttleMs > 0 && !skipThrottle) {
       const now = Date.now()
       if (now - this.lastEmitTime < this.throttleMs) {
         this.throttleQueue.push(item)
         if (!this.throttleTimer) {
           this.throttleTimer = setTimeout(() => {
             const next = this.throttleQueue.shift()
-            if (next) this.deliverItem(next)
+            if (next) this.deliverItem(next, true)
             this.throttleTimer = null
           }, this.throttleMs - (now - this.lastEmitTime))
         }
@@ -612,17 +642,18 @@ class StreamImpl<T> implements Stream<T> {
       this.lastEmitTime = now
     }
 
-    // Handle buffering
+    // Handle buffering - buffer items and deliver on flush
     if (this._bufferCapacity < Infinity) {
       this._buffer.push(item)
       if (this._buffer.length > this._bufferCapacity) {
         if (this._bufferStrategy === 'dropOldest') {
           this._buffer.shift()
         } else {
-          this._buffer.pop()
-          return // Drop newest means don't deliver this one
+          this._buffer.pop() // Remove the item we just pushed (newest)
         }
       }
+      // When buffering, don't deliver immediately - wait for flush
+      return
     }
 
     for (const subscriber of this.subscribers) {
@@ -631,6 +662,29 @@ class StreamImpl<T> implements Stream<T> {
 
     if (this.forEachHandler) {
       await this.forEachHandler(item)
+    }
+
+    // Deliver to sink if configured
+    if (this.sink) {
+      if (this.sink.type === 'track' && this.sink.event) {
+        const handlers = this.ctx.getTrackHandlers(this.sink.event)
+        for (const handler of handlers) {
+          handler(item)
+        }
+      } else if (this.sink.type === 'measure' && this.sink.metric) {
+        const handlers = this.ctx.getMeasureHandlers(this.sink.metric)
+        for (const handler of handlers) {
+          // For measure sinks, extract value and labels from the item
+          const value = typeof item === 'number' ? item : (item as Record<string, unknown>)?.value as number ?? 0
+          const labels = (item as Record<string, unknown>)?.labels as Record<string, string> ?? {}
+          handler(value, labels)
+        }
+      } else if (this.sink.type === 'view' && this.sink.view) {
+        const handlers = this.ctx.getViewHandlers(this.sink.view)
+        for (const handler of handlers) {
+          handler(item)
+        }
+      }
     }
   }
 }
@@ -691,11 +745,11 @@ class KeyedStreamImpl<T, K extends string> implements KeyedStream<T, K> {
   }
 
   join<U>(other: KeyedStream<U, K>): JoinBuilder<T, U, K> {
-    return new JoinBuilderImpl<T, U, K>(this, other, 'inner', this.ctx)
+    return new JoinBuilderImpl<T, U, K>(this, other, 'inner', this.ctx) as JoinBuilder<T, U, K>
   }
 
   leftJoin<U>(other: KeyedStream<U, K>): LeftJoinBuilder<T, U, K> {
-    return new JoinBuilderImpl<T, U, K>(this, other, 'left', this.ctx)
+    return new JoinBuilderImpl<T, U, K>(this, other, 'left', this.ctx) as LeftJoinBuilder<T, U, K>
   }
 
   coGroup<U>(other: KeyedStream<U, K>): CoGroupBuilder<T, U, K> {
@@ -800,7 +854,7 @@ class WindowedStreamImpl<T, K extends string> implements WindowedStream<T, K> {
   async flush(): Promise<void> {
     // Trigger window close for all pending windows
     for (const [windowKey, state] of this.windowState.entries()) {
-      const [key] = windowKey.split('|')
+      const key = windowKey.split('|')[0] ?? ''
       const windowInfo = this.computeWindowInfo(state.lastTimestamp)
       for (const handler of this.windowCloseHandlers) {
         handler(key, state.elements, windowInfo)
@@ -899,7 +953,9 @@ class WindowedStreamImpl<T, K extends string> implements WindowedStream<T, K> {
     const windowsToClose: Array<{ key: string; windowKey: string; state: { elements: T[]; lastTimestamp: number } }> = []
 
     for (const [windowKey, state] of this.windowState.entries()) {
-      const [key, windowId] = windowKey.split('|')
+      const parts = windowKey.split('|')
+      const key = parts[0] ?? ''
+      const windowId = parts[1] ?? '0'
       let shouldClose = false
       let windowInfo: WindowInfo
 
@@ -911,7 +967,7 @@ class WindowedStreamImpl<T, K extends string> implements WindowedStream<T, K> {
         shouldClose = currentTime >= windowEnd
       } else if (this.window.type === 'sliding') {
         const size = this.window.size!
-        const slide = this.window.slide!
+        const _slide = this.window.slide!
         const windowStart = parseInt(windowId)
         const windowEnd = windowStart + size
         windowInfo = { start: windowStart, end: windowEnd }
@@ -1034,7 +1090,7 @@ class AggregatedStreamImpl<T, K extends string> implements AggregatedStream<T, K
   }
 }
 
-class JoinBuilderImpl<L, R, K extends string> implements JoinBuilder<L, R, K>, LeftJoinBuilder<L, R, K> {
+class JoinBuilderImpl<L, R, K extends string> {
   type = 'joined-stream' as const
   window?: number
 
@@ -1055,7 +1111,7 @@ class JoinBuilderImpl<L, R, K extends string> implements JoinBuilder<L, R, K>, L
     this.ctx = ctx
   }
 
-  within(duration: Duration): JoinBuilder<L, R, K> & LeftJoinBuilder<L, R, K> {
+  within(duration: Duration): JoinBuilderImpl<L, R, K> {
     this.window = toMillis(duration)
     return this
   }
@@ -1114,7 +1170,7 @@ class CoGroupBuilderImpl<L, R, K extends string> implements CoGroupBuilder<L, R,
 // Stream Context Implementation
 // ============================================================================
 
-class StreamContextImpl implements StreamContext {
+class StreamContextImpl {
   _storage = {
     customers: new Map<string, unknown>(),
   } as { customers: Map<string, unknown>; [key: string]: Map<string, unknown> }
@@ -1175,6 +1231,20 @@ class StreamContextImpl implements StreamContext {
       if (!this.entityActionHandlers.has(key)) this.entityActionHandlers.set(key, [])
       this.entityActionHandlers.get(key)!.push(handler)
     },
+  }
+
+  // Handler getters for sink delivery
+  getTrackHandlers(event: string): Array<(data: unknown) => void> {
+    return this.trackHandlers.get(event) ?? []
+  }
+
+  getMeasureHandlers(metric: string): Array<(value: number, labels: Record<string, string>) => void> {
+    return this.measureHandlers.get(metric) ?? []
+  }
+
+  getViewHandlers(view: string): Array<(data: unknown) => void> {
+    // View handlers not currently implemented, return empty array
+    return []
   }
 
   stream = {
@@ -1456,7 +1526,7 @@ class StreamContextImpl implements StreamContext {
       const viewStore = this.viewData.get(viewName)!
       return {
         get: async (key: string) => viewStore.get(key),
-        set: async (key: string, value: unknown) => viewStore.set(key, value),
+        set: async (key: string, value: unknown) => { viewStore.set(key, value) },
       }
     },
   })
@@ -1471,7 +1541,9 @@ class StreamContextImpl implements StreamContext {
 
       if (aggregateSpec || reduceSpec) {
         for (const [windowKey, state] of windowState.entries()) {
-          const [key, windowId] = windowKey.split('|')
+          const parts = windowKey.split('|')
+          const key = parts[0] ?? ''
+          const windowId = parts[1] ?? '0'
           let shouldClose = false
           let windowInfo: WindowInfo
 
@@ -1483,7 +1555,7 @@ class StreamContextImpl implements StreamContext {
             shouldClose = currentTime >= windowEnd
           } else if (windowedStream.window.type === 'sliding') {
             const size = windowedStream.window.size!
-            const slide = windowedStream.window.slide!
+            const _slide = windowedStream.window.slide!
             const windowStart = parseInt(windowId)
             const windowEnd = windowStart + size
             windowInfo = { start: windowStart, end: windowEnd }
@@ -1601,15 +1673,15 @@ class StreamContextImpl implements StreamContext {
           result[name] = elements.length
           break
         case 'sum':
-          result[name] = elements.reduce(
-            (sum, el) => sum + ((el as Record<string, number>)[aggSpec.field!] ?? 0),
+          result[name] = elements.reduce<number>(
+            (acc, el) => acc + ((el as Record<string, number>)[aggSpec.field!] ?? 0),
             0
           )
           break
         case 'avg':
           result[name] =
             elements.length > 0
-              ? elements.reduce((sum, el) => sum + ((el as Record<string, number>)[aggSpec.field!] ?? 0), 0) /
+              ? elements.reduce<number>((acc, el) => acc + ((el as Record<string, number>)[aggSpec.field!] ?? 0), 0) /
                 elements.length
               : 0
           break
@@ -1650,5 +1722,5 @@ class StreamContextImpl implements StreamContext {
 
 export function createStreamContext(): StreamContext {
   const ctx = new StreamContextImpl()
-  return ctx
+  return ctx as unknown as StreamContext
 }

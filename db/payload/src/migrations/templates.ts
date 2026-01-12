@@ -91,7 +91,7 @@ export function parseTimestampFromName(name: string): number {
   const match = name.match(/^(\d{8}_\d{6})/)
   if (!match) return 0
 
-  const ts = match[1]
+  const ts = match[1]!
   // Convert YYYYMMDD_HHMMSS to epoch-ish number for sorting
   const year = parseInt(ts.slice(0, 4), 10)
   const month = parseInt(ts.slice(4, 6), 10)

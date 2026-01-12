@@ -50,9 +50,9 @@ import type {
   ClusterHealthResponse,
   ClusterStatsResponse,
   InfoResponse,
-  NotFoundError,
-  ResponseError,
+  BulkOperationAction,
 } from './types'
+import { NotFoundError, ResponseError } from './types'
 
 // ============================================================================
 // CLIENT IMPLEMENTATION
@@ -311,11 +311,11 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
 
     let i = 0
     while (i < operations.length) {
-      const op = operations[i]
+      const op = operations[i] as Record<string, unknown>
 
       // Check operation type
-      if ('index' in op) {
-        const action = op.index
+      if ('index' in op && op.index) {
+        const action = op.index as BulkOperationAction
         const indexName = action._index || defaultIndex
         if (!indexName) {
           hasErrors = true
@@ -381,8 +381,8 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
             },
           })
         }
-      } else if ('create' in op) {
-        const action = op.create
+      } else if ('create' in op && op.create) {
+        const action = op.create as BulkOperationAction
         const indexName = action._index || defaultIndex
         if (!indexName) {
           hasErrors = true
@@ -453,8 +453,8 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
             },
           })
         }
-      } else if ('update' in op) {
-        const action = op.update
+      } else if ('update' in op && op.update) {
+        const action = op.update as BulkOperationAction
         const indexName = action._index || defaultIndex
         if (!indexName) {
           hasErrors = true
@@ -507,8 +507,8 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
             },
           })
         }
-      } else if ('delete' in op) {
-        const action = op.delete
+      } else if ('delete' in op && op.delete) {
+        const action = op.delete as BulkOperationAction
         const indexName = action._index || defaultIndex
         if (!indexName || !action._id) {
           hasErrors = true
@@ -535,7 +535,7 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
               _index: result._index,
               _id: result._id,
               _version: result._version,
-              result: result.result,
+              result: result.result === 'deleted' ? 'deleted' : 'noop',
               status: result.result === 'deleted' ? 200 : 404,
               _seq_no: result._seq_no,
               _primary_term: result._primary_term,
@@ -575,6 +575,18 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
 
     // For now, only support single index
     const indexName = indexNames[0]
+    if (!indexName) {
+      return {
+        took: 0,
+        timed_out: false,
+        _shards: { total: 1, successful: 1, skipped: 0, failed: 0 },
+        hits: {
+          total: { value: 0, relation: 'eq' },
+          max_score: null,
+          hits: [],
+        },
+      }
+    }
 
     const indexer = this.indexes.get(indexName)
     if (!indexer) {
@@ -650,8 +662,13 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
 
     // Create search executor with vector support if configured
     const searchOptions: SearchExecutorOptions = {}
-    if (this.options.vector) {
-      searchOptions.vector = this.options.vector
+    if (this.options.vector && this.options.vector.dimensions) {
+      searchOptions.vector = {
+        dimensions: this.options.vector.dimensions,
+        metric: this.options.vector.metric,
+        M: this.options.vector.M,
+        efConstruction: this.options.vector.efConstruction,
+      }
     } else if (mappings?.properties) {
       // Check for dense_vector field
       for (const [_, fieldMapping] of Object.entries(mappings.properties)) {
@@ -815,7 +832,7 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
     let totalDocs = 0
     let totalSize = 0
 
-    for (const indexer of this.indexes.values()) {
+    for (const indexer of Array.from(this.indexes.values())) {
       totalDocs += indexer.getDocCount()
       // Estimate size based on doc count
       totalSize += indexer.getDocCount() * 1000
@@ -897,8 +914,13 @@ class ElasticsearchClientImpl implements ElasticsearchClient {
       const indexer = this.getOrCreateIndexer(indexName)
       const options: SearchExecutorOptions = {}
 
-      if (this.options.vector) {
-        options.vector = this.options.vector
+      if (this.options.vector && this.options.vector.dimensions) {
+        options.vector = {
+          dimensions: this.options.vector.dimensions,
+          metric: this.options.vector.metric,
+          M: this.options.vector.M,
+          efConstruction: this.options.vector.efConstruction,
+        }
       }
 
       executor = createSearchExecutor(indexer, options)

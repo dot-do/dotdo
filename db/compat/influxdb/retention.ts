@@ -88,7 +88,7 @@ function parseDurationToMs(durationStr: string): number | null {
   }
 
   const match = durationStr.match(/^(\d+)(s|m|h|d|w|y)$/)
-  if (!match) {
+  if (!match || !match[1] || !match[2]) {
     throw new Error(`Invalid duration format: ${durationStr}`)
   }
 
@@ -104,7 +104,7 @@ function parseDurationToMs(durationStr: string): number | null {
     y: 365 * 24 * 60 * 60 * 1000,
   }
 
-  return value * ms[unit]
+  return value * ms[unit]!
 }
 
 /**

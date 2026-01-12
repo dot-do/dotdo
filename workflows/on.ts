@@ -135,10 +135,10 @@ export function unregisterHandler(eventKey: string, handler: Function): boolean 
   const index = registrations.findIndex(r => r.handler === handler)
   if (index === -1) return false
 
-  const [removed] = registrations.splice(index, 1)
+  const removed = registrations.splice(index, 1)[0]
 
   // Clean up context index
-  if (removed.context) {
+  if (removed && removed.context) {
     const contextEvents = contextIndex.get(removed.context)
     if (contextEvents) {
       // Only remove from index if no more handlers for this event/context combo
@@ -305,14 +305,14 @@ function parseNaturalSchedule(schedule: string): string {
   const timeMatch = lower.match(/at\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i)
 
   let dayNum = '*'
-  if (dayMatch) {
+  if (dayMatch && dayMatch[1]) {
     const dayName = dayMatch[1].charAt(0).toUpperCase() + dayMatch[1].slice(1)
     dayNum = DAYS[dayName] || DAYS[dayMatch[1]] || '*'
   }
 
   let hour = '0'
   let minute = '0'
-  if (timeMatch) {
+  if (timeMatch && timeMatch[1]) {
     hour = timeMatch[1]
     minute = timeMatch[2] || '0'
     if (timeMatch[3]?.toLowerCase() === 'pm' && parseInt(hour) < 12) {

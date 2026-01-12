@@ -1071,27 +1071,27 @@ class SDLParser {
       // Lookahead to distinguish 'index on (...)' from property named 'index'
       // Skip any comment tokens to find the next meaningful token
       let nextPos = this.pos + 1
-      while (nextPos < this.tokens.length && this.tokens[nextPos].type === TokenType.COMMENT) {
+      while (nextPos < this.tokens.length && this.tokens[nextPos]?.type === TokenType.COMMENT) {
         nextPos++
       }
       if (nextPos < this.tokens.length) {
         const nextToken = this.tokens[nextPos]
         // If next token is 'on', it's definitely an index definition
-        if (nextToken.value.toLowerCase() === 'on') {
+        if (nextToken && nextToken.value.toLowerCase() === 'on') {
           typeDef.indexes.push(this.parseIndex())
           return
         }
         // If next token is an identifier (like fts), check if 'on' comes after
-        if (nextToken.type === TokenType.IDENTIFIER) {
+        if (nextToken && nextToken.type === TokenType.IDENTIFIER) {
           // Skip to find 'on' after the using clause
           let checkPos = nextPos + 1
-          while (checkPos < this.tokens.length && this.tokens[checkPos].type === TokenType.COMMENT) {
+          while (checkPos < this.tokens.length && this.tokens[checkPos]?.type === TokenType.COMMENT) {
             checkPos++
           }
           // Check for namespace (fts::index) or 'on'
           if (checkPos < this.tokens.length) {
             const afterToken = this.tokens[checkPos]
-            if (afterToken.type === TokenType.NAMESPACE || afterToken.value.toLowerCase() === 'on') {
+            if (afterToken && (afterToken.type === TokenType.NAMESPACE || afterToken.value.toLowerCase() === 'on')) {
               typeDef.indexes.push(this.parseIndex())
               return
             }
@@ -1651,7 +1651,7 @@ class SDLParser {
     // Note: The reconstructed expression may have spaces around IS like .<author[ IS Post]
     const match = expression.match(/\.<(\w+)\[\s*IS\s+([^\]]+)\]/)
 
-    if (match) {
+    if (match && match[2]) {
       const forwardLink = match[1]
       const targetTypeStr = match[2].trim()
 
@@ -1660,7 +1660,7 @@ class SDLParser {
         const targetTypes = targetTypeStr.split('|').map(t => t.trim())
         return {
           name,
-          forwardLink,
+          forwardLink: forwardLink ?? '',
           targetType: targetTypes,
           cardinality,
           expression: expression.includes('union') ? expression : undefined,
@@ -1670,7 +1670,7 @@ class SDLParser {
 
       return {
         name,
-        forwardLink,
+        forwardLink: forwardLink ?? '',
         targetType: targetTypeStr, // This now correctly includes module-qualified names like 'blog::Post'
         cardinality,
         expression: expression.includes('union') ? expression : undefined,
@@ -2177,14 +2177,14 @@ class SDLParser {
     if (this.pos >= this.tokens.length) {
       return { type: TokenType.EOF, value: '', position: 0, line: 0, column: 0 }
     }
-    return this.tokens[this.pos]
+    return this.tokens[this.pos]!
   }
 
   private advance(): Token {
     if (!this.isAtEnd()) {
-      return this.tokens[this.pos++]
+      return this.tokens[this.pos++]!
     }
-    return this.tokens[this.tokens.length - 1]
+    return this.tokens[this.tokens.length - 1]!
   }
 
   private check(type: TokenType): boolean {
@@ -2205,7 +2205,7 @@ class SDLParser {
     const nextPos = this.pos + 1
     if (nextPos >= this.tokens.length) return false
     const token = this.tokens[nextPos]
-    return token.type === TokenType.IDENTIFIER && token.value.toLowerCase() === value.toLowerCase()
+    return token !== undefined && token.type === TokenType.IDENTIFIER && token.value.toLowerCase() === value.toLowerCase()
   }
 
   private matchIdentifier(value: string): boolean {

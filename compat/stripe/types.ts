@@ -1202,3 +1202,931 @@ export interface RequestOptions {
   /** Request timeout in ms */
   timeout?: number
 }
+
+// =============================================================================
+// Invoice Types
+// =============================================================================
+
+/**
+ * Stripe Invoice object
+ */
+export interface Invoice {
+  id: string
+  object: 'invoice'
+  account_country?: string | null
+  account_name?: string | null
+  account_tax_ids?: string[] | null
+  amount_due: number
+  amount_paid: number
+  amount_remaining: number
+  amount_shipping: number
+  application?: string | null
+  application_fee_amount?: number | null
+  attempt_count: number
+  attempted: boolean
+  auto_advance?: boolean
+  automatic_tax?: {
+    enabled: boolean
+    liability?: { type: string; account?: string } | null
+    status?: 'complete' | 'failed' | 'requires_location_inputs' | null
+  }
+  billing_reason?: InvoiceBillingReason | null
+  charge?: string | null
+  collection_method: 'charge_automatically' | 'send_invoice'
+  created: number
+  currency: string
+  custom_fields?: Array<{ name: string; value: string }> | null
+  customer?: string | null
+  customer_address?: Address | null
+  customer_email?: string | null
+  customer_name?: string | null
+  customer_phone?: string | null
+  customer_shipping?: Shipping | null
+  customer_tax_exempt?: 'none' | 'exempt' | 'reverse' | null
+  default_payment_method?: string | null
+  default_source?: string | null
+  default_tax_rates?: TaxRate[]
+  description?: string | null
+  discount?: Discount | null
+  discounts?: string[] | null
+  due_date?: number | null
+  effective_at?: number | null
+  ending_balance?: number | null
+  footer?: string | null
+  from_invoice?: { action: string; invoice: string } | null
+  hosted_invoice_url?: string | null
+  invoice_pdf?: string | null
+  last_finalization_error?: {
+    code?: string
+    message: string
+    param?: string
+    type: string
+  } | null
+  latest_revision?: string | null
+  lines: ListResponse<InvoiceLineItem>
+  livemode: boolean
+  metadata: Metadata
+  next_payment_attempt?: number | null
+  number?: string | null
+  on_behalf_of?: string | null
+  paid: boolean
+  paid_out_of_band: boolean
+  payment_intent?: string | null
+  payment_settings?: {
+    default_mandate?: string | null
+    payment_method_options?: Record<string, unknown> | null
+    payment_method_types?: string[] | null
+  }
+  period_end: number
+  period_start: number
+  post_payment_credit_notes_amount: number
+  pre_payment_credit_notes_amount: number
+  quote?: string | null
+  receipt_number?: string | null
+  rendering?: {
+    amount_tax_display?: string | null
+    pdf?: { page_size?: 'a4' | 'auto' | 'letter' } | null
+  } | null
+  shipping_cost?: {
+    amount_subtotal: number
+    amount_tax: number
+    amount_total: number
+    shipping_rate?: string | null
+  } | null
+  shipping_details?: Shipping | null
+  starting_balance: number
+  statement_descriptor?: string | null
+  status: InvoiceStatus | null
+  status_transitions?: {
+    finalized_at?: number | null
+    marked_uncollectible_at?: number | null
+    paid_at?: number | null
+    voided_at?: number | null
+  }
+  subscription?: string | null
+  subscription_details?: {
+    metadata?: Metadata | null
+  } | null
+  subtotal: number
+  subtotal_excluding_tax?: number | null
+  tax?: number | null
+  test_clock?: string | null
+  total: number
+  total_discount_amounts?: Array<{ amount: number; discount: string }> | null
+  total_excluding_tax?: number | null
+  total_tax_amounts?: Array<{
+    amount: number
+    inclusive: boolean
+    tax_rate: string
+  }> | null
+  transfer_data?: { amount?: number | null; destination: string } | null
+  webhooks_delivered_at?: number | null
+}
+
+export type InvoiceStatus = 'draft' | 'open' | 'paid' | 'uncollectible' | 'void'
+
+export type InvoiceBillingReason =
+  | 'automatic_pending_invoice_item_invoice'
+  | 'manual'
+  | 'quote_accept'
+  | 'subscription'
+  | 'subscription_create'
+  | 'subscription_cycle'
+  | 'subscription_threshold'
+  | 'subscription_update'
+  | 'upcoming'
+
+/**
+ * Invoice line item
+ */
+export interface InvoiceLineItem {
+  id: string
+  object: 'line_item'
+  amount: number
+  amount_excluding_tax?: number | null
+  currency: string
+  description?: string | null
+  discount_amounts?: Array<{ amount: number; discount: string }> | null
+  discountable: boolean
+  discounts?: string[] | null
+  invoice?: string | null
+  livemode: boolean
+  metadata: Metadata
+  period: { end: number; start: number }
+  plan?: object | null
+  price?: Price | null
+  proration: boolean
+  proration_details?: {
+    credited_items?: { invoice: string; invoice_line_items: string[] } | null
+  } | null
+  quantity?: number | null
+  subscription?: string | null
+  subscription_item?: string | null
+  tax_amounts?: Array<{
+    amount: number
+    inclusive: boolean
+    tax_rate: string
+    taxability_reason?: string | null
+    taxable_amount?: number | null
+  }> | null
+  tax_rates?: TaxRate[] | null
+  type: 'invoiceitem' | 'subscription'
+  unit_amount_excluding_tax?: string | null
+}
+
+/**
+ * Parameters for creating an invoice
+ */
+export interface InvoiceCreateParams {
+  customer?: string
+  auto_advance?: boolean
+  collection_method?: 'charge_automatically' | 'send_invoice'
+  currency?: string
+  description?: string
+  due_date?: number
+  footer?: string
+  metadata?: Metadata
+  on_behalf_of?: string
+  payment_settings?: {
+    default_mandate?: string
+    payment_method_options?: Record<string, unknown>
+    payment_method_types?: string[]
+  }
+  pending_invoice_items_behavior?: 'exclude' | 'include' | 'include_and_require'
+  rendering?: {
+    amount_tax_display?: 'exclude_tax' | 'include_inclusive_tax'
+  }
+  shipping_cost?: { shipping_rate?: string }
+  shipping_details?: Shipping
+  statement_descriptor?: string
+  subscription?: string
+}
+
+/**
+ * Parameters for updating an invoice
+ */
+export interface InvoiceUpdateParams {
+  auto_advance?: boolean
+  collection_method?: 'charge_automatically' | 'send_invoice'
+  description?: string | ''
+  due_date?: number
+  footer?: string | ''
+  metadata?: Metadata | ''
+  on_behalf_of?: string | ''
+  payment_settings?: {
+    default_mandate?: string
+    payment_method_options?: Record<string, unknown>
+    payment_method_types?: string[]
+  }
+  rendering?: {
+    amount_tax_display?: 'exclude_tax' | 'include_inclusive_tax'
+  }
+  shipping_cost?: { shipping_rate?: string } | ''
+  shipping_details?: Shipping | ''
+  statement_descriptor?: string | ''
+}
+
+/**
+ * Parameters for listing invoices
+ */
+export interface InvoiceListParams extends ListParams {
+  customer?: string
+  subscription?: string
+  status?: InvoiceStatus
+  collection_method?: 'charge_automatically' | 'send_invoice'
+  created?: RangeQueryParam
+  due_date?: RangeQueryParam
+}
+
+/**
+ * Parameters for paying an invoice
+ */
+export interface InvoicePayParams {
+  forgive?: boolean
+  mandate?: string
+  off_session?: boolean
+  paid_out_of_band?: boolean
+  payment_method?: string
+  source?: string
+}
+
+/**
+ * Parameters for finalizing an invoice
+ */
+export interface InvoiceFinalizeParams {
+  auto_advance?: boolean
+}
+
+// =============================================================================
+// Checkout Session Types
+// =============================================================================
+
+/**
+ * Stripe Checkout Session object
+ */
+export interface CheckoutSession {
+  id: string
+  object: 'checkout.session'
+  after_expiration?: {
+    recovery?: {
+      allow_promotion_codes: boolean
+      enabled: boolean
+      expires_at?: number | null
+      url?: string | null
+    } | null
+  } | null
+  allow_promotion_codes?: boolean | null
+  amount_subtotal?: number | null
+  amount_total?: number | null
+  automatic_tax?: {
+    enabled: boolean
+    liability?: { type: string; account?: string } | null
+    status?: 'complete' | 'failed' | 'requires_location_inputs' | null
+  }
+  billing_address_collection?: 'auto' | 'required' | null
+  cancel_url?: string | null
+  client_reference_id?: string | null
+  client_secret?: string | null
+  consent?: {
+    promotions?: 'opt_in' | 'opt_out' | null
+    terms_of_service?: 'accepted' | null
+  } | null
+  consent_collection?: {
+    payment_method_reuse_agreement?: { position: 'auto' | 'hidden' } | null
+    promotions?: 'auto' | 'none' | null
+    terms_of_service?: 'none' | 'required' | null
+  } | null
+  created: number
+  currency?: string | null
+  custom_fields?: Array<{
+    key: string
+    label: { custom?: string | null; type: 'custom' }
+    numeric?: { maximum_length?: number | null; minimum_length?: number | null } | null
+    optional: boolean
+    text?: { maximum_length?: number | null; minimum_length?: number | null } | null
+    type: 'dropdown' | 'numeric' | 'text'
+  }>
+  custom_text?: {
+    after_submit?: { message: string } | null
+    shipping_address?: { message: string } | null
+    submit?: { message: string } | null
+    terms_of_service_acceptance?: { message: string } | null
+  } | null
+  customer?: string | null
+  customer_creation?: 'always' | 'if_required' | null
+  customer_details?: {
+    address?: Address | null
+    email?: string | null
+    name?: string | null
+    phone?: string | null
+    tax_exempt?: 'none' | 'exempt' | 'reverse' | null
+    tax_ids?: Array<{ type: string; value: string }> | null
+  } | null
+  customer_email?: string | null
+  expires_at: number
+  invoice?: string | null
+  invoice_creation?: {
+    enabled: boolean
+    invoice_data?: {
+      account_tax_ids?: string[] | null
+      custom_fields?: Array<{ name: string; value: string }> | null
+      description?: string | null
+      footer?: string | null
+      metadata?: Metadata | null
+      rendering_options?: { amount_tax_display?: string | null } | null
+    } | null
+  } | null
+  line_items?: ListResponse<CheckoutSessionLineItem>
+  livemode: boolean
+  locale?: string | null
+  metadata: Metadata
+  mode: 'payment' | 'setup' | 'subscription'
+  payment_intent?: string | null
+  payment_link?: string | null
+  payment_method_collection?: 'always' | 'if_required' | null
+  payment_method_configuration_details?: { id: string; parent?: string | null } | null
+  payment_method_options?: Record<string, unknown> | null
+  payment_method_types?: string[]
+  payment_status: 'no_payment_required' | 'paid' | 'unpaid'
+  phone_number_collection?: { enabled: boolean } | null
+  recovered_from?: string | null
+  redirect_on_completion?: 'always' | 'if_required' | 'never' | null
+  return_url?: string | null
+  setup_intent?: string | null
+  shipping_address_collection?: { allowed_countries: string[] } | null
+  shipping_cost?: {
+    amount_subtotal: number
+    amount_tax: number
+    amount_total: number
+    shipping_rate?: string | null
+  } | null
+  shipping_details?: Shipping | null
+  shipping_options?: Array<{
+    shipping_amount: number
+    shipping_rate: string
+  }>
+  status: 'complete' | 'expired' | 'open' | null
+  submit_type?: 'auto' | 'book' | 'donate' | 'pay' | null
+  subscription?: string | null
+  success_url?: string | null
+  total_details?: {
+    amount_discount: number
+    amount_shipping: number
+    amount_tax: number
+  } | null
+  ui_mode?: 'embedded' | 'hosted' | null
+  url?: string | null
+}
+
+/**
+ * Checkout session line item
+ */
+export interface CheckoutSessionLineItem {
+  id: string
+  object: 'item'
+  amount_discount: number
+  amount_subtotal: number
+  amount_tax: number
+  amount_total: number
+  currency: string
+  description: string
+  price?: Price | null
+  quantity?: number | null
+}
+
+/**
+ * Parameters for creating a checkout session
+ */
+export interface CheckoutSessionCreateParams {
+  mode: 'payment' | 'setup' | 'subscription'
+  cancel_url?: string
+  success_url?: string
+  return_url?: string
+  client_reference_id?: string
+  customer?: string
+  customer_creation?: 'always' | 'if_required'
+  customer_email?: string
+  line_items?: Array<{
+    price?: string
+    price_data?: PriceData
+    quantity?: number
+    adjustable_quantity?: {
+      enabled: boolean
+      maximum?: number
+      minimum?: number
+    }
+  }>
+  metadata?: Metadata
+  payment_method_types?: string[]
+  payment_intent_data?: {
+    application_fee_amount?: number
+    capture_method?: 'automatic' | 'automatic_async' | 'manual'
+    description?: string
+    metadata?: Metadata
+    on_behalf_of?: string
+    receipt_email?: string
+    setup_future_usage?: 'off_session' | 'on_session'
+    shipping?: Shipping
+    statement_descriptor?: string
+    statement_descriptor_suffix?: string
+    transfer_data?: { amount?: number; destination: string }
+    transfer_group?: string
+  }
+  subscription_data?: {
+    application_fee_percent?: number
+    default_tax_rates?: string[]
+    description?: string
+    metadata?: Metadata
+    on_behalf_of?: string
+    transfer_data?: { amount_percent?: number; destination: string }
+    trial_end?: number
+    trial_period_days?: number
+  }
+  billing_address_collection?: 'auto' | 'required'
+  shipping_address_collection?: { allowed_countries: string[] }
+  shipping_options?: Array<{
+    shipping_rate?: string
+    shipping_rate_data?: {
+      display_name: string
+      type: 'fixed_amount'
+      fixed_amount: { amount: number; currency: string }
+      delivery_estimate?: {
+        maximum?: { unit: 'business_day' | 'day' | 'hour' | 'month' | 'week'; value: number }
+        minimum?: { unit: 'business_day' | 'day' | 'hour' | 'month' | 'week'; value: number }
+      }
+    }
+  }>
+  allow_promotion_codes?: boolean
+  consent_collection?: {
+    promotions?: 'auto' | 'none'
+    terms_of_service?: 'none' | 'required'
+  }
+  custom_text?: {
+    shipping_address?: { message: string }
+    submit?: { message: string }
+  }
+  expires_at?: number
+  locale?: string
+  phone_number_collection?: { enabled: boolean }
+  submit_type?: 'auto' | 'book' | 'donate' | 'pay'
+  ui_mode?: 'embedded' | 'hosted'
+}
+
+/**
+ * Parameters for listing checkout sessions
+ */
+export interface CheckoutSessionListParams extends ListParams {
+  customer?: string
+  customer_details?: { email: string }
+  payment_intent?: string
+  payment_link?: string
+  subscription?: string
+  status?: 'complete' | 'expired' | 'open'
+  created?: RangeQueryParam
+}
+
+// =============================================================================
+// Connect Types - Accounts
+// =============================================================================
+
+/**
+ * Stripe Connect Account object
+ */
+export interface Account {
+  id: string
+  object: 'account'
+  business_profile?: {
+    annual_revenue?: { amount?: number | null; currency?: string | null; fiscal_year_end?: string | null } | null
+    estimated_worker_count?: number | null
+    mcc?: string | null
+    monthly_estimated_revenue?: { amount: number; currency: string } | null
+    name?: string | null
+    product_description?: string | null
+    support_address?: Address | null
+    support_email?: string | null
+    support_phone?: string | null
+    support_url?: string | null
+    url?: string | null
+  } | null
+  business_type?: 'company' | 'government_entity' | 'individual' | 'non_profit' | null
+  capabilities?: {
+    card_payments?: 'active' | 'inactive' | 'pending'
+    transfers?: 'active' | 'inactive' | 'pending'
+    [key: string]: 'active' | 'inactive' | 'pending' | undefined
+  }
+  charges_enabled: boolean
+  company?: AccountCompany | null
+  controller?: {
+    fees?: { payer: 'account' | 'application' }
+    losses?: { payments: 'application' | 'stripe' }
+    requirement_collection?: 'application' | 'stripe'
+    stripe_dashboard?: { type: 'express' | 'full' | 'none' }
+    type?: 'account' | 'application'
+  } | null
+  country?: string
+  created?: number
+  default_currency?: string
+  details_submitted: boolean
+  email?: string | null
+  external_accounts?: ListResponse<BankAccount | Card>
+  future_requirements?: AccountRequirements | null
+  individual?: AccountIndividual | null
+  metadata: Metadata
+  payouts_enabled: boolean
+  requirements?: AccountRequirements | null
+  settings?: {
+    bacs_debit_payments?: { display_name?: string | null; service_user_number?: string | null }
+    branding?: {
+      icon?: string | null
+      logo?: string | null
+      primary_color?: string | null
+      secondary_color?: string | null
+    }
+    card_issuing?: { tos_acceptance?: { date?: number | null; ip?: string | null } }
+    card_payments?: {
+      decline_on?: { avs_failure?: boolean; cvc_failure?: boolean }
+      statement_descriptor_prefix?: string | null
+      statement_descriptor_prefix_kana?: string | null
+      statement_descriptor_prefix_kanji?: string | null
+    }
+    dashboard?: { display_name?: string | null; timezone?: string | null }
+    payments?: {
+      statement_descriptor?: string | null
+      statement_descriptor_kana?: string | null
+      statement_descriptor_kanji?: string | null
+    }
+    payouts?: {
+      debit_negative_balances?: boolean
+      schedule?: { delay_days?: number | 'minimum'; interval?: 'daily' | 'manual' | 'monthly' | 'weekly'; monthly_anchor?: number; weekly_anchor?: string }
+      statement_descriptor?: string | null
+    }
+    sepa_debit_payments?: { creditor_id?: string }
+    treasury?: { tos_acceptance?: { date?: number | null; ip?: string | null } }
+  } | null
+  tos_acceptance?: {
+    date?: number | null
+    ip?: string | null
+    service_agreement?: string | null
+    user_agent?: string | null
+  } | null
+  type?: 'custom' | 'express' | 'standard'
+}
+
+export interface AccountCompany {
+  address?: Address | null
+  address_kana?: Address | null
+  address_kanji?: Address | null
+  directors_provided?: boolean
+  executives_provided?: boolean
+  export_license_id?: string
+  export_purpose_code?: string
+  name?: string | null
+  name_kana?: string | null
+  name_kanji?: string | null
+  owners_provided?: boolean
+  ownership_declaration?: { date?: number | null; ip?: string | null; user_agent?: string | null } | null
+  phone?: string | null
+  structure?: string | null
+  tax_id_provided?: boolean
+  tax_id_registrar?: string
+  vat_id_provided?: boolean
+  verification?: {
+    document?: { back?: string | null; details?: string | null; details_code?: string | null; front?: string | null }
+  } | null
+}
+
+export interface AccountIndividual {
+  address?: Address | null
+  dob?: { day?: number | null; month?: number | null; year?: number | null } | null
+  email?: string | null
+  first_name?: string | null
+  first_name_kana?: string | null
+  first_name_kanji?: string | null
+  full_name_aliases?: string[]
+  gender?: string | null
+  id_number_provided?: boolean
+  id_number_secondary_provided?: boolean
+  last_name?: string | null
+  last_name_kana?: string | null
+  last_name_kanji?: string | null
+  maiden_name?: string | null
+  metadata?: Metadata
+  nationality?: string | null
+  phone?: string | null
+  political_exposure?: 'existing' | 'none' | null
+  registered_address?: Address | null
+  relationship?: {
+    director?: boolean | null
+    executive?: boolean | null
+    owner?: boolean | null
+    percent_ownership?: number | null
+    representative?: boolean | null
+    title?: string | null
+  } | null
+  ssn_last_4_provided?: boolean
+  verification?: {
+    additional_document?: { back?: string | null; details?: string | null; details_code?: string | null; front?: string | null }
+    details?: string | null
+    details_code?: string | null
+    document?: { back?: string | null; details?: string | null; details_code?: string | null; front?: string | null }
+    status?: string | null
+  } | null
+}
+
+export interface AccountRequirements {
+  alternatives?: Array<{ alternative_fields_due: string[]; original_fields_due: string[] }> | null
+  current_deadline?: number | null
+  currently_due?: string[] | null
+  disabled_reason?: string | null
+  errors?: Array<{ code: string; reason: string; requirement: string }> | null
+  eventually_due?: string[] | null
+  past_due?: string[] | null
+  pending_verification?: string[] | null
+}
+
+export interface BankAccount {
+  id: string
+  object: 'bank_account'
+  account?: string
+  account_holder_name?: string | null
+  account_holder_type?: 'company' | 'individual' | null
+  account_type?: string | null
+  available_payout_methods?: Array<'instant' | 'standard'> | null
+  bank_name?: string | null
+  country: string
+  currency: string
+  default_for_currency?: boolean
+  fingerprint?: string | null
+  future_requirements?: AccountRequirements | null
+  last4: string
+  metadata?: Metadata
+  requirements?: AccountRequirements | null
+  routing_number?: string | null
+  status: string
+}
+
+export interface Card {
+  id: string
+  object: 'card'
+  account?: string | null
+  address_city?: string | null
+  address_country?: string | null
+  address_line1?: string | null
+  address_line1_check?: string | null
+  address_line2?: string | null
+  address_state?: string | null
+  address_zip?: string | null
+  address_zip_check?: string | null
+  available_payout_methods?: Array<'instant' | 'standard'> | null
+  brand: string
+  country?: string | null
+  currency?: string | null
+  customer?: string | null
+  cvc_check?: string | null
+  default_for_currency?: boolean | null
+  dynamic_last4?: string | null
+  exp_month: number
+  exp_year: number
+  fingerprint?: string | null
+  funding: string
+  last4: string
+  metadata: Metadata
+  name?: string | null
+  status?: string | null
+  tokenization_method?: string | null
+}
+
+/**
+ * Parameters for creating a Connect account
+ */
+export interface AccountCreateParams {
+  type?: 'custom' | 'express' | 'standard'
+  country?: string
+  email?: string
+  capabilities?: {
+    card_payments?: { requested?: boolean }
+    transfers?: { requested?: boolean }
+    [key: string]: { requested?: boolean } | undefined
+  }
+  business_type?: 'company' | 'government_entity' | 'individual' | 'non_profit'
+  business_profile?: {
+    mcc?: string
+    name?: string
+    product_description?: string
+    support_email?: string
+    support_phone?: string
+    support_url?: string
+    url?: string
+  }
+  company?: {
+    address?: Address
+    name?: string
+    phone?: string
+    tax_id?: string
+    vat_id?: string
+  }
+  individual?: {
+    address?: Address
+    dob?: { day: number; month: number; year: number }
+    email?: string
+    first_name?: string
+    last_name?: string
+    phone?: string
+    ssn_last_4?: string
+  }
+  metadata?: Metadata
+  tos_acceptance?: {
+    date?: number
+    ip?: string
+    service_agreement?: string
+    user_agent?: string
+  }
+  default_currency?: string
+  external_account?: string | {
+    object: 'bank_account'
+    country: string
+    currency: string
+    account_number: string
+    routing_number?: string
+    account_holder_name?: string
+    account_holder_type?: 'company' | 'individual'
+  }
+  settings?: {
+    branding?: { icon?: string; logo?: string; primary_color?: string; secondary_color?: string }
+    card_payments?: { decline_on?: { avs_failure?: boolean; cvc_failure?: boolean }; statement_descriptor_prefix?: string }
+    payments?: { statement_descriptor?: string }
+    payouts?: { debit_negative_balances?: boolean; schedule?: { delay_days?: number | 'minimum'; interval?: 'daily' | 'manual' | 'monthly' | 'weekly' } }
+  }
+}
+
+/**
+ * Parameters for updating a Connect account
+ */
+export interface AccountUpdateParams {
+  business_profile?: AccountCreateParams['business_profile']
+  business_type?: AccountCreateParams['business_type']
+  capabilities?: AccountCreateParams['capabilities']
+  company?: AccountCreateParams['company']
+  default_currency?: string
+  email?: string
+  external_account?: string | AccountCreateParams['external_account']
+  individual?: AccountCreateParams['individual']
+  metadata?: Metadata | ''
+  settings?: AccountCreateParams['settings']
+  tos_acceptance?: AccountCreateParams['tos_acceptance']
+}
+
+/**
+ * Parameters for listing Connect accounts
+ */
+export interface AccountListParams extends ListParams {
+  created?: RangeQueryParam
+}
+
+// =============================================================================
+// Connect Types - Transfers
+// =============================================================================
+
+/**
+ * Stripe Transfer object
+ */
+export interface Transfer {
+  id: string
+  object: 'transfer'
+  amount: number
+  amount_reversed: number
+  balance_transaction?: string | null
+  created: number
+  currency: string
+  description?: string | null
+  destination?: string | null
+  destination_payment?: string | null
+  livemode: boolean
+  metadata: Metadata
+  reversals: ListResponse<TransferReversal>
+  reversed: boolean
+  source_transaction?: string | null
+  source_type?: 'bank_account' | 'card' | 'fpx' | null
+  transfer_group?: string | null
+}
+
+/**
+ * Transfer reversal object
+ */
+export interface TransferReversal {
+  id: string
+  object: 'transfer_reversal'
+  amount: number
+  balance_transaction?: string | null
+  created: number
+  currency: string
+  destination_payment_refund?: string | null
+  metadata: Metadata
+  source_refund?: string | null
+  transfer: string
+}
+
+/**
+ * Parameters for creating a transfer
+ */
+export interface TransferCreateParams {
+  amount: number
+  currency: string
+  destination: string
+  description?: string
+  metadata?: Metadata
+  source_transaction?: string
+  source_type?: 'bank_account' | 'card' | 'fpx'
+  transfer_group?: string
+}
+
+/**
+ * Parameters for updating a transfer
+ */
+export interface TransferUpdateParams {
+  description?: string | ''
+  metadata?: Metadata | ''
+}
+
+/**
+ * Parameters for listing transfers
+ */
+export interface TransferListParams extends ListParams {
+  destination?: string
+  transfer_group?: string
+  created?: RangeQueryParam
+}
+
+/**
+ * Parameters for creating a transfer reversal
+ */
+export interface TransferReversalCreateParams {
+  amount?: number
+  description?: string
+  metadata?: Metadata
+  refund_application_fee?: boolean
+}
+
+// =============================================================================
+// Connect Types - Payouts
+// =============================================================================
+
+/**
+ * Stripe Payout object
+ */
+export interface Payout {
+  id: string
+  object: 'payout'
+  amount: number
+  arrival_date: number
+  automatic: boolean
+  balance_transaction?: string | null
+  created: number
+  currency: string
+  description?: string | null
+  destination?: string | BankAccount | Card | null
+  failure_balance_transaction?: string | null
+  failure_code?: string | null
+  failure_message?: string | null
+  livemode: boolean
+  metadata: Metadata
+  method: 'instant' | 'standard'
+  original_payout?: string | null
+  reconciliation_status: 'completed' | 'in_progress' | 'not_applicable'
+  reversed_by?: string | null
+  source_type: 'bank_account' | 'card' | 'fpx'
+  statement_descriptor?: string | null
+  status: 'canceled' | 'failed' | 'in_transit' | 'paid' | 'pending'
+  type: 'bank_account' | 'card'
+}
+
+/**
+ * Parameters for creating a payout
+ */
+export interface PayoutCreateParams {
+  amount: number
+  currency: string
+  description?: string
+  destination?: string
+  metadata?: Metadata
+  method?: 'instant' | 'standard'
+  source_type?: 'bank_account' | 'card' | 'fpx'
+  statement_descriptor?: string
+}
+
+/**
+ * Parameters for updating a payout
+ */
+export interface PayoutUpdateParams {
+  metadata?: Metadata | ''
+}
+
+/**
+ * Parameters for listing payouts
+ */
+export interface PayoutListParams extends ListParams {
+  arrival_date?: RangeQueryParam
+  created?: RangeQueryParam
+  destination?: string
+  status?: 'canceled' | 'failed' | 'in_transit' | 'paid' | 'pending'
+}

@@ -136,7 +136,7 @@ class UniqueFieldIndex extends FieldIndex {
   private uniqueValues: Map<string, string> = new Map()
 
   add(docId: string, value: unknown): void {
-    const key = this.normalizeKey(value)
+    const key = this.normalizeKeyValue(value)
 
     // Check for duplicate
     const existingDocId = this.uniqueValues.get(key)
@@ -164,7 +164,7 @@ class UniqueFieldIndex extends FieldIndex {
     super.clear()
   }
 
-  private normalizeKey(value: unknown): string {
+  private normalizeKeyValue(value: unknown): string {
     if (value === null) return 'null'
     if (value === undefined) return 'undefined'
     if (typeof value === 'object') return JSON.stringify(value)
@@ -178,12 +178,11 @@ class UniqueFieldIndex extends FieldIndex {
 class TextIndex {
   private termDocs: Map<string, Set<string>> = new Map()
   private docTerms: Map<string, Map<string, number>> = new Map()
-  private scorer: BM25Scorer
   private totalDocs = 0
   private avgDocLength = 0
 
   constructor() {
-    this.scorer = new BM25Scorer()
+    // BM25Scorer is created on-demand in search() with current stats
   }
 
   add(docId: string, text: string): void {
@@ -223,6 +222,13 @@ class TextIndex {
     const queryTerms = this.tokenize(query)
     const scores = new Map<string, number>()
 
+    // Create scorer with current index stats
+    const scorer = new BM25Scorer({
+      totalDocs: this.totalDocs,
+      avgDocLength: this.avgDocLength,
+      totalLength: this.totalDocs * this.avgDocLength,
+    })
+
     for (const term of queryTerms) {
       const docs = this.termDocs.get(term)
       if (!docs) continue
@@ -235,12 +241,10 @@ class TextIndex {
         const tf = docTermFreqs.get(term) ?? 0
         const docLength = Array.from(docTermFreqs.values()).reduce((a, b) => a + b, 0)
 
-        const score = this.scorer.score({
-          totalDocs: this.totalDocs,
-          avgDocLength: this.avgDocLength,
+        const score = scorer.scoreTerm({
+          tf,
+          df,
           docLength,
-          termFrequency: tf,
-          documentFrequency: df,
         })
 
         scores.set(docId, (scores.get(docId) ?? 0) + score)
@@ -373,7 +377,11 @@ export class IndexManager<T extends Document = Document> {
     const keyEntries = Object.entries(keys)
 
     if (keyEntries.length === 1) {
-      const [field, type] = keyEntries[0]
+      const firstEntry = keyEntries[0]
+      if (!firstEntry) {
+        return indexName
+      }
+      const [field, type] = firstEntry
 
       if (type === 'text') {
         // Text index
@@ -455,7 +463,9 @@ export class IndexManager<T extends Document = Document> {
       const keyEntries = Object.entries(info.key)
 
       if (keyEntries.length === 1) {
-        const [field, type] = keyEntries[0]
+        const firstEntry = keyEntries[0]
+        if (!firstEntry) continue
+        const [field, type] = firstEntry
 
         if (type === 'text') {
           // Text index
@@ -535,12 +545,14 @@ export class IndexManager<T extends Document = Document> {
     const keyEntries = Object.entries(info.key)
     if (keyEntries.length !== 1) return null
 
-    const [field] = keyEntries
+    const firstEntry = keyEntries[0]
+    if (!firstEntry) return null
+    const [field] = firstEntry
 
     // Check if filter matches this index
     if (!(field in filter)) return null
 
-    const condition = filter[field as keyof typeof filter]
+    const condition = filter[field as keyof Filter<T>]
     const fieldIndex = this.fieldIndexes.get(indexName)
 
     if (!fieldIndex) return null

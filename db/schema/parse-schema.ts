@@ -59,7 +59,7 @@ function parseFieldValue(value: string): Partial<LegacyParsedField> {
   const operatorMatch = value.match(OPERATOR_PATTERN)
   if (operatorMatch) {
     const [, promptPart, operator, reference, optional] = operatorMatch
-    const prompt = promptPart.trim()
+    const prompt = promptPart!.trim()
     return {
       type: 'reference',
       operator: operator as CascadeOperator,
@@ -74,7 +74,7 @@ function parseFieldValue(value: string): Partial<LegacyParsedField> {
   if (typeMatch) {
     const [, type, optional] = typeMatch
     return {
-      type,
+      type: type!,
       required: optional !== '?',
     }
   }
@@ -117,12 +117,12 @@ function parseField(name: string, value: unknown): LegacyParsedField {
         if (value.length > 1) {
           const constraints = value[1]
           if (typeof constraints === 'object' && constraints !== null) {
-            const constraintsObj = constraints as Record<string, unknown>
+            const constraintsObj = constraints as unknown as Record<string, unknown>
             if (constraintsObj.minItems !== undefined) {
-              (field as Record<string, unknown>).minItems = constraintsObj.minItems
+              (field as unknown as Record<string, unknown>).minItems = constraintsObj.minItems
             }
             if (constraintsObj.maxItems !== undefined) {
-              (field as Record<string, unknown>).maxItems = constraintsObj.maxItems
+              (field as unknown as Record<string, unknown>).maxItems = constraintsObj.maxItems
             }
           }
         }

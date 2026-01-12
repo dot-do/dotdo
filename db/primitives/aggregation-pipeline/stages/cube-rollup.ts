@@ -113,7 +113,10 @@ function powerSet<T>(arr: T[]): T[][] {
   for (const item of arr) {
     const len = result.length
     for (let i = 0; i < len; i++) {
-      result.push([...result[i], item])
+      const existing = result[i]
+      if (existing) {
+        result.push([...existing, item])
+      }
     }
   }
 
@@ -163,7 +166,8 @@ function calculateGroupingId(allDimensions: string[], activeDimensions: string[]
   const activeSet = new Set(activeDimensions)
 
   for (let i = 0; i < allDimensions.length; i++) {
-    if (!activeSet.has(allDimensions[i])) {
+    const dim = allDimensions[i]
+    if (dim !== undefined && !activeSet.has(dim)) {
       id |= 1 << (allDimensions.length - 1 - i)
     }
   }
@@ -496,7 +500,8 @@ function calculateGroupingIdForDimensions(
   const activeSet = new Set(activeDimensions)
 
   for (let i = 0; i < orderedDimensions.length; i++) {
-    if (!activeSet.has(orderedDimensions[i])) {
+    const dim = orderedDimensions[i]
+    if (dim !== undefined && !activeSet.has(dim)) {
       id |= 1 << (orderedDimensions.length - 1 - i)
     }
   }
@@ -553,7 +558,9 @@ function aggregateForGrouping<T>(
       const states = new Map<string, AccumulatorState>()
       for (const field of regularAccumulators) {
         const accDef = measures[field]
-        states.set(field, initAccumulator(accDef))
+        if (accDef) {
+          states.set(field, initAccumulator(accDef))
+        }
       }
 
       groups.set(keyStr, { key, states })

@@ -3,9 +3,15 @@ title: Agent System
 description: AI workers with real identity. Not chatbots. Workers.
 ---
 
+import { Callout } from 'fumadocs-ui/components/callout'
+
 # Agent System
 
 Named agents with real identity. When Tom reviews your PR, you see `@tom-do` commenting. Not "AI Assistant".
+
+<Callout type="info">
+  **Development Note:** The `agents.do` import represents a planned npm package. During development, import from local paths (e.g., `./agents/named`).
+</Callout>
 
 ```typescript
 import { priya, ralph, tom, mark, sally } from 'agents.do'
@@ -94,14 +100,13 @@ The `.map()` isn't JavaScript's array method. It's a **Magic Map** that records 
 | [Priya](/docs/agents/named-agents#priya) | Product | specs, roadmaps, priorities |
 | [Ralph](/docs/agents/named-agents#ralph) | Engineering | builds what you need |
 | [Tom](/docs/agents/named-agents#tom) | Tech Lead | architecture, code review |
-| [Rae](/docs/agents/named-agents#rae) | Frontend | React, UI, accessibility |
 | [Mark](/docs/agents/named-agents#mark) | Marketing | copy, content, launches |
 | [Sally](/docs/agents/named-agents#sally) | Sales | outreach, demos, closing |
 | [Quinn](/docs/agents/named-agents#quinn) | QA | testing, edge cases, quality |
 
 <Cards>
   <Card title="Named Agents" href="/docs/agents/named-agents">
-    Meet Priya, Ralph, Tom, Rae, Mark, Sally, and Quinn.
+    Meet Priya, Ralph, Tom, Mark, Sally, and Quinn.
   </Card>
   <Card title="Custom Agents" href="/docs/agents/custom-agents">
     Build domain-specific agents for your industry.

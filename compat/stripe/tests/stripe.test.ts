@@ -1196,3 +1196,1017 @@ describe('@dotdo/stripe - Edge Cases', () => {
     })
   })
 })
+
+// =============================================================================
+// Invoice Mock Data
+// =============================================================================
+
+function mockInvoice(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'in_test123',
+    object: 'invoice',
+    amount_due: 2000,
+    amount_paid: 0,
+    amount_remaining: 2000,
+    amount_shipping: 0,
+    attempt_count: 0,
+    attempted: false,
+    auto_advance: true,
+    collection_method: 'charge_automatically',
+    created: Math.floor(Date.now() / 1000),
+    currency: 'usd',
+    customer: 'cus_test123',
+    description: null,
+    hosted_invoice_url: 'https://invoice.stripe.com/i/test',
+    lines: { object: 'list', data: [], has_more: false, url: '/v1/invoices/in_test123/lines' },
+    livemode: false,
+    metadata: {},
+    number: 'INV-0001',
+    paid: false,
+    paid_out_of_band: false,
+    period_end: Math.floor(Date.now() / 1000),
+    period_start: Math.floor(Date.now() / 1000) - 86400 * 30,
+    post_payment_credit_notes_amount: 0,
+    pre_payment_credit_notes_amount: 0,
+    starting_balance: 0,
+    status: 'draft',
+    subtotal: 2000,
+    total: 2000,
+    ...overrides,
+  }
+}
+
+// =============================================================================
+// Invoice Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Invoices', () => {
+  describe('create', () => {
+    it('should create an invoice', async () => {
+      const expectedInvoice = mockInvoice()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.create({
+        customer: 'cus_test123',
+      })
+
+      expect(invoice.id).toBe('in_test123')
+      expect(invoice.customer).toBe('cus_test123')
+    })
+
+    it('should create an invoice with collection method', async () => {
+      const expectedInvoice = mockInvoice({ collection_method: 'send_invoice' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.create({
+        customer: 'cus_test123',
+        collection_method: 'send_invoice',
+        due_date: Math.floor(Date.now() / 1000) + 86400 * 30,
+      })
+
+      expect(invoice.collection_method).toBe('send_invoice')
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve an invoice', async () => {
+      const expectedInvoice = mockInvoice()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/invoices/in_test123', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.retrieve('in_test123')
+
+      expect(invoice.id).toBe('in_test123')
+    })
+  })
+
+  describe('update', () => {
+    it('should update an invoice', async () => {
+      const expectedInvoice = mockInvoice({ description: 'Updated description' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices/in_test123', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.update('in_test123', {
+        description: 'Updated description',
+      })
+
+      expect(invoice.description).toBe('Updated description')
+    })
+  })
+
+  describe('del', () => {
+    it('should delete a draft invoice', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          ['DELETE /v1/invoices/in_test123', { status: 200, body: { id: 'in_test123', object: 'invoice', deleted: true } }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.invoices.del('in_test123')
+
+      expect(result.deleted).toBe(true)
+    })
+  })
+
+  describe('finalizeInvoice', () => {
+    it('should finalize an invoice', async () => {
+      const expectedInvoice = mockInvoice({ status: 'open' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices/in_test123/finalize', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.finalizeInvoice('in_test123')
+
+      expect(invoice.status).toBe('open')
+    })
+  })
+
+  describe('pay', () => {
+    it('should pay an invoice', async () => {
+      const expectedInvoice = mockInvoice({ status: 'paid', paid: true, amount_paid: 2000, amount_remaining: 0 })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices/in_test123/pay', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.pay('in_test123')
+
+      expect(invoice.status).toBe('paid')
+      expect(invoice.paid).toBe(true)
+    })
+
+    it('should pay an invoice out of band', async () => {
+      const expectedInvoice = mockInvoice({ status: 'paid', paid: true, paid_out_of_band: true })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices/in_test123/pay', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.pay('in_test123', { paid_out_of_band: true })
+
+      expect(invoice.paid_out_of_band).toBe(true)
+    })
+  })
+
+  describe('voidInvoice', () => {
+    it('should void an invoice', async () => {
+      const expectedInvoice = mockInvoice({ status: 'void' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/invoices/in_test123/void', { status: 200, body: expectedInvoice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const invoice = await stripe.invoices.voidInvoice('in_test123')
+
+      expect(invoice.status).toBe('void')
+    })
+  })
+
+  describe('list', () => {
+    it('should list invoices', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/invoices',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [mockInvoice()],
+                has_more: false,
+                url: '/v1/invoices',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.invoices.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+
+    it('should filter invoices by customer', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/invoices',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [mockInvoice()],
+                has_more: false,
+                url: '/v1/invoices',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.invoices.list({ customer: 'cus_test123' })
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+})
+
+// =============================================================================
+// Checkout Session Mock Data
+// =============================================================================
+
+function mockCheckoutSession(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'cs_test123',
+    object: 'checkout.session',
+    amount_subtotal: 2000,
+    amount_total: 2000,
+    cancel_url: 'https://example.com/cancel',
+    created: Math.floor(Date.now() / 1000),
+    currency: 'usd',
+    customer: null,
+    expires_at: Math.floor(Date.now() / 1000) + 86400,
+    livemode: false,
+    metadata: {},
+    mode: 'payment',
+    payment_intent: 'pi_test123',
+    payment_method_types: ['card'],
+    payment_status: 'unpaid',
+    status: 'open',
+    success_url: 'https://example.com/success',
+    url: 'https://checkout.stripe.com/c/pay/cs_test123',
+    ...overrides,
+  }
+}
+
+// =============================================================================
+// Checkout Sessions Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Checkout Sessions', () => {
+  describe('create', () => {
+    it('should create a checkout session for payment', async () => {
+      const expectedSession = mockCheckoutSession()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/checkout/sessions', { status: 200, body: expectedSession }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        success_url: 'https://example.com/success',
+        cancel_url: 'https://example.com/cancel',
+        line_items: [{ price: 'price_xxx', quantity: 1 }],
+      })
+
+      expect(session.id).toBe('cs_test123')
+      expect(session.mode).toBe('payment')
+    })
+
+    it('should create a checkout session for subscription', async () => {
+      const expectedSession = mockCheckoutSession({ mode: 'subscription', subscription: 'sub_test123' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/checkout/sessions', { status: 200, body: expectedSession }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        success_url: 'https://example.com/success',
+        cancel_url: 'https://example.com/cancel',
+        line_items: [{ price: 'price_recurring', quantity: 1 }],
+      })
+
+      expect(session.mode).toBe('subscription')
+    })
+
+    it('should create a checkout session with customer', async () => {
+      const expectedSession = mockCheckoutSession({ customer: 'cus_test123' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/checkout/sessions', { status: 200, body: expectedSession }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer: 'cus_test123',
+        success_url: 'https://example.com/success',
+        cancel_url: 'https://example.com/cancel',
+      })
+
+      expect(session.customer).toBe('cus_test123')
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve a checkout session', async () => {
+      const expectedSession = mockCheckoutSession()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/checkout/sessions/cs_test123', { status: 200, body: expectedSession }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const session = await stripe.checkout.sessions.retrieve('cs_test123')
+
+      expect(session.id).toBe('cs_test123')
+    })
+  })
+
+  describe('list', () => {
+    it('should list checkout sessions', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/checkout/sessions',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [mockCheckoutSession()],
+                has_more: false,
+                url: '/v1/checkout/sessions',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.checkout.sessions.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+
+  describe('expire', () => {
+    it('should expire a checkout session', async () => {
+      const expectedSession = mockCheckoutSession({ status: 'expired' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/checkout/sessions/cs_test123/expire', { status: 200, body: expectedSession }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const session = await stripe.checkout.sessions.expire('cs_test123')
+
+      expect(session.status).toBe('expired')
+    })
+  })
+})
+
+// =============================================================================
+// Connect Account Mock Data
+// =============================================================================
+
+function mockAccount(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'acct_test123',
+    object: 'account',
+    business_profile: { name: 'Test Business', url: 'https://example.com' },
+    business_type: 'individual',
+    capabilities: { card_payments: 'active', transfers: 'active' },
+    charges_enabled: true,
+    country: 'US',
+    created: Math.floor(Date.now() / 1000),
+    default_currency: 'usd',
+    details_submitted: true,
+    email: 'account@example.com',
+    metadata: {},
+    payouts_enabled: true,
+    type: 'express',
+    ...overrides,
+  }
+}
+
+// =============================================================================
+// Connect Accounts Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Connect Accounts', () => {
+  describe('create', () => {
+    it('should create a Connect account', async () => {
+      const expectedAccount = mockAccount()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/accounts', { status: 200, body: expectedAccount }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const account = await stripe.accounts.create({
+        type: 'express',
+        country: 'US',
+        email: 'account@example.com',
+      })
+
+      expect(account.id).toBe('acct_test123')
+      expect(account.type).toBe('express')
+    })
+
+    it('should create a custom Connect account', async () => {
+      const expectedAccount = mockAccount({ type: 'custom', business_type: 'company' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/accounts', { status: 200, body: expectedAccount }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const account = await stripe.accounts.create({
+        type: 'custom',
+        country: 'US',
+        business_type: 'company',
+        capabilities: {
+          card_payments: { requested: true },
+          transfers: { requested: true },
+        },
+      })
+
+      expect(account.type).toBe('custom')
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve a Connect account', async () => {
+      const expectedAccount = mockAccount()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/accounts/acct_test123', { status: 200, body: expectedAccount }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const account = await stripe.accounts.retrieve('acct_test123')
+
+      expect(account.id).toBe('acct_test123')
+    })
+  })
+
+  describe('update', () => {
+    it('should update a Connect account', async () => {
+      const expectedAccount = mockAccount({ email: 'updated@example.com' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/accounts/acct_test123', { status: 200, body: expectedAccount }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const account = await stripe.accounts.update('acct_test123', {
+        email: 'updated@example.com',
+      })
+
+      expect(account.email).toBe('updated@example.com')
+    })
+  })
+
+  describe('del', () => {
+    it('should delete a Connect account', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          ['DELETE /v1/accounts/acct_test123', { status: 200, body: { id: 'acct_test123', object: 'account', deleted: true } }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.accounts.del('acct_test123')
+
+      expect(result.deleted).toBe(true)
+    })
+  })
+
+  describe('list', () => {
+    it('should list Connect accounts', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/accounts',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [mockAccount()],
+                has_more: false,
+                url: '/v1/accounts',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.accounts.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+})
+
+// =============================================================================
+// Transfer Mock Data
+// =============================================================================
+
+function mockTransfer(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'tr_test123',
+    object: 'transfer',
+    amount: 1000,
+    amount_reversed: 0,
+    created: Math.floor(Date.now() / 1000),
+    currency: 'usd',
+    description: 'Transfer to merchant',
+    destination: 'acct_test123',
+    livemode: false,
+    metadata: {},
+    reversals: { object: 'list', data: [], has_more: false, url: '/v1/transfers/tr_test123/reversals' },
+    reversed: false,
+    ...overrides,
+  }
+}
+
+// =============================================================================
+// Transfers Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Transfers', () => {
+  describe('create', () => {
+    it('should create a transfer', async () => {
+      const expectedTransfer = mockTransfer()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/transfers', { status: 200, body: expectedTransfer }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const transfer = await stripe.transfers.create({
+        amount: 1000,
+        currency: 'usd',
+        destination: 'acct_test123',
+      })
+
+      expect(transfer.id).toBe('tr_test123')
+      expect(transfer.amount).toBe(1000)
+    })
+
+    it('should create a transfer with transfer group', async () => {
+      const expectedTransfer = mockTransfer({ transfer_group: 'order_123' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/transfers', { status: 200, body: expectedTransfer }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const transfer = await stripe.transfers.create({
+        amount: 1000,
+        currency: 'usd',
+        destination: 'acct_test123',
+        transfer_group: 'order_123',
+      })
+
+      expect(transfer.transfer_group).toBe('order_123')
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve a transfer', async () => {
+      const expectedTransfer = mockTransfer()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/transfers/tr_test123', { status: 200, body: expectedTransfer }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const transfer = await stripe.transfers.retrieve('tr_test123')
+
+      expect(transfer.id).toBe('tr_test123')
+    })
+  })
+
+  describe('update', () => {
+    it('should update a transfer', async () => {
+      const expectedTransfer = mockTransfer({ description: 'Updated description' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/transfers/tr_test123', { status: 200, body: expectedTransfer }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const transfer = await stripe.transfers.update('tr_test123', {
+        description: 'Updated description',
+      })
+
+      expect(transfer.description).toBe('Updated description')
+    })
+  })
+
+  describe('list', () => {
+    it('should list transfers', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/transfers',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [mockTransfer()],
+                has_more: false,
+                url: '/v1/transfers',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.transfers.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+
+  describe('createReversal', () => {
+    it('should create a transfer reversal', async () => {
+      const expectedReversal = { id: 'trr_test123', object: 'transfer_reversal', amount: 500, transfer: 'tr_test123' }
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/transfers/tr_test123/reversals', { status: 200, body: expectedReversal }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const reversal = await stripe.transfers.createReversal('tr_test123', { amount: 500 })
+
+      expect(reversal.id).toBe('trr_test123')
+      expect(reversal.amount).toBe(500)
+    })
+  })
+})
+
+// =============================================================================
+// Payout Mock Data
+// =============================================================================
+
+function mockPayout(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'po_test123',
+    object: 'payout',
+    amount: 5000,
+    arrival_date: Math.floor(Date.now() / 1000) + 86400,
+    automatic: true,
+    created: Math.floor(Date.now() / 1000),
+    currency: 'usd',
+    description: 'STRIPE PAYOUT',
+    livemode: false,
+    metadata: {},
+    method: 'standard',
+    reconciliation_status: 'not_applicable',
+    source_type: 'bank_account',
+    status: 'pending',
+    type: 'bank_account',
+    ...overrides,
+  }
+}
+
+// =============================================================================
+// Payouts Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Payouts', () => {
+  describe('create', () => {
+    it('should create a payout', async () => {
+      const expectedPayout = mockPayout()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/payouts', { status: 200, body: expectedPayout }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const payout = await stripe.payouts.create({
+        amount: 5000,
+        currency: 'usd',
+      })
+
+      expect(payout.id).toBe('po_test123')
+      expect(payout.amount).toBe(5000)
+    })
+
+    it('should create an instant payout', async () => {
+      const expectedPayout = mockPayout({ method: 'instant' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/payouts', { status: 200, body: expectedPayout }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const payout = await stripe.payouts.create({
+        amount: 5000,
+        currency: 'usd',
+        method: 'instant',
+      })
+
+      expect(payout.method).toBe('instant')
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve a payout', async () => {
+      const expectedPayout = mockPayout()
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/payouts/po_test123', { status: 200, body: expectedPayout }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const payout = await stripe.payouts.retrieve('po_test123')
+
+      expect(payout.id).toBe('po_test123')
+    })
+  })
+
+  describe('update', () => {
+    it('should update a payout', async () => {
+      const expectedPayout = mockPayout({ metadata: { order_id: '123' } })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/payouts/po_test123', { status: 200, body: expectedPayout }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const payout = await stripe.payouts.update('po_test123', {
+        metadata: { order_id: '123' },
+      })
+
+      expect((payout.metadata as Record<string, string>).order_id).toBe('123')
+    })
+  })
+
+  describe('list', () => {
+    it('should list payouts', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/payouts',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [mockPayout()],
+                has_more: false,
+                url: '/v1/payouts',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.payouts.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+
+  describe('cancel', () => {
+    it('should cancel a payout', async () => {
+      const expectedPayout = mockPayout({ status: 'canceled' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/payouts/po_test123/cancel', { status: 200, body: expectedPayout }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const payout = await stripe.payouts.cancel('po_test123')
+
+      expect(payout.status).toBe('canceled')
+    })
+  })
+})
+
+// =============================================================================
+// Products Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Products', () => {
+  describe('create', () => {
+    it('should create a product', async () => {
+      const expectedProduct = { id: 'prod_test123', object: 'product', name: 'Test Product', active: true }
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/products', { status: 200, body: expectedProduct }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const product = await stripe.products.create({ name: 'Test Product' })
+
+      expect(product.id).toBe('prod_test123')
+      expect(product.name).toBe('Test Product')
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve a product', async () => {
+      const expectedProduct = { id: 'prod_test123', object: 'product', name: 'Test Product' }
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/products/prod_test123', { status: 200, body: expectedProduct }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const product = await stripe.products.retrieve('prod_test123')
+
+      expect(product.id).toBe('prod_test123')
+    })
+  })
+
+  describe('list', () => {
+    it('should list products', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/products',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [{ id: 'prod_test123', object: 'product', name: 'Test Product' }],
+                has_more: false,
+                url: '/v1/products',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.products.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+})
+
+// =============================================================================
+// Prices Resource Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Prices', () => {
+  describe('create', () => {
+    it('should create a price', async () => {
+      const expectedPrice = {
+        id: 'price_test123',
+        object: 'price',
+        active: true,
+        currency: 'usd',
+        product: 'prod_test123',
+        unit_amount: 1999,
+      }
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/prices', { status: 200, body: expectedPrice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const price = await stripe.prices.create({
+        currency: 'usd',
+        product: 'prod_test123',
+        unit_amount: 1999,
+      })
+
+      expect(price.id).toBe('price_test123')
+      expect(price.unit_amount).toBe(1999)
+    })
+  })
+
+  describe('retrieve', () => {
+    it('should retrieve a price', async () => {
+      const expectedPrice = { id: 'price_test123', object: 'price', currency: 'usd', unit_amount: 1999 }
+      const mockFetch = createMockFetch(
+        new Map([
+          ['GET /v1/prices/price_test123', { status: 200, body: expectedPrice }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const price = await stripe.prices.retrieve('price_test123')
+
+      expect(price.id).toBe('price_test123')
+    })
+  })
+
+  describe('list', () => {
+    it('should list prices', async () => {
+      const mockFetch = createMockFetch(
+        new Map([
+          [
+            'GET /v1/prices',
+            {
+              status: 200,
+              body: {
+                object: 'list',
+                data: [{ id: 'price_test123', object: 'price', currency: 'usd' }],
+                has_more: false,
+                url: '/v1/prices',
+              },
+            },
+          ],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const result = await stripe.prices.list()
+
+      expect(result.data).toHaveLength(1)
+    })
+  })
+})
+
+// =============================================================================
+// Subscription Pause/Resume Tests
+// =============================================================================
+
+describe('@dotdo/stripe - Subscriptions (pause/resume)', () => {
+  describe('resume', () => {
+    it('should resume a paused subscription', async () => {
+      const expectedSubscription = mockSubscription({ status: 'active', pause_collection: null })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/subscriptions/sub_test123/resume', { status: 200, body: expectedSubscription }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const subscription = await stripe.subscriptions.resume('sub_test123')
+
+      expect(subscription.status).toBe('active')
+      expect(subscription.pause_collection).toBeNull()
+    })
+
+    it('should resume with billing cycle anchor reset', async () => {
+      const expectedSubscription = mockSubscription({ status: 'active' })
+      const mockFetch = createMockFetch(
+        new Map([
+          ['POST /v1/subscriptions/sub_test123/resume', { status: 200, body: expectedSubscription }],
+        ])
+      )
+
+      const stripe = new Stripe('sk_test_xxx', { fetch: mockFetch })
+      const subscription = await stripe.subscriptions.resume('sub_test123', {
+        billing_cycle_anchor: 'now',
+      })
+
+      expect(subscription.status).toBe('active')
+    })
+  })
+})

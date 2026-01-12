@@ -7,6 +7,10 @@
  * @see https://www.elastic.co/guide/en/elasticsearch/client/javascript-api/current/
  */
 
+// Cloudflare Workers types are expected to come from @cloudflare/workers-types
+// The DurableObjectNamespace, DurableObjectId, and DurableObjectStub interfaces
+// are defined in the global types/worker.d.ts file
+
 // ============================================================================
 // DOCUMENT TYPES
 // ============================================================================

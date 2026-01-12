@@ -118,14 +118,14 @@ function parseCreateTable(sql: string): ParsedCreateTable {
     throw new Error('Invalid CREATE TABLE: missing columns definition')
   }
 
-  const columnsStr = columnsMatch[1]
+  const columnsStr = columnsMatch[1]!
   const columns: ColumnDef[] = []
 
   // Parse each column definition
   const columnDefs = columnsStr.split(',').map(s => s.trim())
   for (const colDef of columnDefs) {
     const parts = colDef.split(/\s+/)
-    if (parts.length >= 2) {
+    if (parts.length >= 2 && parts[0]) {
       columns.push({
         name: parts[0],
         type: parts.slice(1).join(' '),
@@ -141,7 +141,7 @@ function parseCreateTable(sql: string): ParsedCreateTable {
   const orderByMatch = normalized.match(/ORDER\s+BY\s+\(([^)]+)\)|ORDER\s+BY\s+(\w+)/i)
   let orderBy: string[] = []
   if (orderByMatch) {
-    const orderByStr = orderByMatch[1] || orderByMatch[2]
+    const orderByStr = orderByMatch[1] ?? orderByMatch[2] ?? ''
     orderBy = orderByStr.split(',').map(s => s.trim())
   }
 
@@ -153,7 +153,7 @@ function parseCreateTable(sql: string): ParsedCreateTable {
   const primaryKeyMatch = normalized.match(/PRIMARY\s+KEY\s+\(([^)]+)\)|PRIMARY\s+KEY\s+(\w+)/i)
   let primaryKey: string[] | undefined
   if (primaryKeyMatch) {
-    const pkStr = primaryKeyMatch[1] || primaryKeyMatch[2]
+    const pkStr = primaryKeyMatch[1] ?? primaryKeyMatch[2] ?? ''
     primaryKey = pkStr.split(',').map(s => s.trim())
   }
 
@@ -162,7 +162,7 @@ function parseCreateTable(sql: string): ParsedCreateTable {
   const ttl = ttlMatch?.[1]?.trim()
 
   return {
-    name,
+    name: name!,
     columns,
     engine,
     orderBy,
@@ -183,18 +183,18 @@ function parseInsert(sql: string): ParsedInsert {
   if (!tableMatch) {
     throw new Error('Invalid INSERT: missing table name')
   }
-  const table = tableMatch[1]
+  const table = tableMatch[1]!
 
   // Check for column list
   let columns: string[] | undefined
   const colsMatch = normalized.match(/INSERT\s+INTO\s+\w+\s*\(([^)]+)\)\s+VALUES/i)
-  if (colsMatch) {
+  if (colsMatch && colsMatch[1]) {
     columns = colsMatch[1].split(',').map(s => s.trim())
   }
 
   // Extract VALUES
   const valuesMatch = normalized.match(/VALUES\s*([\s\S]+)$/i)
-  if (!valuesMatch) {
+  if (!valuesMatch || !valuesMatch[1]) {
     throw new Error('Invalid INSERT: missing VALUES')
   }
 
@@ -205,6 +205,7 @@ function parseInsert(sql: string): ParsedInsert {
   const rowMatches = valuesStr.matchAll(/\(([^)]+)\)/g)
   for (const match of rowMatches) {
     const rowStr = match[1]
+    if (!rowStr) continue
     const rowValues: unknown[] = []
 
     // Parse individual values - handle strings and non-strings separately
@@ -286,7 +287,7 @@ function parseValue(str: string): unknown {
 function convertWhereToFilter(where: unknown): Record<string, unknown> | undefined {
   if (!where) return undefined
 
-  const whereNode = where as { type: string; column?: string; op?: string; value?: unknown; op?: string; children?: unknown[] }
+  const whereNode = where as { type: string; column?: string; op?: string; value?: unknown; children?: unknown[] }
 
   if (whereNode.type === 'predicate') {
     const { column, op, value } = whereNode
@@ -456,6 +457,7 @@ export class ClickHouseClient {
 
       for (let i = 0; i < columnNames.length; i++) {
         const colName = columnNames[i]
+        if (!colName) continue
         const value = valueRow[i]
 
         // Type validation
@@ -495,10 +497,10 @@ export class ClickHouseClient {
 
     if (sql.toUpperCase().startsWith('WITH')) {
       const withMatch = sql.match(/WITH\s+([\s\S]+?)\s+SELECT/i)
-      if (withMatch) {
+      if (withMatch && withMatch[1]) {
         // Extract CTE definition
         const cteMatch = withMatch[1].match(/(\w+)\s+AS\s*\(([\s\S]+)\)/i)
-        if (cteMatch) {
+        if (cteMatch && cteMatch[1] && cteMatch[2]) {
           const cteName = cteMatch[1]
           const cteQuery = cteMatch[2]
 
@@ -609,7 +611,7 @@ export class ClickHouseClient {
     if (!projection?.columns) return false
 
     for (const col of projection.columns) {
-      const source = typeof col === 'string' ? col : col.source
+      const source = typeof col === 'string' ? col : (typeof col.source === 'string' ? col.source : '')
       if (/^(COUNT|SUM|AVG|MIN|MAX|UNIQ)/i.test(source)) {
         return true
       }
@@ -630,12 +632,13 @@ export class ClickHouseClient {
     const aliasMap: Record<string, string> = {} // spec key -> alias
 
     for (const col of projection) {
-      const source = typeof col === 'string' ? col : col.source
-      const alias = typeof col === 'string' ? col : (col.alias || col.source)
+      const source = typeof col === 'string' ? col : (typeof col.source === 'string' ? col.source : '')
+      const aliasRaw = typeof col === 'string' ? col : (col.alias ?? col.source)
+      const alias = typeof aliasRaw === 'string' ? aliasRaw : source
 
       // Parse aggregate function
       const aggMatch = source.match(/^(COUNT|SUM|AVG|MIN|MAX|UNIQ)\s*\(\s*(\*|\w+)\s*\)/i)
-      if (aggMatch) {
+      if (aggMatch && aggMatch[1] && aggMatch[2]) {
         const fn = aggMatch[1].toLowerCase()
         const arg = aggMatch[2]
 
@@ -747,8 +750,9 @@ export class ClickHouseClient {
       const rowObj = row as Record<string, unknown>
 
       for (const col of projection.columns) {
-        const source = typeof col === 'string' ? col : col.source
-        const alias = typeof col === 'string' ? col : (col.alias || col.source)
+        const source = typeof col === 'string' ? col : (typeof col.source === 'string' ? col.source : '')
+        const aliasRaw = typeof col === 'string' ? col : (col.alias ?? col.source)
+        const alias = typeof aliasRaw === 'string' ? aliasRaw : source
 
         projected[alias] = rowObj[source]
       }
@@ -762,7 +766,7 @@ export class ClickHouseClient {
    */
   private executeDropTable(sql: string): QueryResult {
     const match = sql.match(/DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(\w+)/i)
-    if (!match) {
+    if (!match || !match[1]) {
       throw new Error('Invalid DROP TABLE syntax')
     }
 
@@ -781,7 +785,7 @@ export class ClickHouseClient {
    */
   private executeTruncate(sql: string): QueryResult {
     const match = sql.match(/TRUNCATE\s+(?:TABLE\s+)?(\w+)/i)
-    if (!match) {
+    if (!match || !match[1]) {
       throw new Error('Invalid TRUNCATE syntax')
     }
 

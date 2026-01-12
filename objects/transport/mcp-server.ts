@@ -706,7 +706,7 @@ async function handleMcpMethod(
 
       // Check if resource is defined in $mcp.resources
       const configResources = DOClass.$mcp?.resources || []
-      if (!configResources.includes(resourceName)) {
+      if (!resourceName || !configResources.includes(resourceName)) {
         return {
           response: jsonRpcError(
             req.id!,
@@ -719,7 +719,7 @@ async function handleMcpMethod(
 
       // Try to get the resource data from the DO instance
       // First, check for a getter method like getItems(), getUsers(), etc.
-      const getterName = `get${resourceName.charAt(0).toUpperCase()}${resourceName.slice(1)}`
+      const getterName = `get${resourceName!.charAt(0).toUpperCase()}${resourceName!.slice(1)}`
       const getter = instance[getterName]
 
       let data: unknown
@@ -749,7 +749,7 @@ async function handleMcpMethod(
         }
       } else {
         // Try direct property access
-        const prop = instance[resourceName]
+        const prop = instance[resourceName!]
         if (prop !== undefined) {
           data = prop
         } else {

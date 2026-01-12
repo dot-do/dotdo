@@ -811,10 +811,15 @@ class RedisStorage {
       return this.sets.get(this.prefixKey(k)) ?? new Set<string>()
     })
 
-    const result = new Set([...sets[0]])
+    const firstSet = sets[0]
+    if (!firstSet) return []
+
+    const result = new Set([...firstSet])
     for (let i = 1; i < sets.length; i++) {
+      const currentSet = sets[i]
+      if (!currentSet) continue
       for (const member of result) {
-        if (!sets[i].has(member)) {
+        if (!currentSet.has(member)) {
           result.delete(member)
         }
       }
@@ -840,15 +845,20 @@ class RedisStorage {
   sdiff(keys: string[]): string[] {
     if (keys.length === 0) return []
 
-    this.checkExpiry(keys[0])
-    this.checkType(keys[0], 'set')
-    const firstSet = this.sets.get(this.prefixKey(keys[0])) ?? new Set<string>()
+    const firstKey = keys[0]
+    if (!firstKey) return []
+
+    this.checkExpiry(firstKey)
+    this.checkType(firstKey, 'set')
+    const firstSet = this.sets.get(this.prefixKey(firstKey)) ?? new Set<string>()
     const result = new Set([...firstSet])
 
     for (let i = 1; i < keys.length; i++) {
-      this.checkExpiry(keys[i])
-      this.checkType(keys[i], 'set')
-      const set = this.sets.get(this.prefixKey(keys[i]))
+      const currentKey = keys[i]
+      if (!currentKey) continue
+      this.checkExpiry(currentKey)
+      this.checkType(currentKey, 'set')
+      const set = this.sets.get(this.prefixKey(currentKey))
       if (set) {
         for (const member of set) {
           result.delete(member)
@@ -868,7 +878,7 @@ class RedisStorage {
 
     const members = [...set]
     if (count === undefined) {
-      return members[Math.floor(Math.random() * members.length)]
+      return members[Math.floor(Math.random() * members.length)] ?? null
     }
 
     const result: string[] = []
@@ -877,7 +887,8 @@ class RedisStorage {
 
     if (allowDuplicates) {
       for (let i = 0; i < absCount; i++) {
-        result.push(members[Math.floor(Math.random() * members.length)])
+        const member = members[Math.floor(Math.random() * members.length)]
+        if (member !== undefined) result.push(member)
       }
     } else {
       const shuffled = [...members].sort(() => Math.random() - 0.5)
@@ -897,6 +908,7 @@ class RedisStorage {
     if (count === undefined) {
       const idx = Math.floor(Math.random() * members.length)
       const member = members[idx]
+      if (member === undefined) return null
       set.delete(member)
       return member
     }
@@ -904,8 +916,11 @@ class RedisStorage {
     const result: string[] = []
     const shuffled = [...members].sort(() => Math.random() - 0.5)
     for (let i = 0; i < Math.min(count, shuffled.length); i++) {
-      result.push(shuffled[i])
-      set.delete(shuffled[i])
+      const member = shuffled[i]
+      if (member !== undefined) {
+        result.push(member)
+        set.delete(member)
+      }
     }
     return result
   }
@@ -960,14 +975,16 @@ class RedisStorage {
         // Existing member
         if (!options?.NX) {
           const existing = zset[existingIdx]
-          let shouldUpdate = true
+          if (existing) {
+            let shouldUpdate = true
 
-          if (options?.GT && entry.score <= existing.score) shouldUpdate = false
-          if (options?.LT && entry.score >= existing.score) shouldUpdate = false
+            if (options?.GT && entry.score <= existing.score) shouldUpdate = false
+            if (options?.LT && entry.score >= existing.score) shouldUpdate = false
 
-          if (shouldUpdate && existing.score !== entry.score) {
-            existing.score = entry.score
-            changed++
+            if (shouldUpdate && existing.score !== entry.score) {
+              existing.score = entry.score
+              changed++
+            }
           }
         }
       }
@@ -977,7 +994,8 @@ class RedisStorage {
     zset.sort((a, b) => a.score - b.score || a.member.localeCompare(b.member))
 
     if (options?.INCR && entries.length === 1) {
-      const entry = zset.find((e) => e.member === entries[0].member)
+      const firstEntry = entries[0]
+      const entry = firstEntry ? zset.find((e) => e.member === firstEntry.member) : undefined
       return entry ? String(entry.score) : ''
     }
 
@@ -1099,8 +1117,14 @@ class RedisStorage {
       newScore = increment
       zset.push({ member, score: newScore })
     } else {
-      newScore = zset[existingIdx].score + increment
-      zset[existingIdx].score = newScore
+      const existing = zset[existingIdx]
+      if (existing) {
+        newScore = existing.score + increment
+        existing.score = newScore
+      } else {
+        newScore = increment
+        zset.push({ member, score: newScore })
+      }
     }
 
     zset.sort((a, b) => a.score - b.score || a.member.localeCompare(b.member))
@@ -1730,7 +1754,10 @@ class RedisPipeline implements PipelineInterface {
 
     for (const cmd of this.queue) {
       try {
-        const method = (this.client as unknown as Record<string, Function>)[cmd.method]
+        const method = (this.client as unknown as Record<string, Function | undefined>)[cmd.method]
+        if (!method) {
+          throw new Error(`Unknown command: ${cmd.method}`)
+        }
         const result = await method.apply(this.client, cmd.args)
         results.push([null, result])
       } catch (err) {
@@ -2455,7 +2482,7 @@ class Redis implements RedisInterface {
   async randomkey(): Promise<string | null> {
     const allKeys = this.storage.keys('*')
     if (allKeys.length === 0) return null
-    return allKeys[Math.floor(Math.random() * allKeys.length)]
+    return allKeys[Math.floor(Math.random() * allKeys.length)] ?? null
   }
 
   async scan(

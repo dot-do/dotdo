@@ -1025,8 +1025,32 @@ async function executeProviderSearch(
     }
   }
 
-  const [provider, resource] = type.split(':')
+  const splitParts = type.split(':')
+  const provider = splitParts[0]
+  const resource = splitParts[1]
   const providerConfig = providerTypes[type]
+
+  // Validate provider and resource exist
+  if (!provider || !resource) {
+    return {
+      results: [],
+      total: 0,
+      indexHints: [],
+      cacheHit: false,
+      error: { message: 'Invalid provider type format', status: 400 },
+    }
+  }
+
+  // Check provider config exists
+  if (!providerConfig) {
+    return {
+      results: [],
+      total: 0,
+      indexHints: [],
+      cacheHit: false,
+      error: { message: 'Unknown type', status: 404 },
+    }
+  }
 
   // Check linked accounts availability
   if (!linkedAccounts) {

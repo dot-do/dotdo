@@ -491,10 +491,10 @@ function createWorkflowBuilder(definition: WorkflowDefinition): WorkflowBuilder 
 
 function parseDuration(duration: string): number {
   const match = duration.match(/^(\d+)(ms|s|m|h|d)?$/)
-  if (!match) return 0
+  if (!match || !match[1]) return 0
 
   const value = parseInt(match[1], 10)
-  const unit = match[2] || 'ms'
+  const unit = match[2] ?? 'ms'
 
   switch (unit) {
     case 'ms':

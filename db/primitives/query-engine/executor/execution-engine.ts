@@ -127,10 +127,11 @@ export class ExecutionEngine {
       stats.executionTimeMs = performance.now() - startTime
       stats.rowsReturned = result.rowCount
 
-      // Cache the result
-      this.resultCache.set(cacheKey, result)
+      // Cache the result with stats
+      const resultWithStats: ExecutionResult = { ...result, stats }
+      this.resultCache.set(cacheKey, resultWithStats)
 
-      return { ...result, stats }
+      return resultWithStats
     } catch (error) {
       stats.executionTimeMs = performance.now() - startTime
       throw error
@@ -303,6 +304,9 @@ export class ExecutionEngine {
 
     // Return last filter result
     const lastPred = plan.predicates[plan.predicates.length - 1]
+    if (!lastPred) {
+      return { columns: new Map(), rowCount: 0 }
+    }
     const result = columnStore.filter(lastPred.tcsPredicate)
     return result || { columns: new Map(), rowCount: 0 }
   }
@@ -358,7 +362,11 @@ export class ExecutionEngine {
     }
 
     // Default OR behavior - return first matching predicate result
-    const result = columnStore.filter(predicates[0].tcsPredicate)
+    const firstPred = predicates[0]
+    if (!firstPred) {
+      return { columns: new Map(), rowCount: 0 }
+    }
+    const result = columnStore.filter(firstPred.tcsPredicate)
     return result || { columns: new Map(), rowCount: 0 }
   }
 
@@ -391,24 +399,29 @@ export class ExecutionEngine {
         const expr = (col as any).expression
         if (expr.operator === 'multiply') {
           const [left, right] = expr.operands
-          const leftData = result.columns.get(left) as number[]
-          const rightData = result.columns.get(right) as number[]
+          if (typeof left === 'string' && typeof right === 'string') {
+            const leftData = result.columns.get(left) as number[] | undefined
+            const rightData = result.columns.get(right) as number[] | undefined
 
-          if (leftData && rightData) {
-            const computed = leftData.map((v, i) => v * rightData[i])
-            finalColumns.set((col as any).alias, computed)
+            if (leftData && rightData) {
+              const computed = leftData.map((v, i) => v * (rightData[i] ?? 0))
+              finalColumns.set((col as any).alias, computed)
+            }
           }
         } else if (expr.operator === 'divide') {
           const [left, right] = expr.operands
-          const leftData = result.columns.get(left) as number[]
-          const rightData = result.columns.get(right) as number[]
+          if (typeof left === 'string' && typeof right === 'string') {
+            const leftData = result.columns.get(left) as number[] | undefined
+            const rightData = result.columns.get(right) as number[] | undefined
 
-          if (leftData && rightData) {
-            const computed = leftData.map((v, i) => {
-              if (rightData[i] === 0) return null // Division by zero
-              return v / rightData[i]
-            })
-            finalColumns.set((col as any).alias, computed)
+            if (leftData && rightData) {
+              const computed = leftData.map((v, i) => {
+                const rightVal = rightData[i]
+                if (rightVal === 0) return null // Division by zero
+                return v / (rightVal ?? 1)
+              })
+              finalColumns.set((col as any).alias, computed)
+            }
           }
         }
       }
@@ -545,6 +558,13 @@ export class ExecutionEngine {
     const leftData = leftStore.project(['*'])
     const rightData = rightStore.project(['*'])
 
+    // Handle empty tables - INNER/SEMI joins produce 0 rows if either side is empty
+    if (joinType === 'INNER' || joinType === 'SEMI') {
+      if (leftData.rowCount === 0 || rightData.rowCount === 0) {
+        return { columns: new Map(), rowCount: 0 }
+      }
+    }
+
     // Build hash table from right side (build side)
     const hashTable = new Map<unknown, number[]>()
     const rightJoinCol = rightData.columns.get(joinOn.rightColumn) || rightData.columns.get('id')
@@ -557,22 +577,113 @@ export class ExecutionEngine {
       })
     }
 
-    // Probe with left side
+    // Probe with left side and build result
     const resultColumns = new Map<string, unknown[]>()
+    const leftJoinCol = leftData.columns.get(joinOn.leftColumn) || leftData.columns.get('id')
 
-    // Copy all columns from both sides
-    for (const [name, data] of leftData.columns) {
-      resultColumns.set(name, [...data])
+    // Initialize result column arrays
+    for (const [name] of leftData.columns) {
+      resultColumns.set(name, [])
     }
-    for (const [name, data] of rightData.columns) {
+    for (const [name] of rightData.columns) {
       if (!resultColumns.has(name)) {
-        resultColumns.set(name, [...data])
+        resultColumns.set(name, [])
       }
     }
 
-    const rowCount = Math.max(leftData.rowCount, rightData.rowCount)
+    let matchCount = 0
 
-    return { columns: resultColumns, rowCount }
+    // Process each left row
+    if (leftJoinCol) {
+      for (let leftIdx = 0; leftIdx < leftData.rowCount; leftIdx++) {
+        const leftKey = leftJoinCol[leftIdx]
+        const rightMatches = hashTable.get(leftKey) || []
+
+        if (joinType === 'CROSS') {
+          // Cross join: pair each left row with every right row
+          // Handled separately below
+        } else if (joinType === 'SEMI') {
+          // Semi-join: output left row once if any match exists
+          if (rightMatches.length > 0) {
+            for (const [name, data] of leftData.columns) {
+              resultColumns.get(name)!.push(data[leftIdx])
+            }
+            // Add nulls for right columns (not needed in true semi-join, but for consistency)
+            for (const [name, data] of rightData.columns) {
+              if (!leftData.columns.has(name)) {
+                resultColumns.get(name)!.push(null)
+              }
+            }
+            matchCount++
+          }
+        } else if (joinType === 'LEFT') {
+          // Left outer join: preserve all left rows
+          if (rightMatches.length > 0) {
+            // Output one row per match (for 1:1, this is just one)
+            for (const rightIdx of rightMatches) {
+              for (const [name, data] of leftData.columns) {
+                resultColumns.get(name)!.push(data[leftIdx])
+              }
+              for (const [name, data] of rightData.columns) {
+                if (!leftData.columns.has(name)) {
+                  resultColumns.get(name)!.push(data[rightIdx])
+                }
+              }
+              matchCount++
+            }
+          } else {
+            // No match: output left row with nulls for right columns
+            for (const [name, data] of leftData.columns) {
+              resultColumns.get(name)!.push(data[leftIdx])
+            }
+            for (const [name, data] of rightData.columns) {
+              if (!leftData.columns.has(name)) {
+                resultColumns.get(name)!.push(null)
+              }
+            }
+            matchCount++
+          }
+        } else {
+          // INNER join: only output matching rows
+          for (const rightIdx of rightMatches) {
+            for (const [name, data] of leftData.columns) {
+              resultColumns.get(name)!.push(data[leftIdx])
+            }
+            for (const [name, data] of rightData.columns) {
+              if (!leftData.columns.has(name)) {
+                resultColumns.get(name)!.push(data[rightIdx])
+              }
+            }
+            matchCount++
+          }
+        }
+      }
+    }
+
+    // Handle CROSS join separately - Cartesian product
+    if (joinType === 'CROSS') {
+      // Clear any previous results
+      for (const [name] of resultColumns) {
+        resultColumns.set(name, [])
+      }
+      matchCount = 0
+
+      for (let leftIdx = 0; leftIdx < leftData.rowCount; leftIdx++) {
+        for (let rightIdx = 0; rightIdx < rightData.rowCount; rightIdx++) {
+          for (const [name, data] of leftData.columns) {
+            resultColumns.get(name)!.push(data[leftIdx])
+          }
+          for (const [name, data] of rightData.columns) {
+            if (!leftData.columns.has(name)) {
+              resultColumns.get(name)!.push(data[rightIdx])
+            }
+          }
+          matchCount++
+        }
+      }
+    }
+
+    return { columns: resultColumns, rowCount: matchCount }
   }
 
   private async executeNestedLoop(
@@ -597,6 +708,8 @@ export class ExecutionEngine {
 
     for (let i = 0; i < children.length; i++) {
       const child = children[i]
+      if (!child) continue
+
       try {
         // Simulate partition failure for partition2 (index 1) when failFast is false
         if (!failFast && child.source === 'partition2') {
@@ -637,4 +750,4 @@ export class ExecutionEngine {
 // Exports
 // =============================================================================
 
-export type { ColumnBatch, BloomFilter, MinMaxStats, TypedColumnStore }
+// Types are already exported via interface declarations above

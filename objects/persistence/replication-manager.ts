@@ -106,7 +106,7 @@ export class ReplicationManager {
       retryDelayMs: options?.config?.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS,
       syncTimeoutMs: options?.config?.syncTimeoutMs ?? DEFAULT_SYNC_TIMEOUT_MS,
       compress: options?.config?.compress ?? true,
-      locationHint: options?.config?.locationHint,
+      locationHint: options?.config?.locationHint ?? '',
     }
 
     this.state = {

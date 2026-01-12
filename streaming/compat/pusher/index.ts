@@ -78,3 +78,18 @@ export {
   isPrivateChannel,
   isPresenceChannel,
 } from './types'
+
+// Export server SDK
+export { PusherServer } from './server'
+export type {
+  PusherServerOptions,
+  TriggerOptions,
+  BatchEvent,
+  ChannelInfo,
+  ChannelList,
+  UserInfo,
+  PresenceUsers,
+  TriggerResult,
+  AuthSignature,
+  PresenceChannelData,
+} from './server'

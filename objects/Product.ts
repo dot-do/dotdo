@@ -96,11 +96,13 @@ export class Product extends Entity {
     const index = config.variants.findIndex((v) => v.id === variantId)
     if (index === -1) return null
 
-    config.variants[index] = { ...config.variants[index], ...updates }
+    const existingVariant = config.variants[index]!
+    const updatedVariant: ProductVariant = { ...existingVariant, ...updates }
+    config.variants[index] = updatedVariant
     await this.ctx.storage.put('product_config', config)
-    await this.emit('variant.updated', { variant: config.variants[index] })
+    await this.emit('variant.updated', { variant: updatedVariant })
 
-    return config.variants[index]
+    return updatedVariant
   }
 
   /**

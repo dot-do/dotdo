@@ -829,10 +829,15 @@ export class PrimitiveStorage {
       sets.push(stored ? (stored.data as Set<string>) : new Set<string>())
     }
 
-    const result = new Set([...sets[0]])
+    const firstSet = sets[0]
+    if (!firstSet) return []
+
+    const result = new Set([...firstSet])
     for (let i = 1; i < sets.length; i++) {
+      const currentSet = sets[i]
+      if (!currentSet) continue
       for (const member of result) {
-        if (!sets[i].has(member)) {
+        if (!currentSet.has(member)) {
           result.delete(member)
         }
       }
@@ -865,12 +870,17 @@ export class PrimitiveStorage {
   async sdiff(keys: string[]): Promise<string[]> {
     if (keys.length === 0) return []
 
-    const firstStored = await this.getStored(keys[0])
+    const firstKey = keys[0]
+    if (!firstKey) return []
+
+    const firstStored = await this.getStored(firstKey)
     if (firstStored) this.checkType(firstStored, 'set')
     const result = new Set(firstStored ? [...(firstStored.data as Set<string>)] : [])
 
     for (let i = 1; i < keys.length; i++) {
-      const stored = await this.getStored(keys[i])
+      const currentKey = keys[i]
+      if (!currentKey) continue
+      const stored = await this.getStored(currentKey)
       if (stored) {
         this.checkType(stored, 'set')
         for (const member of stored.data as Set<string>) {
@@ -895,7 +905,7 @@ export class PrimitiveStorage {
 
     const members = [...set]
     if (count === undefined) {
-      return members[Math.floor(Math.random() * members.length)]
+      return members[Math.floor(Math.random() * members.length)] ?? null
     }
 
     const result: string[] = []
@@ -904,7 +914,8 @@ export class PrimitiveStorage {
 
     if (allowDuplicates) {
       for (let i = 0; i < absCount; i++) {
-        result.push(members[Math.floor(Math.random() * members.length)])
+        const member = members[Math.floor(Math.random() * members.length)]
+        if (member !== undefined) result.push(member)
       }
     } else {
       const shuffled = [...members].sort(() => Math.random() - 0.5)
@@ -929,6 +940,7 @@ export class PrimitiveStorage {
     if (count === undefined) {
       const idx = Math.floor(Math.random() * members.length)
       const member = members[idx]
+      if (member === undefined) return null
       set.delete(member)
       await this.setStored(key, 'set', set)
       return member
@@ -937,8 +949,11 @@ export class PrimitiveStorage {
     const result: string[] = []
     const shuffled = [...members].sort(() => Math.random() - 0.5)
     for (let i = 0; i < Math.min(count, shuffled.length); i++) {
-      result.push(shuffled[i])
-      set.delete(shuffled[i])
+      const member = shuffled[i]
+      if (member !== undefined) {
+        result.push(member)
+        set.delete(member)
+      }
     }
 
     await this.setStored(key, 'set', set)
@@ -995,14 +1010,16 @@ export class PrimitiveStorage {
       } else {
         if (!options?.NX) {
           const existing = zset[existingIdx]
-          let shouldUpdate = true
+          if (existing) {
+            let shouldUpdate = true
 
-          if (options?.GT && entry.score <= existing.score) shouldUpdate = false
-          if (options?.LT && entry.score >= existing.score) shouldUpdate = false
+            if (options?.GT && entry.score <= existing.score) shouldUpdate = false
+            if (options?.LT && entry.score >= existing.score) shouldUpdate = false
 
-          if (shouldUpdate && existing.score !== entry.score) {
-            existing.score = entry.score
-            changed++
+            if (shouldUpdate && existing.score !== entry.score) {
+              existing.score = entry.score
+              changed++
+            }
           }
         }
       }
@@ -1013,7 +1030,8 @@ export class PrimitiveStorage {
     await this.setStored(key, 'zset', zset)
 
     if (options?.INCR && entries.length === 1) {
-      const entry = zset.find((e) => e.member === entries[0].member)
+      const firstEntry = entries[0]
+      const entry = firstEntry ? zset.find((e) => e.member === firstEntry.member) : undefined
       return entry ? String(entry.score) : ''
     }
 
@@ -1164,8 +1182,14 @@ export class PrimitiveStorage {
       newScore = increment
       zset.push({ member, score: newScore })
     } else {
-      newScore = zset[existingIdx].score + increment
-      zset[existingIdx].score = newScore
+      const existing = zset[existingIdx]
+      if (existing) {
+        newScore = existing.score + increment
+        existing.score = newScore
+      } else {
+        newScore = increment
+        zset.push({ member, score: newScore })
+      }
     }
 
     zset.sort((a, b) => a.score - b.score || a.member.localeCompare(b.member))

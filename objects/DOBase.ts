@@ -1272,7 +1272,7 @@ export class DO<E extends Env = Env> extends DOTiny<E> {
       throw new Error(`Noun '${noun}' not found in nouns table. Register it first with registerNoun().`)
     }
 
-    const fk = results[0].rowid
+    const fk = results[0]!.rowid
     this._typeCache.set(noun, fk)
 
     return fk
@@ -1304,7 +1304,7 @@ export class DO<E extends Env = Env> extends DOTiny<E> {
       .where(eq(schema.nouns.noun, noun))
 
     if (existing.length > 0) {
-      const fk = existing[0].rowid
+      const fk = existing[0]!.rowid
       this._typeCache.set(noun, fk)
       return fk
     }
@@ -1329,7 +1329,7 @@ export class DO<E extends Env = Env> extends DOTiny<E> {
       throw new Error(`Failed to register noun '${noun}'`)
     }
 
-    const fk = inserted[0].rowid
+    const fk = inserted[0]!.rowid
     this._typeCache.set(noun, fk)
 
     return fk
@@ -2351,7 +2351,7 @@ export class DO<E extends Env = Env> extends DOTiny<E> {
 
     // Create WebSocket pair
     const pair = new WebSocketPair()
-    const [client, server] = Object.values(pair)
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket]
 
     // Accept the server side
     server.accept()
@@ -2576,7 +2576,7 @@ export class DO<E extends Env = Env> extends DOTiny<E> {
         console.warn('JWT_SECRET not configured - skipping signature verification')
       }
 
-      const payload = JSON.parse(atob(parts[1])) as {
+      const payload = JSON.parse(atob(parts[1]!)) as {
         sub?: string
         email?: string
         name?: string
@@ -2851,7 +2851,7 @@ export class DO<E extends Env = Env> extends DOTiny<E> {
       if (parts.length !== 3) return false
 
       const signatureInput = `${parts[0]}.${parts[1]}`
-      const signature = parts[2]
+      const signature = parts[2]!
 
       const encoder = new TextEncoder()
       const key = await crypto.subtle.importKey(

@@ -551,7 +551,7 @@ export class NodeSQLParserAdapter implements SQLParser {
 
       // Try to extract location from error message
       const locationMatch = errorMessage.match(/line (\d+), column (\d+)/i)
-      const location = locationMatch
+      const location = locationMatch?.[1] && locationMatch?.[2]
         ? { line: parseInt(locationMatch[1], 10), column: parseInt(locationMatch[2], 10) }
         : undefined
 

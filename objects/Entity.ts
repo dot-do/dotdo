@@ -475,7 +475,7 @@ export class Entity extends DO {
     }
 
     if (url.pathname.startsWith('/record/')) {
-      const id = url.pathname.split('/')[2]
+      const id = url.pathname.split('/')[2]!
 
       if (request.method === 'GET') {
         const record = await this.get(id)

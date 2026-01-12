@@ -253,9 +253,9 @@ class MinHeap<T> {
 
   pop(): T | undefined {
     if (this.heap.length === 0) return undefined
-    const top = this.heap[0]
-    const last = this.heap.pop()!
-    if (this.heap.length > 0) {
+    const top = this.heap[0]!
+    const last = this.heap.pop()
+    if (this.heap.length > 0 && last !== undefined) {
       this.heap[0] = last
       this.bubbleDown(0)
     }
@@ -266,10 +266,10 @@ class MinHeap<T> {
     if (this.heap.length === 0) {
       return item
     }
-    if (this.comparator(item, this.heap[0]) < 0) {
+    const top = this.heap[0]!
+    if (this.comparator(item, top) < 0) {
       return item
     }
-    const top = this.heap[0]
     this.heap[0] = item
     this.bubbleDown(0)
     return top
@@ -290,8 +290,11 @@ class MinHeap<T> {
   private bubbleUp(index: number): void {
     while (index > 0) {
       const parentIndex = Math.floor((index - 1) / 2)
-      if (this.comparator(this.heap[index], this.heap[parentIndex]) >= 0) break
-      ;[this.heap[index], this.heap[parentIndex]] = [this.heap[parentIndex], this.heap[index]]
+      const current = this.heap[index]!
+      const parent = this.heap[parentIndex]!
+      if (this.comparator(current, parent) >= 0) break
+      this.heap[index] = parent
+      this.heap[parentIndex] = current
       index = parentIndex
     }
   }
@@ -304,16 +307,22 @@ class MinHeap<T> {
       const rightChild = 2 * index + 2
       let smallest = index
 
-      if (leftChild < length && this.comparator(this.heap[leftChild], this.heap[smallest]) < 0) {
+      const leftVal = this.heap[leftChild]
+      const smallestVal = this.heap[smallest]!
+      if (leftChild < length && leftVal !== undefined && this.comparator(leftVal, smallestVal) < 0) {
         smallest = leftChild
       }
-      if (rightChild < length && this.comparator(this.heap[rightChild], this.heap[smallest]) < 0) {
+      const rightVal = this.heap[rightChild]
+      const currentSmallestVal = this.heap[smallest]!
+      if (rightChild < length && rightVal !== undefined && this.comparator(rightVal, currentSmallestVal) < 0) {
         smallest = rightChild
       }
 
       if (smallest === index) break
 
-      ;[this.heap[index], this.heap[smallest]] = [this.heap[smallest], this.heap[index]]
+      const temp = this.heap[index]!
+      this.heap[index] = this.heap[smallest]!
+      this.heap[smallest] = temp
       index = smallest
     }
   }

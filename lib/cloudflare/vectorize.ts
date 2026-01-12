@@ -539,6 +539,10 @@ export class VectorizeClient {
 
     const embedding = (embeddingResponse as { data: number[][] }).data[0]
 
+    if (!embedding) {
+      throw new Error('No embedding returned from AI model')
+    }
+
     // Perform vector query
     const queryResult = await this.query(embedding, {
       topK: options.topK,
@@ -550,7 +554,7 @@ export class VectorizeClient {
 
     return {
       ...queryResult,
-      queryEmbedding: embedding,
+      queryEmbedding: embedding!,
     }
   }
 

@@ -66,6 +66,33 @@ import type {
   StripeError,
   StripeErrorResponse,
   WebhookEvent,
+  // Invoice types
+  Invoice,
+  InvoiceCreateParams,
+  InvoiceUpdateParams,
+  InvoiceListParams,
+  InvoicePayParams,
+  InvoiceFinalizeParams,
+  // Checkout Session types
+  CheckoutSession,
+  CheckoutSessionCreateParams,
+  CheckoutSessionListParams,
+  // Connect types
+  Account,
+  AccountCreateParams,
+  AccountUpdateParams,
+  AccountListParams,
+  Transfer,
+  TransferCreateParams,
+  TransferUpdateParams,
+  TransferListParams,
+  TransferReversalCreateParams,
+  Payout,
+  PayoutCreateParams,
+  PayoutUpdateParams,
+  PayoutListParams,
+  // Product types (already in products.ts but adding to main client)
+  Price,
 } from './types'
 
 // =============================================================================
@@ -551,6 +578,485 @@ export class PaymentMethodsResource extends StripeResource {
 }
 
 // =============================================================================
+// Products Resource
+// =============================================================================
+
+/**
+ * Products resource for managing products
+ */
+export class ProductsResource extends StripeResource {
+  /**
+   * Create a new product
+   */
+  async create(
+    params: {
+      name: string
+      active?: boolean
+      default_price_data?: {
+        currency: string
+        unit_amount?: number
+        recurring?: { interval: 'day' | 'week' | 'month' | 'year'; interval_count?: number }
+      }
+      description?: string
+      images?: string[]
+      metadata?: Record<string, string>
+      type?: 'good' | 'service'
+      unit_label?: string
+    },
+    options?: RequestOptions
+  ): Promise<{ id: string; object: 'product'; name: string; [key: string]: unknown }> {
+    return this.request('POST', '/v1/products', params, options)
+  }
+
+  /**
+   * Retrieve a product by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<{ id: string; object: 'product'; [key: string]: unknown }> {
+    return this.request('GET', `/v1/products/${id}`, undefined, options)
+  }
+
+  /**
+   * Update a product
+   */
+  async update(
+    id: string,
+    params: {
+      active?: boolean
+      default_price?: string
+      description?: string | ''
+      images?: string[]
+      metadata?: Record<string, string> | ''
+      name?: string
+    },
+    options?: RequestOptions
+  ): Promise<{ id: string; object: 'product'; [key: string]: unknown }> {
+    return this.request('POST', `/v1/products/${id}`, params, options)
+  }
+
+  /**
+   * Delete a product
+   */
+  async del(id: string, options?: RequestOptions): Promise<{ id: string; object: 'product'; deleted: true }> {
+    return this.request('DELETE', `/v1/products/${id}`, undefined, options)
+  }
+
+  /**
+   * List all products
+   */
+  async list(
+    params?: { active?: boolean; ids?: string[]; type?: 'good' | 'service'; limit?: number; starting_after?: string },
+    options?: RequestOptions
+  ): Promise<ListResponse<{ id: string; object: 'product'; [key: string]: unknown }>> {
+    return this.request('GET', '/v1/products', params, options)
+  }
+}
+
+// =============================================================================
+// Prices Resource
+// =============================================================================
+
+/**
+ * Prices resource for managing prices
+ */
+export class PricesResource extends StripeResource {
+  /**
+   * Create a new price
+   */
+  async create(
+    params: {
+      currency: string
+      product?: string
+      product_data?: { name: string; active?: boolean; metadata?: Record<string, string> }
+      active?: boolean
+      billing_scheme?: 'per_unit' | 'tiered'
+      lookup_key?: string
+      metadata?: Record<string, string>
+      nickname?: string
+      recurring?: { interval: 'day' | 'week' | 'month' | 'year'; interval_count?: number; usage_type?: 'licensed' | 'metered' }
+      tax_behavior?: 'exclusive' | 'inclusive' | 'unspecified'
+      unit_amount?: number
+      unit_amount_decimal?: string
+    },
+    options?: RequestOptions
+  ): Promise<Price> {
+    return this.request('POST', '/v1/prices', params, options)
+  }
+
+  /**
+   * Retrieve a price by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<Price> {
+    return this.request('GET', `/v1/prices/${id}`, undefined, options)
+  }
+
+  /**
+   * Update a price
+   */
+  async update(
+    id: string,
+    params: { active?: boolean; lookup_key?: string; metadata?: Record<string, string> | ''; nickname?: string | '' },
+    options?: RequestOptions
+  ): Promise<Price> {
+    return this.request('POST', `/v1/prices/${id}`, params, options)
+  }
+
+  /**
+   * List all prices
+   */
+  async list(
+    params?: {
+      active?: boolean
+      currency?: string
+      product?: string
+      type?: 'one_time' | 'recurring'
+      limit?: number
+      starting_after?: string
+    },
+    options?: RequestOptions
+  ): Promise<ListResponse<Price>> {
+    return this.request('GET', '/v1/prices', params, options)
+  }
+}
+
+// =============================================================================
+// Invoices Resource
+// =============================================================================
+
+/**
+ * Invoices resource for managing invoices
+ */
+export class InvoicesResource extends StripeResource {
+  /**
+   * Create a new invoice
+   */
+  async create(params: InvoiceCreateParams, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', '/v1/invoices', params, options)
+  }
+
+  /**
+   * Retrieve an invoice by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<Invoice> {
+    return this.request('GET', `/v1/invoices/${id}`, undefined, options)
+  }
+
+  /**
+   * Update an invoice
+   */
+  async update(id: string, params: InvoiceUpdateParams, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', `/v1/invoices/${id}`, params, options)
+  }
+
+  /**
+   * Delete a draft invoice
+   */
+  async del(id: string, options?: RequestOptions): Promise<{ id: string; object: 'invoice'; deleted: true }> {
+    return this.request('DELETE', `/v1/invoices/${id}`, undefined, options)
+  }
+
+  /**
+   * List all invoices
+   */
+  async list(params?: InvoiceListParams, options?: RequestOptions): Promise<ListResponse<Invoice>> {
+    return this.request('GET', '/v1/invoices', params, options)
+  }
+
+  /**
+   * Finalize an invoice (changes status from draft to open)
+   */
+  async finalizeInvoice(id: string, params?: InvoiceFinalizeParams, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', `/v1/invoices/${id}/finalize`, params, options)
+  }
+
+  /**
+   * Pay an invoice
+   */
+  async pay(id: string, params?: InvoicePayParams, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', `/v1/invoices/${id}/pay`, params, options)
+  }
+
+  /**
+   * Void an invoice
+   */
+  async voidInvoice(id: string, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', `/v1/invoices/${id}/void`, undefined, options)
+  }
+
+  /**
+   * Mark an invoice as uncollectible
+   */
+  async markUncollectible(id: string, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', `/v1/invoices/${id}/mark_uncollectible`, undefined, options)
+  }
+
+  /**
+   * Send an invoice to the customer
+   */
+  async sendInvoice(id: string, options?: RequestOptions): Promise<Invoice> {
+    return this.request('POST', `/v1/invoices/${id}/send`, undefined, options)
+  }
+
+  /**
+   * Retrieve upcoming invoice
+   */
+  async retrieveUpcoming(
+    params: { customer?: string; subscription?: string; subscription_items?: Array<{ price: string; quantity?: number }> },
+    options?: RequestOptions
+  ): Promise<Invoice> {
+    return this.request('GET', '/v1/invoices/upcoming', params, options)
+  }
+
+  /**
+   * Search invoices
+   */
+  async search(
+    params: { query: string; limit?: number; page?: string },
+    options?: RequestOptions
+  ): Promise<{ data: Invoice[]; has_more: boolean; next_page?: string }> {
+    return this.request('GET', '/v1/invoices/search', params, options)
+  }
+}
+
+// =============================================================================
+// Checkout Sessions Resource
+// =============================================================================
+
+/**
+ * Checkout sessions resource for managing checkout sessions
+ */
+export class CheckoutSessionsResource extends StripeResource {
+  /**
+   * Create a new checkout session
+   */
+  async create(params: CheckoutSessionCreateParams, options?: RequestOptions): Promise<CheckoutSession> {
+    return this.request('POST', '/v1/checkout/sessions', params, options)
+  }
+
+  /**
+   * Retrieve a checkout session by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<CheckoutSession> {
+    return this.request('GET', `/v1/checkout/sessions/${id}`, undefined, options)
+  }
+
+  /**
+   * List all checkout sessions
+   */
+  async list(params?: CheckoutSessionListParams, options?: RequestOptions): Promise<ListResponse<CheckoutSession>> {
+    return this.request('GET', '/v1/checkout/sessions', params, options)
+  }
+
+  /**
+   * Retrieve line items for a checkout session
+   */
+  async listLineItems(
+    sessionId: string,
+    params?: { limit?: number; starting_after?: string; ending_before?: string },
+    options?: RequestOptions
+  ): Promise<ListResponse<{ id: string; object: 'item'; amount_total: number; description: string; price: Price; quantity: number }>> {
+    return this.request('GET', `/v1/checkout/sessions/${sessionId}/line_items`, params, options)
+  }
+
+  /**
+   * Expire a checkout session
+   */
+  async expire(id: string, options?: RequestOptions): Promise<CheckoutSession> {
+    return this.request('POST', `/v1/checkout/sessions/${id}/expire`, undefined, options)
+  }
+}
+
+// =============================================================================
+// Connect Accounts Resource
+// =============================================================================
+
+/**
+ * Connect accounts resource for managing connected accounts
+ */
+export class AccountsResource extends StripeResource {
+  /**
+   * Create a new connected account
+   */
+  async create(params: AccountCreateParams, options?: RequestOptions): Promise<Account> {
+    return this.request('POST', '/v1/accounts', params, options)
+  }
+
+  /**
+   * Retrieve a connected account by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<Account> {
+    return this.request('GET', `/v1/accounts/${id}`, undefined, options)
+  }
+
+  /**
+   * Update a connected account
+   */
+  async update(id: string, params: AccountUpdateParams, options?: RequestOptions): Promise<Account> {
+    return this.request('POST', `/v1/accounts/${id}`, params, options)
+  }
+
+  /**
+   * Delete a connected account
+   */
+  async del(id: string, options?: RequestOptions): Promise<{ id: string; object: 'account'; deleted: true }> {
+    return this.request('DELETE', `/v1/accounts/${id}`, undefined, options)
+  }
+
+  /**
+   * List all connected accounts
+   */
+  async list(params?: AccountListParams, options?: RequestOptions): Promise<ListResponse<Account>> {
+    return this.request('GET', '/v1/accounts', params, options)
+  }
+
+  /**
+   * Reject a connected account
+   */
+  async reject(id: string, params: { reason: 'fraud' | 'terms_of_service' | 'other' }, options?: RequestOptions): Promise<Account> {
+    return this.request('POST', `/v1/accounts/${id}/reject`, params, options)
+  }
+
+  /**
+   * Create a login link for Express accounts
+   */
+  async createLoginLink(accountId: string, options?: RequestOptions): Promise<{ object: 'login_link'; created: number; url: string }> {
+    return this.request('POST', `/v1/accounts/${accountId}/login_links`, undefined, options)
+  }
+}
+
+// =============================================================================
+// Transfers Resource
+// =============================================================================
+
+/**
+ * Transfers resource for managing transfers to connected accounts
+ */
+export class TransfersResource extends StripeResource {
+  /**
+   * Create a new transfer
+   */
+  async create(params: TransferCreateParams, options?: RequestOptions): Promise<Transfer> {
+    return this.request('POST', '/v1/transfers', params, options)
+  }
+
+  /**
+   * Retrieve a transfer by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<Transfer> {
+    return this.request('GET', `/v1/transfers/${id}`, undefined, options)
+  }
+
+  /**
+   * Update a transfer
+   */
+  async update(id: string, params: TransferUpdateParams, options?: RequestOptions): Promise<Transfer> {
+    return this.request('POST', `/v1/transfers/${id}`, params, options)
+  }
+
+  /**
+   * List all transfers
+   */
+  async list(params?: TransferListParams, options?: RequestOptions): Promise<ListResponse<Transfer>> {
+    return this.request('GET', '/v1/transfers', params, options)
+  }
+
+  /**
+   * Create a transfer reversal
+   */
+  async createReversal(
+    transferId: string,
+    params?: TransferReversalCreateParams,
+    options?: RequestOptions
+  ): Promise<{ id: string; object: 'transfer_reversal'; amount: number; transfer: string; [key: string]: unknown }> {
+    return this.request('POST', `/v1/transfers/${transferId}/reversals`, params, options)
+  }
+
+  /**
+   * Retrieve a transfer reversal
+   */
+  async retrieveReversal(
+    transferId: string,
+    reversalId: string,
+    options?: RequestOptions
+  ): Promise<{ id: string; object: 'transfer_reversal'; amount: number; transfer: string; [key: string]: unknown }> {
+    return this.request('GET', `/v1/transfers/${transferId}/reversals/${reversalId}`, undefined, options)
+  }
+
+  /**
+   * Update a transfer reversal
+   */
+  async updateReversal(
+    transferId: string,
+    reversalId: string,
+    params: { metadata?: Record<string, string> | '' },
+    options?: RequestOptions
+  ): Promise<{ id: string; object: 'transfer_reversal'; amount: number; transfer: string; [key: string]: unknown }> {
+    return this.request('POST', `/v1/transfers/${transferId}/reversals/${reversalId}`, params, options)
+  }
+
+  /**
+   * List transfer reversals
+   */
+  async listReversals(
+    transferId: string,
+    params?: { limit?: number; starting_after?: string; ending_before?: string },
+    options?: RequestOptions
+  ): Promise<ListResponse<{ id: string; object: 'transfer_reversal'; amount: number; transfer: string; [key: string]: unknown }>> {
+    return this.request('GET', `/v1/transfers/${transferId}/reversals`, params, options)
+  }
+}
+
+// =============================================================================
+// Payouts Resource
+// =============================================================================
+
+/**
+ * Payouts resource for managing payouts
+ */
+export class PayoutsResource extends StripeResource {
+  /**
+   * Create a new payout
+   */
+  async create(params: PayoutCreateParams, options?: RequestOptions): Promise<Payout> {
+    return this.request('POST', '/v1/payouts', params, options)
+  }
+
+  /**
+   * Retrieve a payout by ID
+   */
+  async retrieve(id: string, options?: RequestOptions): Promise<Payout> {
+    return this.request('GET', `/v1/payouts/${id}`, undefined, options)
+  }
+
+  /**
+   * Update a payout
+   */
+  async update(id: string, params: PayoutUpdateParams, options?: RequestOptions): Promise<Payout> {
+    return this.request('POST', `/v1/payouts/${id}`, params, options)
+  }
+
+  /**
+   * List all payouts
+   */
+  async list(params?: PayoutListParams, options?: RequestOptions): Promise<ListResponse<Payout>> {
+    return this.request('GET', '/v1/payouts', params, options)
+  }
+
+  /**
+   * Cancel a payout
+   */
+  async cancel(id: string, options?: RequestOptions): Promise<Payout> {
+    return this.request('POST', `/v1/payouts/${id}/cancel`, undefined, options)
+  }
+
+  /**
+   * Reverse a payout
+   */
+  async reverse(id: string, params?: { metadata?: Record<string, string> }, options?: RequestOptions): Promise<Payout> {
+    return this.request('POST', `/v1/payouts/${id}/reverse`, params, options)
+  }
+}
+
+// =============================================================================
 // Webhooks Utility
 // =============================================================================
 
@@ -707,6 +1213,15 @@ export class Stripe {
   readonly charges: ChargesResource
   readonly refunds: RefundsResource
   readonly paymentMethods: PaymentMethodsResource
+  readonly products: ProductsResource
+  readonly prices: PricesResource
+  readonly invoices: InvoicesResource
+  readonly accounts: AccountsResource
+  readonly transfers: TransfersResource
+  readonly payouts: PayoutsResource
+
+  // Checkout namespace
+  readonly checkout: { sessions: CheckoutSessionsResource }
 
   // Static utilities
   static readonly webhooks = Webhooks
@@ -736,6 +1251,17 @@ export class Stripe {
     this.charges = new ChargesResource(this)
     this.refunds = new RefundsResource(this)
     this.paymentMethods = new PaymentMethodsResource(this)
+    this.products = new ProductsResource(this)
+    this.prices = new PricesResource(this)
+    this.invoices = new InvoicesResource(this)
+    this.accounts = new AccountsResource(this)
+    this.transfers = new TransfersResource(this)
+    this.payouts = new PayoutsResource(this)
+
+    // Checkout namespace
+    this.checkout = {
+      sessions: new CheckoutSessionsResource(this)
+    }
   }
 
   /**

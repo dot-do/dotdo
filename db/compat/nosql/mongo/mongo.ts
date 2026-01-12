@@ -163,12 +163,16 @@ function setNestedValue(doc: Document, path: string, value: unknown): void {
   let current: Document = doc
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i]
+    if (!part) continue
     if (current[part] === undefined || current[part] === null) {
       current[part] = {}
     }
     current = current[part] as Document
   }
-  current[parts[parts.length - 1]] = value
+  const lastPart = parts[parts.length - 1]
+  if (lastPart) {
+    current[lastPart] = value
+  }
 }
 
 /**
@@ -179,10 +183,13 @@ function deleteNestedValue(doc: Document, path: string): void {
   let current: Document = doc
   for (let i = 0; i < parts.length - 1; i++) {
     const part = parts[i]
-    if (current[part] === undefined) return
+    if (!part || current[part] === undefined) return
     current = current[part] as Document
   }
-  delete current[parts[parts.length - 1]]
+  const lastPart = parts[parts.length - 1]
+  if (lastPart) {
+    delete current[lastPart]
+  }
 }
 
 /**
@@ -716,9 +723,10 @@ function evaluateExpression(expr: unknown, doc: Document): unknown {
   if (typeof expr === 'object' && expr !== null && !Array.isArray(expr)) {
     const ops = expr as Record<string, unknown>
     const keys = Object.keys(ops)
+    const firstKey = keys[0]
 
-    if (keys.length === 1 && keys[0].startsWith('$')) {
-      const op = keys[0]
+    if (keys.length === 1 && firstKey && firstKey.startsWith('$')) {
+      const op = firstKey
       const args = ops[op]
 
       switch (op) {
@@ -805,6 +813,7 @@ function processAggregationStage(
 
         const acc = accumulator as Record<string, unknown>
         const accOp = Object.keys(acc)[0]
+        if (!accOp) continue
         const accField = acc[accOp]
 
         switch (accOp) {
@@ -834,14 +843,20 @@ function processAggregationStage(
           case '$first': {
             if (typeof accField === 'string' && accField.startsWith('$')) {
               const fieldPath = accField.slice(1)
-              result[field] = getNestedValue(groupDocs[0], fieldPath)
+              const firstDoc = groupDocs[0]
+              if (firstDoc) {
+                result[field] = getNestedValue(firstDoc, fieldPath)
+              }
             }
             break
           }
           case '$last': {
             if (typeof accField === 'string' && accField.startsWith('$')) {
               const fieldPath = accField.slice(1)
-              result[field] = getNestedValue(groupDocs[groupDocs.length - 1], fieldPath)
+              const lastDoc = groupDocs[groupDocs.length - 1]
+              if (lastDoc) {
+                result[field] = getNestedValue(lastDoc, fieldPath)
+              }
             }
             break
           }
@@ -1073,6 +1088,7 @@ class FindCursorImpl<T extends Document = Document> implements IFindCursor<T> {
       return null
     }
     const doc = results[this._position++]
+    if (!doc) return null
     return this._transform ? (this._transform(doc) as WithId<T>) : doc
   }
 
@@ -1139,6 +1155,9 @@ class FindCursorImpl<T extends Document = Document> implements IFindCursor<T> {
           return { done: true, value: undefined }
         }
         const doc = results[position++]
+        if (!doc) {
+          return { done: true, value: undefined }
+        }
         const value = transform ? (transform(doc) as WithId<T>) : doc
         return { done: false, value }
       }
@@ -1193,7 +1212,7 @@ class AggregationCursorImpl<T extends Document = Document> implements IAggregati
     if (this._position >= results.length) {
       return null
     }
-    return results[this._position++]
+    return results[this._position++] ?? null
   }
 
   async close(): Promise<void> {
@@ -1213,7 +1232,11 @@ class AggregationCursorImpl<T extends Document = Document> implements IAggregati
         if (position >= results.length) {
           return { done: true, value: undefined }
         }
-        return { done: false, value: results[position++] }
+        const value = results[position++]
+        if (value === undefined) {
+          return { done: true, value: undefined }
+        }
+        return { done: false, value }
       }
     }
   }
@@ -1241,7 +1264,7 @@ class ListCollectionsCursorImpl implements IListCollectionsCursor {
     if (this._position >= this.collections.length) {
       return null
     }
-    return this.collections[this._position++]
+    return this.collections[this._position++] ?? null
   }
 
   async close(): Promise<void> {
@@ -1257,7 +1280,11 @@ class ListCollectionsCursorImpl implements IListCollectionsCursor {
         if (position >= collections.length) {
           return { done: true, value: undefined }
         }
-        return { done: false, value: collections[position++] }
+        const value = collections[position++]
+        if (value === undefined) {
+          return { done: true, value: undefined }
+        }
+        return { done: false, value }
       }
     }
   }
@@ -1389,7 +1416,9 @@ class CollectionImpl<T extends Document = Document> implements ICollection<T> {
 
     for (let i = 0; i < docs.length; i++) {
       try {
-        const result = await this.insertOne(docs[i])
+        const doc = docs[i]
+        if (!doc) continue
+        const result = await this.insertOne(doc)
         insertedIds[i] = result.insertedId
       } catch (e) {
         lastError = e as Error
@@ -1460,10 +1489,13 @@ class CollectionImpl<T extends Document = Document> implements ICollection<T> {
 
     // Check if update has positional operator
     const hasPositional = JSON.stringify(update).includes('.$')
-    if (hasPositional) {
-      applyPositionalUpdate(storage[index], update as UpdateFilter<Document>, filter as Filter<Document>)
-    } else {
-      applyUpdate(storage[index], update as UpdateFilter<Document>)
+    const docToUpdate = storage[index]
+    if (docToUpdate) {
+      if (hasPositional) {
+        applyPositionalUpdate(docToUpdate, update as UpdateFilter<Document>, filter as Filter<Document>)
+      } else {
+        applyUpdate(docToUpdate, update as UpdateFilter<Document>)
+      }
     }
 
     return { acknowledged: true, matchedCount: 1, modifiedCount: 1, upsertedCount: 0 }
@@ -1520,7 +1552,11 @@ class CollectionImpl<T extends Document = Document> implements ICollection<T> {
       return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }
     }
 
-    const _id = storage[index]._id
+    const docToReplace = storage[index]
+    if (!docToReplace) {
+      return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0 }
+    }
+    const _id = docToReplace._id
     storage[index] = { ...replacement, _id } as Document
 
     return { acknowledged: true, matchedCount: 1, modifiedCount: 1, upsertedCount: 0 }
@@ -1570,9 +1606,11 @@ class CollectionImpl<T extends Document = Document> implements ICollection<T> {
       return null
     }
 
-    const before = { ...storage[index] } as unknown as WithId<T>
-    applyUpdate(storage[index], update as UpdateFilter<Document>)
-    const after = storage[index] as unknown as WithId<T>
+    const docToUpdate = storage[index]
+    if (!docToUpdate) return null
+    const before = { ...docToUpdate } as unknown as WithId<T>
+    applyUpdate(docToUpdate, update as UpdateFilter<Document>)
+    const after = docToUpdate as unknown as WithId<T>
 
     return options?.returnDocument === 'after' ? after : before
   }
@@ -1608,8 +1646,10 @@ class CollectionImpl<T extends Document = Document> implements ICollection<T> {
       return null
     }
 
-    const before = { ...storage[index] } as unknown as WithId<T>
-    const _id = storage[index]._id
+    const docToReplace = storage[index]
+    if (!docToReplace) return null
+    const before = { ...docToReplace } as unknown as WithId<T>
+    const _id = docToReplace._id
     storage[index] = { ...replacement, _id } as Document
     const after = storage[index] as unknown as WithId<T>
 

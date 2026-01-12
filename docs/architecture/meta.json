@@ -5,6 +5,9 @@
   "pages": [
     "index",
     "do-hierarchy",
+    "durable-objects",
+    "edge-computing",
+    "scalability",
     "bundle-optimization",
     "data-model"
   ]

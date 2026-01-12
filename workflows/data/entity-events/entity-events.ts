@@ -155,7 +155,7 @@ export interface EntityEventContext {
  */
 export interface EntityEventProxy {
   /** Access an entity by type and id */
-  [entityType: string]: (id: string) => EntityOperations
+  (entityType: string): (id: string) => EntityOperations
 
   /** Define an aggregate */
   aggregate: <TState = Record<string, unknown>>(
@@ -174,6 +174,9 @@ export interface EntityEventProxy {
 
   /** Durable execution (integration with workflow context) */
   do: <T>(fn: () => Promise<T>) => Promise<T>
+
+  /** Allow dynamic entity type access */
+  [entityType: string]: unknown
 }
 
 /**
@@ -517,8 +520,8 @@ export function createEntityEventContext(
       ): Promise<EntityEvent[]> {
         const results: EntityEvent[] = []
         for (const event of eventsToAppend) {
-          const result = await this.append(event.type, event.data)
-          results.push(result)
+          const result = await this.append(event.type, event.data as Record<string, unknown>)
+          results.push(result as EntityEvent<Record<string, unknown>>)
         }
         return results
       },
@@ -761,10 +764,12 @@ export function createEntityEventContext(
             // Commit transaction
             for (const { key, event } of transactionEvents) {
               const [, entityType, entityId] = key.split(':')
-              const events = getStoredEvents(entityType, entityId)
-              events.push(event)
-              saveStoredEvents(entityType, entityId, events)
-              globalEventLog.push(event)
+              if (entityType && entityId) {
+                const events = getStoredEvents(entityType, entityId)
+                events.push(event)
+                saveStoredEvents(entityType, entityId, events)
+                globalEventLog.push(event)
+              }
             }
             return result
           } catch (err) {

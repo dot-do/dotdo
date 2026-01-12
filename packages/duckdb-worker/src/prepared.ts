@@ -174,7 +174,7 @@ export class PreparedStatement<T = Record<string, unknown>> {
     const stackPtr = mod.stackSave()
 
     try {
-      // Allocate statement pointer location
+      // Allocate statement pointer location (pointer to pointer)
       const stmtPtrPtr = mod._malloc(4)
 
       // Allocate SQL string
@@ -183,21 +183,39 @@ export class PreparedStatement<T = Record<string, unknown>> {
       mod.stringToUTF8(sql, queryPtr, queryLen)
 
       // Prepare the statement
-      const prepareResult = mod._duckdb_prepare(this.connPtr, queryPtr, stmtPtrPtr)
+      // Note: duckdb_prepare returns duckdb_state (0 = success, 1 = error)
+      let prepareResult: number
+      try {
+        prepareResult = mod._duckdb_prepare(this.connPtr, queryPtr, stmtPtrPtr)
+      } catch (e) {
+        mod._free(stmtPtrPtr)
+        throw new Error(`DuckDB prepare call failed: ${e instanceof Error ? e.message : String(e)}`)
+      }
+
+      // Get the statement pointer first
+      const stmtPtrValue = mod.HEAP32[stmtPtrPtr / 4]!
+      mod._free(stmtPtrPtr)
 
       if (prepareResult !== 0) {
-        // Get error from the prepared statement before freeing
-        const stmtPtrValue = mod.HEAP32[stmtPtrPtr / 4]!
-
-        // Try to get error message - for prepare errors, we need to check result
-        mod._duckdb_destroy_prepare(stmtPtrValue)
-        mod._free(stmtPtrPtr)
-
+        // Preparation failed - get error message if available
+        // For a failed prepare, the stmt might still be allocated with error info
+        if (stmtPtrValue !== 0) {
+          // Try to get error - but duckdb_prepare_error requires the prepared_statement
+          // For now, clean up and throw generic error
+          try {
+            mod._duckdb_destroy_prepare(stmtPtrValue)
+          } catch {
+            // Ignore cleanup errors
+          }
+        }
         throw new Error(`Failed to prepare statement: ${sql}`)
       }
 
-      this.stmtPtr = mod.HEAP32[stmtPtrPtr / 4]!
-      mod._free(stmtPtrPtr)
+      if (stmtPtrValue === 0) {
+        throw new Error(`Prepared statement pointer is null for: ${sql}`)
+      }
+
+      this.stmtPtr = stmtPtrValue
     } finally {
       mod.stackRestore(stackPtr)
     }
@@ -278,6 +296,7 @@ export class PreparedStatement<T = Record<string, unknown>> {
         )
       }
     } else if (typeof value === 'string') {
+      // Stack alloc for string - DuckDB copies the string during bind
       const stackPtr = this.mod.stackSave()
       try {
         const strLen = this.mod.lengthBytesUTF8(value) + 1
@@ -388,6 +407,10 @@ export class PreparedStatement<T = Record<string, unknown>> {
 
   /**
    * Extract results from a result pointer
+   *
+   * Note: DuckDB C API uses idx_t (64-bit) for column indices in
+   * duckdb_column_name and duckdb_column_type.
+   * Without WASM_BIGINT, these are legalized to (idxLo, idxHi) pairs.
    */
   private extractResults(resultPtr: number): QueryResult<T> {
     const mod = this.mod
@@ -399,9 +422,13 @@ export class PreparedStatement<T = Record<string, unknown>> {
     // Build column info
     const columns: ColumnInfo[] = []
     for (let col = 0; col < columnCount; col++) {
-      const namePtr = mod._duckdb_column_name(resultPtr, col)
+      // Split col index for idx_t legalization
+      const colLo = col >>> 0
+      const colHi = 0
+
+      const namePtr = (mod._duckdb_column_name as Function)(resultPtr, colLo, colHi)
       const name = mod.UTF8ToString(namePtr)
-      const typeCode = mod._duckdb_column_type(resultPtr, col)
+      const typeCode = (mod._duckdb_column_type as Function)(resultPtr, colLo, colHi)
 
       columns.push({
         name,
@@ -574,8 +601,18 @@ export class PreparedStatement<T = Record<string, unknown>> {
    */
   async finalize(): Promise<void> {
     if (this.stmtPtr !== null) {
-      this.mod._duckdb_destroy_prepare(this.stmtPtr)
-      this.stmtPtr = null
+      const ptr = this.stmtPtr
+      this.stmtPtr = null  // Set to null first to prevent double-free
+
+      // Only destroy if pointer looks valid (not 0, not obviously garbage)
+      if (ptr > 0 && ptr < 0x7FFFFFFF) {
+        try {
+          this.mod._duckdb_destroy_prepare(ptr)
+        } catch (e) {
+          // Swallow destroy errors - statement may already be freed
+          console.warn('Error destroying prepared statement:', e)
+        }
+      }
     }
   }
 

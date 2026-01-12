@@ -572,7 +572,7 @@ describe('Error Utilities', () => {
     expect(response.headers.get('Retry-After')).toBe('60')
   })
 
-  test('toResponse hides internal details in production', () => {
+  test('toResponse hides internal details in production', async () => {
     const cause = new Error('Database connection failed')
     const error = new ServiceError({
       message: 'Internal error',
@@ -584,7 +584,7 @@ describe('Error Utilities', () => {
     const response = toResponse(error, { exposeDetails: false })
     const body = response.json()
 
-    expect(body).resolves.toEqual({
+    await expect(body).resolves.toEqual({
       error: {
         code: 'SERVICE_ERROR',
         message: 'Internal error',

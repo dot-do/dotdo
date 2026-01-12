@@ -928,6 +928,107 @@ export function createTwilioSMS(
 }
 
 // =============================================================================
+// NotificationRouter Integration
+// =============================================================================
+
+import type {
+  ChannelAdapter,
+  ChannelAdapterResult,
+  RenderedNotification,
+} from '../../db/primitives/notification-router'
+
+/**
+ * Create a channel adapter for the NotificationRouter
+ *
+ * This allows integrating TwilioSMS with the NotificationRouter primitive
+ * for unified multi-channel notification delivery.
+ *
+ * @example
+ * ```typescript
+ * import { createTwilioSMS, createSMSChannelAdapter } from '@dotdo/twilio/sms'
+ * import { NotificationRouter } from '@dotdo/primitives/notification-router'
+ *
+ * const sms = createTwilioSMS('AC...', 'auth_token')
+ * const router = new NotificationRouter()
+ *
+ * // Register the SMS channel
+ * router.registerChannel('sms', createSMSChannelAdapter(sms))
+ *
+ * // Send via router (respects user preferences, rate limits, retries)
+ * await router.send({
+ *   userId: 'user_123',
+ *   channels: ['sms'],
+ *   content: {
+ *     sms: { body: 'Your order has shipped!' },
+ *   },
+ * })
+ * ```
+ */
+export function createSMSChannelAdapter(
+  client: TwilioSMS,
+  options?: {
+    /** Default from number */
+    defaultFrom?: string
+    /** Default messaging service SID */
+    defaultMessagingServiceSid?: string
+    /** Phone number lookup function - returns phone for userId */
+    getPhoneNumber?: (userId: string) => Promise<string | undefined>
+  }
+): ChannelAdapter {
+  return {
+    name: 'twilio-sms',
+
+    async send(notification: RenderedNotification): Promise<ChannelAdapterResult> {
+      try {
+        // Get the phone number for the user
+        let to: string | undefined
+
+        // Check if phone is directly on the notification
+        if (notification.to && typeof notification.to === 'string') {
+          to = notification.to
+        }
+        // Check if phone is in notification data
+        else if (notification.phone && typeof notification.phone === 'string') {
+          to = notification.phone
+        }
+        // Use lookup function if provided
+        else if (options?.getPhoneNumber) {
+          to = await options.getPhoneNumber(notification.userId)
+        }
+
+        if (!to) {
+          return {
+            success: false,
+            error: `No phone number found for user: ${notification.userId}`,
+          }
+        }
+
+        // Send the SMS
+        const response = await client.send({
+          to,
+          body: notification.body,
+          from: options?.defaultFrom,
+          messagingServiceSid: options?.defaultMessagingServiceSid,
+          statusCallback: notification.statusCallback as string | undefined,
+          mediaUrl: notification.mediaUrl as string[] | undefined,
+        })
+
+        return {
+          success: true,
+          messageId: response.sid,
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error'
+        return {
+          success: false,
+          error: message,
+        }
+      }
+    },
+  }
+}
+
+// =============================================================================
 // Exports
 // =============================================================================
 

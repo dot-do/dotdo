@@ -514,3 +514,120 @@ export interface CreateResourceServerParams {
   enforce_policies?: boolean
   token_dialect?: 'access_token' | 'access_token_authz'
 }
+
+// ============================================================================
+// ORGANIZATION TYPES
+// ============================================================================
+
+/**
+ * Auth0 organization
+ */
+export interface Auth0Organization {
+  id: string
+  name: string
+  display_name: string
+  branding?: Auth0OrganizationBranding
+  metadata?: Record<string, unknown>
+  enabled_connections?: Auth0OrganizationEnabledConnection[]
+  created_at?: string
+  updated_at?: string
+}
+
+/**
+ * Organization branding configuration
+ */
+export interface Auth0OrganizationBranding {
+  logo_url?: string
+  colors?: {
+    primary?: string
+    page_background?: string
+  }
+}
+
+/**
+ * Organization enabled connection
+ */
+export interface Auth0OrganizationEnabledConnection {
+  connection_id: string
+  connection?: Auth0Connection
+  assign_membership_on_login?: boolean
+  show_as_button?: boolean
+}
+
+/**
+ * Create organization parameters
+ */
+export interface CreateOrganizationParams {
+  name: string
+  display_name: string
+  branding?: Auth0OrganizationBranding
+  metadata?: Record<string, unknown>
+  enabled_connections?: {
+    connection_id: string
+    assign_membership_on_login?: boolean
+    show_as_button?: boolean
+  }[]
+}
+
+/**
+ * Update organization parameters
+ */
+export interface UpdateOrganizationParams {
+  display_name?: string
+  name?: string
+  branding?: Auth0OrganizationBranding
+  metadata?: Record<string, unknown>
+}
+
+/**
+ * Organization member
+ */
+export interface Auth0OrganizationMember {
+  user_id: string
+  email?: string
+  name?: string
+  picture?: string
+  roles?: Auth0Role[]
+}
+
+/**
+ * Organization invitation
+ */
+export interface Auth0OrganizationInvitation {
+  id: string
+  organization_id: string
+  inviter: {
+    name: string
+  }
+  invitee: {
+    email: string
+  }
+  client_id: string
+  invitation_url?: string
+  ticket_id?: string
+  created_at?: string
+  expires_at?: string
+  roles?: string[]
+  connection_id?: string
+  app_metadata?: Record<string, unknown>
+  user_metadata?: Record<string, unknown>
+}
+
+/**
+ * Create organization invitation parameters
+ */
+export interface CreateOrganizationInvitationParams {
+  inviter: {
+    name: string
+  }
+  invitee: {
+    email: string
+  }
+  client_id: string
+  roles?: string[]
+  connection_id?: string
+  ttl_sec?: number
+  send_invitation_email?: boolean
+  app_metadata?: Record<string, unknown>
+  user_metadata?: Record<string, unknown>
+}

@@ -161,17 +161,17 @@ export class AggregationExecutor {
 
     // Filter aggregation
     if ('filter' in agg) {
-      return this.executeFilter(agg, documents)
+      return this.executeFilter(agg, documents) as unknown as AggregationResult
     }
 
     // Filters aggregation
     if ('filters' in agg) {
-      return this.executeFilters(agg, documents)
+      return this.executeFilters(agg, documents) as unknown as AggregationResult
     }
 
     // Nested aggregation
     if ('nested' in agg) {
-      return this.executeNested(agg, documents)
+      return this.executeNested(agg, documents) as unknown as AggregationResult
     }
 
     // Unknown aggregation type
@@ -265,8 +265,9 @@ export class AggregationExecutor {
     const buckets: Array<Record<string, unknown>> = []
 
     // Determine bucket range
-    let minBucket = Math.min(...bucketDocs.keys())
-    let maxBucket = Math.max(...bucketDocs.keys())
+    const bucketKeys = Array.from(bucketDocs.keys())
+    let minBucket = Math.min(...bucketKeys)
+    let maxBucket = Math.max(...bucketKeys)
 
     if (extended_bounds) {
       minBucket = Math.min(minBucket, Math.floor((extended_bounds.min - offset) / interval) * interval + offset)
@@ -754,9 +755,9 @@ export class AggregationExecutor {
       const weight = index - lower
 
       if (lower === upper) {
-        return values[lower]
+        return values[lower]!
       }
-      return values[lower] * (1 - weight) + values[upper] * weight
+      return values[lower]! * (1 - weight) + values[upper]! * weight
     }
 
     if (keyed) {
@@ -864,7 +865,7 @@ export class AggregationExecutor {
     if (!match) {
       // Try parsing as fixed interval
       const fixedMatch = interval.match(/^(\d+)(ms|s|m|h|d)$/)
-      if (fixedMatch) {
+      if (fixedMatch && fixedMatch[1] && fixedMatch[2]) {
         const value = parseInt(fixedMatch[1])
         const unit = fixedMatch[2]
         switch (unit) {
@@ -878,8 +879,12 @@ export class AggregationExecutor {
       return 24 * 60 * 60 * 1000 // Default to 1 day
     }
 
-    const value = parseInt(match[1])
+    const valueStr = match[1]
     const unit = match[2]
+    if (!valueStr || !unit) {
+      return 24 * 60 * 60 * 1000 // Default to 1 day
+    }
+    const value = parseInt(valueStr)
 
     switch (unit) {
       case 's': return value * 1000
@@ -899,6 +904,7 @@ export class AggregationExecutor {
 
     if ('term' in query) {
       const field = Object.keys(query.term)[0]
+      if (!field) return documents
       const value = query.term[field]
       const targetValue = typeof value === 'object' && value !== null ? (value as { value: unknown }).value : value
 
@@ -935,6 +941,7 @@ export class AggregationExecutor {
 
     if ('range' in query) {
       const field = Object.keys(query.range)[0]
+      if (!field) return documents
       const config = query.range[field] as { gt?: number; gte?: number; lt?: number; lte?: number }
 
       return documents.filter((doc) => {

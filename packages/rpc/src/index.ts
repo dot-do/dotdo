@@ -67,3 +67,27 @@ export { InMemoryExecutor, HTTPExecutor } from './executor.js'
 // =============================================================================
 
 export { serialize, deserialize } from './serialization.js'
+
+// =============================================================================
+// Promise Pipelining (Cap'n Web RPC)
+// =============================================================================
+
+export type {
+  PipelineCall,
+  PipelineArg,
+  PipelineResult,
+  PipelineError,
+  SerializedPipeline,
+  PipelineHandler,
+} from './pipeline.js'
+
+export {
+  PipelineCollector,
+  PipelinePromise,
+  PipelineExecutor,
+  createPipelineProxy,
+  resolvePipeline,
+  resolvePipelineWith,
+  isPipelinePromise,
+  resetPipelineCallIdCounter,
+} from './pipeline.js'

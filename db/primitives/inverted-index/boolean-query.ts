@@ -59,6 +59,15 @@ export class BooleanQuery {
   }
 
   /**
+   * Clear all clauses from the query
+   * @internal Used by the query parser
+   */
+  clear(): this {
+    this._clauses = []
+    return this
+  }
+
+  /**
    * Add a MUST clause (AND)
    *
    * Documents must contain this term to match.
@@ -151,15 +160,15 @@ export class BooleanQuery {
       // Sort by cardinality for efficiency (smallest first)
       const sortedMust = mustClauses.slice().sort((a, b) => a.postings.cardinality - b.postings.cardinality)
 
-      result = sortedMust[0].postings
+      result = sortedMust[0]!.postings
       for (let i = 1; i < sortedMust.length; i++) {
-        result = result.and(sortedMust[i].postings)
+        result = result.and(sortedMust[i]!.postings)
       }
     } else {
       // Only SHOULD clauses - combine with OR
-      result = shouldClauses[0].postings
+      result = shouldClauses[0]!.postings
       for (let i = 1; i < shouldClauses.length; i++) {
-        result = result.or(shouldClauses[i].postings)
+        result = result.or(shouldClauses[i]!.postings)
       }
     }
 
@@ -259,14 +268,15 @@ function parseExpression(
   let result: PostingList
   let pos = 0
 
+  const firstToken = tokens[0]!
   // Handle opening parenthesis - subexpression
-  if (tokens[0].type === 'LPAREN') {
+  if (firstToken.type === 'LPAREN') {
     // Find matching closing paren
     let depth = 1
     let closePos = 1
     while (closePos < tokens.length && depth > 0) {
-      if (tokens[closePos].type === 'LPAREN') depth++
-      if (tokens[closePos].type === 'RPAREN') depth--
+      if (tokens[closePos]!.type === 'LPAREN') depth++
+      if (tokens[closePos]!.type === 'RPAREN') depth--
       closePos++
     }
     if (depth !== 0) {
@@ -279,8 +289,8 @@ function parseExpression(
     parseExpression(subTokens, postings, subQuery)
     result = subQuery.execute()
     pos = closePos
-  } else if (tokens[0].type === 'TERM') {
-    const term = tokens[0].value
+  } else if (firstToken.type === 'TERM') {
+    const term = firstToken.value
     const list = postings.get(term)
     if (!list) {
       result = new PostingList() // Empty for unknown term
@@ -289,12 +299,12 @@ function parseExpression(
     }
     pos = 1
   } else {
-    throw new Error(`Unexpected token: ${tokens[0].type}`)
+    throw new Error(`Unexpected token: ${firstToken.type}`)
   }
 
   // Look for operator
   while (pos < tokens.length) {
-    const opToken = tokens[pos]
+    const opToken = tokens[pos]!
 
     if (opToken.type === 'RPAREN') {
       break
@@ -305,7 +315,7 @@ function parseExpression(
 
       // Check for NOT
       let isNot = false
-      if (pos < tokens.length && tokens[pos].type === 'NOT') {
+      if (pos < tokens.length && tokens[pos]!.type === 'NOT') {
         isNot = true
         pos++
       }
@@ -341,8 +351,8 @@ function parseExpression(
   if (parentOperator === undefined) {
     // This is the root - we need to handle differently
     // The result is already computed, just add a dummy clause with the result
-    query._clauses = []
-    query.must('_result', result)
+    // Clear existing clauses and add the computed result
+    query.clear().must('_result', result)
   }
 
   return { postingList: result, consumed: pos }

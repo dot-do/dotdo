@@ -365,19 +365,13 @@ describe('Channels', () => {
 
       channel.bind('my-event', callback)
 
-      // Simulate event delivery (via another client)
-      const pusher2 = new Pusher('test-key')
-      await new Promise(r => setTimeout(r, 50))
-      const channel2 = pusher2.subscribe('my-channel')
-      await new Promise(r => setTimeout(r, 50))
+      // Wait for channel subscription to complete
+      await new Promise((resolve) => setTimeout(resolve, 50))
 
-      // In a real scenario, server would deliver events
-      // For testing, we manually trigger
-      (channel as any)._emit('my-event', { message: 'hello' })
+      // For testing, we manually trigger (simulates server delivering event)
+      ;(channel as any)._emit('my-event', { message: 'hello' })
 
       expect(callback).toHaveBeenCalledWith({ message: 'hello' })
-
-      pusher2.disconnect()
     })
 
     it('should unbind from channel events', () => {
@@ -975,33 +969,24 @@ describe('Integration', () => {
   })
 
   it('should work with live updates scenario', async () => {
-    // Server (simulated)
-    const server = new Pusher('app-key')
-    await new Promise(r => setTimeout(r, 50))
-
-    // Client
+    // Client subscribes to updates channel
     const client = new Pusher('app-key')
-    await new Promise(r => setTimeout(r, 50))
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
     const channel = client.subscribe('updates')
-    await new Promise(r => setTimeout(r, 50))
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
     const updates: unknown[] = []
     channel.bind('stock-update', (data: unknown) => {
       updates.push(data)
     })
 
-    // Server publishes updates (via send_event)
-    server.send_event('stock-update', { symbol: 'AAPL', price: 150.5 }, 'updates')
-    await new Promise(r => setTimeout(r, 50))
-
-    // Note: In real implementation, server would push to all clients
-    // For testing, we manually deliver
-    (channel as any)._emit('stock-update', { symbol: 'AAPL', price: 150.5 })
+    // Simulate server pushing update (in real implementation via WebSocket)
+    ;(channel as any)._emit('stock-update', { symbol: 'AAPL', price: 150.5 })
 
     expect(updates.length).toBe(1)
+    expect(updates[0]).toEqual({ symbol: 'AAPL', price: 150.5 })
 
-    server.disconnect()
     client.disconnect()
   })
 

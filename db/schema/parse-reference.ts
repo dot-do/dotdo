@@ -64,7 +64,7 @@ function parseTarget(target: string): {
 
   // Check for union types
   const types = remaining.split('|').map((t) => t.trim())
-  const primaryTarget = types[0]
+  const primaryTarget = types[0]!
 
   const result: ReturnType<typeof parseTarget> = {
     target: primaryTarget,
@@ -117,7 +117,7 @@ export function parseReferenceOperator(field: string): ParsedReference | null {
   const mode: OperatorMode = operator.includes('~') ? 'fuzzy' : 'exact'
 
   // Parse the target
-  const targetInfo = parseTarget(rawTarget)
+  const targetInfo = parseTarget(rawTarget!)
 
   // Build result
   const result: ParsedReference = {

@@ -845,8 +845,8 @@ export class CodeFunctionExecutor {
     if (options.exposeEnv) {
       exposedEnv = {}
       for (const key of options.exposeEnv) {
-        if (key in this.env) {
-          exposedEnv[key] = this.env[key]
+        if (key in this.env && this.env[key] !== undefined) {
+          exposedEnv[key] = this.env[key]!
         }
       }
     } else {

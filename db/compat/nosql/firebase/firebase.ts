@@ -214,10 +214,14 @@ class InMemoryFirestore {
               const parts = key.split('.')
               let obj = updated as any
               for (let i = 0; i < parts.length - 1; i++) {
-                if (!(parts[i] in obj)) break
-                obj = obj[parts[i]]
+                const part = parts[i]
+                if (!part || !(part in obj)) break
+                obj = obj[part]
               }
-              delete obj[parts[parts.length - 1]]
+              const lastPart = parts[parts.length - 1]
+              if (lastPart) {
+                delete obj[lastPart]
+              }
             } else {
               delete updated[key]
             }
@@ -272,10 +276,15 @@ class InMemoryFirestore {
     const parts = path.split('.')
     let current = obj
     for (let i = 0; i < parts.length - 1; i++) {
-      if (!(parts[i] in current)) current[parts[i]] = {}
-      current = current[parts[i]]
+      const part = parts[i]
+      if (!part) continue
+      if (!(part in current)) current[part] = {}
+      current = current[part]
     }
-    current[parts[parts.length - 1]] = value
+    const lastPart = parts[parts.length - 1]
+    if (lastPart) {
+      current[lastPart] = value
+    }
   }
 
   deleteDocument(path: string): void {
@@ -1474,7 +1483,7 @@ export class Bytes implements BytesType {
   toBase64(): string {
     let binary = ''
     for (let i = 0; i < this._bytes.length; i++) {
-      binary += String.fromCharCode(this._bytes[i])
+      binary += String.fromCharCode(this._bytes[i] ?? 0)
     }
     return btoa(binary)
   }
@@ -1642,11 +1651,13 @@ class InMemoryRealtimeDB {
           const parts = storedPath.split('/').filter(Boolean)
           if (parts.length > 0) {
             const childKey = parts[0]
-            if (parts.length === 1) {
-              result[childKey] = value
-            } else if (!(childKey in result)) {
-              // Recursively get the child
-              result[childKey] = this.get('/' + childKey)
+            if (childKey) {
+              if (parts.length === 1) {
+                result[childKey] = value
+              } else if (!(childKey in result)) {
+                // Recursively get the child
+                result[childKey] = this.get('/' + childKey)
+              }
             }
           }
         }
@@ -1654,11 +1665,14 @@ class InMemoryRealtimeDB {
         // Get the relative path after the prefix
         const relativePath = storedPath.slice(prefix.length)
         const parts = relativePath.split('/').filter(Boolean)
-        if (parts.length === 1) {
-          result[parts[0]] = value
-        } else if (parts.length > 1 && !(parts[0] in result)) {
-          // Recursively get the child
-          result[parts[0]] = this.get(normalizedPath + '/' + parts[0])
+        const firstPart = parts[0]
+        if (firstPart) {
+          if (parts.length === 1) {
+            result[firstPart] = value
+          } else if (!(firstPart in result)) {
+            // Recursively get the child
+            result[firstPart] = this.get(normalizedPath + '/' + firstPart)
+          }
         }
       }
     }
@@ -1696,8 +1710,10 @@ class InMemoryRealtimeDB {
 
         // Get existing data at the target path
         const targetExisting = this.get(normalizedTargetPath) as Record<string, unknown> | undefined
-        const updated = { ...targetExisting, [fieldKey]: value }
-        this.data.set(normalizedTargetPath, updated)
+        if (fieldKey) {
+          const updated = { ...targetExisting, [fieldKey]: value }
+          this.data.set(normalizedTargetPath, updated)
+        }
       } else {
         // Single field update - merge into the existing object at this path
         const updated = { ...existing, [key]: value }

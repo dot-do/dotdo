@@ -64,13 +64,13 @@ function parseModifier(
 
   // Check for version: @v followed by digits
   const versionMatch = modifier.match(/^v(\d+)$/)
-  if (versionMatch) {
+  if (versionMatch?.[1]) {
     return { version: parseInt(versionMatch[1], 10) }
   }
 
   // Check for relative version: @~N
   const relativeMatch = modifier.match(/^~(\d+)$/)
-  if (relativeMatch) {
+  if (relativeMatch?.[1]) {
     return { relativeVersion: parseInt(relativeMatch[1], 10) }
   }
 
@@ -78,15 +78,15 @@ function parseModifier(
   const isoTimestampMatch = modifier.match(
     /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2}))$/
   )
-  if (isoTimestampMatch) {
+  if (isoTimestampMatch?.[1]) {
     return { timestamp: new Date(isoTimestampMatch[1]) }
   }
 
   // Check for date-only timestamp: YYYY-MM-DD
   const dateMatch = modifier.match(/^(\d{4}-\d{2}-\d{2})$/)
-  if (dateMatch) {
+  if (dateMatch?.[1]) {
     // Parse as local date at midnight for correct getDate()/getMonth()/getFullYear() behavior
-    const [year, month, day] = dateMatch[1].split('-').map(Number)
+    const [year, month, day] = dateMatch[1].split('-').map(Number) as [number, number, number]
     return { timestamp: new Date(year, month - 1, day) }
   }
 
@@ -222,8 +222,8 @@ export function parseNounId(input: string): NounIdRef {
 
   // Parse segments into nested NounIdRef
   function parseSegments(segs: string[], mod?: string): NounIdRef {
-    const noun = segs[0]
-    const id = segs[1]
+    const noun = segs[0]!
+    const id = segs[1]!
 
     // Validate noun is PascalCase
     if (!isPascalCase(noun)) {

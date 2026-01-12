@@ -847,7 +847,7 @@ export class Browser<E extends BrowserEnv = BrowserEnv> extends DO<E> {
    */
   private handleScreencastWebSocket(request: Request): Response {
     const pair = new WebSocketPair()
-    const [client, server] = Object.values(pair)
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket]
 
     server.accept()
     this.screencastClients.add(server)

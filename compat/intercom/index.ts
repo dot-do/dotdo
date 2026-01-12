@@ -103,6 +103,8 @@ export {
   MessagesResource,
   EventsResource,
   ArticlesResource,
+  MessengerResource,
+  MessengerLocal,
 } from './intercom'
 
 export { default } from './intercom'
@@ -234,4 +236,74 @@ export type {
   ClientConfig,
   FetchFunction,
   RequestOptions,
+
+  // Inbox routing types
+  ConversationContext,
 } from './types'
+
+// Re-export inbox routing types
+export type {
+  Inbox,
+  CreateInboxInput,
+  UpdateInboxInput,
+  TeamMember,
+  TeamInboxStats,
+  MemberStats,
+  AssignmentRule,
+  AssignmentCondition,
+  ConditionOperator,
+  ConditionField,
+  AssignmentTarget,
+  CreateAssignmentRuleInput,
+  UpdateAssignmentRuleInput,
+  AssignmentRuleTestResult,
+  RoundRobinConfig,
+  RoundRobinMember,
+  EnableRoundRobinInput,
+  RoundRobinLimitsInput,
+  RoundRobinStatus,
+  VIPCondition,
+  PriorityRulesConfig,
+  PriorityLevel,
+  ConversationPriority,
+  Escalation,
+  AdminWorkload,
+  TeamWorkload,
+  WorkloadLimitsInput,
+  WorkloadBalanceResult,
+  BusinessHours,
+  SLAPolicy,
+  CreateSLAPolicyInput,
+  SLAStatus,
+  SLABreach,
+  SLABreachesOptions,
+} from './inbox'
+
+export { InboxRouter, InboxError, InboxNotFoundError, RuleNotFoundError, SLAPolicyNotFoundError, AdminNotFoundError } from './inbox'
+
+// Re-export messenger types
+export type {
+  MessengerPosition,
+  MessengerAlignment,
+  MessengerConfig,
+  StoredMessengerConfig,
+  HomeScreenCardType,
+  CardActionType,
+  CardAction,
+  HomeScreenCard,
+  HomeScreenCardCreateParams,
+  HomeScreenApp,
+  HelpCenterConfig,
+  CustomActionHandler,
+  CustomActionContext,
+  CustomAction,
+  CustomActionParams,
+  IdentityVerificationParams,
+  IdentityVerification,
+  CustomLauncherConfig,
+  MessengerOpenOptions,
+  MessageTemplate,
+  TemplateAttachment,
+  MessageTemplateCreateParams,
+  HelpArticleSearchResult,
+} from './messenger'

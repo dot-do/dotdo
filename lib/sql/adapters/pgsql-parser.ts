@@ -93,7 +93,7 @@ function convertPgAST(pgParseResult: PgParseResult): AST | AST[] {
   }
 
   if (stmts.length === 1) {
-    const stmt = extractStatement(stmts[0])
+    const stmt = stmts[0] ? extractStatement(stmts[0]) : null
     return convertStatement(stmt)
   }
 
@@ -113,6 +113,9 @@ function convertStatement(stmt: PgNode | null): AST {
 
   // Determine statement type from the object key
   const stmtType = Object.keys(stmt)[0]
+  if (!stmtType) {
+    return { type: 'unknown' }
+  }
   const stmtData = stmt[stmtType]
 
   switch (stmtType) {
@@ -433,6 +436,9 @@ function convertExpr(expr: PgNode): Expression | ColumnRef | LiteralValue {
   }
 
   const exprType = Object.keys(expr)[0]
+  if (!exprType) {
+    return { type: 'null', value: null }
+  }
   const exprData = expr[exprType]
 
   switch (exprType) {
@@ -832,13 +838,14 @@ export class PgsqlParserAdapter implements SQLParser {
       const locationMatch = errorMessage.match(/at position (\d+)/i)
       let location: { line: number; column: number; offset?: number } | undefined
 
-      if (locationMatch) {
+      if (locationMatch?.[1]) {
         const offset = parseInt(locationMatch[1], 10)
         const beforeError = sql.substring(0, offset)
         const lines = beforeError.split('\n')
+        const lastLine = lines[lines.length - 1]
         location = {
           line: lines.length,
-          column: lines[lines.length - 1].length + 1,
+          column: (lastLine?.length ?? 0) + 1,
           offset,
         }
       }

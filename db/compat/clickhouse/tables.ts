@@ -802,7 +802,10 @@ export class MergeTreeTable<T extends Record<string, unknown>> {
       // Build group key object
       const groupResult = {} as R
       for (let i = 0; i < groupColumns.length; i++) {
-        ;(groupResult as Record<string, unknown>)[groupColumns[i]] = keyValues[i]
+        const groupCol = groupColumns[i]
+        if (groupCol) {
+          ;(groupResult as Record<string, unknown>)[groupCol] = keyValues[i]
+        }
       }
 
       // Compute aggregations for this group

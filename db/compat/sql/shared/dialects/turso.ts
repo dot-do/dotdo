@@ -186,7 +186,10 @@ function createRow(values: StorageValue[], columns: string[]): TursoRow {
 
   // Set values by column name
   for (let i = 0; i < columns.length; i++) {
-    row[columns[i]] = values[i] as TursoValue
+    const colName = columns[i]
+    if (colName !== undefined) {
+      row[colName] = values[i] as TursoValue
+    }
   }
 
   return row
@@ -211,7 +214,10 @@ function createResultSet(result: ExecutionResult): TursoResultSet {
         rows: this.rows.map((row) => {
           const obj: Record<string, TursoValue> = {}
           for (let i = 0; i < this.columns.length; i++) {
-            obj[this.columns[i]] = row[i]
+            const colName = this.columns[i]
+            if (colName !== undefined) {
+              obj[colName] = row[i] as TursoValue
+            }
           }
           return obj
         }),
@@ -261,7 +267,8 @@ export class TursoDialect {
     try {
       for (let i = 0; i < stmts.length; i++) {
         try {
-          results.push(this.execute(stmts[i]))
+          const stmt = stmts[i]!
+          results.push(this.execute(stmt))
         } catch (error) {
           this.engine.rollbackTransaction()
           const tursoError = mapToTursoError(error)

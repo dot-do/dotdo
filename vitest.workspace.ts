@@ -87,6 +87,15 @@ export default defineWorkspace([
   // EdgeVec vector index persistence tests
   createNodeWorkspace('edgevec', ['db/edgevec/**/*.test.ts']),
 
+  // Graph Query Engine tests (BFS/DFS, path finding, pattern matching)
+  createNodeWorkspace('graph', ['db/graph/**/*.test.ts']),
+
+  // Analytics engine tests (ClickHouse-grade columnar storage)
+  createNodeWorkspace('analytics', ['db/analytics/**/*.test.ts']),
+
+  // Distributed DuckDB Analytics Engine tests (query routing, distributed joins, parallel aggregation)
+  createNodeWorkspace('duckdb-analytics-engine', ['db/duckdb-distributed/**/*.test.ts']),
+
   // Parquet writer/reader tests
   createNodeWorkspace('parquet', ['db/parquet/**/*.test.ts']),
 
@@ -99,14 +108,35 @@ export default defineWorkspace([
   // Durable Objects tests (mocked runtime)
   createNodeWorkspace('objects', ['objects/tests/**/*.test.ts']),
 
+  // Persistence layer tests (checkpoint, WAL, tiered storage, replication, migration)
+  createNodeWorkspace('persistence', ['objects/persistence/tests/**/*.test.ts']),
+
   // Library utility tests (sqids, mixins, executors, rpc, sql, logging, channels, humans, colo, etc.)
   createNodeWorkspace('lib', ['lib/tests/**/*.test.ts', 'lib/mixins/tests/**/*.test.ts', 'lib/executors/tests/**/*.test.ts', 'lib/rpc/tests/**/*.test.ts', 'lib/sql/tests/**/*.test.ts', 'lib/logging/tests/**/*.test.ts', 'lib/channels/tests/**/*.test.ts', 'lib/humans/tests/**/*.test.ts', 'lib/colo/tests/**/*.test.ts']),
 
   // Cloudflare integration tests (Workflows, etc.)
   createNodeWorkspace('cloudflare', ['lib/cloudflare/tests/**/*.test.ts']),
 
-  // Event normalizer tests
-  createNodeWorkspace('snippets', ['snippets/tests/**/*.test.ts']),
+  // Event normalizer tests (excludes e2e tests which have separate workspace)
+  createNodeWorkspace('snippets', ['snippets/tests/**/*.test.ts'], {
+    // Exclude e2e tests - they have their own workspace with different config
+  }),
+
+  // Snippets E2E tests (require E2E_ENABLED=true)
+  {
+    test: {
+      ...sharedTestConfig,
+      name: 'snippets-e2e',
+      include: ['snippets/tests/e2e/**/*.test.ts'],
+      exclude: defaultExcludes,
+      environment: 'node' as const,
+      setupFiles: [GLOBAL_SETUP],
+      // E2E tests need longer timeouts for pipeline flush
+      testTimeout: 180_000, // 3 minutes
+      hookTimeout: 60_000,  // 1 minute
+    },
+    resolve: nodeResolveConfig,
+  },
 
   // Workflow proxy tests ($ proxy, domain, hash, flag)
   createNodeWorkspace('workflows', ['workflows/**/*.test.ts']),
@@ -254,8 +284,20 @@ export default defineWorkspace([
   // Compat layer tests (API-compatible SDKs backed by DO)
   createNodeWorkspace('compat', ['compat/**/*.test.ts', 'db/compat/**/*.test.ts', 'search/compat/**/*.test.ts', 'config/compat/**/*.test.ts', 'storage/compat/**/*.test.ts']),
 
+  // Channel primitive tests (unified pub/sub)
+  createNodeWorkspace('channel', ['primitives/channel/**/*.test.ts']),
+
+  // TriggerEngine primitive tests (universal triggers)
+  createNodeWorkspace('trigger-engine', ['primitives/trigger-engine/**/*.test.ts']),
+
+  // MigrationEngine primitive tests (database migrations)
+  createNodeWorkspace('migration-engine', ['primitives/migration-engine/**/*.test.ts']),
+
   // Database core tests (sharding, replication, tiering, vectors)
   createNodeWorkspace('db-core', ['db/core/**/*.test.ts']),
+
+  // TanStack DB sync engine tests
+  createNodeWorkspace('tanstack', ['db/tanstack/**/*.test.ts']),
 
   // @dotdo/turso package tests
   createNodeWorkspace('turso', ['packages/turso/tests/**/*.test.ts']),
@@ -321,6 +363,45 @@ export default defineWorkspace([
 
   // Agents SDK tests (Tool, Agent, Providers)
   createNodeWorkspace('agents', ['agents/**/*.test.ts']),
+
+  // Pipe primitive tests (request-response middleware)
+  createNodeWorkspace('pipe', ['primitives/pipe/**/*.test.ts']),
+
+  // Machine primitive tests (durable state machines with XState)
+  createNodeWorkspace('machine', ['primitives/machine/**/*.test.ts']),
+
+  // FormBuilder primitive tests (form schemas, validation, conditional logic)
+  createNodeWorkspace('form-builder', ['primitives/form-builder/**/*.test.ts']),
+
+  // RateLimiter primitive tests (token bucket, sliding window, quota management)
+  createNodeWorkspace('rate-limiter', ['primitives/rate-limiter/**/*.test.ts']),
+
+  // FeatureFlags primitive tests (boolean flags, rollouts, targeting, variants)
+  createNodeWorkspace('feature-flags', ['primitives/feature-flags/**/*.test.ts']),
+
+  // SearchEngine primitive tests (inverted index, TF-IDF/BM25 scoring, facets)
+  createNodeWorkspace('search-engine', ['primitives/search-engine/**/*.test.ts']),
+
+  // CacheManager primitive tests (LRU/LFU/FIFO eviction, TTL, tags, tiers)
+  createNodeWorkspace('cache-manager', ['primitives/cache-manager/**/*.test.ts']),
+
+  // WebhookEngine primitive tests (delivery, retries, signatures, tracking)
+  createNodeWorkspace('webhook-engine', ['primitives/webhook-engine/**/*.test.ts']),
+
+  // AuditLogger primitive tests (audit logging, compliance, chain verification)
+  createNodeWorkspace('audit-logger', ['primitives/audit-logger/**/*.test.ts']),
+
+  // SessionManager primitive tests (session management, tokens, rolling sessions)
+  createNodeWorkspace('session-manager', ['primitives/session-manager/**/*.test.ts']),
+
+  // PermissionEngine primitive tests (RBAC/ABAC authorization, policies, inheritance)
+  createNodeWorkspace('permission-engine', ['primitives/permission-engine/**/*.test.ts']),
+
+  // EmailTemplater primitive tests (template engine, variable substitution, i18n)
+  createNodeWorkspace('email-templater', ['primitives/email-templater/**/*.test.ts']),
+
+  // Dashboard CLI tests (TUI dashboard for DO introspection)
+  createNodeWorkspace('dashboard', ['dashboard/tests/**/*.test.ts']),
 
   // Agent tool adapters (Read, Write, Edit, Glob, Grep, Bash for Workers)
   createNodeWorkspace('agent-tools', ['lib/agent/tools/tests/**/*.test.ts']),
@@ -477,6 +558,9 @@ export default defineWorkspace([
       },
     },
   },
+
+  // TaskQueue primitive tests (background job queue)
+  createNodeWorkspace('task-queue', ['primitives/task-queue/**/*.test.ts']),
 
   // @dotdo/duckdb-worker package Workers tests
   {

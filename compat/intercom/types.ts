@@ -1236,3 +1236,46 @@ export interface ClientConfig {
 export interface RequestOptions {
   idempotencyKey?: string
 }
+
+// =============================================================================
+// Inbox Routing Types
+// =============================================================================
+
+/**
+ * Conversation context for assignment rule evaluation
+ * Used by InboxRouter to determine routing and priority
+ */
+export interface ConversationContext {
+  /** Conversation ID */
+  id: string
+  /** Conversation type */
+  type: 'email' | 'chat' | 'social'
+  /** Channel the conversation came from */
+  channel: string
+  /** Tags applied to the conversation */
+  tags: string[]
+  /** Priority level */
+  priority?: 'vip' | 'urgent' | 'high' | 'normal' | 'low'
+  /** Contact information */
+  contact: {
+    email?: string
+    name?: string
+    company?: string
+    custom_attributes?: Record<string, unknown>
+  }
+  /** Initial message */
+  message?: {
+    body?: string
+    subject?: string
+  }
+  /** Currently assigned admin */
+  assigned_admin_id?: string
+  /** Currently assigned inbox */
+  assigned_inbox_id?: string
+  /** First response timestamp */
+  first_response_at?: Date
+  /** Last response timestamp */
+  last_response_at?: Date
+  /** Conversation creation time */
+  created_at: Date
+}

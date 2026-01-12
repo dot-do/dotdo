@@ -46,9 +46,9 @@ export function float16ToFloat32(float16Array: Uint16Array): Float32Array {
     const h = float16Array[i]
 
     // Extract sign, exponent, and mantissa
-    const sign = (h >>> 15) & 0x1
-    const exponent = (h >>> 10) & 0x1f
-    const mantissa = h & 0x3ff
+    const sign = (h! >>> 15) & 0x1
+    const exponent = (h! >>> 10) & 0x1f
+    const mantissa = h! & 0x3ff
 
     let floatValue: number
 

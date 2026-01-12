@@ -172,6 +172,9 @@ class InMemoryTemporalStore<T> implements TemporalStore<T> {
 
       // Get the latest version
       const latest = versions[versions.length - 1]
+      if (!latest) {
+        return null
+      }
 
       // Check TTL expiration
       if (this.enableTTL && latest.expiresAt !== undefined) {
@@ -197,8 +200,8 @@ class InMemoryTemporalStore<T> implements TemporalStore<T> {
       // Find the most recent version at or before the given timestamp
       // Versions are sorted by timestamp, so we search from the end
       for (let i = versions.length - 1; i >= 0; i--) {
-        if (versions[i].timestamp <= timestamp) {
-          return versions[i].value
+        if (versions[i]!.timestamp <= timestamp) {
+          return versions[i]!.value
         }
       }
 
@@ -226,7 +229,7 @@ class InMemoryTemporalStore<T> implements TemporalStore<T> {
     return {
       async next(): Promise<IteratorResult<T>> {
         while (index < matchingKeys.length) {
-          const key = matchingKeys[index++]
+          const key = matchingKeys[index++]!
           const versions = self.entries.get(key)
           if (!versions || versions.length === 0) {
             continue
@@ -236,7 +239,7 @@ class InMemoryTemporalStore<T> implements TemporalStore<T> {
           let latestInRange: VersionedEntry<T> | null = null
 
           for (let i = versions.length - 1; i >= 0; i--) {
-            const v = versions[i]
+            const v = versions[i]!
 
             // Check time range
             if (start !== undefined && v.timestamp < start) {

@@ -120,7 +120,7 @@ function parseDuration(duration: string | number): number {
   const match = duration.match(
     /^(\d+(?:\.\d+)?)\s*(ms|millisecond|s|sec|second|m|min|minute|h|hr|hour|d|day|w|week)s?$/i,
   )
-  if (!match) {
+  if (!match || !match[1] || !match[2]) {
     throw new Error(`Invalid duration format: ${duration}`)
   }
 

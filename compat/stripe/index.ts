@@ -54,6 +54,13 @@ export {
   ChargesResource,
   RefundsResource,
   PaymentMethodsResource,
+  ProductsResource,
+  PricesResource,
+  InvoicesResource,
+  CheckoutSessionsResource,
+  AccountsResource,
+  TransfersResource,
+  PayoutsResource,
   // Config type
   type StripeConfig,
 } from './stripe'
@@ -135,6 +142,48 @@ export type {
   // Discount types
   Discount,
   Coupon,
+
+  // Invoice types
+  Invoice,
+  InvoiceStatus,
+  InvoiceBillingReason,
+  InvoiceLineItem,
+  InvoiceCreateParams,
+  InvoiceUpdateParams,
+  InvoiceListParams,
+  InvoicePayParams,
+  InvoiceFinalizeParams,
+
+  // Checkout Session types
+  CheckoutSession,
+  CheckoutSessionLineItem,
+  CheckoutSessionCreateParams,
+  CheckoutSessionListParams,
+
+  // Connect Account types
+  Account,
+  AccountCompany,
+  AccountIndividual,
+  AccountRequirements,
+  BankAccount,
+  Card,
+  AccountCreateParams,
+  AccountUpdateParams,
+  AccountListParams,
+
+  // Transfer types
+  Transfer,
+  TransferReversal,
+  TransferCreateParams,
+  TransferUpdateParams,
+  TransferListParams,
+  TransferReversalCreateParams,
+
+  // Payout types
+  Payout,
+  PayoutCreateParams,
+  PayoutUpdateParams,
+  PayoutListParams,
 
   // Webhook types
   WebhookEvent,

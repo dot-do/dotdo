@@ -104,6 +104,7 @@ function decode(id: string): Record<string, number> {
   for (let i = 0; i < numbers.length; i += 2) {
     const tag = numbers[i]
     const value = numbers[i + 1]
+    if (tag === undefined || value === undefined) continue
     const tagName = tagNames[tag]
 
     if (tagName) {

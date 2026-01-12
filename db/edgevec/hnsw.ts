@@ -157,9 +157,9 @@ function cosineDistance(a: Float32Array, b: Float32Array): number {
   let normA = 0
   let normB = 0
   for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i]
-    normA += a[i] * a[i]
-    normB += b[i] * b[i]
+    dot += a[i]! * b[i]!
+    normA += a[i]! * a[i]!
+    normB += b[i]! * b[i]!
   }
   return dot / (Math.sqrt(normA) * Math.sqrt(normB))
 }
@@ -170,7 +170,7 @@ function cosineDistance(a: Float32Array, b: Float32Array): number {
 function l2Distance(a: Float32Array, b: Float32Array): number {
   let sum = 0
   for (let i = 0; i < a.length; i++) {
-    const diff = a[i] - b[i]
+    const diff = a[i]! - b[i]!
     sum += diff * diff
   }
   return Math.sqrt(sum)
@@ -182,7 +182,7 @@ function l2Distance(a: Float32Array, b: Float32Array): number {
 function dotDistance(a: Float32Array, b: Float32Array): number {
   let dot = 0
   for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i]
+    dot += a[i]! * b[i]!
   }
   return dot
 }
@@ -230,10 +230,10 @@ class MinHeap {
   private bubbleUp(index: number): void {
     while (index > 0) {
       const parentIndex = Math.floor((index - 1) / 2)
-      if (this.heap[parentIndex].distance <= this.heap[index].distance) break
+      if (this.heap[parentIndex]!.distance <= this.heap[index]!.distance) break
       ;[this.heap[parentIndex], this.heap[index]] = [
-        this.heap[index],
-        this.heap[parentIndex],
+        this.heap[index]!,
+        this.heap[parentIndex]!,
       ]
       index = parentIndex
     }
@@ -248,21 +248,21 @@ class MinHeap {
 
       if (
         leftChild < length &&
-        this.heap[leftChild].distance < this.heap[smallest].distance
+        this.heap[leftChild]!.distance < this.heap[smallest]!.distance
       ) {
         smallest = leftChild
       }
       if (
         rightChild < length &&
-        this.heap[rightChild].distance < this.heap[smallest].distance
+        this.heap[rightChild]!.distance < this.heap[smallest]!.distance
       ) {
         smallest = rightChild
       }
 
       if (smallest === index) break
       ;[this.heap[smallest], this.heap[index]] = [
-        this.heap[index],
-        this.heap[smallest],
+        this.heap[index]!,
+        this.heap[smallest]!,
       ]
       index = smallest
     }
@@ -303,10 +303,10 @@ class MaxHeap {
   private bubbleUp(index: number): void {
     while (index > 0) {
       const parentIndex = Math.floor((index - 1) / 2)
-      if (this.heap[parentIndex].distance >= this.heap[index].distance) break
+      if (this.heap[parentIndex]!.distance >= this.heap[index]!.distance) break
       ;[this.heap[parentIndex], this.heap[index]] = [
-        this.heap[index],
-        this.heap[parentIndex],
+        this.heap[index]!,
+        this.heap[parentIndex]!,
       ]
       index = parentIndex
     }
@@ -321,21 +321,21 @@ class MaxHeap {
 
       if (
         leftChild < length &&
-        this.heap[leftChild].distance > this.heap[largest].distance
+        this.heap[leftChild]!.distance > this.heap[largest]!.distance
       ) {
         largest = leftChild
       }
       if (
         rightChild < length &&
-        this.heap[rightChild].distance > this.heap[largest].distance
+        this.heap[rightChild]!.distance > this.heap[largest]!.distance
       ) {
         largest = rightChild
       }
 
       if (largest === index) break
       ;[this.heap[largest], this.heap[index]] = [
-        this.heap[index],
-        this.heap[largest],
+        this.heap[index]!,
+        this.heap[largest]!,
       ]
       index = largest
     }
@@ -469,18 +469,18 @@ export class HNSWIndexImpl implements HNSWIndex {
         if (!neighborNode.neighbors[lc]) {
           neighborNode.neighbors[lc] = []
         }
-        neighborNode.neighbors[lc].push(id)
+        neighborNode.neighbors[lc]!.push(id)
 
         // Prune if over limit
         const maxConn = lc === 0 ? this._config.maxM0 : this._config.maxM
-        if (neighborNode.neighbors[lc].length > maxConn) {
+        if (neighborNode.neighbors[lc]!.length > maxConn) {
           this.pruneConnections(neighborNode, lc, maxConn)
         }
       }
 
       // Update entry point for next level
       if (neighbors.length > 0) {
-        currentNode = this.nodes.get(neighbors[0].id)!
+        currentNode = this.nodes.get(neighbors[0]!.id)!
       }
     }
 
@@ -548,7 +548,7 @@ export class HNSWIndexImpl implements HNSWIndex {
     for (const otherNode of this.nodes.values()) {
       for (let level = 0; level <= otherNode.level; level++) {
         if (otherNode.neighbors[level]) {
-          otherNode.neighbors[level] = otherNode.neighbors[level].filter(
+          otherNode.neighbors[level] = otherNode.neighbors[level]!.filter(
             (n) => n !== id
           )
         }
@@ -640,14 +640,14 @@ export class HNSWIndexImpl implements HNSWIndex {
 
     for (const node of this.nodes.values()) {
       for (let level = 0; level <= node.level; level++) {
-        layerDistribution[level]++
-        connectionSums[level] += node.neighbors[level]?.length ?? 0
-        connectionCounts[level]++
+        layerDistribution[level]!++
+        connectionSums[level]! += node.neighbors[level]?.length ?? 0
+        connectionCounts[level]!++
       }
     }
 
     const avgConnections = layerDistribution.map((count, level) =>
-      count > 0 ? connectionSums[level] / count : 0
+      count > 0 ? connectionSums[level]! / count : 0
     )
 
     // Estimate memory usage
@@ -678,7 +678,7 @@ export class HNSWIndexImpl implements HNSWIndex {
     const json = this.toJSON()
     const jsonString = JSON.stringify(json)
     const encoder = new TextEncoder()
-    return encoder.encode(jsonString).buffer
+    return encoder.encode(jsonString).buffer as ArrayBuffer
   }
 
   static deserialize(buffer: ArrayBuffer): HNSWIndexImpl {
@@ -779,23 +779,39 @@ export class HNSWIndexImpl implements HNSWIndex {
     const visited = new Set<string>([entryId])
     const entryDist = this.distance(query, this.vectors.get(entryId)!)
 
-    const candidates = new MinHeap()
-    const results = new MaxHeap()
+    // For HNSW search, we need two structures:
+    // 1. candidates: to explore next (we want to explore the BEST candidates first)
+    // 2. results: to track the ef-nearest neighbors (we need to efficiently evict the WORST)
+    //
+    // Key insight: We need to normalize the distance values so that MinHeap always
+    // gives us what we want. For cosine/dot where higher is better, we negate
+    // the distance so that "best" (highest original) becomes "smallest" (most negative).
 
-    candidates.push({ id: entryId, distance: entryDist })
-    results.push({ id: entryId, distance: entryDist })
+    const normalizeForCandidates = this.higherIsBetter
+      ? (d: number) => -d  // Negate so highest becomes smallest (popped first by MinHeap)
+      : (d: number) => d   // Keep as-is, smallest is best
+
+    const normalizeForResults = this.higherIsBetter
+      ? (d: number) => d   // Keep as-is, smallest (worst) should be evicted
+      : (d: number) => -d  // Negate so highest (worst) becomes smallest (popped first)
+
+    const candidates = new MinHeap()  // Always pops smallest normalized value
+    const results = new MinHeap()     // Always pops smallest normalized value (which is the worst result)
+
+    candidates.push({ id: entryId, distance: normalizeForCandidates(entryDist) })
+    results.push({ id: entryId, distance: normalizeForResults(entryDist) })
 
     while (candidates.size() > 0) {
       const current = candidates.pop()!
+      const currentOriginalDist = this.higherIsBetter ? -current.distance : current.distance
 
       // Check if we can stop
       const worstResult = results.peek()
-      if (
-        worstResult &&
-        results.size() >= ef &&
-        this.isBetter(worstResult.distance, current.distance)
-      ) {
-        break
+      if (worstResult && results.size() >= ef) {
+        const worstOriginalDist = this.higherIsBetter ? worstResult.distance : -worstResult.distance
+        if (this.isBetter(worstOriginalDist, currentOriginalDist)) {
+          break
+        }
       }
 
       const node = this.nodes.get(current.id)
@@ -811,25 +827,32 @@ export class HNSWIndexImpl implements HNSWIndex {
         if (!neighborVec) continue
 
         const dist = this.distance(query, neighborVec)
-        const worstResultDist = results.peek()?.distance
+        const worstResultDist = results.peek()
+        const worstOriginalDist = worstResultDist
+          ? (this.higherIsBetter ? worstResultDist.distance : -worstResultDist.distance)
+          : undefined
 
         if (
           results.size() < ef ||
-          !worstResultDist ||
-          this.isBetter(dist, worstResultDist)
+          worstOriginalDist === undefined ||
+          this.isBetter(dist, worstOriginalDist)
         ) {
-          candidates.push({ id: neighborId, distance: dist })
-          results.push({ id: neighborId, distance: dist })
+          candidates.push({ id: neighborId, distance: normalizeForCandidates(dist) })
+          results.push({ id: neighborId, distance: normalizeForResults(dist) })
 
           if (results.size() > ef) {
-            results.pop()
+            results.pop()  // Remove worst
           }
         }
       }
     }
 
-    // Convert to sorted array
-    const resultArray = results.toArray()
+    // Convert results back to original distance values and sort (best first)
+    const resultArray = results.toArray().map(item => ({
+      id: item.id,
+      distance: this.higherIsBetter ? item.distance : -item.distance
+    }))
+
     if (this.higherIsBetter) {
       resultArray.sort((a, b) => b.distance - a.distance)
     } else {
@@ -860,7 +883,7 @@ export class HNSWIndexImpl implements HNSWIndex {
     const nodeVec = this.vectors.get(node.id)
     if (!nodeVec) return
 
-    const neighbors = node.neighbors[level]
+    const neighbors = node.neighbors[level] ?? []
 
     // Calculate distances to all neighbors (filter out any that may have been deleted)
     const scored: HeapItem[] = []

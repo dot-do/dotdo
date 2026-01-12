@@ -252,7 +252,10 @@ export class MySQLDialect {
       const rows = result.rows.map((row) => {
         const obj: Record<string, unknown> = {}
         for (let i = 0; i < result.columns.length; i++) {
-          obj[result.columns[i]] = row[i]
+          const colName = result.columns[i]
+          if (colName !== undefined) {
+            obj[colName] = row[i]
+          }
         }
         return obj
       })

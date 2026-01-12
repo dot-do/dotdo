@@ -349,7 +349,13 @@ export class ElasticsearchIndexer {
     const merged = { ...existing._source, ...doc }
 
     // Re-index with merged document
-    return this.index(id, merged)
+    const indexResult = this.index(id, merged)
+    return {
+      result: 'updated' as const,
+      _seq_no: indexResult._seq_no,
+      _primary_term: indexResult._primary_term,
+      _version: indexResult._version,
+    }
   }
 
   // ==========================================================================
@@ -400,7 +406,7 @@ export class ElasticsearchIndexer {
       }
 
       // Add to postings
-      for (const [term, tf] of termFreqs) {
+      for (const [term, tf] of Array.from(termFreqs.entries())) {
         let postingList = fieldIndex.postings.get(term)
         if (!postingList) {
           postingList = new PostingListWithTF()
@@ -491,7 +497,7 @@ export class ElasticsearchIndexer {
       const tokens = analyzer(val)
       const uniqueTerms = new Set(tokens)
 
-      for (const term of uniqueTerms) {
+      for (const term of Array.from(uniqueTerms)) {
         const postingList = fieldIndex.postings.get(term)
         if (postingList) {
           // PostingListWithTF doesn't have a remove method, so we'd need to rebuild
@@ -540,7 +546,9 @@ export class ElasticsearchIndexer {
     const tokens = analyzer(term)
 
     if (tokens.length === 0) return null
-    return fieldIndex.postings.get(tokens[0]) || null
+    const firstToken = tokens[0]
+    if (!firstToken) return null
+    return fieldIndex.postings.get(firstToken) || null
   }
 
   /**
@@ -555,7 +563,9 @@ export class ElasticsearchIndexer {
     const tokens = analyzer(term)
 
     if (tokens.length === 0) return 0
-    const entry = fieldIndex.dictionary.get(tokens[0])
+    const firstToken = tokens[0]
+    if (!firstToken) return 0
+    const entry = fieldIndex.dictionary.get(firstToken)
     return entry?.df || 0
   }
 

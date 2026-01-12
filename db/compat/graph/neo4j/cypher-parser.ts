@@ -202,7 +202,10 @@ export class CypherParser {
         const all = this.matchKeyword('ALL')
         const nextQuery = this.parseClause()
         if (nextQuery && queries.length > 0) {
-          queries[queries.length - 1].union = { all, query: nextQuery }
+          const lastQuery = queries[queries.length - 1]
+          if (lastQuery) {
+            lastQuery.union = { all, query: nextQuery }
+          }
         }
       }
     }
@@ -219,7 +222,8 @@ export class CypherParser {
     this.tokens = this.tokenize(cypher)
     this.pos = 0
 
-    if (this.tokens.length === 0 || this.tokens[0].type === 'EOF') {
+    const firstToken = this.tokens[0]
+    if (this.tokens.length === 0 || !firstToken || firstToken.type === 'EOF') {
       return undefined
     }
 
@@ -236,13 +240,13 @@ export class CypherParser {
 
     while (pos < input.length) {
       // Skip whitespace
-      while (pos < input.length && /\s/.test(input[pos])) {
+      while (pos < input.length && /\s/.test(input[pos] ?? '')) {
         pos++
       }
 
       if (pos >= input.length) break
 
-      const char = input[pos]
+      const char = input[pos]!
       const start = pos
 
       // Skip single-line comments
@@ -375,7 +379,7 @@ export class CypherParser {
       if (char === '$') {
         pos++
         let name = ''
-        while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos])) {
+        while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos] ?? '')) {
           name += input[pos]
           pos++
         }
@@ -433,13 +437,13 @@ export class CypherParser {
       }
 
       // Numbers
-      if (/\d/.test(char) || (char === '-' && /\d/.test(input[pos + 1] || ''))) {
+      if (/\d/.test(char) || (char === '-' && /\d/.test(input[pos + 1] ?? ''))) {
         let numStr = ''
         if (char === '-') {
           numStr = '-'
           pos++
         }
-        while (pos < input.length && /[\d.eE+-]/.test(input[pos])) {
+        while (pos < input.length && /[\d.eE+-]/.test(input[pos] ?? '')) {
           numStr += input[pos]
           pos++
         }
@@ -450,7 +454,7 @@ export class CypherParser {
       // Identifiers and keywords
       if (/[a-zA-Z_]/.test(char)) {
         let ident = ''
-        while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos])) {
+        while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos] ?? '')) {
           ident += input[pos]
           pos++
         }
@@ -1136,8 +1140,9 @@ export class CypherParser {
     if (this.current().type === 'LBRACE') {
       const properties = this.parseProperties()
       const parts = variable.split('.')
+      const varName = parts[0] ?? variable
       return {
-        variable: parts[0],
+        variable: varName,
         properties,
         operator: op,
         value: null,
@@ -1146,10 +1151,11 @@ export class CypherParser {
 
     const value = this.parseExpression()
     const parts = variable.split('.')
+    const varName = parts[0] ?? variable
 
     if (parts.length > 1) {
       return {
-        variable: parts[0],
+        variable: varName,
         property: parts.slice(1).join('.'),
         value,
         operator: op,
@@ -1176,24 +1182,25 @@ export class CypherParser {
   private parseRemoveClause(): CypherRemoveClause {
     const ref = this.parsePropertyRef()
     const parts = ref.split('.')
+    const varName = parts[0] ?? ref
 
     // Check for label removal: n:Label
     if (this.match('COLON')) {
       const label = this.current().type === 'IDENTIFIER' ? this.advance().value : ''
       return {
-        variable: parts[0],
+        variable: varName,
         label,
       }
     }
 
     if (parts.length > 1) {
       return {
-        variable: parts[0],
+        variable: varName,
         property: parts.slice(1).join('.'),
       }
     }
 
-    return { variable: parts[0] }
+    return { variable: varName }
   }
 
   private parseIdentifierList(): string[] {

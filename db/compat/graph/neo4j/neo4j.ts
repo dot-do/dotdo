@@ -551,7 +551,7 @@ function parsePatterns(patternStr: string, parameters: Record<string, unknown>):
   // Handle path assignment: p = (a)-[r]->(b)
   let pathVariable: string | undefined
   const pathAssignMatch = patternStr.match(/^(\w+)\s*=\s*(.+)$/)
-  if (pathAssignMatch) {
+  if (pathAssignMatch && pathAssignMatch[1] && pathAssignMatch[2]) {
     pathVariable = pathAssignMatch[1].trim()
     patternStr = pathAssignMatch[2].trim()
   }
@@ -730,16 +730,16 @@ function parseRelationshipChainPattern(
     })
   }
 
-  if (nodeMatches.length === 0) {
-    return null
-  }
-
   // Sort by index
   nodeMatches.sort((a, b) => a.index - b.index)
   relMatches.sort((a, b) => a.index - b.index)
 
   // First node is the main pattern
   const firstNode = nodeMatches[0]
+  if (!firstNode) {
+    return null
+  }
+
   const pattern: Pattern = {
     variable: firstNode.variable,
     labels: firstNode.labels,
@@ -855,7 +855,7 @@ function parseWhere(whereStr: string, parameters: Record<string, unknown>): Wher
 function parseCondition(condStr: string, parameters: Record<string, unknown>): Condition | null {
   // IS NULL / IS NOT NULL
   const isNullMatch = condStr.match(/^(.+?)\s+IS\s+(NOT\s+)?NULL$/i)
-  if (isNullMatch) {
+  if (isNullMatch && isNullMatch[1]) {
     return {
       left: isNullMatch[1].trim(),
       operator: 'IS',
@@ -867,7 +867,7 @@ function parseCondition(condStr: string, parameters: Record<string, unknown>): C
 
   // IN list
   const inMatch = condStr.match(/^(.+?)\s+IN\s+(.+)$/i)
-  if (inMatch) {
+  if (inMatch && inMatch[1] && inMatch[2]) {
     return {
       left: inMatch[1].trim(),
       operator: 'IN',
@@ -877,7 +877,7 @@ function parseCondition(condStr: string, parameters: Record<string, unknown>): C
 
   // CONTAINS
   const containsMatch = condStr.match(/^(.+?)\s+CONTAINS\s+(.+)$/i)
-  if (containsMatch) {
+  if (containsMatch && containsMatch[1] && containsMatch[2]) {
     return {
       left: containsMatch[1].trim(),
       operator: 'CONTAINS',
@@ -887,7 +887,7 @@ function parseCondition(condStr: string, parameters: Record<string, unknown>): C
 
   // STARTS WITH
   const startsMatch = condStr.match(/^(.+?)\s+STARTS\s+WITH\s+(.+)$/i)
-  if (startsMatch) {
+  if (startsMatch && startsMatch[1] && startsMatch[2]) {
     return {
       left: startsMatch[1].trim(),
       operator: 'STARTS WITH',
@@ -897,7 +897,7 @@ function parseCondition(condStr: string, parameters: Record<string, unknown>): C
 
   // ENDS WITH
   const endsMatch = condStr.match(/^(.+?)\s+ENDS\s+WITH\s+(.+)$/i)
-  if (endsMatch) {
+  if (endsMatch && endsMatch[1] && endsMatch[2]) {
     return {
       left: endsMatch[1].trim(),
       operator: 'ENDS WITH',
@@ -907,7 +907,7 @@ function parseCondition(condStr: string, parameters: Record<string, unknown>): C
 
   // Comparison operators
   const compMatch = condStr.match(/^(.+?)\s*(>=|<=|<>|!=|=|>|<)\s*(.+)$/)
-  if (compMatch) {
+  if (compMatch && compMatch[1] && compMatch[2] && compMatch[3]) {
     return {
       left: compMatch[1].trim(),
       operator: compMatch[2],
@@ -924,7 +924,7 @@ function parseSet(setStr: string, parameters: Record<string, unknown>): SetClaus
 
   for (const part of parts) {
     const match = part.match(/^(\w+)\.(\w+)\s*=\s*(.+)$/)
-    if (match) {
+    if (match && match[1] && match[2] && match[3]) {
       clauses.push({
         target: match[1],
         property: match[2],
@@ -933,7 +933,7 @@ function parseSet(setStr: string, parameters: Record<string, unknown>): SetClaus
     } else {
       // SET n = $props or SET n += $props
       const propsMatch = part.match(/^(\w+)\s*\+?=\s*(.+)$/)
-      if (propsMatch) {
+      if (propsMatch && propsMatch[1] && propsMatch[2]) {
         const value = parseValue(propsMatch[2].trim(), parameters)
         if (typeof value === 'object' && value !== null) {
           clauses.push({
@@ -955,7 +955,7 @@ function parseRemove(removeStr: string): RemoveClause[] {
 
   for (const part of parts) {
     const match = part.trim().match(/^(\w+)\.(\w+)$/)
-    if (match) {
+    if (match && match[1] && match[2]) {
       clauses.push({
         target: match[1],
         property: match[2],
@@ -984,8 +984,8 @@ function parseReturn(returnStr: string): ReturnClause {
 
   for (const part of parts) {
     const aliasMatch = part.match(/^(.+?)\s+AS\s+(\w+)$/i)
-    const expression = aliasMatch ? aliasMatch[1].trim() : part.trim()
-    const alias = aliasMatch ? aliasMatch[2] : undefined
+    const expression = aliasMatch && aliasMatch[1] ? aliasMatch[1].trim() : part.trim()
+    const alias = aliasMatch && aliasMatch[2] ? aliasMatch[2] : undefined
 
     // Check for aggregation
     const aggMatch = expression.match(/^(count|sum|avg|min|max|collect)\s*\((.+)\)$/i)
@@ -993,7 +993,7 @@ function parseReturn(returnStr: string): ReturnClause {
     items.push({
       expression,
       alias,
-      aggregate: aggMatch ? aggMatch[1].toLowerCase() : undefined,
+      aggregate: aggMatch && aggMatch[1] ? aggMatch[1].toLowerCase() : undefined,
     })
   }
 
@@ -1028,9 +1028,9 @@ function parseOrderBy(orderStr: string): OrderByClause {
     const descMatch = part.match(/^(.+?)\s+DESC$/i)
     const ascMatch = part.match(/^(.+?)\s+ASC$/i)
 
-    if (descMatch) {
+    if (descMatch && descMatch[1]) {
       items.push({ expression: descMatch[1].trim(), direction: 'DESC' })
-    } else if (ascMatch) {
+    } else if (ascMatch && ascMatch[1]) {
       items.push({ expression: ascMatch[1].trim(), direction: 'ASC' })
     } else {
       items.push({ expression: part.trim(), direction: 'ASC' })
@@ -1508,11 +1508,11 @@ function matchRelationshipChain(
   pathNodes: StoredNode[],
   pathRels: StoredRelationship[]
 ): PathResult[] {
-  if (relIndex >= relationships.length) {
+  const relPattern = relationships[relIndex]
+  if (relIndex >= relationships.length || !relPattern) {
     return [{ pathNodes: [...pathNodes], pathRels: [...pathRels], bindings: [] }]
   }
 
-  const relPattern = relationships[relIndex]
   const results: PathResult[] = []
 
   // Handle variable length paths
@@ -1556,8 +1556,9 @@ function matchRelationshipChain(
       for (const subResult of subResults) {
         const bindings: Array<{ variable: string; value: StoredNode | StoredRelationship }> = []
 
-        if (relPattern.variable && rels.length === 1) {
-          bindings.push({ variable: relPattern.variable, value: rels[0] })
+        const firstRel = rels[0]
+        if (relPattern.variable && rels.length === 1 && firstRel) {
+          bindings.push({ variable: relPattern.variable, value: firstRel })
         }
         if (relPattern.targetVariable) {
           bindings.push({ variable: relPattern.targetVariable, value: endNode })
@@ -1861,14 +1862,20 @@ class RecordImpl<T = Record<string, unknown>> implements IRecord<T> {
 
   forEach(visitor: (value: unknown, key: string, record: IRecord<T>) => void): void {
     for (let i = 0; i < this._keys.length; i++) {
-      visitor(this._values[i], this._keys[i], this)
+      const key = this._keys[i]
+      if (key !== undefined) {
+        visitor(this._values[i], key, this)
+      }
     }
   }
 
   toObject(): T {
     const obj: Record<string, unknown> = {}
     for (let i = 0; i < this._keys.length; i++) {
-      obj[this._keys[i]] = this._values[i]
+      const key = this._keys[i]
+      if (key !== undefined) {
+        obj[key] = this._values[i]
+      }
     }
     return obj as T
   }
@@ -2031,7 +2038,8 @@ class TransactionImpl implements ITransaction {
     const ctx = executeQuery(parsed, params, this._storage)
 
     // Extract keys from results
-    const keys = ctx.results.length > 0 ? Array.from(ctx.results[0].keys()) : []
+    const firstResult = ctx.results[0]
+    const keys = firstResult ? Array.from(firstResult.keys()) : []
 
     return new ResultImpl<T>(ctx.results, keys, ctx.counters, this._serverInfo) as IResult<T>
   }
@@ -2107,7 +2115,8 @@ class SessionImpl implements ISession {
     const ctx = executeQuery(parsed, params, this._storage)
 
     // Extract keys from results
-    const keys = ctx.results.length > 0 ? Array.from(ctx.results[0].keys()) : []
+    const firstResult = ctx.results[0]
+    const keys = firstResult ? Array.from(firstResult.keys()) : []
 
     return new ResultImpl<T>(ctx.results, keys, ctx.counters, this._serverInfo) as IResult<T>
   }

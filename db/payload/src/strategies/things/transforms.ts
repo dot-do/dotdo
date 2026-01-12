@@ -212,8 +212,9 @@ function transformArrayToThing(value: unknown, field: PayloadField): unknown {
 
   // Check for simple array with single text field
   const subFields = field.fields
-  if (subFields && subFields.length === 1 && subFields[0].type === 'text') {
-    const fieldName = subFields[0].name
+  const firstField = subFields?.[0]
+  if (subFields && subFields.length === 1 && firstField?.type === 'text') {
+    const fieldName = firstField.name
     return value.map((item) => {
       if (typeof item === 'object' && item !== null && fieldName in item) {
         return (item as Record<string, unknown>)[fieldName]
@@ -406,8 +407,9 @@ function transformArrayToPayload(value: unknown, field: PayloadField): unknown {
 
   // Check for simple array with single text field - expand back
   const subFields = field.fields
-  if (subFields && subFields.length === 1 && subFields[0].type === 'text') {
-    const fieldName = subFields[0].name
+  const firstField = subFields?.[0]
+  if (subFields && subFields.length === 1 && firstField?.type === 'text') {
+    const fieldName = firstField.name
     // Check if already expanded
     if (value.length > 0 && typeof value[0] === 'object' && value[0] !== null) {
       return value
@@ -548,7 +550,7 @@ export function parseThingId(
   const path = thingId.slice(prefix.length)
   const parts = path.split('/')
 
-  if (parts.length < 2) {
+  if (parts.length < 2 || !parts[0]) {
     return null
   }
 

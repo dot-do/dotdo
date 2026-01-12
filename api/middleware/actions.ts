@@ -684,8 +684,8 @@ export function actions(config?: ActionsConfig): MiddlewareHandler {
       return c.json({ actions: actionList })
     }
 
-    if (actionMatch) {
-      const actionName = actionMatch[1]
+    if (actionMatch && actionMatch[1]) {
+      const actionName: string = actionMatch[1]
 
       // Only POST is allowed for action invocation
       if (method !== 'POST') {

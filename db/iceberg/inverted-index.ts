@@ -179,7 +179,7 @@ export function decodeVarint(bytes: Uint8Array, offset: number): [number, number
   let bytesRead = 0
 
   while (offset + bytesRead < bytes.length) {
-    const byte = bytes[offset + bytesRead]
+    const byte = bytes[offset + bytesRead]!
     bytesRead++
 
     value |= (byte & 0x7f) << shift
@@ -619,7 +619,7 @@ export class InvertedIndexReader {
     let offset = 0
 
     for (let i = 0; i < termCount; i++) {
-      const termLength = bytes[offset++]
+      const termLength = bytes[offset++]!
 
       if (termLength === 0 && i < termCount - 1) {
         throw new Error('Unexpected end of term index')
@@ -666,11 +666,15 @@ export class InvertedIndexReader {
 
     while (left <= right) {
       const mid = (left + right) >>> 1
-      const midTerm = termIndex[mid].term
+      const entry = termIndex[mid]
+      if (!entry) {
+        return null
+      }
+      const midTerm = entry.term
 
       // Use simple lexicographic comparison (matches default sort order)
       if (term === midTerm) {
-        return termIndex[mid]
+        return entry
       } else if (term < midTerm) {
         right = mid - 1
       } else {
@@ -801,7 +805,7 @@ export class InvertedIndexReader {
     }
     return {
       start: HEADER_SIZE,
-      end: this.termIndex[0].offset,
+      end: this.termIndex[0]!.offset,
     }
   }
 
@@ -822,7 +826,7 @@ export class InvertedIndexReader {
 
     while (left <= right) {
       const mid = (left + right) >>> 1
-      const midTerm = this.termIndex[mid].term
+      const midTerm = this.termIndex[mid]!.term
 
       if (midTerm >= prefix) {
         startIdx = mid
@@ -835,7 +839,7 @@ export class InvertedIndexReader {
     // Collect matching terms
     for (let i = startIdx; i < this.termIndex.length && results.length < limit; i++) {
       const entry = this.termIndex[i]
-      if (!entry.term.startsWith(prefix)) {
+      if (!entry || !entry.term.startsWith(prefix)) {
         break
       }
       results.push(entry)
@@ -865,10 +869,10 @@ export class InvertedIndexReader {
 
     // Start with smallest list for efficiency
     const sorted = postingLists.slice().sort((a, b) => a.length - b.length)
-    let result = sorted[0]
+    let result = sorted[0]!
 
     for (let i = 1; i < sorted.length && result.length > 0; i++) {
-      result = intersectSorted(result, sorted[i])
+      result = intersectSorted(result, sorted[i]!)
     }
 
     return result
@@ -892,13 +896,13 @@ export class InvertedIndexReader {
     }
 
     if (postingLists.length === 1) {
-      return postingLists[0]
+      return postingLists[0]!
     }
 
     // Merge all lists
-    let result = postingLists[0]
+    let result = postingLists[0]!
     for (let i = 1; i < postingLists.length; i++) {
-      result = unionSorted(result, postingLists[i])
+      result = unionSorted(result, postingLists[i]!)
     }
 
     return result
@@ -922,11 +926,11 @@ function intersectSorted(a: number[], b: number[]): number[] {
   let j = 0
 
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      result.push(a[i])
+    if (a[i]! === b[j]!) {
+      result.push(a[i]!)
       i++
       j++
-    } else if (a[i] < b[j]) {
+    } else if (a[i]! < b[j]!) {
       i++
     } else {
       j++
@@ -949,25 +953,25 @@ function unionSorted(a: number[], b: number[]): number[] {
   let j = 0
 
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      result.push(a[i])
+    if (a[i]! === b[j]!) {
+      result.push(a[i]!)
       i++
       j++
-    } else if (a[i] < b[j]) {
-      result.push(a[i])
+    } else if (a[i]! < b[j]!) {
+      result.push(a[i]!)
       i++
     } else {
-      result.push(b[j])
+      result.push(b[j]!)
       j++
     }
   }
 
   // Add remaining elements
   while (i < a.length) {
-    result.push(a[i++])
+    result.push(a[i++]!)
   }
   while (j < b.length) {
-    result.push(b[j++])
+    result.push(b[j++]!)
   }
 
   return result

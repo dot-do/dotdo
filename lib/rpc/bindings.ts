@@ -936,7 +936,7 @@ export class BindingRegistry {
     options?: { timeout?: number }
   ): Promise<T> {
     // Extract capability prefix from method name
-    const [prefix] = method.split('.')
+    const [prefix] = method.split('.') as [string]
     const binding = this.bindings.get(prefix)
 
     if (binding?.isAvailable()) {
@@ -944,7 +944,7 @@ export class BindingRegistry {
     }
 
     // Try fallback
-    const fallback = this.fallbacks.get(prefix)
+    const fallback = prefix ? this.fallbacks.get(prefix) : undefined
     if (fallback) {
       return fallback(method, params) as Promise<T>
     }

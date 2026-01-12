@@ -238,3 +238,19 @@ export { ClerkAPIError } from './types'
 // Organizations API
 export { createOrganizationsManager } from './organizations'
 export type { OrganizationsAPI } from './organizations'
+
+// Sessions API
+export { createSessionsManager } from './sessions'
+export type {
+  SessionsAPI,
+  SessionsManagerOptions,
+  StoredSession,
+  SessionToken,
+  SessionEvent,
+  SessionEventType,
+  SessionEventHandler,
+  SessionDeviceInfo,
+  ListSessionsParams,
+  CreateSessionParams,
+  CreateSessionTokenParams,
+} from './sessions'

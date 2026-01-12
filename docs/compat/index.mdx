@@ -3,9 +3,15 @@ title: Compat SDKs
 description: 38 API-compatible SDKs. Same APIs you know. DO-backed storage. Scales to millions of agents.
 ---
 
+import { Callout } from 'fumadocs-ui/components/callout'
+
 # Compat SDKs
 
 Your existing code works. Your AI agents can use familiar APIs. It just scales.
+
+<Callout type="info">
+  **Development Note:** Package names like `@dotdo/supabase`, `@dotdo/mongo`, etc. represent planned npm packages. During development, import from local paths (e.g., `./compat/stripe`, `./db/compat/mongodb`).
+</Callout>
 
 ```typescript
 // Drop-in replacement

@@ -314,11 +314,16 @@ export class PredicateCompiler {
       if (node.children.length === 1) {
         // Handle double negation
         const child = node.children[0]
-        if (child.type === 'logical' && child.op === 'NOT') {
+        if (child && child.type === 'logical' && child.op === 'NOT') {
           // NOT(NOT(x)) = x
-          return this.compileNode(child.children[0], options, negated)
+          const grandChild = child.children[0]
+          if (grandChild) {
+            return this.compileNode(grandChild, options, negated)
+          }
         }
-        return this.compileNode(child, options, !negated)
+        if (child) {
+          return this.compileNode(child, options, !negated)
+        }
       }
     }
 
@@ -416,8 +421,11 @@ export class PredicateCompiler {
               'd': 24 * 60 * 60 * 1000,
               'y': 365 * 24 * 60 * 60 * 1000,
             }
-            const delta = parseInt(amount) * multipliers[unit]
-            return sign === '-' ? Date.now() - delta : Date.now() + delta
+            const multiplier = unit ? multipliers[unit] : undefined
+            if (amount && multiplier !== undefined) {
+              const delta = parseInt(amount) * multiplier
+              return sign === '-' ? Date.now() - delta : Date.now() + delta
+            }
           }
         }
         // ISO date string

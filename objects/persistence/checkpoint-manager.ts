@@ -653,6 +653,8 @@ export class CheckpointManager {
 
     for (let i = 0; i < snapshots.length; i++) {
       const snapshot = snapshots[i]
+      if (!snapshot) continue
+
       const isExpired = now - snapshot.createdAt > this.config.snapshotRetentionMs
       const isBeyondLimit = i >= this.config.maxSnapshots
 

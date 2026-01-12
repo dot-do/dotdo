@@ -115,6 +115,10 @@ export class Workflow extends DO {
       const step = instance.steps[instance.currentStep]
       const stepDef = config.steps[instance.currentStep]
 
+      if (!step || !stepDef) {
+        throw new Error(`Invalid step index: ${instance.currentStep}`)
+      }
+
       step.status = 'running'
       step.startedAt = new Date()
       await this.ctx.storage.put(`instance:${instance.id}`, instance)
@@ -253,7 +257,7 @@ export class Workflow extends DO {
     }
 
     if (url.pathname.startsWith('/instance/')) {
-      const instanceId = url.pathname.split('/')[2]
+      const instanceId = url.pathname.split('/')[2] ?? ''
       const instance = await this.getInstance(instanceId)
       return new Response(JSON.stringify(instance), {
         headers: { 'Content-Type': 'application/json' },

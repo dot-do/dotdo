@@ -406,7 +406,10 @@ function analyze(ast: Program): SafetyAnalysis {
         // Last path is destination
         if (paths.length >= 2) {
           reads.push(...paths.slice(0, -1))
-          writes.push(paths[paths.length - 1])
+          const lastPath = paths[paths.length - 1]
+          if (lastPath) {
+            writes.push(lastPath)
+          }
         }
       } else {
         writes.push(...paths)
@@ -601,7 +604,7 @@ function createBashCapability(
       stderr,
       exitCode,
       intent: {
-        commands: [command.split(' ')[0]],
+        commands: [command.split(' ')[0] ?? ''],
         reads: [],
         writes: [],
         deletes: [],
@@ -660,13 +663,15 @@ function createBashCapability(
     let file: string | undefined
 
     for (let i = 0; i < args.length; i++) {
-      if (args[i] === '-n' && args[i + 1]) {
-        lines = parseInt(args[i + 1], 10)
+      const arg = args[i]
+      const nextArg = args[i + 1]
+      if (arg === '-n' && nextArg) {
+        lines = parseInt(nextArg, 10)
         i++
-      } else if (/^-\d+$/.test(args[i])) {
-        lines = parseInt(args[i].slice(1), 10)
-      } else if (!args[i].startsWith('-')) {
-        file = args[i]
+      } else if (arg && /^-\d+$/.test(arg)) {
+        lines = parseInt(arg.slice(1), 10)
+      } else if (arg && !arg.startsWith('-')) {
+        file = arg
       }
     }
 
@@ -690,13 +695,15 @@ function createBashCapability(
     let file: string | undefined
 
     for (let i = 0; i < args.length; i++) {
-      if (args[i] === '-n' && args[i + 1]) {
-        lines = parseInt(args[i + 1], 10)
+      const arg = args[i]
+      const nextArg = args[i + 1]
+      if (arg === '-n' && nextArg) {
+        lines = parseInt(nextArg, 10)
         i++
-      } else if (/^-\d+$/.test(args[i])) {
-        lines = parseInt(args[i].slice(1), 10)
-      } else if (!args[i].startsWith('-')) {
-        file = args[i]
+      } else if (arg && /^-\d+$/.test(arg)) {
+        lines = parseInt(arg.slice(1), 10)
+      } else if (arg && !arg.startsWith('-')) {
+        file = arg
       }
     }
 
@@ -812,6 +819,77 @@ function createBashCapability(
   }
 
   /**
+   * Handle native echo command without redirection.
+   * Returns the echoed content as stdout.
+   */
+  function handleNativeEcho(command: string): BashResult | null {
+    if (!useNativeOps) return null
+
+    // Match simple echo commands: echo "content", echo 'content', or echo content
+    // But NOT echo with redirection (handled by handleNativeRedirection)
+    if (command.includes('>') || command.includes('|')) return null
+
+    // Match echo with quoted string
+    const quotedMatch = command.match(/^echo\s+["'](.*)["']\s*$/)
+    if (quotedMatch) {
+      return {
+        input: command,
+        command,
+        valid: true,
+        generated: false,
+        stdout: quotedMatch[1] + '\n',
+        stderr: '',
+        exitCode: 0,
+        intent: {
+          commands: ['echo'],
+          reads: [],
+          writes: [],
+          deletes: [],
+          network: false,
+          elevated: false,
+        },
+        classification: {
+          type: 'read',
+          impact: 'none',
+          reversible: true,
+          reason: 'Native echo command',
+        },
+      }
+    }
+
+    // Match echo with unquoted content (no special chars)
+    const unquotedMatch = command.match(/^echo\s+(.+)$/)
+    const unquotedContent = unquotedMatch?.[1]
+    if (unquotedContent && !/[<>|&;`$]/.test(unquotedContent)) {
+      return {
+        input: command,
+        command,
+        valid: true,
+        generated: false,
+        stdout: unquotedContent.trim() + '\n',
+        stderr: '',
+        exitCode: 0,
+        intent: {
+          commands: ['echo'],
+          reads: [],
+          writes: [],
+          deletes: [],
+          network: false,
+          elevated: false,
+        },
+        classification: {
+          type: 'read',
+          impact: 'none',
+          reversible: true,
+          reason: 'Native echo command',
+        },
+      }
+    }
+
+    return null
+  }
+
+  /**
    * Handle output redirection natively using fs capability.
    * Matches patterns like: echo "content" > /path/to/file
    * Returns null if no redirection or fs not available.
@@ -821,9 +899,11 @@ function createBashCapability(
 
     // Match echo "content" > /path or echo 'content' > /path
     const redirectMatch = command.match(/^echo\s+["'](.*)["']\s*>\s*(.+)$/)
-    if (redirectMatch) {
-      const content = redirectMatch[1]
-      const filePath = redirectMatch[2].trim()
+    const matchedContent = redirectMatch?.[1]
+    const matchedPath = redirectMatch?.[2]
+    if (redirectMatch && matchedContent !== undefined && matchedPath) {
+      const content = matchedContent
+      const filePath = matchedPath.trim()
 
       try {
         await fsCapability.write(filePath, content)
@@ -899,7 +979,13 @@ function createBashCapability(
       throw new Error(classification.reason || 'Critical/high impact command blocked')
     }
 
-    // Try native redirection handling first
+    // Try native echo handling first (simple echo without redirection)
+    const nativeEchoResult = handleNativeEcho(command)
+    if (nativeEchoResult) {
+      return nativeEchoResult
+    }
+
+    // Try native redirection handling (echo with > redirection)
     const nativeRedirectResult = await handleNativeRedirection(command)
     if (nativeRedirectResult) {
       return nativeRedirectResult

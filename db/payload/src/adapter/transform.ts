@@ -394,8 +394,9 @@ function transformArrayFieldToThing(value: unknown, field: ArrayField): unknown 
 
   // Check if this is a simple array with a single text field
   const subFields = field.fields
-  if (subFields && subFields.length === 1 && subFields[0].type === 'text') {
-    const fieldName = subFields[0].name
+  const firstField = subFields?.[0]
+  if (subFields && subFields.length === 1 && firstField?.type === 'text') {
+    const fieldName = firstField.name
     return value.map((item) => {
       if (typeof item === 'object' && item !== null && fieldName in item) {
         return (item as Record<string, unknown>)[fieldName]
@@ -553,8 +554,9 @@ function transformArrayFieldToPayload(value: unknown, field: ArrayField): unknow
 
   // Check if this is a simple array with a single text field
   const subFields = field.fields
-  if (subFields && subFields.length === 1 && subFields[0].type === 'text') {
-    const fieldName = subFields[0].name
+  const firstField = subFields?.[0]
+  if (subFields && subFields.length === 1 && firstField?.type === 'text') {
+    const fieldName = firstField.name
     // Check if already in expanded form
     if (value.length > 0 && typeof value[0] === 'object' && value[0] !== null) {
       return value

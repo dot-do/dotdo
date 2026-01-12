@@ -8,7 +8,7 @@
  */
 
 import { MongoQueryParser, type MongoQuery } from '../../primitives/query-engine'
-import { PredicateCompiler, type TCSPredicate, type CompiledPredicate } from '../../primitives/query-engine'
+import { PredicateCompiler, type TCSPredicate, type CompilationResult } from '../../primitives/query-engine'
 import type { Document, Filter, WithId, ObjectId } from './types'
 
 // ============================================================================
@@ -57,7 +57,7 @@ export class QueryExecutor<T extends Document = Document> {
 
     // Create the predicate function
     const predicate = (doc: WithId<T>): boolean => {
-      return this.evaluatePredicate(compiled, doc)
+      return this.evaluateCompilationResult(compiled, doc)
     }
 
     return { filter, predicate }
@@ -88,32 +88,47 @@ export class QueryExecutor<T extends Document = Document> {
   }
 
   /**
-   * Evaluate a compiled predicate against a document
+   * Evaluate a compilation result against a document
    */
-  private evaluatePredicate(compiled: CompiledPredicate, doc: WithId<T>): boolean {
-    // The compiled predicate contains the evaluation logic
-    // We need to match the document against the predicate branches
+  private evaluateCompilationResult(compiled: CompilationResult, doc: WithId<T>): boolean {
+    // The compiled result contains predicates
+    // We need to match the document against the predicates
 
     // For now, use a direct evaluation approach based on the filter
     // This is a bridge implementation while we integrate fully with the TCS predicates
-    return this.evaluatePredicateDirect(compiled, doc)
+    return this.evaluateCompilationResultDirect(compiled, doc)
   }
 
   /**
    * Direct predicate evaluation against document
    */
-  private evaluatePredicateDirect(compiled: CompiledPredicate, doc: WithId<T>): boolean {
-    // Extract the branches from the compiled predicate
-    for (const branch of compiled.branches) {
-      // Evaluate each branch - if any branch matches, the predicate passes
-      if (this.evaluateBranch(branch.predicate, doc)) {
-        return true
+  private evaluateCompilationResultDirect(compiled: CompilationResult, doc: WithId<T>): boolean {
+    // Handle branches if present (OR scenarios)
+    if (compiled.branches && compiled.branches.length > 0) {
+      for (const branch of compiled.branches) {
+        // Evaluate each branch - if any branch matches, the predicate passes
+        const branchMatches = branch.predicates.every((p) =>
+          this.evaluateBranch(p.tcsPredicate, doc)
+        )
+        if (branchMatches) {
+          return true
+        }
       }
+      return false
     }
 
-    // If we have branches and none matched, return false
-    // If we have no branches, treat as match all
-    return compiled.branches.length === 0
+    // Handle flat predicates
+    if (compiled.predicates.length === 0) {
+      return true // No predicates = match all
+    }
+
+    // AND logic: all predicates must match
+    if (compiled.logicalOp === 'AND' || !compiled.logicalOp) {
+      return compiled.predicates.every((p) => this.evaluateBranch(p.tcsPredicate, doc))
+    }
+
+    // OR logic: any predicate matches
+    return compiled.predicates.some((p) => this.evaluateBranch(p.tcsPredicate, doc))
   }
 
   /**
@@ -300,7 +315,7 @@ export function evaluateFilterDirect<T extends Document = Document>(
     }
 
     // Operator-based comparison
-    if (!evaluateOperators(value, condition)) {
+    if (!evaluateOperators(value, condition as Record<string, unknown>)) {
       return false
     }
   }

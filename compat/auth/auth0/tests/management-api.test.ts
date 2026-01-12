@@ -119,6 +119,42 @@ describe('Auth0 Management API', () => {
 
       expect(updated.app_metadata).toEqual({ blocked: true, role: 'admin' })
     })
+
+    it('should block a user', async () => {
+      const created = await client.users.create({
+        email: 'block-user@example.com',
+        password: 'Test123!@#',
+        connection: 'Username-Password-Authentication',
+      })
+
+      const blocked = await client.users.block({ id: created.user_id })
+
+      expect(blocked.blocked).toBe(true)
+
+      // Verify the user is actually blocked
+      const user = await client.users.get({ id: created.user_id })
+      expect(user.blocked).toBe(true)
+    })
+
+    it('should unblock a user', async () => {
+      const created = await client.users.create({
+        email: 'unblock-user@example.com',
+        password: 'Test123!@#',
+        connection: 'Username-Password-Authentication',
+      })
+
+      // First block the user
+      await client.users.block({ id: created.user_id })
+
+      // Then unblock
+      const unblocked = await client.users.unblock({ id: created.user_id })
+
+      expect(unblocked.blocked).toBe(false)
+
+      // Verify the user is actually unblocked
+      const user = await client.users.get({ id: created.user_id })
+      expect(user.blocked).toBe(false)
+    })
   })
 
   describe('roles', () => {
@@ -473,6 +509,329 @@ describe('Auth0 Management API', () => {
       await client.resourceServers.delete({ id: created.id })
 
       await expect(client.resourceServers.get({ id: created.id })).rejects.toThrow(Auth0APIError)
+    })
+  })
+
+  describe('organizations', () => {
+    it('should create an organization', async () => {
+      const org = await client.organizations.create({
+        name: 'acme',
+        display_name: 'Acme Inc',
+      })
+
+      expect(org).toBeDefined()
+      expect(org.id).toBeDefined()
+      expect(org.name).toBe('acme')
+      expect(org.display_name).toBe('Acme Inc')
+    })
+
+    it('should create an organization with metadata', async () => {
+      const org = await client.organizations.create({
+        name: 'acme-meta',
+        display_name: 'Acme Meta Inc',
+        metadata: { plan: 'enterprise', region: 'us-east' },
+        branding: { logo_url: 'https://example.com/logo.png' },
+      })
+
+      expect(org.metadata).toEqual({ plan: 'enterprise', region: 'us-east' })
+      expect(org.branding?.logo_url).toBe('https://example.com/logo.png')
+    })
+
+    it('should get an organization by ID', async () => {
+      const created = await client.organizations.create({
+        name: 'get-org',
+        display_name: 'Get Org Inc',
+      })
+
+      const org = await client.organizations.get({ id: created.id })
+
+      expect(org.id).toBe(created.id)
+      expect(org.name).toBe('get-org')
+    })
+
+    it('should get an organization by name', async () => {
+      const created = await client.organizations.create({
+        name: 'named-org',
+        display_name: 'Named Org Inc',
+      })
+
+      const org = await client.organizations.getByName({ name: 'named-org' })
+
+      expect(org.id).toBe(created.id)
+      expect(org.display_name).toBe('Named Org Inc')
+    })
+
+    it('should throw 404 for non-existent organization', async () => {
+      await expect(client.organizations.get({ id: 'org_nonexistent' })).rejects.toThrow(Auth0APIError)
+    })
+
+    it('should update an organization', async () => {
+      const created = await client.organizations.create({
+        name: 'update-org',
+        display_name: 'Original Name',
+      })
+
+      const updated = await client.organizations.update(
+        { id: created.id },
+        {
+          display_name: 'Updated Name',
+          metadata: { updated: true },
+        }
+      )
+
+      expect(updated.display_name).toBe('Updated Name')
+      expect(updated.metadata).toEqual({ updated: true })
+    })
+
+    it('should delete an organization', async () => {
+      const created = await client.organizations.create({
+        name: 'delete-org',
+        display_name: 'Delete Org Inc',
+      })
+
+      await client.organizations.delete({ id: created.id })
+
+      await expect(client.organizations.get({ id: created.id })).rejects.toThrow(Auth0APIError)
+    })
+
+    it('should add members to an organization', async () => {
+      const user = await client.users.create({
+        email: 'org-member@example.com',
+        password: 'Test123!@#',
+        connection: 'Username-Password-Authentication',
+      })
+
+      const org = await client.organizations.create({
+        name: 'members-org',
+        display_name: 'Members Org Inc',
+      })
+
+      await client.organizations.addMembers({ id: org.id }, { members: [user.user_id] })
+
+      const members = await client.organizations.getMembers({ id: org.id })
+
+      expect(members).toHaveLength(1)
+      expect(members[0].user_id).toBe(user.user_id)
+    })
+
+    it('should remove members from an organization', async () => {
+      const user = await client.users.create({
+        email: 'remove-member@example.com',
+        password: 'Test123!@#',
+        connection: 'Username-Password-Authentication',
+      })
+
+      const org = await client.organizations.create({
+        name: 'remove-members-org',
+        display_name: 'Remove Members Org Inc',
+      })
+
+      await client.organizations.addMembers({ id: org.id }, { members: [user.user_id] })
+      await client.organizations.removeMembers({ id: org.id }, { members: [user.user_id] })
+
+      const members = await client.organizations.getMembers({ id: org.id })
+
+      expect(members).toHaveLength(0)
+    })
+
+    it('should assign roles to organization members', async () => {
+      const user = await client.users.create({
+        email: 'org-role-member@example.com',
+        password: 'Test123!@#',
+        connection: 'Username-Password-Authentication',
+      })
+
+      const role = await client.roles.create({
+        name: 'org-admin-role',
+        description: 'Organization Admin',
+      })
+
+      const org = await client.organizations.create({
+        name: 'roles-org',
+        display_name: 'Roles Org Inc',
+      })
+
+      await client.organizations.addMembers({ id: org.id }, { members: [user.user_id] })
+      await client.organizations.addMemberRoles(
+        { id: org.id, user_id: user.user_id },
+        { roles: [role.id] }
+      )
+
+      const memberRoles = await client.organizations.getMemberRoles({
+        id: org.id,
+        user_id: user.user_id,
+      })
+
+      expect(memberRoles).toHaveLength(1)
+      expect(memberRoles[0].id).toBe(role.id)
+    })
+
+    it('should remove roles from organization members', async () => {
+      const user = await client.users.create({
+        email: 'remove-org-role@example.com',
+        password: 'Test123!@#',
+        connection: 'Username-Password-Authentication',
+      })
+
+      const role = await client.roles.create({
+        name: 'removable-org-role',
+        description: 'Removable Org Role',
+      })
+
+      const org = await client.organizations.create({
+        name: 'remove-roles-org',
+        display_name: 'Remove Roles Org Inc',
+      })
+
+      await client.organizations.addMembers({ id: org.id }, { members: [user.user_id] })
+      await client.organizations.addMemberRoles(
+        { id: org.id, user_id: user.user_id },
+        { roles: [role.id] }
+      )
+      await client.organizations.removeMemberRoles(
+        { id: org.id, user_id: user.user_id },
+        { roles: [role.id] }
+      )
+
+      const memberRoles = await client.organizations.getMemberRoles({
+        id: org.id,
+        user_id: user.user_id,
+      })
+
+      expect(memberRoles).toHaveLength(0)
+    })
+
+    it('should get all organizations', async () => {
+      // Create a couple of orgs
+      await client.organizations.create({
+        name: 'list-org-1',
+        display_name: 'List Org 1',
+      })
+      await client.organizations.create({
+        name: 'list-org-2',
+        display_name: 'List Org 2',
+      })
+
+      const orgs = await client.organizations.getAll()
+
+      expect(Array.isArray(orgs)).toBe(true)
+      expect(orgs.length).toBeGreaterThanOrEqual(2)
+    })
+
+    it('should enable connections for an organization', async () => {
+      const connection = await client.connections.create({
+        name: 'org-connection',
+        strategy: 'auth0',
+      })
+
+      const org = await client.organizations.create({
+        name: 'connection-org',
+        display_name: 'Connection Org Inc',
+      })
+
+      await client.organizations.addEnabledConnection(
+        { id: org.id },
+        {
+          connection_id: connection.id,
+          assign_membership_on_login: true,
+        }
+      )
+
+      const enabledConnections = await client.organizations.getEnabledConnections({ id: org.id })
+
+      expect(enabledConnections).toHaveLength(1)
+      expect(enabledConnections[0].connection_id).toBe(connection.id)
+      expect(enabledConnections[0].assign_membership_on_login).toBe(true)
+    })
+
+    it('should remove connections from an organization', async () => {
+      const connection = await client.connections.create({
+        name: 'removable-org-connection',
+        strategy: 'auth0',
+      })
+
+      const org = await client.organizations.create({
+        name: 'remove-connection-org',
+        display_name: 'Remove Connection Org Inc',
+      })
+
+      await client.organizations.addEnabledConnection(
+        { id: org.id },
+        {
+          connection_id: connection.id,
+          assign_membership_on_login: false,
+        }
+      )
+      await client.organizations.removeEnabledConnection({
+        id: org.id,
+        connection_id: connection.id,
+      })
+
+      const enabledConnections = await client.organizations.getEnabledConnections({ id: org.id })
+
+      expect(enabledConnections).toHaveLength(0)
+    })
+
+    it('should create organization invitation', async () => {
+      const org = await client.organizations.create({
+        name: 'invite-org',
+        display_name: 'Invite Org Inc',
+      })
+
+      const invitation = await client.organizations.createInvitation(
+        { id: org.id },
+        {
+          inviter: { name: 'Admin' },
+          invitee: { email: 'invitee@example.com' },
+          client_id: 'test-client-id',
+        }
+      )
+
+      expect(invitation).toBeDefined()
+      expect(invitation.id).toBeDefined()
+      expect(invitation.invitee.email).toBe('invitee@example.com')
+    })
+
+    it('should get organization invitations', async () => {
+      const org = await client.organizations.create({
+        name: 'get-invites-org',
+        display_name: 'Get Invites Org Inc',
+      })
+
+      await client.organizations.createInvitation(
+        { id: org.id },
+        {
+          inviter: { name: 'Admin' },
+          invitee: { email: 'invitee2@example.com' },
+          client_id: 'test-client-id',
+        }
+      )
+
+      const invitations = await client.organizations.getInvitations({ id: org.id })
+
+      expect(invitations).toHaveLength(1)
+      expect(invitations[0].invitee.email).toBe('invitee2@example.com')
+    })
+
+    it('should delete organization invitation', async () => {
+      const org = await client.organizations.create({
+        name: 'delete-invite-org',
+        display_name: 'Delete Invite Org Inc',
+      })
+
+      const invitation = await client.organizations.createInvitation(
+        { id: org.id },
+        {
+          inviter: { name: 'Admin' },
+          invitee: { email: 'delete-invitee@example.com' },
+          client_id: 'test-client-id',
+        }
+      )
+
+      await client.organizations.deleteInvitation({ id: org.id, invitation_id: invitation.id })
+
+      const invitations = await client.organizations.getInvitations({ id: org.id })
+      expect(invitations).toHaveLength(0)
     })
   })
 })

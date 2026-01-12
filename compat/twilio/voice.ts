@@ -1665,6 +1665,12 @@ function createConferencesResource(client: VoiceClient, accountSid: string): Con
  * await voice.calls(call.sid).complete()
  * ```
  */
+/** Extended config type that includes credentials */
+interface VoiceClientFullConfig extends TwilioClientConfig {
+  accountSid: string
+  authToken: string
+}
+
 export class VoiceClient {
   private accountSid: string
   private authToken: string
@@ -1677,33 +1683,55 @@ export class VoiceClient {
   recordings: RecordingsResourceInterface
   conferences: ConferencesResourceInterface
 
-  constructor(accountSid: string, authToken: string, config: TwilioClientConfig = {}) {
-    if (!accountSid) {
+  /**
+   * Create a VoiceClient
+   * @param accountSidOrConfig - Account SID string or config object with credentials
+   * @param authToken - Auth token (when using string accountSid)
+   * @param config - Additional config (when using string accountSid)
+   */
+  constructor(accountSidOrConfig: string | VoiceClientFullConfig, authToken?: string, config: TwilioClientConfig = {}) {
+    // Support both signatures: (accountSid, authToken, config) and ({ accountSid, authToken, ...config })
+    let resolvedAccountSid: string
+    let resolvedAuthToken: string
+    let resolvedConfig: TwilioClientConfig
+
+    if (typeof accountSidOrConfig === 'object') {
+      resolvedAccountSid = accountSidOrConfig.accountSid
+      resolvedAuthToken = accountSidOrConfig.authToken
+      const { accountSid: _, authToken: __, ...restConfig } = accountSidOrConfig
+      resolvedConfig = restConfig
+    } else {
+      resolvedAccountSid = accountSidOrConfig
+      resolvedAuthToken = authToken ?? ''
+      resolvedConfig = config
+    }
+
+    if (!resolvedAccountSid) {
       throw new Error('accountSid is required')
     }
-    if (!authToken) {
+    if (!resolvedAuthToken) {
       throw new Error('authToken is required')
     }
 
-    this.accountSid = accountSid
-    this.authToken = authToken
-    this.config = config
+    this.accountSid = resolvedAccountSid
+    this.authToken = resolvedAuthToken
+    this.config = resolvedConfig
 
     // Build base URL
     let apiHost = 'api.twilio.com'
-    if (config.edge) {
-      apiHost = `api.${config.edge}.twilio.com`
+    if (resolvedConfig.edge) {
+      apiHost = `api.${resolvedConfig.edge}.twilio.com`
     }
-    if (config.region) {
-      apiHost = `api.${config.region}.twilio.com`
+    if (resolvedConfig.region) {
+      apiHost = `api.${resolvedConfig.region}.twilio.com`
     }
     this.baseUrl = `https://${apiHost}`
-    this._fetch = config.fetch ?? globalThis.fetch.bind(globalThis)
+    this._fetch = resolvedConfig.fetch ?? globalThis.fetch.bind(globalThis)
 
     // Initialize resources
-    this.calls = createCallsResource(this, accountSid)
-    this.recordings = createRecordingsResource(this, accountSid)
-    this.conferences = createConferencesResource(this, accountSid)
+    this.calls = createCallsResource(this, resolvedAccountSid)
+    this.recordings = createRecordingsResource(this, resolvedAccountSid)
+    this.conferences = createConferencesResource(this, resolvedAccountSid)
   }
 
   /**
@@ -2000,9 +2028,146 @@ function secureCompare(a: string, b: string): boolean {
 
 /**
  * Create a VoiceClient using the factory function
+ * Supports both (accountSid, authToken, config) and ({ accountSid, authToken, ...config }) signatures
  */
-export function createVoiceClient(accountSid: string, authToken: string, config?: TwilioClientConfig): VoiceClient {
-  return new VoiceClient(accountSid, authToken, config)
+export function createVoiceClient(
+  accountSidOrConfig: string | VoiceClientFullConfig,
+  authToken?: string,
+  config?: TwilioClientConfig
+): VoiceClient {
+  if (typeof accountSidOrConfig === 'object') {
+    return new VoiceClient(accountSidOrConfig)
+  }
+  return new VoiceClient(accountSidOrConfig, authToken!, config)
+}
+
+// =============================================================================
+// Aliases for Test Compatibility
+// =============================================================================
+
+/** Alias for VoiceClient - matches test expectations */
+export const TwilioVoice = VoiceClient
+export type TwilioVoiceConfig = TwilioClientConfig
+
+/** Alias for VoiceAPIError - matches test expectations */
+export const TwilioVoiceError = VoiceAPIError
+
+/** Alias for Participant - matches test expectations */
+export type ConferenceParticipant = Participant
+
+/** Type alias for Gather input types */
+export type GatherInput = 'dtmf' | 'speech' | 'dtmf speech'
+
+// =============================================================================
+// NotificationRouter Integration
+// =============================================================================
+
+import type {
+  ChannelAdapter,
+  ChannelAdapterResult,
+  RenderedNotification,
+} from '../../db/primitives/notification-router'
+
+/**
+ * Create a voice channel adapter for the NotificationRouter
+ *
+ * This allows integrating TwilioVoice with the NotificationRouter primitive
+ * for unified multi-channel notification delivery (e.g., voice alerts).
+ *
+ * @example
+ * ```typescript
+ * import { createVoiceClient, createVoiceChannelAdapter } from '@dotdo/twilio/voice'
+ * import { NotificationRouter } from '@dotdo/primitives/notification-router'
+ *
+ * const voice = createVoiceClient('AC...', 'auth_token')
+ * const router = new NotificationRouter()
+ *
+ * // Register the voice channel
+ * router.registerChannel('voice', createVoiceChannelAdapter(voice, {
+ *   defaultFrom: '+15551234567',
+ * }))
+ *
+ * // Send via router (respects user preferences, rate limits, retries)
+ * await router.send({
+ *   userId: 'user_123',
+ *   channels: ['voice'],
+ *   content: {
+ *     voice: { body: 'Your account requires attention.' },
+ *   },
+ * })
+ * ```
+ */
+export function createVoiceChannelAdapter(
+  client: VoiceClient,
+  options: {
+    /** Default from number */
+    defaultFrom: string
+    /** TwiML URL for call handling (alternative to using body as TwiML) */
+    twimlUrl?: string
+    /** Status callback URL */
+    statusCallback?: string
+    /** Phone number lookup function - returns phone for userId */
+    getPhoneNumber?: (userId: string) => Promise<string | undefined>
+  }
+): ChannelAdapter {
+  return {
+    name: 'twilio-voice',
+
+    async send(notification: RenderedNotification): Promise<ChannelAdapterResult> {
+      try {
+        // Get the phone number for the user
+        let to: string | undefined
+
+        // Check if phone is directly on the notification
+        if (notification.to && typeof notification.to === 'string') {
+          to = notification.to
+        }
+        // Check if phone is in notification data
+        else if (notification.phone && typeof notification.phone === 'string') {
+          to = notification.phone
+        }
+        // Use lookup function if provided
+        else if (options.getPhoneNumber) {
+          to = await options.getPhoneNumber(notification.userId)
+        }
+
+        if (!to) {
+          return {
+            success: false,
+            error: `No phone number found for user: ${notification.userId}`,
+          }
+        }
+
+        // Build TwiML from body if no URL provided
+        let twiml: string | undefined
+        if (!options.twimlUrl && notification.body) {
+          const response = new VoiceResponse()
+          response.say(notification.body)
+          twiml = response.toString()
+        }
+
+        // Create the call
+        const call = await client.calls.create({
+          to,
+          from: options.defaultFrom,
+          url: options.twimlUrl,
+          twiml,
+          statusCallback: options.statusCallback,
+        })
+
+        return {
+          success: true,
+          messageId: call.sid,
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error'
+        return {
+          success: false,
+          error: message,
+        }
+      }
+    },
+  }
 }
 
 // =============================================================================

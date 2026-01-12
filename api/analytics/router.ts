@@ -614,10 +614,11 @@ analyticsRouter.post('/v1/query', async (c) => {
       const serializationTime = Date.now() - serializationStart
 
       // Extract column metadata from first row
-      const columns = data.length > 0
-        ? Object.keys(data[0]).map((name) => ({
+      const firstRow = data[0]
+      const columns = firstRow
+        ? Object.keys(firstRow).map((name) => ({
             name,
-            type: typeof data[0][name],
+            type: typeof firstRow[name],
           }))
         : []
 

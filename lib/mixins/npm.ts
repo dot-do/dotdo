@@ -99,10 +99,16 @@ function parseSemVer(version: string): SemVerParts | null {
   const match = version.match(/^v?(\d+)\.(\d+)\.(\d+)(?:-([a-zA-Z0-9.-]+))?/)
   if (!match) return null
 
+  const majorStr = match[1]
+  const minorStr = match[2]
+  const patchStr = match[3]
+
+  if (!majorStr || !minorStr || !patchStr) return null
+
   return {
-    major: parseInt(match[1], 10),
-    minor: parseInt(match[2], 10),
-    patch: parseInt(match[3], 10),
+    major: parseInt(majorStr, 10),
+    minor: parseInt(minorStr, 10),
+    patch: parseInt(patchStr, 10),
     prerelease: match[4]?.split('.'),
   }
 }
@@ -580,7 +586,7 @@ function createTarHeader(name: string, size: number, mode: number = 0o644): Uint
   // Calculate checksum
   let checksum = 0
   for (let i = 0; i < 512; i++) {
-    checksum += header[i]
+    checksum += header[i] ?? 0
   }
   const checksumStr = checksum.toString(8).padStart(6, '0') + '\0 '
   header.set(encoder.encode(checksumStr), 148)

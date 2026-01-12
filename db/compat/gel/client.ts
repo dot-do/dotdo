@@ -477,7 +477,7 @@ export class GelClient implements GelTransaction {
       throw new CardinalityViolationError('Expected exactly one result, got multiple')
     }
 
-    return results[0]
+    return results[0] as T
   }
 
   /**
@@ -572,13 +572,15 @@ export class GelClient implements GelTransaction {
         const existingValues = this.insertedValues.get(constraintKey) ?? new Set()
         const newValue = providedValues[prop.name]
 
-        if (existingValues.has(newValue)) {
+        if (newValue !== undefined && existingValues.has(newValue)) {
           throw new QueryError(`Constraint violation: UNIQUE constraint failed for ${prop.name}`)
         }
 
         // Track the new value
-        existingValues.add(newValue)
-        this.insertedValues.set(constraintKey, existingValues)
+        if (newValue !== undefined) {
+          existingValues.add(newValue)
+          this.insertedValues.set(constraintKey, existingValues)
+        }
       }
     }
   }
@@ -631,6 +633,10 @@ export class GelClient implements GelTransaction {
     while ((match = paramPattern.exec(edgeql)) !== null) {
       const typeSpec = match[1]
       const paramName = match[2]
+
+      if (typeSpec === undefined || paramName === undefined) {
+        continue
+      }
 
       // Check if parameter starts with 'optional'
       const isOptional = typeSpec.startsWith('optional ')

@@ -520,7 +520,7 @@ export class DO<E extends Env = Env> extends DOBase<E> {
 
     for (const [, group] of thingsByKey) {
       // Get latest version (last in array based on insertion order)
-      const latest = group[group.length - 1]
+      const latest = group[group.length - 1]!
 
       // Only keep non-deleted things
       if (!latest.deleted) {
@@ -1347,7 +1347,7 @@ export class DO<E extends Env = Env> extends DOBase<E> {
             }
 
             if (state.checkpoints.length > 0) {
-              resolve(state.checkpoints[state.checkpoints.length - 1])
+              resolve(state.checkpoints[state.checkpoints.length - 1]!)
               return
             }
 
@@ -1373,7 +1373,7 @@ export class DO<E extends Env = Env> extends DOBase<E> {
       async getIntegrityHash(): Promise<string> {
         const state = await self.ctx.storage.get<ResumableCloneState>(`resumable:${cloneId}`)
         if (!state || state.checkpoints.length === 0) return ''
-        return state.checkpoints[state.checkpoints.length - 1].hash
+        return state.checkpoints[state.checkpoints.length - 1]!.hash
       },
 
       async getLockInfo(): Promise<CloneLockInfo | null> {
@@ -1686,7 +1686,7 @@ export class DO<E extends Env = Env> extends DOBase<E> {
     // Create branch record
     await this.db.insert(schema.branches).values({
       name,
-      thingId: currentBranchThings[0].id,
+      thingId: currentBranchThings[0]!.id,
       head,
       base: head,
       forkedFrom: this.currentBranch,
@@ -1816,16 +1816,21 @@ export class DO<E extends Env = Env> extends DOBase<E> {
     const toMerge: typeof things = []
 
     for (const [id, sourceVersions] of sourceById) {
-      const latestSource = sourceVersions[sourceVersions.length - 1]
+      const latestSource = sourceVersions[sourceVersions.length - 1]!
       const targetVersions = targetById.get(id) || []
 
       if (targetVersions.length === 0) {
         toMerge.push({
-          ...latestSource,
+          id: latestSource.id,
+          type: latestSource.type,
           branch: targetBranchFilter,
+          name: latestSource.name,
+          data: latestSource.data,
+          deleted: latestSource.deleted,
+          visibility: latestSource.visibility,
         })
       } else {
-        const latestTarget = targetVersions[targetVersions.length - 1]
+        const latestTarget = targetVersions[targetVersions.length - 1]!
 
         const sourceData = (latestSource.data || {}) as Record<string, unknown>
         const targetData = (latestTarget.data || {}) as Record<string, unknown>
@@ -1870,9 +1875,13 @@ export class DO<E extends Env = Env> extends DOBase<E> {
 
           if (latestSource.deleted || latestTarget.deleted || Object.keys(mergedData).length > 0) {
             toMerge.push({
-              ...latestTarget,
+              id: latestTarget.id,
+              type: latestTarget.type,
+              branch: latestTarget.branch,
+              name: latestTarget.name,
               data: mergedData,
               deleted: latestSource.deleted || latestTarget.deleted,
+              visibility: latestTarget.visibility,
             })
           }
         }

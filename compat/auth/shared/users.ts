@@ -70,6 +70,7 @@ export interface UpdateUserParams {
   phone_verified?: boolean
   metadata?: UserMetadata
   app_metadata?: AppMetadata
+  blocked?: boolean
 }
 
 /**
@@ -348,6 +349,7 @@ export class UserManager {
     if (params.phone_verified !== undefined) userRecord.phone_verified = params.phone_verified
     if (params.metadata !== undefined) userRecord.metadata = { ...userRecord.metadata, ...params.metadata }
     if (params.app_metadata !== undefined) userRecord.app_metadata = { ...userRecord.app_metadata, ...params.app_metadata }
+    if (params.blocked !== undefined) userRecord.blocked = params.blocked
 
     userRecord.updated_at = now
 
@@ -685,6 +687,7 @@ export class UserManager {
       app_metadata: record.app_metadata,
       identities: record.identities,
       mfa_factors: record.mfa_factors,
+      blocked: record.blocked,
     }
   }
 }

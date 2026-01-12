@@ -482,6 +482,9 @@ export class Service extends DO {
 
     if (url.pathname.startsWith('/request/')) {
       const requestId = url.pathname.split('/')[2]
+      if (!requestId) {
+        return new Response('Not Found', { status: 404 })
+      }
       const req = await this.getRequest(requestId)
       if (!req) {
         return new Response('Not Found', { status: 404 })

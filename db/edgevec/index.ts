@@ -90,3 +90,55 @@ export type {
   // Service interface
   EdgeVecService,
 } from './types'
+
+// ============================================================================
+// ADVANCED FEATURES
+// ============================================================================
+
+// HNSW Index implementation
+export {
+  createHNSWIndex,
+  HNSWIndexImpl,
+  type HNSWConfig,
+  type HNSWIndex,
+  type HNSWNode,
+  type HNSWStats,
+  type SearchResult as HNSWSearchResult,
+  type EntryPoint,
+  type ResolvedHNSWConfig,
+} from './hnsw'
+
+// Filtered search with metadata
+export {
+  createFilteredIndex,
+  FilteredHNSWIndexImpl,
+  type FilteredHNSWIndex,
+  type FilteredSearchOptions,
+  type MetadataFilter as FilterMetadata,
+  type FilterOperator,
+} from './filtered-search'
+
+// Batch insert optimization
+export {
+  BatchInserter,
+  type BatchInsertOptions,
+  type BatchInsertResult,
+  type VectorInput,
+} from './batch-insert'
+
+// R2 persistence
+export {
+  HNSWPersistence,
+  type PersistenceOptions,
+  type IndexManifest,
+  type BackupInfo,
+} from './persistence'
+
+// Quantization
+export {
+  ProductQuantizer,
+  ScalarQuantizer,
+  type PQConfig,
+  type SQConfig,
+  type QuantizedIndex,
+} from './quantization'

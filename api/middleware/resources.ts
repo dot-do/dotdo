@@ -138,8 +138,9 @@ function negotiateContentType(
   const types = acceptHeader.split(',').map((part) => {
     const [type, ...params] = part.trim().split(';')
     const qParam = params.find((p) => p.trim().startsWith('q='))
-    const q = qParam ? parseFloat(qParam.split('=')[1]) : 1
-    return { type: type.trim(), q }
+    const qValue = qParam?.split('=')[1]
+    const q = qValue ? parseFloat(qValue) : 1
+    return { type: type?.trim() ?? '', q: isNaN(q) ? 1 : q }
   }).sort((a, b) => b.q - a.q)
 
   // Find first matching supported type
@@ -303,6 +304,8 @@ function parsePath(path: string): { type: string; id?: string; operation?: strin
   if (!match) return null
 
   const type = match[1]
+  if (!type) return null
+
   const second = match[2]
 
   // Check for special operations
@@ -510,7 +513,9 @@ async function fetchResource(ctx: HandlerContext): Promise<unknown | null> {
 
   try {
     const query = (db as { query: Record<string, { findFirst: (opts: unknown) => Promise<unknown | null> }> }).query
-    return await query[type].findFirst({ where: { id } })
+    const queryHandler = query[type]
+    if (!queryHandler) return null
+    return await queryHandler.findFirst({ where: { id } })
   } catch {
     return null
   }
@@ -547,7 +552,11 @@ async function handleList(ctx: HandlerContext): Promise<Response> {
   try {
     // Query database
     const query = (db as { query: Record<string, { findMany: (opts: unknown) => Promise<unknown[]> }> }).query
-    const items = await query[type].findMany({ limit, offset })
+    const queryHandler = query[type]
+    if (!queryHandler) {
+      return c.json({ error: 'Resource type not found' }, 404)
+    }
+    const items = await queryHandler.findMany({ limit, offset })
 
     const response = {
       items,
@@ -572,7 +581,11 @@ async function handleGet(ctx: HandlerContext): Promise<Response> {
   try {
     // Query database
     const query = (db as { query: Record<string, { findFirst: (opts: unknown) => Promise<unknown | null> }> }).query
-    const resource = await query[type].findFirst({ where: { id } })
+    const queryHandler = query[type]
+    if (!queryHandler) {
+      return c.json({ error: 'Resource type not found' }, 404)
+    }
+    const resource = await queryHandler.findFirst({ where: { id } })
 
     if (!resource) {
       return c.json({ error: 'Resource not found' }, 404)
@@ -669,7 +682,11 @@ async function handleUpdate(ctx: HandlerContext, isPartial: boolean): Promise<Re
   try {
     // Check if resource exists
     const query = (db as { query: Record<string, { findFirst: (opts: unknown) => Promise<unknown | null> }> }).query
-    const existing = await query[type].findFirst({ where: { id } }) as Record<string, unknown> | null
+    const queryHandler = query[type]
+    if (!queryHandler) {
+      return c.json({ error: 'Resource type not found' }, 404)
+    }
+    const existing = await queryHandler.findFirst({ where: { id } }) as Record<string, unknown> | null
 
     if (!existing) {
       return c.json({ error: 'Resource not found' }, 404)
@@ -727,7 +744,11 @@ async function handleDelete(ctx: HandlerContext): Promise<Response> {
   try {
     // Check if resource exists
     const query = (db as { query: Record<string, { findFirst: (opts: unknown) => Promise<unknown | null> }> }).query
-    const existing = await query[type].findFirst({ where: { id } })
+    const queryHandler = query[type]
+    if (!queryHandler) {
+      return c.json({ error: 'Resource type not found' }, 404)
+    }
+    const existing = await queryHandler.findFirst({ where: { id } })
 
     if (!existing) {
       return c.json({ error: 'Resource not found' }, 404)
@@ -787,13 +808,17 @@ async function handleBatch(ctx: HandlerContext): Promise<Response> {
 
   try {
     const query = (db as { query: Record<string, { findFirst: (opts: unknown) => Promise<unknown | null> }> }).query
+    const queryHandler = query[type]
+    if (!queryHandler) {
+      return c.json({ error: 'Resource type not found' }, 404)
+    }
     const items: Record<string, unknown> = {}
     const missing: string[] = []
 
     // Load resources in parallel
     const results = await Promise.all(
       body.ids.map(async (id) => {
-        const resource = await query[type].findFirst({ where: { id } })
+        const resource = await queryHandler.findFirst({ where: { id } })
         return { id, resource }
       })
     )

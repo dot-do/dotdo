@@ -330,7 +330,7 @@ export class TieredStorageManager {
     )
     const hotRows = hotResult.toArray() as Array<{ data: string; access_count: number }>
 
-    if (hotRows.length > 0) {
+    if (hotRows.length > 0 && hotRows[0]) {
       const accessCount = hotRows[0].access_count + 1
       this.storage.sql.exec(
         'UPDATE hot_tier SET access_count = ?, last_access_at = ? WHERE key = ?',

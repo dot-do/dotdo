@@ -288,7 +288,11 @@ export class QueryPlanner {
     }
 
     if (node.op === 'NOT') {
-      return 1 - this.estimateSelectivity(node.children[0], table)
+      const firstChild = node.children[0]
+      if (firstChild) {
+        return 1 - this.estimateSelectivity(firstChild, table)
+      }
+      return 0.5
     }
 
     return 0.5
@@ -679,9 +683,10 @@ export class QueryPlanner {
     // Check if query is just COUNT(*)
     if ('groupBy' in ast) {
       const gb = ast as unknown as { groupBy: GroupByNode }
+      const firstAgg = gb.groupBy?.aggregations[0]
       return gb.groupBy?.columns.length === 0 &&
         gb.groupBy?.aggregations.length === 1 &&
-        gb.groupBy?.aggregations[0].aggregation.function === 'count'
+        firstAgg?.aggregation.function === 'count'
     }
     return false
   }
@@ -695,4 +700,4 @@ export class QueryPlanner {
 // Exports
 // =============================================================================
 
-export type { TableStatistics, IndexInfo, CostModel, QueryPlan, PlanNode }
+// Types are already exported via interface/type declarations above

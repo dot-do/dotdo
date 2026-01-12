@@ -162,6 +162,15 @@ export type {
   // Pagination types
   PaginationParams,
   PaginatedResponse,
+  // Organization types
+  Auth0Organization,
+  Auth0OrganizationBranding,
+  Auth0OrganizationEnabledConnection,
+  Auth0OrganizationMember,
+  Auth0OrganizationInvitation,
+  CreateOrganizationParams,
+  UpdateOrganizationParams,
+  CreateOrganizationInvitationParams,
 } from './types'
 
 export { Auth0APIError } from './types'

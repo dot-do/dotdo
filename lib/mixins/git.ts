@@ -33,27 +33,49 @@ import type { WorkflowContext } from '../../types/WorkflowContext'
 import type { DO, Env } from '../../objects/DO'
 import type { FsCapability, WithFsContext } from './fs'
 
-// Import types from gitx for better type safety and consistency
-import type {
-  ObjectType as GitxObjectType,
-  TreeEntry as GitxTreeEntry,
-  CommitObject as GitxCommitObject,
-  Author as GitxAuthor,
-} from 'gitx'
-
 // ============================================================================
-// RE-EXPORTS FROM GITX
+// LOCAL TYPE DEFINITIONS (compatible with gitx.do)
 // ============================================================================
 
 /**
- * Re-export gitx types for consumers who need the full git object types.
- * These provide more detailed type information for advanced git operations.
+ * Git object types.
+ * Compatible with gitx.do ObjectType.
  */
-export type {
-  GitxObjectType,
-  GitxTreeEntry,
-  GitxCommitObject,
-  GitxAuthor,
+export type GitxObjectType = 'blob' | 'tree' | 'commit' | 'tag'
+
+/**
+ * Git tree entry.
+ * Compatible with gitx.do TreeEntry.
+ */
+export interface GitxTreeEntry {
+  mode: string
+  name: string
+  sha: string
+}
+
+/**
+ * Git author identity.
+ * Compatible with gitx.do Author.
+ */
+export interface GitxAuthor {
+  name: string
+  email: string
+  timestamp?: number
+  timezone?: string
+}
+
+/**
+ * Git commit object.
+ * Compatible with gitx.do CommitObject.
+ */
+export interface GitxCommitObject {
+  type: 'commit'
+  tree: string
+  parents: string[]
+  author: GitxAuthor
+  committer: GitxAuthor
+  message: string
+  gpgSignature?: string
 }
 
 // ============================================================================
@@ -978,8 +1000,8 @@ export class GitModule {
         const commitContent = new TextDecoder().decode(commitObject)
         const treeMatch = commitContent.match(/^tree ([a-f0-9]{40})/m)
 
-        if (treeMatch) {
-          const treeSha = treeMatch[1]
+        const treeSha = treeMatch?.[1]
+        if (treeSha) {
           // Recursively sync tree contents
           const treeResult = await this.syncTree(treeSha, this.path ?? '')
           objectsFetched += treeResult.objects
@@ -1407,6 +1429,12 @@ export function withGit<TBase extends Constructor<{ $: WithFsContext }>>(Base: T
 
             // Lazy initialize GitModule
             const gitModule = self.gitCapability
+
+            // Auto-inject fs immediately so init() and other methods work without configure()
+            // This enables $.git.init() to work without prior $.git.configure() call
+            if (!gitModule['fs'] && target.fs) {
+              gitModule['fs'] = target.fs
+            }
 
             // Ensure fs is available on the git module
             // Override configure to auto-inject fs

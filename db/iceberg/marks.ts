@@ -357,6 +357,7 @@ export class MarkFileWriter {
       if (!firstColumn) break
 
       const granule = firstColumn.granules[i]
+      if (!granule) continue
 
       // Byte offset (8 bytes)
       view.setBigUint64(offset, granule.byteOffset, true)
@@ -547,6 +548,7 @@ export class MarkFileReader {
     if (index < 0) return null
 
     const granule = granules[index]
+    if (!granule) return null
     return {
       granuleIndex: index,
       byteOffset: granule.byteOffset,
@@ -579,6 +581,7 @@ export class MarkFileReader {
 
     for (let i = 0; i < granules.length; i++) {
       const granule = granules[i]
+      if (!granule) continue
       const granuleMin = granule.minValues.get(columnId)
       const granuleMax = granule.maxValues.get(columnId)
 
@@ -620,6 +623,7 @@ export class MarkFileReader {
     for (const idx of granuleIndices) {
       if (idx < 0 || idx >= granules.length) continue
       const g = granules[idx]
+      if (!g) continue
       if (g.byteOffset < minOffset) minOffset = g.byteOffset
       const end = g.byteOffset + BigInt(g.byteSize)
       if (end > maxEnd) maxEnd = end
@@ -843,6 +847,7 @@ export class MarkFileReader {
     while (left <= right) {
       const mid = Math.floor((left + right) / 2)
       const granule = granules[mid]
+      if (!granule) break
 
       const minVal = granule.minValues.get(columnId)
       const maxVal = granule.maxValues.get(columnId)

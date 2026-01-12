@@ -1050,7 +1050,7 @@ export class GenerativeFunctionExecutor {
 
     // Try extracting from markdown code blocks
     const codeBlockMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-    if (codeBlockMatch) {
+    if (codeBlockMatch && codeBlockMatch[1]) {
       try {
         return JSON.parse(codeBlockMatch[1].trim())
       } catch {
@@ -1060,7 +1060,7 @@ export class GenerativeFunctionExecutor {
 
     // Try extracting JSON object/array from text
     const jsonMatch = text.match(/(\{[\s\S]*\}|\[[\s\S]*\])/)
-    if (jsonMatch) {
+    if (jsonMatch && jsonMatch[1]) {
       try {
         return JSON.parse(jsonMatch[1])
       } catch {
@@ -1075,7 +1075,7 @@ export class GenerativeFunctionExecutor {
         let cleaned = text.replace(/,(\s*[}\]])/g, '$1')
         // Extract JSON again
         const cleanedMatch = cleaned.match(/(\{[\s\S]*\}|\[[\s\S]*\])/)
-        if (cleanedMatch) {
+        if (cleanedMatch && cleanedMatch[1]) {
           return JSON.parse(cleanedMatch[1])
         }
       } catch {

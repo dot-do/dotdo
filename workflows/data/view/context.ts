@@ -386,7 +386,7 @@ export function createViewContext(): ViewContext {
 
       case 'last': {
         for (let i = events.length - 1; i >= 0; i--) {
-          const val = events[i][agg.field!]
+          const val = events[i]![agg.field!]
           if (val !== undefined) {
             return val
           }
@@ -585,7 +585,7 @@ export function createViewContext(): ViewContext {
         for (let i = 0; i < allEvents.length; i++) {
           const seq = sequences[i] ?? 0
           if (seq > checkpoint) {
-            events.push(allEvents[i])
+            events.push(allEvents[i]!)
           }
         }
       }
@@ -1058,7 +1058,7 @@ export function createViewContext(): ViewContext {
       const events = storage.events.get(sourceKey) ?? []
       const idx = events.findIndex(e => e.eventId === eventId)
       if (idx !== -1) {
-        const removedEvent = events[idx]
+        const removedEvent = events[idx]!
         events.splice(idx, 1)
 
         // Update views

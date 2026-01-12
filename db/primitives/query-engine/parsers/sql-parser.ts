@@ -120,7 +120,8 @@ export class SQLWhereParser {
     this.tokens = this.tokenize(sql)
     this.pos = 0
 
-    if (this.tokens.length === 0 || this.tokens[0].type === 'EOF') {
+    const firstToken = this.tokens[0]
+    if (this.tokens.length === 0 || !firstToken || firstToken.type === 'EOF') {
       return { type: 'predicate', column: '_', op: '=', value: { $always: true } } as PredicateNode
     }
 
@@ -211,13 +212,13 @@ export class SQLWhereParser {
 
     while (pos < input.length) {
       // Skip whitespace
-      while (pos < input.length && /\s/.test(input[pos])) {
+      while (pos < input.length && /\s/.test(input[pos] ?? '')) {
         pos++
       }
 
       if (pos >= input.length) break
 
-      const char = input[pos]
+      const char = input[pos]!
       const start = pos
 
       // Skip comments
@@ -237,7 +238,7 @@ export class SQLWhereParser {
         let op = char
         pos++
         if (pos < input.length && (input[pos] === '=' || (char === '<' && input[pos] === '>'))) {
-          op += input[pos]
+          op += input[pos]!
           pos++
         }
         tokens.push({ type: 'OPERATOR', value: op, position: start })
@@ -264,7 +265,7 @@ export class SQLWhereParser {
       }
 
       // Minus operator (when not followed by digit - that's handled below as negative number)
-      if (char === '-' && !/\d/.test(input[pos + 1] || '')) {
+      if (char === '-' && !/\d/.test(input[pos + 1] ?? '')) {
         tokens.push({ type: 'OPERATOR', value: '-', position: start })
         pos++
         continue
@@ -297,7 +298,7 @@ export class SQLWhereParser {
       }
 
       // Dot
-      if (char === '.' && !/\d/.test(input[pos + 1] || '')) {
+      if (char === '.' && !/\d/.test(input[pos + 1] ?? '')) {
         tokens.push({ type: 'DOT', value: '.', position: start })
         pos++
         continue
@@ -346,13 +347,13 @@ export class SQLWhereParser {
       }
 
       // Numbers (including negative and scientific)
-      if (/\d/.test(char) || (char === '-' && /\d/.test(input[pos + 1] || '')) || (char === '.' && /\d/.test(input[pos + 1] || ''))) {
+      if (/\d/.test(char) || (char === '-' && /\d/.test(input[pos + 1] ?? '')) || (char === '.' && /\d/.test(input[pos + 1] ?? ''))) {
         let numStr = ''
         if (char === '-') {
           numStr = '-'
           pos++
         }
-        while (pos < input.length && /[\d.eE+-]/.test(input[pos])) {
+        while (pos < input.length && /[\d.eE+-]/.test(input[pos] ?? '')) {
           numStr += input[pos]
           pos++
         }
@@ -363,7 +364,7 @@ export class SQLWhereParser {
       // Identifiers and keywords
       if (/[a-zA-Z_]/.test(char)) {
         let ident = ''
-        while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos])) {
+        while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos] ?? '')) {
           ident += input[pos]
           pos++
         }
@@ -372,14 +373,15 @@ export class SQLWhereParser {
         while (pos < input.length && input[pos] === '.') {
           ident += '.'
           pos++
-          while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos])) {
+          while (pos < input.length && /[a-zA-Z0-9_]/.test(input[pos] ?? '')) {
             ident += input[pos]
             pos++
           }
         }
 
         const upper = ident.toUpperCase()
-        if (KEYWORDS.has(upper.split('.')[0])) {
+        const firstPart = upper.split('.')[0]
+        if (firstPart && KEYWORDS.has(firstPart)) {
           tokens.push({ type: 'KEYWORD', value: upper, position: start })
         } else {
           tokens.push({ type: 'IDENTIFIER', value: ident, position: start })
@@ -1071,4 +1073,4 @@ export class SQLWhereParser {
 // Exports
 // =============================================================================
 
-export type { ParsedSelect, Token }
+// Types are already exported via interface/type declarations above

@@ -1124,7 +1124,8 @@ function createWebSocketHandler(_path: string) {
 
     // WebSocket upgrade
     const pair = new WebSocketPair()
-    const [client, server] = Object.values(pair)
+    const client = pair[0]
+    const server = pair[1]
 
     const sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
     const promiseStore = new PromiseStore()

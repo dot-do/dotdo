@@ -341,9 +341,9 @@ export class AgenticFunctionExecutor {
     }
 
     // Filter tools to only those requested
-    const availableTools: ToolDefinition[] = requestedTools.map(
-      (name) => this.tools[name]
-    )
+    const availableTools: ToolDefinition[] = requestedTools
+      .map((name) => this.tools[name])
+      .filter((tool): tool is ToolDefinition => tool !== undefined)
 
     // Build initial messages
     const messages: ConversationMessage[] = []
@@ -602,6 +602,15 @@ export class AgenticFunctionExecutor {
             })
 
             const tool = this.tools[modifiedCall.name]
+            if (!tool) {
+              return {
+                toolCallId: modifiedCall.id,
+                toolName: modifiedCall.name,
+                result: null,
+                success: false,
+                error: `Tool not found: ${modifiedCall.name}`,
+              }
+            }
 
             // Check authorization
             if (tool.requiresAuthorization) {
@@ -879,7 +888,7 @@ export class AgenticFunctionExecutor {
     const executing: Set<Promise<void>> = new Set()
 
     for (let i = 0; i < tasks.length; i++) {
-      const task = tasks[i]
+      const task = tasks[i]!
       const p = task().then((result) => {
         results[i] = result
         executing.delete(p as unknown as Promise<void>)

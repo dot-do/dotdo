@@ -100,7 +100,7 @@ function parseFrontmatter(content: string): {
 
   // Simple YAML parsing (key: value pairs)
   const frontmatter: Record<string, unknown> = {}
-  const lines = yamlContent.split('\n')
+  const lines = yamlContent!.split('\n')
 
   for (const line of lines) {
     const colonIndex = line.indexOf(':')
@@ -149,14 +149,14 @@ function parseTable(lines: string[]): {
   const rows: string[][] = []
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim()
+    const line = lines[i]!.trim()
     const match = line.match(TABLE_ROW_REGEX)
     if (!match) continue
 
     // Skip separator rows
     if (TABLE_SEPARATOR_REGEX.test(line)) continue
 
-    const cells = match[1].split('|').map((cell) => cell.trim())
+    const cells = match[1]!.split('|').map((cell) => cell.trim())
 
     if (headers.length === 0) {
       headers.push(...cells)
@@ -173,7 +173,7 @@ function parseTable(lines: string[]): {
  */
 function extractType(cell: string): string {
   const codeMatch = cell.match(CODE_BLOCK_REGEX)
-  if (codeMatch) {
+  if (codeMatch && codeMatch[1]) {
     return codeMatch[1]
   }
   return cell.trim()
@@ -237,7 +237,7 @@ function parseStates(lines: string[]): string[] {
 
   for (const line of lines) {
     const bulletMatch = line.match(BULLET_ITEM_REGEX)
-    if (!bulletMatch) continue
+    if (!bulletMatch || !bulletMatch[1]) continue
 
     const content = bulletMatch[1].trim()
 
@@ -262,7 +262,7 @@ function parseEvents(lines: string[]): string[] {
 
   for (const line of lines) {
     const bulletMatch = line.match(BULLET_ITEM_REGEX)
-    if (!bulletMatch) continue
+    if (!bulletMatch || !bulletMatch[1]) continue
 
     let content = bulletMatch[1].trim()
 
@@ -299,7 +299,7 @@ function splitIntoEntitySections(body: string): EntitySection[] {
 
   for (const line of lines) {
     const h2Match = line.match(H2_HEADING_REGEX)
-    if (h2Match) {
+    if (h2Match && h2Match[1]) {
       if (currentSection) {
         sections.push(currentSection)
       }
@@ -333,7 +333,7 @@ function parseEntitySection(section: EntitySection): MdxEntity {
   // Look for description (paragraph before table or subsections)
   const descriptionLines: string[] = []
   while (i < lines.length) {
-    const line = lines[i].trim()
+    const line = lines[i]!.trim()
 
     // Stop at table, H3 heading, or empty line after description
     if (
@@ -359,10 +359,10 @@ function parseEntitySection(section: EntitySection): MdxEntity {
   let subsectionLines: string[] = []
 
   for (; i < lines.length; i++) {
-    const line = lines[i]
+    const line = lines[i]!
     const h3Match = line.match(H3_HEADING_REGEX)
 
-    if (h3Match) {
+    if (h3Match && h3Match[1]) {
       // Process previous subsection
       if (currentSubsection === 'States') {
         entity.states = parseStates(subsectionLines)
@@ -375,8 +375,8 @@ function parseEntitySection(section: EntitySection): MdxEntity {
     } else if (line.trim().startsWith('|') && !currentSubsection) {
       // Table for fields (not in a subsection)
       const tableLines: string[] = []
-      while (i < lines.length && lines[i].trim().startsWith('|')) {
-        tableLines.push(lines[i])
+      while (i < lines.length && lines[i]!.trim().startsWith('|')) {
+        tableLines.push(lines[i]!)
         i++
       }
       i-- // Back up one since the loop will increment

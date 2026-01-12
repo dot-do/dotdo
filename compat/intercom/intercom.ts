@@ -48,6 +48,7 @@ export {
 export { ConversationsResource, MessagesResource } from './conversations'
 export { ArticlesResource } from './articles'
 export { EventsResource } from './events'
+export { MessengerResource, MessengerLocal } from './messenger'
 
 // Default export for compatibility with `import Intercom from '@dotdo/intercom'`
 import { Client } from './client'

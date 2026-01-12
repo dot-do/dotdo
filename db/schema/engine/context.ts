@@ -337,8 +337,9 @@ export class GenerationContext {
   private evaluateCondition(condition: string): boolean {
     // Simple condition parsing: parent.field === "value"
     const match = condition.match(/parent\.(\w+)\s*===?\s*["']([^"']+)["']/)
-    if (match) {
-      const [, field, value] = match
+    if (match && match[1] && match[2]) {
+      const field = match[1]
+      const value = match[2]
       const parent = this.getParent()
       return parent?.[field] === value
     }

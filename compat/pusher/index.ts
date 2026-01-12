@@ -131,3 +131,18 @@ export {
   isPrivateChannel,
   isPresenceChannel,
 } from '../../streaming/compat/pusher'
+
+// Re-export server SDK
+export { PusherServer } from '../../streaming/compat/pusher'
+export type {
+  PusherServerOptions,
+  TriggerOptions,
+  BatchEvent,
+  ChannelInfo,
+  ChannelList,
+  UserInfo,
+  PresenceUsers,
+  TriggerResult,
+  AuthSignature,
+  PresenceChannelData,
+} from '../../streaming/compat/pusher'
