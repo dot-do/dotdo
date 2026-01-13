@@ -9,6 +9,11 @@ import { Cards, Card } from 'fumadocs-ui/components/card'
 
 # Autonomous Business
 
+<Callout type="warning">
+  **Vision Document** - This describes future capabilities that are not yet implemented.
+  The features described here are part of the product roadmap but not currently available.
+</Callout>
+
 The Autonomous Business phase is where your validated hypothesis becomes a profitable operation. AI agents run the business, humans only handle sensitive decisions.
 
 <Callout type="info">
@@ -59,12 +64,12 @@ const team = {
 }
 
 // Each agent operates autonomously within their domain
-$.on.Feature.requested(feature => {
-  const spec = await team.product`spec out ${feature}`
-  const code = await team.engineering`build ${spec}`
-  const reviewed = await team.techLead`review ${code}`
-  const tested = await team.qa`test ${reviewed}`
-  await team.marketing`announce ${tested}`
+$.on.Feature.requested(async (feature) => {
+  const spec = await team.product.run('spec out', feature)
+  const code = await team.engineering.run('build', spec)
+  const reviewed = await team.techLead.run('review', code)
+  const tested = await team.qa.run('test', reviewed)
+  await team.marketing.run('announce', tested)
 })
 ```
 
@@ -312,11 +317,11 @@ export class TaxPrepAI extends Startup {
   // Auto-escalate on SLA risk
   $.on.SLA.warning(({ sla, item }) => {
     agents.ops.prioritize(item)
-    agents.ops.notify(`SLA warning: ${sla.name} for ${item.id}`)
+    agents.ops.notify('SLA warning: ' + sla.name + ' for ' + item.id)
   })
 
   $.on.SLA.breach(({ sla, item }) => {
-    $.escalate(ops, `SLA breach: ${sla.name}`, item)
+    $.escalate(ops, 'SLA breach: ' + sla.name, item)
   })
 }
 ```
