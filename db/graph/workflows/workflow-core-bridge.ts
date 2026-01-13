@@ -24,17 +24,17 @@ import {
   resumeWorkflowInstance,
   failWorkflowInstance,
   updateInstanceCurrentStep,
-  type WorkflowInstanceThing,
-  type InstanceState,
 } from './workflow-instance'
 import {
   StepExecutionStore,
   createStepExecutionStore,
-  type StepExecutionState,
 } from './step-execution'
 import type {
   CreateWorkflowInstanceInput,
   StepExecutionRelationship,
+  WorkflowInstanceThing,
+  InstanceState,
+  StepExecutionState,
 } from './types'
 
 // ============================================================================

@@ -126,7 +126,7 @@ export {
   type ExportedFailure,
   type RetryExecutorOptions,
   type ExecutionContext,
-  type RetryBatchResult,
+  type RetryRetryBatchResult as RetryBatchResult,
 } from './retry-executor'
 
 // =============================================================================

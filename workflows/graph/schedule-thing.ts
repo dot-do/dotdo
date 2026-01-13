@@ -436,6 +436,91 @@ export interface TriggerEventData {
 }
 
 /**
+ * Triggers relationship (Schedule -> Workflow)
+ * Defines which workflow a schedule will trigger.
+ */
+export interface TriggersRelationship {
+  id: string
+  verb: 'triggers'
+  from: string
+  to: string
+  createdAt: number
+}
+
+/**
+ * Triggered relationship (Schedule -> WorkflowInstance)
+ * Records when a schedule triggered a workflow instance.
+ */
+export interface TriggeredRelationship {
+  id: string
+  verb: 'triggered'
+  from: string
+  to: string
+  data: TriggerEventData
+  createdAt: number
+}
+
+/**
+ * TriggeredBy relationship (WorkflowInstance -> Schedule)
+ * Reverse lookup: what schedule triggered this instance.
+ */
+export interface TriggeredByRelationship {
+  id: string
+  verb: 'triggeredBy'
+  from: string
+  to: string
+  data: TriggerEventData
+  createdAt: number
+}
+
+/**
+ * WorkflowInstance created by triggerSchedule
+ */
+export interface WorkflowInstance {
+  id: string
+  workflowId: string
+  createdAt: number
+}
+
+/**
+ * Result of triggerSchedule operation
+ */
+export interface TriggerScheduleResult {
+  instance: WorkflowInstance
+  triggered: TriggeredRelationship
+  triggeredBy: TriggeredByRelationship
+}
+
+/**
+ * Query result for getScheduledWorkflows
+ */
+export interface ScheduledWorkflow {
+  scheduleId: string
+  scheduleName: string
+  workflowId: string
+  cronExpression: string
+  status: ScheduleStatus
+}
+
+/**
+ * Query result for getTriggeredInstances
+ */
+export interface TriggeredInstanceInfo {
+  instanceId: string
+  triggeredAt: string
+  scheduleId: string
+}
+
+/**
+ * Query result for getInstanceTrigger
+ */
+export interface InstanceTriggerInfo {
+  scheduleId: string
+  scheduleName: string
+  triggeredAt: string
+}
+
+/**
  * In-memory store for trigger relationships (for testing).
  */
 const triggerRelationships = new WeakMap<object, Array<{
@@ -550,4 +635,412 @@ export async function queryTriggerEvents(
   }
 
   return results
+}
+
+// ============================================================================
+// TRIGGERS RELATIONSHIP OPERATIONS
+// ============================================================================
+
+/**
+ * In-memory store for 'triggers' relationships (Schedule -> Workflow)
+ */
+const triggersRelationshipStores = new WeakMap<object, Map<string, TriggersRelationship>>()
+
+/**
+ * Get the triggers relationship store for a database.
+ */
+function getTriggersRelationshipStore(db: object): Map<string, TriggersRelationship> {
+  let store = triggersRelationshipStores.get(db)
+  if (!store) {
+    store = new Map()
+    triggersRelationshipStores.set(db, store)
+  }
+  return store
+}
+
+/**
+ * In-memory store for triggered relationships (Schedule -> Instance)
+ */
+const triggeredRelationshipStores = new WeakMap<object, TriggeredRelationship[]>()
+
+/**
+ * Get the triggered relationship store for a database.
+ */
+function getTriggeredRelationshipStore(db: object): TriggeredRelationship[] {
+  let store = triggeredRelationshipStores.get(db)
+  if (!store) {
+    store = []
+    triggeredRelationshipStores.set(db, store)
+  }
+  return store
+}
+
+/**
+ * In-memory store for triggeredBy relationships (Instance -> Schedule)
+ */
+const triggeredByRelationshipStores = new WeakMap<object, TriggeredByRelationship[]>()
+
+/**
+ * Get the triggeredBy relationship store for a database.
+ */
+function getTriggeredByRelationshipStore(db: object): TriggeredByRelationship[] {
+  let store = triggeredByRelationshipStores.get(db)
+  if (!store) {
+    store = []
+    triggeredByRelationshipStores.set(db, store)
+  }
+  return store
+}
+
+/**
+ * In-memory store for workflow instances
+ */
+const instanceStores = new WeakMap<object, Map<string, WorkflowInstance>>()
+
+/**
+ * Get the instance store for a database.
+ */
+function getInstanceStore(db: object): Map<string, WorkflowInstance> {
+  let store = instanceStores.get(db)
+  if (!store) {
+    store = new Map()
+    instanceStores.set(db, store)
+  }
+  return store
+}
+
+let relationshipCounter = 0
+let instanceCounter = 0
+
+/**
+ * Create a 'triggers' relationship from Schedule to Workflow.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID
+ * @param workflowId - The workflow ID/URL to trigger
+ * @returns The created TriggersRelationship
+ */
+export async function createTriggersRelationship(
+  db: object,
+  scheduleId: string,
+  workflowId: string
+): Promise<TriggersRelationship> {
+  const schedule = await getSchedule(db, scheduleId)
+  if (!schedule) {
+    throw new Error(`Schedule not found: ${scheduleId}`)
+  }
+
+  const store = getTriggersRelationshipStore(db)
+
+  relationshipCounter++
+  const now = Date.now()
+
+  const relationship: TriggersRelationship = {
+    id: `rel-triggers-${now.toString(36)}-${relationshipCounter.toString(36)}`,
+    verb: 'triggers',
+    from: `do://schedules/${scheduleId}`,
+    to: workflowId,
+    createdAt: now,
+  }
+
+  store.set(scheduleId, relationship)
+
+  return relationship
+}
+
+/**
+ * Get the 'triggers' relationship for a schedule.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID
+ * @returns The TriggersRelationship or null if not found
+ */
+export async function getTriggersRelationship(
+  db: object,
+  scheduleId: string
+): Promise<TriggersRelationship | null> {
+  const store = getTriggersRelationshipStore(db)
+  return store.get(scheduleId) ?? null
+}
+
+/**
+ * Remove the 'triggers' relationship for a schedule.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID
+ */
+export async function removeTriggersRelationship(
+  db: object,
+  scheduleId: string
+): Promise<void> {
+  const store = getTriggersRelationshipStore(db)
+  store.delete(scheduleId)
+}
+
+// ============================================================================
+// TRIGGER SCHEDULE OPERATION
+// ============================================================================
+
+/**
+ * Trigger a schedule to create a workflow instance.
+ *
+ * This operation:
+ * 1. Creates a WorkflowInstance
+ * 2. Creates a 'triggered' relationship (Schedule -> Instance)
+ * 3. Creates a 'triggeredBy' relationship (Instance -> Schedule)
+ * 4. Updates the schedule's runCount and lastRunAt
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID to trigger
+ * @returns TriggerScheduleResult with instance and relationships
+ * @throws Error if schedule not found, paused, or has no workflow configured
+ */
+export async function triggerSchedule(
+  db: object,
+  scheduleId: string
+): Promise<TriggerScheduleResult> {
+  const schedule = await getSchedule(db, scheduleId)
+  if (!schedule) {
+    throw new Error(`Schedule not found: ${scheduleId}`)
+  }
+
+  if (schedule.data?.status === 'paused') {
+    throw new Error(`Schedule "${schedule.data.name}" is paused`)
+  }
+
+  const triggersRel = await getTriggersRelationship(db, scheduleId)
+  if (!triggersRel) {
+    throw new Error(`No workflow configured for schedule "${schedule.data?.name}"`)
+  }
+
+  const now = Date.now()
+  instanceCounter++
+  relationshipCounter++
+
+  // Create workflow instance
+  const instance: WorkflowInstance = {
+    id: `instance-${now.toString(36)}-${instanceCounter.toString(36)}`,
+    workflowId: triggersRel.to,
+    createdAt: now,
+  }
+
+  const instanceStore = getInstanceStore(db)
+  instanceStore.set(instance.id, instance)
+
+  // Create trigger event data
+  const eventData: TriggerEventData = {
+    triggeredAt: new Date(now).toISOString(),
+    scheduleId,
+    scheduleName: schedule.data?.name ?? '',
+  }
+
+  // Create 'triggered' relationship (Schedule -> Instance)
+  const triggered: TriggeredRelationship = {
+    id: `rel-triggered-${now.toString(36)}-${relationshipCounter.toString(36)}`,
+    verb: 'triggered',
+    from: `do://schedules/${scheduleId}`,
+    to: `do://instances/${instance.id}`,
+    data: eventData,
+    createdAt: now,
+  }
+
+  const triggeredStore = getTriggeredRelationshipStore(db)
+  triggeredStore.push(triggered)
+
+  relationshipCounter++
+
+  // Create 'triggeredBy' relationship (Instance -> Schedule)
+  const triggeredBy: TriggeredByRelationship = {
+    id: `rel-triggeredby-${now.toString(36)}-${relationshipCounter.toString(36)}`,
+    verb: 'triggeredBy',
+    from: `do://instances/${instance.id}`,
+    to: `do://schedules/${scheduleId}`,
+    data: eventData,
+    createdAt: now,
+  }
+
+  const triggeredByStore = getTriggeredByRelationshipStore(db)
+  triggeredByStore.push(triggeredBy)
+
+  // Update schedule stats
+  await updateSchedule(db, scheduleId, {
+    runCount: (schedule.data?.runCount ?? 0) + 1,
+    lastRunAt: new Date(now),
+  })
+
+  return {
+    instance,
+    triggered,
+    triggeredBy,
+  }
+}
+
+// ============================================================================
+// PAUSE/RESUME OPERATIONS
+// ============================================================================
+
+/**
+ * Pause an active schedule.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID to pause
+ * @returns The updated ScheduleThing
+ * @throws Error if schedule not found or already paused
+ */
+export async function pauseSchedule(
+  db: object,
+  scheduleId: string
+): Promise<ScheduleThing> {
+  const schedule = await getSchedule(db, scheduleId)
+  if (!schedule) {
+    throw new Error(`Schedule not found: ${scheduleId}`)
+  }
+
+  if (schedule.data?.status === 'paused') {
+    throw new Error(`Schedule "${schedule.data.name}" is already paused`)
+  }
+
+  const updated = await updateSchedule(db, scheduleId, {
+    status: 'paused',
+  })
+
+  if (!updated) {
+    throw new Error(`Failed to update schedule: ${scheduleId}`)
+  }
+
+  return updated
+}
+
+/**
+ * Resume a paused schedule.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID to resume
+ * @returns The updated ScheduleThing
+ * @throws Error if schedule not found or already active
+ */
+export async function resumeSchedule(
+  db: object,
+  scheduleId: string
+): Promise<ScheduleThing> {
+  const schedule = await getSchedule(db, scheduleId)
+  if (!schedule) {
+    throw new Error(`Schedule not found: ${scheduleId}`)
+  }
+
+  if (schedule.data?.status === 'active') {
+    throw new Error(`Schedule "${schedule.data.name}" is already active`)
+  }
+
+  const updated = await updateSchedule(db, scheduleId, {
+    status: 'active',
+  })
+
+  if (!updated) {
+    throw new Error(`Failed to update schedule: ${scheduleId}`)
+  }
+
+  return updated
+}
+
+/**
+ * Get the current status of a schedule.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID
+ * @returns The schedule status or null if not found
+ */
+export async function getScheduleStatus(
+  db: object,
+  scheduleId: string
+): Promise<ScheduleStatus | null> {
+  const schedule = await getSchedule(db, scheduleId)
+  if (!schedule) {
+    return null
+  }
+  return schedule.data?.status ?? null
+}
+
+// ============================================================================
+// QUERY HELPERS
+// ============================================================================
+
+/**
+ * Get all scheduled workflows with their schedule info.
+ *
+ * @param db - Database instance
+ * @returns Array of ScheduledWorkflow objects
+ */
+export async function getScheduledWorkflows(
+  db: object
+): Promise<ScheduledWorkflow[]> {
+  const schedules = await listSchedules(db)
+  const triggersStore = getTriggersRelationshipStore(db)
+
+  const results: ScheduledWorkflow[] = []
+
+  for (const schedule of schedules) {
+    const triggersRel = triggersStore.get(schedule.id)
+    if (triggersRel) {
+      results.push({
+        scheduleId: schedule.id,
+        scheduleName: schedule.data?.name ?? '',
+        workflowId: triggersRel.to,
+        cronExpression: schedule.data?.cronExpression ?? '',
+        status: schedule.data?.status ?? 'active',
+      })
+    }
+  }
+
+  return results
+}
+
+/**
+ * Get all instances triggered by a specific schedule.
+ *
+ * @param db - Database instance
+ * @param scheduleId - The schedule ID
+ * @returns Array of TriggeredInstanceInfo objects
+ */
+export async function getTriggeredInstances(
+  db: object,
+  scheduleId: string
+): Promise<TriggeredInstanceInfo[]> {
+  const triggeredStore = getTriggeredRelationshipStore(db)
+
+  const scheduleUrl = `do://schedules/${scheduleId}`
+  const relationships = triggeredStore.filter((r) => r.from === scheduleUrl)
+
+  return relationships.map((r) => ({
+    instanceId: r.to.replace('do://instances/', ''),
+    triggeredAt: r.data.triggeredAt,
+    scheduleId: r.data.scheduleId,
+  }))
+}
+
+/**
+ * Get the schedule that triggered a specific instance.
+ *
+ * @param db - Database instance
+ * @param instanceId - The instance ID
+ * @returns InstanceTriggerInfo or null if not triggered by a schedule
+ */
+export async function getInstanceTrigger(
+  db: object,
+  instanceId: string
+): Promise<InstanceTriggerInfo | null> {
+  const triggeredByStore = getTriggeredByRelationshipStore(db)
+
+  const instanceUrl = `do://instances/${instanceId}`
+  const relationship = triggeredByStore.find((r) => r.from === instanceUrl)
+
+  if (!relationship) {
+    return null
+  }
+
+  return {
+    scheduleId: relationship.data.scheduleId,
+    scheduleName: relationship.data.scheduleName,
+    triggeredAt: relationship.data.triggeredAt,
+  }
 }

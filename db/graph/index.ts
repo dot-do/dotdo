@@ -455,7 +455,9 @@ export type {
 // ============================================================================
 
 export {
-  MCPToolDiscoveryService,
+  // Backwards compatibility alias
+  type ToolDiscoveryService as MCPToolDiscoveryService,
+  type ToolDiscoveryService,
   createToolDiscoveryService,
 } from './mcp-tool-discovery'
 
