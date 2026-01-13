@@ -67,10 +67,34 @@ import type {
   StripeErrorResponse,
   WebhookEvent,
 } from './types'
+import { fromStripeError, type CompatError } from '../core/errors'
+import {
+  createRetryHandler,
+  type RetryHandler,
+  type CircuitBreakerConfig,
+} from '../core/retry'
 
 // =============================================================================
 // Configuration
 // =============================================================================
+
+/**
+ * Stripe-specific retry configuration
+ */
+export interface StripeRetryConfig {
+  /** Maximum number of retry attempts (default: 2) */
+  maxRetries?: number
+  /** Initial delay in milliseconds (default: 500) */
+  initialDelay?: number
+  /** Maximum delay cap in milliseconds (default: 8000) */
+  maxDelay?: number
+  /** Backoff multiplier (default: 2) */
+  multiplier?: number
+  /** Jitter factor 0-1 (default: 0.25) */
+  jitter?: number
+  /** Circuit breaker configuration */
+  circuitBreaker?: CircuitBreakerConfig
+}
 
 /**
  * Stripe client configuration options
@@ -92,6 +116,8 @@ export interface StripeConfig {
   port?: number
   /** Protocol override (for testing) */
   protocol?: 'http' | 'https'
+  /** Retry configuration using centralized retry handler */
+  retry?: StripeRetryConfig
 }
 
 const DEFAULT_API_VERSION = '2024-12-18.acacia'
@@ -105,6 +131,28 @@ const MAX_NETWORK_RETRIES = 2
 
 /**
  * Stripe API Error
+ *
+ * Enhanced with unified CompatError properties for cross-SDK consistency.
+ * Preserves all original Stripe error properties for backward compatibility.
+ *
+ * @example Unified error handling
+ * ```typescript
+ * import { isCompatError } from '@dotdo/compat/core'
+ *
+ * try {
+ *   await stripe.customers.retrieve('cus_invalid')
+ * } catch (error) {
+ *   if (isCompatError(error)) {
+ *     console.log(error.sdk)        // 'stripe'
+ *     console.log(error.retryable)  // false for 4xx errors
+ *   }
+ *   // Original Stripe properties still available
+ *   if (error instanceof StripeAPIError) {
+ *     console.log(error.type)       // 'invalid_request_error'
+ *     console.log(error.code)       // 'resource_missing'
+ *   }
+ * }
+ * ```
  */
 export class StripeAPIError extends Error {
   type: StripeError['type']
@@ -115,6 +163,16 @@ export class StripeAPIError extends Error {
   statusCode: number
   requestId?: string
   raw: StripeError
+
+  // CompatError-compatible properties for unified error handling
+  /** SDK identifier for cross-SDK error handling */
+  readonly sdk: string = 'stripe'
+  /** Normalized error code (SCREAMING_SNAKE_CASE) */
+  readonly compatCode: string
+  /** Whether this error is safe to retry */
+  readonly retryable: boolean
+  /** Additional error details */
+  readonly details?: Record<string, unknown>
 
   constructor(error: StripeError, statusCode: number, requestId?: string) {
     super(error.message)
@@ -127,6 +185,40 @@ export class StripeAPIError extends Error {
     this.statusCode = statusCode
     this.requestId = requestId
     this.raw = error
+
+    // Generate normalized CompatError properties
+    const compatError = fromStripeError(error, statusCode, requestId)
+    this.compatCode = compatError.code
+    this.retryable = compatError.retryable
+    this.details = compatError.details
+  }
+
+  /**
+   * Convert to a normalized CompatError instance
+   */
+  toCompatError(): CompatError {
+    return fromStripeError(this.raw, this.statusCode, this.requestId)
+  }
+
+  /**
+   * Serialize to JSON with both Stripe and compat properties
+   */
+  toJSON(): Record<string, unknown> {
+    return {
+      name: this.name,
+      message: this.message,
+      type: this.type,
+      code: this.code,
+      decline_code: this.decline_code,
+      param: this.param,
+      statusCode: this.statusCode,
+      requestId: this.requestId,
+      // Compat properties
+      sdk: this.sdk,
+      compatCode: this.compatCode,
+      retryable: this.retryable,
+      details: this.details,
+    }
   }
 }
 
@@ -700,6 +792,9 @@ export class Stripe {
   private maxNetworkRetries: number
   private _fetch: typeof fetch
 
+  /** Retry handler for centralized retry logic */
+  readonly _retryHandler: RetryHandler
+
   // Resources
   readonly customers: CustomersResource
   readonly subscriptions: SubscriptionsResource
@@ -726,8 +821,19 @@ export class Stripe {
     this.baseUrl = port ? `${protocol}://${host}:${port}` : `${protocol}://${host}`
 
     this.timeout = config.timeout ?? DEFAULT_TIMEOUT
-    this.maxNetworkRetries = config.maxNetworkRetries ?? MAX_NETWORK_RETRIES
+    this.maxNetworkRetries = config.retry?.maxRetries ?? config.maxNetworkRetries ?? MAX_NETWORK_RETRIES
     this._fetch = config.fetch ?? globalThis.fetch.bind(globalThis)
+
+    // Initialize centralized retry handler
+    this._retryHandler = createRetryHandler({
+      maxRetries: this.maxNetworkRetries,
+      initialDelay: config.retry?.initialDelay ?? 500,
+      maxDelay: config.retry?.maxDelay ?? 8000,
+      multiplier: config.retry?.multiplier ?? 2,
+      jitter: config.retry?.jitter ?? 0.25,
+      timeoutBudget: this.timeout,
+      circuitBreaker: config.retry?.circuitBreaker,
+    })
 
     // Initialize resources
     this.customers = new CustomersResource(this)
@@ -788,26 +894,25 @@ export class Stripe {
       body = encodeFormData(params)
     }
 
-    let lastError: Error | null = null
-    const maxRetries = options?.maxNetworkRetries ?? this.maxNetworkRetries
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), options?.timeout ?? this.timeout)
 
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), options?.timeout ?? this.timeout)
+        const response = await this._fetch(url.toString(), {
+          method,
+          headers,
+          body,
+          signal: controller.signal,
+        })
 
-        try {
-          const response = await this._fetch(url.toString(), {
-            method,
-            headers,
-            body,
-            signal: controller.signal,
-          })
+        const data = await response.json()
 
-          const data = await response.json()
+        if (!response.ok) {
+          const errorResponse = data as StripeErrorResponse
 
-          if (!response.ok) {
-            const errorResponse = data as StripeErrorResponse
+          // Don't retry client errors (4xx except 429)
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
             throw new StripeAPIError(
               errorResponse.error,
               response.status,
@@ -815,35 +920,26 @@ export class Stripe {
             )
           }
 
-          return data as T
-        } finally {
-          clearTimeout(timeoutId)
+          throw new StripeAPIError(
+            errorResponse.error,
+            response.status,
+            response.headers.get('request-id') ?? undefined
+          )
         }
+
+        return data as T
       } catch (error) {
-        lastError = error as Error
-
-        // Don't retry client errors (4xx)
-        if (error instanceof StripeAPIError && error.statusCode >= 400 && error.statusCode < 500) {
-          throw error
-        }
-
-        // Don't retry if it's an abort error
         if (error instanceof Error && error.name === 'AbortError') {
           throw new StripeAPIError(
             { type: 'api_error', message: 'Request timed out' },
             408
           )
         }
-
-        // Retry with exponential backoff
-        if (attempt < maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
-          await sleep(delay)
-        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    })
   }
 }
 
@@ -876,13 +972,6 @@ function encodeFormData(data: Record<string, unknown>, prefix = ''): string {
   }
 
   return parts.filter((p) => p).join('&')
-}
-
-/**
- * Sleep for a specified duration
- */
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 // =============================================================================

@@ -17,6 +17,7 @@ import type {
 } from './types'
 import {
   getCurrentWorkflow,
+  getCurrentContext,
   getCurrentPatchState,
   setCurrentPatchState,
 } from './context'
@@ -223,8 +224,10 @@ const nowCounters = new WeakMap<WorkflowState, number>()
  * ```
  */
 export function uuid4(): string {
+  const ctx = getCurrentContext()
   const workflow = getCurrentWorkflow()
-  if (!workflow) {
+
+  if (!workflow || !ctx) {
     // Outside workflow context - fall back to non-deterministic
     // This allows usage in tests or non-workflow code
     return crypto.randomUUID()
@@ -236,14 +239,29 @@ export function uuid4(): string {
 
   // Create deterministic step ID based on call order
   const stepId = `uuid4:${counter}`
+  const eventId = `${workflow.workflowId}:${stepId}`
 
-  // Check for existing result (replay case)
+  // Use ExactlyOnceContext for deduplication (synchronous wrapper for sync function)
+  // Check if already processed (replay case)
+  if (ctx.exactlyOnce.isProcessedSync(eventId)) {
+    const cached = ctx.exactlyOnce.getSync(eventId)
+    if (cached !== undefined) {
+      return cached as string
+    }
+  }
+
+  // Fallback: Check for existing result in stepResults (backward compatibility)
   if (workflow.stepResults.has(stepId)) {
     return workflow.stepResults.get(stepId) as string
   }
 
-  // Generate new UUID and store for replay
+  // Generate new UUID and store via ExactlyOnceContext for replay
   const id = crypto.randomUUID()
+
+  // Mark as processed with the result
+  ctx.exactlyOnce.markProcessedSync(eventId, id)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, id)
   workflow.historyLength++
 
@@ -276,8 +294,10 @@ export function uuid4(): string {
  * ```
  */
 export function random(): number {
+  const ctx = getCurrentContext()
   const workflow = getCurrentWorkflow()
-  if (!workflow) {
+
+  if (!workflow || !ctx) {
     // Outside workflow context - fall back to non-deterministic
     // This allows usage in tests or non-workflow code
     return Math.random()
@@ -289,14 +309,29 @@ export function random(): number {
 
   // Create deterministic step ID based on call order
   const stepId = `random:${counter}`
+  const eventId = `${workflow.workflowId}:${stepId}`
 
-  // Check for existing result (replay case)
+  // Use ExactlyOnceContext for deduplication (synchronous wrapper for sync function)
+  // Check if already processed (replay case)
+  if (ctx.exactlyOnce.isProcessedSync(eventId)) {
+    const cached = ctx.exactlyOnce.getSync(eventId)
+    if (cached !== undefined) {
+      return cached as number
+    }
+  }
+
+  // Fallback: Check for existing result in stepResults (backward compatibility)
   if (workflow.stepResults.has(stepId)) {
     return workflow.stepResults.get(stepId) as number
   }
 
-  // Generate new random number and store for replay
+  // Generate new random number and store via ExactlyOnceContext for replay
   const num = Math.random()
+
+  // Mark as processed with the result
+  ctx.exactlyOnce.markProcessedSync(eventId, num)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, num)
   workflow.historyLength++
 
@@ -329,8 +364,10 @@ export function random(): number {
  * ```
  */
 export function workflowNow(): Date {
+  const ctx = getCurrentContext()
   const workflow = getCurrentWorkflow()
-  if (!workflow) {
+
+  if (!workflow || !ctx) {
     // Outside workflow context - fall back to real time
     // This allows usage in tests or non-workflow code
     return new Date()
@@ -342,8 +379,18 @@ export function workflowNow(): Date {
 
   // Create deterministic step ID based on call order
   const stepId = `workflowNow:${counter}`
+  const eventId = `${workflow.workflowId}:${stepId}`
 
-  // Check for existing result (replay case)
+  // Use ExactlyOnceContext for deduplication (synchronous wrapper for sync function)
+  // Check if already processed (replay case)
+  if (ctx.exactlyOnce.isProcessedSync(eventId)) {
+    const cached = ctx.exactlyOnce.getSync(eventId)
+    if (cached !== undefined) {
+      return new Date(cached as number)
+    }
+  }
+
+  // Fallback: Check for existing result in stepResults (backward compatibility)
   if (workflow.stepResults.has(stepId)) {
     return new Date(workflow.stepResults.get(stepId) as number)
   }
@@ -357,7 +404,10 @@ export function workflowNow(): Date {
   const stepIncrement = counter + 1 // 1ms per call for minimal progression (counter is 0-indexed)
   const deterministicTime = baseTime + stepIncrement
 
-  // Store for replay
+  // Mark as processed with the result
+  ctx.exactlyOnce.markProcessedSync(eventId, deterministicTime)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, deterministicTime)
   workflow.historyLength++
 

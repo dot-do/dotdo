@@ -1,6 +1,9 @@
 # Fly.io values for dotdo
 # Fly.io runs containers directly, this is for reference or hybrid deployments
 # Use: helm install dotdo ./deploy/helm/dotdo -f values-fly.yaml
+#
+# Prerequisites:
+#   do login                         # Get JWT from oauth.do
 
 replicaCount: 3
 
@@ -8,14 +11,16 @@ image:
   repository: registry.fly.io/dotdo
   pullPolicy: Always
 
+# WorkOS authentication
+workos:
+  authDomain: ""
+
 env:
   NODE_ENV: production
   LOG_LEVEL: info
   # Fly.io specific
   FLY_REGION: "{{ .Values.flyRegion | default \"iad\" }}"
   FLY_APP_NAME: "dotdo"
-  # Fly Postgres or external Turso
-  TURSO_URL: ""
   # Fly.io Tigris (S3-compatible)
   R2_ENDPOINT: "https://fly.storage.tigris.dev"
   R2_BUCKET: "dotdo"

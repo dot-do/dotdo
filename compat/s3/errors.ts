@@ -2,6 +2,7 @@
  * @dotdo/s3/errors - S3 Error Classes
  *
  * AWS SDK v3 compatible error classes for S3 operations.
+ * Enhanced with CompatError properties for unified cross-SDK error handling.
  *
  * @example
  * ```typescript
@@ -17,9 +18,24 @@
  *   }
  * }
  * ```
+ *
+ * @example Unified error handling
+ * ```typescript
+ * import { isCompatError } from '@dotdo/compat/core'
+ *
+ * try {
+ *   await client.send(new GetObjectCommand({ Bucket: 'my-bucket', Key: 'key' }))
+ * } catch (error) {
+ *   if (isCompatError(error)) {
+ *     console.log(error.sdk)       // 's3'
+ *     console.log(error.retryable) // true for server errors
+ *   }
+ * }
+ * ```
  */
 
 import type { ResponseMetadata } from './types'
+import { fromAWSError, type CompatError } from '../core/errors'
 
 // =============================================================================
 // Error Options
@@ -36,16 +52,85 @@ interface S3ErrorOptions {
 
 /**
  * Base exception class for all S3 service errors
+ *
+ * Enhanced with CompatError properties for unified cross-SDK error handling.
+ * Preserves AWS SDK v3 compatible properties ($fault, $metadata).
  */
 export class S3ServiceException extends Error {
   readonly $fault: 'client' | 'server' = 'client'
   readonly $metadata: ResponseMetadata
   override readonly name: string = 'S3ServiceException'
 
+  // CompatError-compatible properties for unified error handling
+  /** SDK identifier for cross-SDK error handling */
+  readonly sdk: string = 's3'
+  /** Normalized error code (SCREAMING_SNAKE_CASE) */
+  readonly compatCode: string
+  /** HTTP status code (alias for $metadata.httpStatusCode) */
+  readonly statusCode: number
+  /** Whether this error is safe to retry */
+  readonly retryable: boolean
+  /** Request ID for debugging */
+  readonly requestId?: string
+
   constructor(options: S3ErrorOptions = {}) {
     super(options.message || 'An S3 error occurred')
     this.name = 'S3ServiceException'
     this.$metadata = options.$metadata || { httpStatusCode: 500 }
+    this.statusCode = this.$metadata.httpStatusCode ?? 500
+    this.requestId = this.$metadata.requestId
+
+    // Compute compat properties using fromAWSError
+    const awsErrorShape = {
+      name: this.name,
+      message: this.message,
+      $fault: this.$fault,
+      $metadata: {
+        httpStatusCode: this.statusCode,
+        requestId: this.requestId,
+        extendedRequestId: this.$metadata.extendedRequestId,
+      },
+    }
+    const compatError = fromAWSError(awsErrorShape, 's3')
+    this.compatCode = compatError.code
+    this.retryable = compatError.retryable
+  }
+
+  /**
+   * Convert to a normalized CompatError instance
+   */
+  toCompatError(): CompatError {
+    return fromAWSError(
+      {
+        name: this.name,
+        message: this.message,
+        $fault: this.$fault,
+        $metadata: {
+          httpStatusCode: this.statusCode,
+          requestId: this.requestId,
+          extendedRequestId: this.$metadata.extendedRequestId,
+        },
+      },
+      's3'
+    )
+  }
+
+  /**
+   * Serialize to JSON with both AWS and compat properties
+   */
+  toJSON(): Record<string, unknown> {
+    return {
+      name: this.name,
+      message: this.message,
+      $fault: this.$fault,
+      $metadata: this.$metadata,
+      // Compat properties
+      sdk: this.sdk,
+      compatCode: this.compatCode,
+      statusCode: this.statusCode,
+      retryable: this.retryable,
+      requestId: this.requestId,
+    }
   }
 }
 

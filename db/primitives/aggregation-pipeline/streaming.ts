@@ -28,6 +28,11 @@ import {
 import { createMatchStage, MatchPredicate } from './stages/match'
 import { createProjectStage, ProjectSpec } from './stages/project'
 import type { Accumulator } from './stages/group'
+import {
+  BloomFilter,
+  TimeWindowedBloomFilter,
+  type BloomFilterState,
+} from '../bloom-filter'
 
 // Re-export for convenience
 export { WindowManager, EventTimeTrigger, CountTrigger, ProcessingTimeTrigger, PurgingTrigger, minutes, seconds, hours }
@@ -53,11 +58,28 @@ export interface LateDataStrategy<T> {
 }
 
 /**
+ * Deduplication mode
+ */
+export type DeduplicationMode = 'exact' | 'bloom' | 'hybrid'
+
+/**
  * Deduplication configuration
  */
 export interface DeduplicationConfig<T> {
   enabled: boolean
   keyExtractor: (event: T) => string
+  /** Dedup mode: 'exact' (Set), 'bloom' (Bloom filter), 'hybrid' (auto-switch) */
+  mode?: DeduplicationMode
+  /** Expected items for bloom filter sizing (default: 10000) */
+  expectedItems?: number
+  /** Target false positive rate for bloom filter (default: 0.01) */
+  falsePositiveRate?: number
+  /** Memory limit in bytes (for bounded dedup) */
+  memoryLimit?: number
+  /** Window duration for time-based dedup (auto-evicts old entries) */
+  windowDuration?: number
+  /** Threshold to switch from exact to approximate in hybrid mode (default: 10000) */
+  exactThreshold?: number
 }
 
 /**
@@ -120,8 +142,16 @@ export interface CheckpointState {
     window: Window
     elements: unknown[]
     accumulatorStates: Record<string, unknown>
+    /** Bloom filter state for this window (if using bloom dedup) */
+    bloomFilterState?: BloomFilterState
+    /** Exact dedup keys for this window (if using exact dedup) */
+    dedupKeys?: string[]
   }>
   accumulatorStates: Record<string, unknown>
+  /** Global bloom filter state (for global dedup mode) */
+  globalBloomFilter?: BloomFilterState
+  /** Dedup mode at checkpoint time */
+  dedupMode?: 'exact' | 'bloom' | 'hybrid'
 }
 
 /**
@@ -399,6 +429,15 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
   private deduplicationKeys = new Map<string, Set<string>>()
   private lastEmittedValues = new Map<string, Map<string, Record<string, unknown>>>()
 
+  // Bloom filter based dedup (for O(1) memory efficiency)
+  private windowBloomFilters = new Map<string, BloomFilter>()
+  private globalBloomFilter?: BloomFilter
+  private timeWindowedBloomFilter?: TimeWindowedBloomFilter
+
+  // Dedup state tracking
+  private dedupMode: 'exact' | 'bloom' | 'hybrid' = 'bloom'
+  private dedupItemCount = new Map<string, number>()
+
   // Processing time trigger interval
   private processingTimeInterval?: ReturnType<typeof setInterval>
 
@@ -448,6 +487,46 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
       ;(options.trigger as ProcessingTimeTrigger<T>).setCallback(() => {
         this.fireAllWindows()
       })
+    }
+
+    // Initialize dedup mode and bloom filters
+    this.initializeDedup()
+  }
+
+  /**
+   * Initialize deduplication based on configuration.
+   * Default to bloom mode for O(1) memory efficiency.
+   */
+  private initializeDedup(): void {
+    const dedupConfig = this.options.deduplication
+    if (!dedupConfig?.enabled) return
+
+    // Determine mode: explicit > default to bloom
+    const mode = dedupConfig.mode || 'bloom'
+    this.dedupMode = mode
+
+    // For bloom or hybrid mode, set up bloom filter
+    if (mode === 'bloom' || mode === 'hybrid') {
+      // Default to 100k expected items for reasonable sizing
+      // Users should configure this based on their workload
+      const expectedItems = dedupConfig.expectedItems || 100000
+      const falsePositiveRate = dedupConfig.falsePositiveRate || 0.01
+
+      // If window duration is specified, use time-windowed bloom filter
+      if (dedupConfig.windowDuration) {
+        this.timeWindowedBloomFilter = new TimeWindowedBloomFilter({
+          windowDurationMs: dedupConfig.windowDuration,
+          expectedItemsPerWindow: expectedItems,
+          falsePositiveRate,
+        })
+      } else if (this.windowType === 'global') {
+        // For global windows, use a single bloom filter
+        this.globalBloomFilter = new BloomFilter({
+          expectedItems,
+          falsePositiveRate,
+        })
+      }
+      // For non-global windows, bloom filters are created per-window
     }
   }
 
@@ -530,15 +609,15 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
       this.mergeSessionAccumulators(window)
     }
 
-    // Apply deduplication if enabled
+    // Apply deduplication if enabled using O(1) bloom filter
     if (this.options.deduplication?.enabled) {
       const dedupKey = this.options.deduplication.keyExtractor(event)
-      if (!this.deduplicationKeys.has(windowKey)) {
-        this.deduplicationKeys.set(windowKey, new Set())
+      const timestamp = (event as { timestamp?: number }).timestamp || Date.now()
+
+      if (this.isDuplicate(dedupKey, windowKey, timestamp)) {
+        return
       }
-      const dedupSet = this.deduplicationKeys.get(windowKey)!
-      if (dedupSet.has(dedupKey)) return
-      dedupSet.add(dedupKey)
+      this.markAsSeen(dedupKey, windowKey, timestamp)
     }
 
     // Get group key
@@ -709,12 +788,137 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
     return `${window.start}|${window.end}|${window.key || ''}`
   }
 
+  /**
+   * Check if a key is a duplicate using O(1) bloom filter.
+   */
+  private isDuplicate(dedupKey: string, windowKey: string, timestamp: number): boolean {
+    const config = this.options.deduplication
+    if (!config?.enabled) return false
+
+    // Use time-windowed bloom filter if configured
+    if (this.timeWindowedBloomFilter) {
+      return this.timeWindowedBloomFilter.mightContain(dedupKey, timestamp)
+    }
+
+    // Use global bloom filter for global windows
+    if (this.globalBloomFilter) {
+      return this.globalBloomFilter.mightContain(dedupKey)
+    }
+
+    // Use per-window bloom filter (for tumbling/sliding windows)
+    const effectiveMode = this.getEffectiveDedupMode(windowKey)
+    if (effectiveMode === 'bloom') {
+      const bloomFilter = this.windowBloomFilters.get(windowKey)
+      return bloomFilter ? bloomFilter.mightContain(dedupKey) : false
+    }
+
+    // Fallback to exact Set-based dedup
+    const dedupSet = this.deduplicationKeys.get(windowKey)
+    return dedupSet?.has(dedupKey) ?? false
+  }
+
+  /**
+   * Mark a key as seen using O(1) bloom filter.
+   */
+  private markAsSeen(dedupKey: string, windowKey: string, timestamp: number): void {
+    const config = this.options.deduplication
+    if (!config?.enabled) return
+
+    // Use time-windowed bloom filter if configured
+    if (this.timeWindowedBloomFilter) {
+      this.timeWindowedBloomFilter.add(dedupKey, timestamp)
+      return
+    }
+
+    // Use global bloom filter for global windows
+    if (this.globalBloomFilter) {
+      this.globalBloomFilter.add(dedupKey)
+      return
+    }
+
+    // Track item count for hybrid mode
+    const currentCount = this.dedupItemCount.get(windowKey) || 0
+    this.dedupItemCount.set(windowKey, currentCount + 1)
+
+    const effectiveMode = this.getEffectiveDedupMode(windowKey)
+
+    if (effectiveMode === 'bloom') {
+      // Use per-window bloom filter
+      if (!this.windowBloomFilters.has(windowKey)) {
+        this.windowBloomFilters.set(
+          windowKey,
+          new BloomFilter({
+            expectedItems: config.expectedItems || 100000,
+            falsePositiveRate: config.falsePositiveRate || 0.01,
+          })
+        )
+      }
+      this.windowBloomFilters.get(windowKey)!.add(dedupKey)
+
+      // If transitioning from exact to bloom, migrate existing keys
+      if (this.deduplicationKeys.has(windowKey)) {
+        const bloomFilter = this.windowBloomFilters.get(windowKey)!
+        for (const key of this.deduplicationKeys.get(windowKey)!) {
+          bloomFilter.add(key)
+        }
+        this.deduplicationKeys.delete(windowKey)
+      }
+    } else {
+      // Use exact Set-based dedup
+      if (!this.deduplicationKeys.has(windowKey)) {
+        this.deduplicationKeys.set(windowKey, new Set())
+      }
+      this.deduplicationKeys.get(windowKey)!.add(dedupKey)
+    }
+  }
+
+  /**
+   * Get effective dedup mode, considering hybrid mode transitions.
+   */
+  private getEffectiveDedupMode(windowKey: string): 'exact' | 'bloom' {
+    if (this.dedupMode === 'exact') return 'exact'
+    if (this.dedupMode === 'bloom') return 'bloom'
+
+    // Hybrid mode: switch to bloom when item count exceeds threshold
+    const config = this.options.deduplication
+    const threshold = config?.exactThreshold || 10000
+    const itemCount = this.dedupItemCount.get(windowKey) || 0
+    return itemCount >= threshold ? 'bloom' : 'exact'
+  }
+
+  /**
+   * Evict expired dedup state for a window.
+   */
+  private evictExpiredDedupState(windowKey: string): void {
+    this.deduplicationKeys.delete(windowKey)
+    this.windowBloomFilters.delete(windowKey)
+    this.dedupItemCount.delete(windowKey)
+  }
+
   advanceWatermark(timestamp: number): void {
     const current = this.getCurrentWatermark()
     if (timestamp < current) {
       throw new Error('Watermark cannot go backwards')
     }
     this.windowManager.advanceWatermark(timestamp)
+
+    // Advance time-windowed bloom filter if configured
+    if (this.timeWindowedBloomFilter) {
+      this.timeWindowedBloomFilter.advanceTime(timestamp)
+    }
+
+    // Evict expired window dedup state
+    if (this.windowType !== 'global') {
+      const allowedLateness = this.options.allowedLateness?.toMillis() || 0
+      const cutoffTime = timestamp - allowedLateness
+
+      for (const [windowKey, _] of this.windowAccumulators) {
+        const window = this.parseWindowKey(windowKey)
+        if (window.end < cutoffTime) {
+          this.evictExpiredDedupState(windowKey)
+        }
+      }
+    }
   }
 
   getCurrentWatermark(): number {
@@ -800,9 +1004,9 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
 
     // Check if trigger is purging
     if (this.options.trigger instanceof PurgingTrigger) {
-      // Clear accumulator state
+      // Clear accumulator state and dedup state
       this.windowAccumulators.delete(windowKey)
-      this.deduplicationKeys.delete(windowKey)
+      this.evictExpiredDedupState(windowKey)
     }
   }
 
@@ -849,11 +1053,17 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
         accumulatorStates[groupKey] = groupAccs
       }
 
+      // Save bloom filter state for this window
+      const bloomFilter = this.windowBloomFilters.get(windowKey)
+      const dedupSet = this.deduplicationKeys.get(windowKey)
+
       windowStates.push({
         windowKey,
         window,
         elements: [],
         accumulatorStates,
+        bloomFilterState: bloomFilter?.serialize(),
+        dedupKeys: dedupSet ? Array.from(dedupSet) : undefined,
       })
     }
 
@@ -861,11 +1071,23 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
       watermark: this.getCurrentWatermark(),
       windowStates,
       accumulatorStates: {},
+      globalBloomFilter: this.globalBloomFilter?.serialize(),
+      dedupMode: this.dedupMode,
     }
   }
 
   restoreFromCheckpoint(state: CheckpointState): void {
-    // Restore window accumulators
+    // Restore dedup mode
+    if (state.dedupMode) {
+      this.dedupMode = state.dedupMode
+    }
+
+    // Restore global bloom filter
+    if (state.globalBloomFilter) {
+      this.globalBloomFilter = BloomFilter.deserialize(state.globalBloomFilter)
+    }
+
+    // Restore window accumulators and dedup state
     for (const windowState of state.windowStates) {
       const windowAccs = new Map<string, Map<string, AccumulatorState>>()
 
@@ -883,6 +1105,19 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
       }
 
       this.windowAccumulators.set(windowState.windowKey, windowAccs)
+
+      // Restore bloom filter state for this window
+      if (windowState.bloomFilterState) {
+        this.windowBloomFilters.set(
+          windowState.windowKey,
+          BloomFilter.deserialize(windowState.bloomFilterState)
+        )
+      }
+
+      // Restore exact dedup keys
+      if (windowState.dedupKeys) {
+        this.deduplicationKeys.set(windowState.windowKey, new Set(windowState.dedupKeys))
+      }
     }
 
     // Restore watermark
@@ -905,6 +1140,13 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
     this.windowAccumulators.clear()
     this.deduplicationKeys.clear()
     this.lastEmittedValues.clear()
+
+    // Clear bloom filter state
+    this.windowBloomFilters.clear()
+    this.globalBloomFilter = undefined
+    this.timeWindowedBloomFilter = undefined
+    this.dedupItemCount.clear()
+
     this.resultCallback = undefined
     this.lateDataCallback = undefined
   }
@@ -916,6 +1158,7 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
   estimateMemoryUsage(): MemoryEstimate {
     let windowState = 0
     let accumulatorState = 0
+    let dedupState = 0
 
     for (const [_, windowAccs] of this.windowAccumulators) {
       windowState += 100 // Window object overhead
@@ -932,12 +1175,32 @@ class StreamingPipelineImpl<T> implements StreamingPipeline<T> {
       }
     }
 
-    const total = windowState + accumulatorState
+    // Add dedup memory usage
+    // Bloom filters: O(1) bounded memory
+    for (const [_, bloomFilter] of this.windowBloomFilters) {
+      dedupState += bloomFilter.memoryUsage
+    }
+
+    if (this.globalBloomFilter) {
+      dedupState += this.globalBloomFilter.memoryUsage
+    }
+
+    if (this.timeWindowedBloomFilter) {
+      dedupState += this.timeWindowedBloomFilter.memoryUsage
+    }
+
+    // Exact dedup Sets: O(n) memory
+    for (const [_, dedupSet] of this.deduplicationKeys) {
+      dedupState += dedupSet.size * 50
+    }
+
+    const total = windowState + accumulatorState + dedupState
     // Create a Number object with additional properties
     // This allows numeric comparisons while also having object properties
     const result = Object.assign(new Number(total), {
       windowState,
       accumulatorState,
+      dedupState,
       total,
     })
     return result as MemoryEstimate

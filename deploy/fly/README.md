@@ -22,15 +22,9 @@ Deploy dotdo stateless Durable Objects to fly.io for global edge deployment with
    fly auth signup  # or fly auth login
    ```
 
-3. **Turso Database**: Set up a Turso database for state persistence
+3. **JWT Token**: Login to get JWT for R2 storage authorization
    ```bash
-   # Install Turso CLI
-   curl -sSfL https://get.tur.so/install.sh | sh
-
-   # Create database
-   turso db create dotdo
-   turso db show dotdo --url  # Get TURSO_URL
-   turso db tokens create dotdo  # Get TURSO_TOKEN
+   do login
    ```
 
 ## Quick Start
@@ -47,14 +41,13 @@ This creates the app on fly.io without deploying yet.
 ### 2. Set Required Secrets
 
 ```bash
-# Required: Database connection
-fly secrets set TURSO_URL=libsql://your-db.turso.io
-fly secrets set TURSO_TOKEN=your-turso-token
+# Required: WorkOS auth and JWT
+fly secrets set WORKOS_AUTH_DOMAIN=your-auth-domain.workos.com
+fly secrets set JWT_TOKEN=$(cat ~/.dotdo/jwt)
 
-# Optional: R2 Storage (for file attachments)
-fly secrets set R2_ACCESS_KEY=your-r2-access-key
-fly secrets set R2_SECRET_KEY=your-r2-secret-key
-fly secrets set R2_ENDPOINT=https://your-account.r2.cloudflarestorage.com
+# Optional: R2 Storage (for custom endpoint)
+fly secrets set R2_ENDPOINT=https://your-endpoint.example.com
+fly secrets set R2_BUCKET=your-bucket
 
 # Optional: AI providers
 fly secrets set OPENAI_API_KEY=sk-...
@@ -122,11 +115,10 @@ fly scale count 2 --region syd
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `TURSO_URL` | Yes | Turso/LibSQL database URL |
-| `TURSO_TOKEN` | Yes | Turso authentication token |
-| `R2_ACCESS_KEY` | No | Cloudflare R2 access key |
-| `R2_SECRET_KEY` | No | Cloudflare R2 secret key |
-| `R2_ENDPOINT` | No | R2 endpoint URL |
+| `WORKOS_AUTH_DOMAIN` | Yes | WorkOS auth domain for JWT validation |
+| `JWT_TOKEN` | Yes | JWT from `do login` for R2 storage access |
+| `R2_ENDPOINT` | No | Custom S3-compatible endpoint |
+| `R2_BUCKET` | No | Custom bucket for Iceberg data |
 | `OPENAI_API_KEY` | No | OpenAI API key |
 | `ANTHROPIC_API_KEY` | No | Anthropic API key |
 

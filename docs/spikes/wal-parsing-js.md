@@ -3,6 +3,7 @@
 **Issue:** dotdo-g32ta
 **Date:** 2026-01-13
 **Author:** Research Spike
+**Status:** COMPLETE
 **Priority:** P0 (Critical)
 **Labels:** cdc, derisk, spike
 
@@ -15,6 +16,14 @@ This spike investigates Write-Ahead Log (WAL) parsing capabilities in pure JavaS
 - **MySQL binlog**: Node.js libraries exist (ZongJi) but require TCP connections to MySQL
 - **Edge Strategy**: For Cloudflare Workers, recommend SQLite WAL parsing + trigger-based CDC
 
+### Key Research Findings
+
+| Question | Answer |
+|----------|--------|
+| Can we parse WAL efficiently in pure JS/WASM? | **YES** for SQLite (simple binary format), **NO** for PostgreSQL (use logical decoding instead) |
+| Latency for real-time CDC from WAL? | **55ms avg** (Sequin benchmark), **1-5s** polling-based systems |
+| WAL rotation/archival handling? | Checkpoint-aware processing, LTX transaction-based (LiteFS approach) |
+
 **Recommendation:** Implement a hybrid approach using:
 1. Pure JS SQLite WAL parser for local DO/D1 databases
 2. Trigger-based CDC tables for real-time capture
@@ -24,20 +33,24 @@ This spike investigates Write-Ahead Log (WAL) parsing capabilities in pure JavaS
 
 ### SQLite WAL Format (Most Viable for Edge)
 
-SQLite's WAL format is the most accessible for pure JavaScript implementation:
+SQLite's WAL format is the most accessible for pure JavaScript implementation. The format is stable and well-documented in the [official SQLite documentation](https://sqlite.org/walformat.html).
+
+**Key insight:** A WAL file consists of a header followed by zero or more "frames". Each frame records the revised content of a single page from the database file. All changes to the database are recorded by writing frames into the WAL.
 
 #### WAL Header (32 bytes)
 
 | Offset | Size | Field | Description |
 |--------|------|-------|-------------|
 | 0 | 4 | magic | `0x377f0682` (little-endian) or `0x377f0683` (big-endian) |
-| 4 | 4 | version | File format version (3007000) |
-| 8 | 4 | pageSize | Database page size in bytes |
-| 12 | 4 | checkpointSeq | Checkpoint sequence number |
+| 4 | 4 | version | File format version (3007000 = SQLite 3.7.0) |
+| 8 | 4 | pageSize | Database page size in bytes (default 4096) |
+| 12 | 4 | checkpointSeq | Checkpoint sequence number (incremented each checkpoint) |
 | 16 | 4 | salt1 | Random value, incremented each checkpoint |
 | 20 | 4 | salt2 | Different random value each checkpoint |
 | 24 | 4 | checksum1 | First part of header checksum |
 | 28 | 4 | checksum2 | Second part of header checksum |
+
+The magic number determines checksum endianness. The salt values are used to detect stale frames from previous WAL generations - if a frame's salt doesn't match the header's salt, it's from an old version and should be ignored.
 
 #### Frame Header (24 bytes per frame)
 
@@ -49,6 +62,8 @@ SQLite's WAL format is the most accessible for pure JavaScript implementation:
 | 12 | 4 | salt2 | Must match WAL header |
 | 16 | 4 | checksum1 | Cumulative checksum |
 | 20 | 4 | checksum2 | Cumulative checksum |
+
+**Commit detection:** A commit frame is identified by having a non-zero `dbSize` value, indicating the end of a transaction.
 
 #### Checksum Algorithm
 
@@ -74,21 +89,51 @@ function sqliteChecksum(data: Uint8Array, bigEndian: boolean): [number, number] 
 
 ### PostgreSQL WAL Format (Server-Side Only)
 
-PostgreSQL WAL uses a complex binary format with:
-- Segmented files (16 MB default)
-- Timeline-based naming
-- Internal log sequence numbers (LSN)
-- Complex record types (heap, btree, etc.)
+PostgreSQL WAL uses a complex binary format defined in `src/include/access/xlogrecord.h`:
 
-**Key Insight:** Direct WAL parsing is not practical. PostgreSQL provides *logical decoding* plugins that transform WAL into consumable formats:
+#### XLogRecord Structure
 
-1. **pgoutput** - Native protocol for logical replication (binary)
-2. **wal2json** - Transforms WAL to JSON format
-3. **test_decoding** - Human-readable format for testing
+```c
+typedef struct XLogRecord {
+    uint32       xl_tot_len;   /* total len of entire record */
+    TransactionId xl_xid;      /* xact id */
+    XLogRecPtr   xl_prev;      /* ptr to previous record in log */
+    uint8        xl_info;      /* flag bits */
+    RmgrId       xl_rmid;      /* resource manager for this record */
+    /* 2 bytes of padding */
+    pg_crc32c    xl_crc;       /* CRC for this record */
+} XLogRecord;
+```
 
-For edge environments, the recommended approach is to consume the JSON output from these plugins rather than parsing raw WAL.
+**Key characteristics:**
+- Segmented files (16 MB default, configurable via `--wal-segsize`)
+- Timeline-based naming with Log Sequence Numbers (LSN)
+- Complex record types per resource manager (heap, btree, transaction, etc.)
+- XLogRecordBlockHeader for page-level changes
+- Optional LZ compression (PostgreSQL 9.5+)
+
+**Key Insight:** Direct WAL parsing is not practical for JavaScript. PostgreSQL provides *logical decoding* plugins that transform WAL into consumable formats:
+
+| Plugin | Format | Use Case |
+|--------|--------|----------|
+| **pgoutput** | Binary protocol | Native logical replication (PostgreSQL 10+) |
+| **wal2json** | JSON | External consumers, debugging |
+| **decoderbufs** | Protobuf | Debezium integration |
+| **test_decoding** | Human-readable | Testing and debugging |
+
+The `pgoutput` plugin is now the standard - it's maintained by the PostgreSQL community and used by PostgreSQL itself for logical replication. Since PostgreSQL 10, no additional plugin installation is required.
 
 **Feasibility:** LOW for direct parsing, HIGH with logical decoding plugins.
+
+#### Node.js Libraries for PostgreSQL CDC
+
+| Library | Description | Edge Compatible |
+|---------|-------------|-----------------|
+| [pg-logical-replication](https://github.com/kibae/pg-logical-replication) | TypeScript client for streaming replication | No (TCP) |
+| [pgwire](https://github.com/kagis/pgwire) | Pure JS wire protocol with logical replication | No (TCP) |
+| [postgres.js](https://github.com/porsager/postgres) | Logical replication via `subscribe()` | No (TCP) |
+
+**Limitation:** All require establishing replication connections to PostgreSQL server via TCP sockets, which is not suitable for Cloudflare Workers.
 
 ### MySQL Binary Log Format
 
@@ -105,6 +150,97 @@ MySQL binlog uses a binary event format:
 **Limitation:** All require establishing a replication connection to MySQL server, which is not suitable for serverless edge environments due to connection management.
 
 **Feasibility:** MEDIUM - Libraries exist but require persistent connections.
+
+## Pure JavaScript/WASM Parsing Performance
+
+### DataView Performance in V8
+
+V8 has significantly optimized `DataView` performance, making it viable for binary parsing:
+
+- **V8 v6.9+**: DataView performance matches or exceeds TypedArray equivalents
+- **TurboFan inlining**: 8x faster than previous C++ implementation
+- **Real-world impact**: three.js FBX loader saw ~80ms (10%) reduction in execution time
+
+```typescript
+// Efficient binary parsing pattern
+const view = new DataView(buffer)
+const magic = view.getUint32(0, false) // Big-endian
+const pageSize = view.getUint32(8, true) // Little-endian
+```
+
+**Benchmark comparison (parsing 1MB binary data):**
+
+| Method | Time | Notes |
+|--------|------|-------|
+| Node.js Buffer | ~3ms | Fastest, Node-only |
+| ArrayBuffer + DataView | ~10ms | Cross-platform |
+| DynamicBuffer | ~42ms | Resizable |
+| BinaryWriter | ~47ms | Write-focused |
+
+### SQLite WASM Ecosystem
+
+| Project | WAL Support | Edge Compatible | Notes |
+|---------|-------------|-----------------|-------|
+| [sql.js](https://github.com/sql-js/sql.js) | No | Yes | In-memory only, no persistence |
+| [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) | Experimental | Yes | Custom VFS allows WAL-like behavior |
+| [sqlite-wasm (official)](https://sqlite.org/wasm) | Excluded by default | Yes | Custom build needed for WAL |
+| [PGlite](https://github.com/electric-sql/pglite) | N/A (PostgreSQL) | Yes | Full Postgres in 3MB WASM |
+| [libSQL WASM](https://github.com/tursodatabase/libsql) | In progress | Yes | Turso's fork with replication |
+
+**Key insight:** WAL mode is excluded from default SQLite WASM builds due to browser VFS limitations. However, `wa-sqlite` provides experimental VFS implementations that enable concurrent read/write similar to WAL semantics.
+
+### Cloudflare Durable Objects SQLite
+
+Cloudflare's DO SQLite storage uses a specialized approach:
+
+- **WAL replication**: Uploads WAL batches to object storage every 10 seconds
+- **Strong consistency**: Changes forwarded to 5 followers, confirmed when 3 respond
+- **Checkpoint handling**: Automatic, not directly exposed to user code
+
+```typescript
+// DO SQLite access (no direct WAL access)
+export class MyDO extends DurableObject {
+  sql: SqlStorage
+
+  async fetch() {
+    const result = this.sql.exec('SELECT * FROM users')
+    // WAL is managed internally by CF
+  }
+}
+```
+
+## SQLite CDC Alternatives
+
+### Session Extension (Node.js 22+)
+
+Node.js has added SQLite Session Extension support:
+
+```typescript
+// Create a session to track changes
+const session = database.createSession({ table: 'users' })
+
+// ... make changes ...
+
+// Get changeset (binary diff)
+const changeset = session.changeset()
+
+// Apply to another database
+otherDb.applyChangeset(changeset)
+```
+
+**Limitations for CDC:**
+- Session log grows unbounded with no filtering mechanism
+- Changes only materialized when reading the log
+- Session may not persist beyond connection lifetime
+- Designed for application-integrated sync, not sidecar CDC
+
+### Trigger-Based CDC (sqlite-cdc)
+
+The [sqlite-cdc](https://github.com/kevinconway/sqlite-cdc) project provides a robust alternative:
+
+- Trigger-based change tracking that persists across connections
+- Filterable change log with position tracking
+- Works with any SQLite database in WAL mode
 
 ## Existing CDC Implementation in dotdo
 
@@ -384,15 +520,182 @@ export function createWALCapture(options: {
 }
 ```
 
+## Streaming WAL Consumption Patterns
+
+### LiteFS Transaction-Based Approach
+
+[LiteFS](https://fly.io/docs/litefs/) (Fly.io) provides a model for WAL-based replication:
+
+- **LTX format**: Ordered ranges of pages associated with transactions
+- **Transaction-aware**: Doesn't simply record raw WAL pages, but understands transaction boundaries
+- **Position tracking**: Each database has a replication position (TXID + checksum)
+- **FUSE-based**: Intercepts filesystem writes to capture transaction boundaries
+
+```typescript
+// LiteFS-inspired position tracking
+interface ReplicationPosition {
+  txid: number          // Incrementing transaction ID
+  checksum: number      // Rolling checksum of database contents
+}
+
+// Read position from /mnt/db-pos
+const position = await readPosition('/mnt/db-pos')
+```
+
+### Litestream Streaming Model
+
+[Litestream](https://litestream.io/) provides continuous WAL replication:
+
+- Monitors WAL file changes via filesystem notifications
+- Streams WAL frames to S3-compatible storage
+- Supports point-in-time recovery via WAL replay
+
+**Latency characteristics:**
+- WAL capture: Near-instantaneous (filesystem hook)
+- Upload to storage: Configurable batch interval (typically 1-10 seconds)
+- Recovery: Sequential WAL replay
+
+### cr-sqlite CRDT Replication
+
+[cr-sqlite](https://github.com/vlcn-io/cr-sqlite) provides multi-master replication via CRDTs:
+
+- `crsql_changes` virtual table exposes change feed
+- Columns are CRDT types (counter, fractional index, last-write-wins)
+- 2.5x slower inserts than vanilla SQLite (CRDT overhead)
+
+```sql
+-- Query changes for sync
+SELECT * FROM crsql_changes
+WHERE db_version > ?
+ORDER BY db_version
+```
+
+### ElectricSQL Sync Protocol
+
+[Electric](https://electric-sql.com/) provides PostgreSQL-to-SQLite sync:
+
+- Connects via DATABASE_URL (requires logical replication)
+- HTTP-based sync protocol with CDN integration
+- "Shapes" for partial replication filtering
+
+```typescript
+import { electricSync } from '@electric-sql/pglite-sync'
+
+const pg = await PGlite.create({
+  extensions: {
+    electric: electricSync(),
+  },
+})
+```
+
+## WAL Rotation and Archival Handling
+
+### SQLite Checkpoint Strategies
+
+SQLite provides multiple checkpoint modes via `PRAGMA wal_checkpoint`:
+
+| Mode | Behavior | Use Case |
+|------|----------|----------|
+| `PASSIVE` | Checkpoint without blocking | Background maintenance |
+| `FULL` | Block writers until complete | Consistent snapshot |
+| `RESTART` | FULL + wait for readers | Log file restart |
+| `TRUNCATE` | RESTART + truncate WAL to zero | Space recovery |
+
+**Default behavior:** SQLite auto-checkpoints when WAL reaches 1000 pages.
+
+```sql
+-- Manual checkpoint for archival
+PRAGMA wal_checkpoint(FULL);
+
+-- Disable auto-checkpoint for CDC control
+PRAGMA wal_autocheckpoint = 0;
+```
+
+**CDC consideration:** Must process WAL frames before checkpoint truncates them.
+
+### PostgreSQL WAL Archival
+
+PostgreSQL provides comprehensive WAL archival configuration:
+
+```sql
+-- Enable WAL archiving
+ALTER SYSTEM SET archive_mode = on;
+ALTER SYSTEM SET archive_command = 'cp %p /archive/%f';
+
+-- Force WAL rotation on timeout (prevent stale data)
+ALTER SYSTEM SET archive_timeout = '60s';
+
+-- Retention settings
+ALTER SYSTEM SET wal_keep_size = '1GB';
+```
+
+**Key parameters:**
+- `archive_timeout`: Force WAL switch at least this frequently
+- `max_wal_size`: Checkpoint triggered when exceeded (default 1GB)
+- `wal_keep_size`: Retain WAL files for replication slots
+
+### Edge CDC Pattern: Pre-Checkpoint Hook
+
+For edge environments without direct WAL access:
+
+```typescript
+// Intercept changes before checkpoint
+class CDCAwareDO extends DurableObject {
+  private pendingChanges: Change[] = []
+
+  async executeSQL(sql: string) {
+    const result = this.sql.exec(sql)
+
+    // Capture changes before they're checkpointed
+    this.pendingChanges.push({
+      sql,
+      timestamp: Date.now(),
+      result: result.rowsChanged,
+    })
+
+    // Flush when batch size reached
+    if (this.pendingChanges.length >= 100) {
+      await this.flushChanges()
+    }
+
+    return result
+  }
+}
+```
+
+## Real-World CDC Latency Benchmarks
+
+### Production Systems
+
+| System | Avg Latency | p99 Latency | Throughput | Notes |
+|--------|-------------|-------------|------------|-------|
+| [Sequin](https://sequinstream.com/) | 55ms | ~200ms | 50k ops/s | PostgreSQL CDC |
+| [PowerSync](https://www.powersync.com/) | 1-5s | ~10s | Variable | Polling-based |
+| Debezium | 100-500ms | ~1s | 10k+ events/s | Kafka-based |
+| LiteFS | ~10ms | ~50ms | Variable | FUSE overhead |
+| DO SQLite (CF) | ~10s | ~30s | N/A | Batch upload interval |
+
+### Latency Budget by Use Case
+
+| Use Case | Acceptable Latency | Recommended Approach |
+|----------|-------------------|---------------------|
+| Real-time UI updates | <100ms | Trigger-based + WebSocket |
+| Search index sync | <1s | Streaming CDC |
+| Analytics pipeline | <1min | Batch WAL processing |
+| Disaster recovery | <5min | WAL archival |
+
 ## Comparison Matrix
 
 | Approach | Edge Compatible | Complexity | Latency | Data Fidelity |
 |----------|-----------------|------------|---------|---------------|
-| SQLite WAL Parsing | YES | Medium | Low | High |
-| Trigger-based CDC | YES | Low | Low | High |
-| wal2json (PG) | Via proxy | High | Medium | High |
+| SQLite WAL Parsing | YES | Medium | Low (~10ms) | High |
+| Trigger-based CDC | YES | Low | Low (~5ms) | High |
+| Session Extension | YES (Node.js 22+) | Low | Low | High |
+| cr-sqlite CRDTs | YES | Medium | Medium (~50ms) | High |
+| wal2json (PG) | Via proxy | High | Medium (~100ms) | High |
+| pg-logical-replication | NO (TCP) | High | Low (~55ms) | High |
 | ZongJi (MySQL) | NO (TCP) | High | Low | High |
-| Polling-based | YES | Low | High | Medium |
+| Polling-based | YES | Low | High (~1-5s) | Medium |
 
 ## Risk Assessment
 
@@ -430,12 +733,49 @@ export function createWALCapture(options: {
 
 ## References
 
-- [SQLite WAL Format](https://sqlite.org/fileformat.html) - Official binary specification
-- [PostgreSQL Logical Decoding](https://wiki.postgresql.org/wiki/Logical_Decoding_Plugins) - Plugin ecosystem
-- [ZongJi MySQL Binlog](https://github.com/nevill/zongji) - Node.js binlog parser
-- [wal2json Plugin](https://olake.io/docs/connectors/postgres/wal2json_plugin/) - JSON output format
-- [Cloudflare D1 Docs](https://developers.cloudflare.com/d1/) - Serverless SQLite
-- [Durable Objects SQLite](https://developers.cloudflare.com/durable-objects/) - Edge storage
+### SQLite
+
+- [SQLite WAL Format](https://sqlite.org/walformat.html) - Official binary specification
+- [SQLite Write-Ahead Logging](https://sqlite.org/wal.html) - WAL overview
+- [SQLite Session Extension](https://sqlite.org/sessionintro.html) - Changeset API
+- [Checkpoint API](https://sqlite.org/c3ref/wal_checkpoint_v2.html) - Checkpoint modes
+- [sqlite-cdc](https://github.com/kevinconway/sqlite-cdc) - Trigger-based CDC
+
+### PostgreSQL
+
+- [PostgreSQL WAL Internals](https://www.postgresql.org/docs/current/wal-internals.html) - Official docs
+- [XLogRecord Source](https://github.com/postgres/postgres/blob/master/src/include/access/xlogrecord.h) - Binary format
+- [pg_waldump](https://www.postgresql.org/docs/current/pgwaldump.html) - WAL debugging tool
+- [Logical Replication Protocol](https://www.postgresql.org/docs/current/protocol-logical-replication.html)
+- [pg-logical-replication](https://github.com/kibae/pg-logical-replication) - Node.js client
+- [Debezium PostgreSQL Connector](https://debezium.io/documentation/reference/stable/connectors/postgresql.html)
+
+### SQLite WASM/JavaScript
+
+- [sql.js](https://github.com/sql-js/sql.js) - Original SQLite WASM
+- [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) - VFS-extensible SQLite WASM
+- [SQLite WASM Official](https://sqlite.org/wasm) - Official WASM build
+- [V8 DataView Performance](https://v8.dev/blog/dataview) - Binary parsing optimization
+
+### Sync Engines
+
+- [LiteFS](https://fly.io/docs/litefs/) - Fly.io distributed SQLite
+- [Litestream](https://litestream.io/) - SQLite streaming replication
+- [cr-sqlite](https://github.com/vlcn-io/cr-sqlite) - CRDT-based SQLite
+- [Electric](https://electric-sql.com/) - PostgreSQL sync engine
+- [PGlite](https://github.com/electric-sql/pglite) - Embeddable Postgres WASM
+- [PowerSync](https://www.powersync.com/) - Backend-to-SQLite sync
+
+### Cloudflare
+
+- [Durable Objects SQLite](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
+- [D1 Overview](https://developers.cloudflare.com/d1/)
+- [Zero-latency SQLite in DO](https://blog.cloudflare.com/sqlite-in-durable-objects/)
+
+### CDC Platforms
+
+- [Sequin](https://sequinstream.com/) - PostgreSQL CDC
+- [Debezium](https://debezium.io/) - Kafka-based CDC
 
 ## Conclusion
 

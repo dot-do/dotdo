@@ -319,6 +319,7 @@ export interface PatchState {
 
 import { WaitForEventManager } from '../../WaitForEventManager'
 import type { WorkflowStep } from '../../../lib/cloudflare/workflows'
+import type { ExactlyOnceContext } from '../../../db/primitives/exactly-once-context'
 
 /**
  * WorkflowContext encapsulates all per-execution state, enabling concurrent
@@ -331,6 +332,8 @@ export interface WorkflowContext {
   waitManager: WaitForEventManager | null
   /** CF Workflows step context for this workflow execution */
   workflowStep: WorkflowStep | null
+  /** ExactlyOnceContext for step deduplication with TTL-based cleanup */
+  exactlyOnce: ExactlyOnceContext
 }
 
 // ============================================================================

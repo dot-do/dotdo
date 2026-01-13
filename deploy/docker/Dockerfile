@@ -85,10 +85,11 @@ RUN mkdir -p /app/data && chown -R dotdo:dotdo /app
 # Environment variables
 ENV NODE_ENV=production \
     PORT=8787 \
-    # External state configuration
-    TURSO_URL="" \
-    TURSO_TOKEN="" \
-    # R2/S3 storage for Iceberg
+    # WorkOS auth domain for JWT validation
+    WORKOS_AUTH_DOMAIN="" \
+    # JWT from `do login` for R2 storage access
+    JWT_TOKEN="" \
+    # R2/S3 storage for Iceberg (optional, usually provided by JWT)
     R2_ENDPOINT="" \
     R2_ACCESS_KEY_ID="" \
     R2_SECRET_ACCESS_KEY="" \

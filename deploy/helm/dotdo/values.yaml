@@ -1,5 +1,8 @@
 # Default values for dotdo stateless Durable Objects deployment
 # This is a YAML-formatted file.
+#
+# Prerequisites:
+#   do login                         # Get JWT from oauth.do
 
 replicaCount: 3
 
@@ -93,15 +96,18 @@ autoscaling:
       enabled: false
       targetAverageValue: "500"
 
+# WorkOS authentication configuration
+workos:
+  # WorkOS auth domain for JWT validation
+  authDomain: ""
+
 # Environment variables (non-sensitive)
 env:
   # Node.js environment
   NODE_ENV: production
   # Log level
   LOG_LEVEL: info
-  # libSQL/Turso connection URL (token from secret)
-  TURSO_URL: ""
-  # R2-compatible storage endpoint
+  # R2-compatible storage endpoint (optional, defaults to Cloudflare R2)
   R2_ENDPOINT: ""
   R2_BUCKET: ""
   # Redis URL for cross-pod communication
@@ -116,9 +122,9 @@ secrets:
   # Create a new secret or use existing
   create: true
   existingSecret: ""
-  # Turso authentication token
-  tursoToken: ""
-  # R2/S3 credentials
+  # JWT token from `do login` for R2 storage access
+  jwtToken: ""
+  # R2/S3 credentials (optional, usually not needed with JWT auth)
   r2AccessKey: ""
   r2SecretKey: ""
   # Redis password

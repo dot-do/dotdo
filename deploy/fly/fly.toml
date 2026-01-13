@@ -1,5 +1,14 @@
 # fly.io configuration for dotdo stateless Durable Objects
 # See: https://fly.io/docs/reference/configuration/
+#
+# Prerequisites:
+#   do login                         # Get JWT from oauth.do
+#
+# Deploy:
+#   fly launch --no-deploy
+#   fly secrets set WORKOS_AUTH_DOMAIN=your-auth-domain.workos.com
+#   fly secrets set JWT_TOKEN=$(cat ~/.dotdo/jwt)
+#   fly deploy
 
 app = "dotdo"
 primary_region = "iad"
@@ -58,22 +67,20 @@ primary_region = "iad"
 
 # Secrets (set via fly secrets set)
 # Required:
-#   TURSO_URL        - LibSQL/Turso database URL
-#   TURSO_TOKEN      - Turso authentication token
+#   WORKOS_AUTH_DOMAIN - WorkOS auth domain for JWT validation
+#   JWT_TOKEN          - JWT from `do login` for R2 storage access
 #
-# Optional (for R2 storage):
-#   R2_ACCESS_KEY    - Cloudflare R2 access key
-#   R2_SECRET_KEY    - Cloudflare R2 secret key
-#   R2_ENDPOINT      - R2 endpoint URL
+# Optional (for R2 storage override):
+#   R2_ENDPOINT        - S3-compatible endpoint (default: Cloudflare R2)
+#   R2_BUCKET          - Bucket for Iceberg data
 #
 # Optional (for AI features):
-#   OPENAI_API_KEY   - OpenAI API key
-#   ANTHROPIC_API_KEY - Anthropic API key
+#   OPENAI_API_KEY     - OpenAI API key
+#   ANTHROPIC_API_KEY  - Anthropic API key
 
 [experimental]
   allowed_public_ports = []
   auto_rollback = true
 
 [deploy]
-  release_command = "node dist/migrate.js"
   strategy = "rolling"

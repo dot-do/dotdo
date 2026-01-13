@@ -57,12 +57,12 @@ spec:
                 name: {{ include "dotdo.configMapName" . }}
           env:
             # Secrets from secret resource
-            {{- if or .Values.secrets.tursoToken .Values.secrets.existingSecret }}
-            - name: TURSO_TOKEN
+            {{- if or .Values.secrets.jwtToken .Values.secrets.existingSecret }}
+            - name: JWT_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ include "dotdo.secretName" . }}
-                  key: turso-token
+                  key: jwt-token
                   optional: true
             {{- end }}
             {{- if or .Values.secrets.r2AccessKey .Values.secrets.existingSecret }}

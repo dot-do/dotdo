@@ -23,7 +23,26 @@ export {
   type SearchResult,
   type RangeFetcher,
   type InvertedIndexOptions,
+  type SearchOptions,
+  type BooleanSearchQuery,
+  type BM25Options,
+  type DocumentWithId,
 } from './inverted-index'
+
+// Analyzers
+export {
+  StandardAnalyzer,
+  NgramAnalyzer,
+  EdgeNgramAnalyzer,
+  createAnalyzer,
+  type Analyzer,
+  type TokenWithPosition,
+  type StandardAnalyzerOptions,
+  type NgramAnalyzerOptions,
+  type EdgeNgramAnalyzerOptions,
+  type AnalyzerOptions,
+  type AnalyzerType,
+} from './analyzers'
 
 // Posting List
 export {

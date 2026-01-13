@@ -42,9 +42,10 @@ RUN mkdir -p /app/data && chown -R dotdo:dotdo /app
 # Environment variables for development
 ENV NODE_ENV=development \
     PORT=8787 \
-    # External state - defaults for local development
-    TURSO_URL=http://turso-local:8080 \
-    TURSO_TOKEN="" \
+    # WorkOS auth domain for JWT validation
+    WORKOS_AUTH_DOMAIN="" \
+    # JWT from `do login` for R2 storage access
+    JWT_TOKEN="" \
     # R2/MinIO for local S3-compatible storage
     R2_ENDPOINT=http://minio:9000 \
     R2_ACCESS_KEY_ID=minioadmin \

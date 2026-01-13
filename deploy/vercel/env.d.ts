@@ -9,15 +9,15 @@
  */
 export interface VercelEnv {
   /**
-   * Turso/libSQL database URL
-   * @example 'libsql://my-db-username.turso.io'
+   * WorkOS auth domain for JWT validation
+   * @example 'your-auth-domain.workos.com'
    */
-  TURSO_URL: string
+  WORKOS_AUTH_DOMAIN: string
 
   /**
-   * Turso auth token
+   * JWT from `do login` for R2 storage access
    */
-  TURSO_TOKEN: string
+  JWT_TOKEN: string
 
   /**
    * Edge function region (optional)
@@ -67,19 +67,19 @@ export interface VercelEnv {
  * Environment with type assertions
  */
 export function getEnv(env: Record<string, string | undefined>): VercelEnv {
-  const tursoUrl = env.TURSO_URL
-  const tursoToken = env.TURSO_TOKEN
+  const workosAuthDomain = env.WORKOS_AUTH_DOMAIN
+  const jwtToken = env.JWT_TOKEN
 
-  if (!tursoUrl) {
-    throw new Error('TURSO_URL environment variable is required')
+  if (!workosAuthDomain) {
+    throw new Error('WORKOS_AUTH_DOMAIN environment variable is required')
   }
-  if (!tursoToken) {
-    throw new Error('TURSO_TOKEN environment variable is required')
+  if (!jwtToken) {
+    throw new Error('JWT_TOKEN environment variable is required')
   }
 
   return {
-    TURSO_URL: tursoUrl,
-    TURSO_TOKEN: tursoToken,
+    WORKOS_AUTH_DOMAIN: workosAuthDomain,
+    JWT_TOKEN: jwtToken,
     VERCEL_REGION: env.VERCEL_REGION,
     NODE_ID: env.NODE_ID || `${env.VERCEL_REGION || 'local'}-${Math.random().toString(36).slice(2, 8)}`,
     DO_CLASSES: env.DO_CLASSES,

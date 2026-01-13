@@ -3,6 +3,9 @@
 # Full-featured development environment with hot reload
 # =============================================================================
 #
+# Prerequisites:
+#   do login                         # Get JWT from oauth.do
+#
 # Usage:
 #   docker-compose up              # Start all services
 #   docker-compose up -d           # Start in background
@@ -32,9 +35,10 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=8787
-      # libSQL connection
-      - TURSO_URL=http://turso-local:8080
-      - TURSO_TOKEN=
+      # WorkOS auth domain for JWT validation
+      - WORKOS_AUTH_DOMAIN=${WORKOS_AUTH_DOMAIN:-}
+      # JWT from `do login` (or set manually)
+      - JWT_TOKEN=${JWT_TOKEN:-}
       # MinIO (S3-compatible) for R2 emulation
       - R2_ENDPOINT=http://minio:9000
       - R2_ACCESS_KEY_ID=minioadmin
@@ -43,8 +47,6 @@ services:
       # Logging
       - LOG_LEVEL=debug
     depends_on:
-      turso-local:
-        condition: service_healthy
       minio:
         condition: service_healthy
     networks:
@@ -55,31 +57,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-    restart: unless-stopped
-
-  # ---------------------------------------------------------------------------
-  # Turso Local - libSQL server for local development
-  # https://github.com/tursodatabase/libsql
-  # ---------------------------------------------------------------------------
-  turso-local:
-    image: ghcr.io/tursodatabase/libsql-server:latest
-    container_name: dotdo-turso
-    ports:
-      - "8080:8080"      # HTTP API
-      - "5001:5001"      # gRPC
-    volumes:
-      - turso-data:/var/lib/sqld
-    environment:
-      - SQLD_NODE=primary
-      - SQLD_HTTP_LISTEN_ADDR=0.0.0.0:8080
-    networks:
-      - dotdo-network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 5s
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
@@ -171,13 +148,13 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=8787
-      - TURSO_URL=http://turso-local:8080
+      - WORKOS_AUTH_DOMAIN=${WORKOS_AUTH_DOMAIN:-}
+      - JWT_TOKEN=${JWT_TOKEN:-}
       - R2_ENDPOINT=http://minio:9000
       - R2_ACCESS_KEY_ID=minioadmin
       - R2_SECRET_ACCESS_KEY=minioadmin
       - R2_BUCKET=dotdo-iceberg
     depends_on:
-      - turso-local
       - minio
     networks:
       - dotdo-network
@@ -205,7 +182,5 @@ networks:
 # Volumes
 # =============================================================================
 volumes:
-  turso-data:
-    driver: local
   minio-data:
     driver: local

@@ -12,6 +12,28 @@
 // =============================================================================
 
 /**
+ * Anthropic retry configuration
+ */
+export interface AnthropicRetryConfig {
+  /** Maximum number of retry attempts (default: 2) */
+  maxRetries?: number
+  /** Initial delay in milliseconds (default: 1000) */
+  initialDelay?: number
+  /** Maximum delay cap in milliseconds (default: 30000) */
+  maxDelay?: number
+  /** Backoff multiplier (default: 2) */
+  multiplier?: number
+  /** Jitter factor 0-1 (default: 0.25) */
+  jitter?: number
+  /** Circuit breaker configuration */
+  circuitBreaker?: {
+    failureThreshold: number
+    cooldownPeriod: number
+    successThreshold: number
+  }
+}
+
+/**
  * Anthropic client configuration options
  */
 export interface AnthropicConfig {
@@ -29,6 +51,8 @@ export interface AnthropicConfig {
   defaultHeaders?: Record<string, string>
   /** API version (default: 2023-06-01) */
   apiVersion?: string
+  /** Retry configuration using centralized retry handler */
+  retry?: AnthropicRetryConfig
 }
 
 // =============================================================================

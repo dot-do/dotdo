@@ -1061,3 +1061,353 @@ describe('Streaming Deduplication - Integration', () => {
     pipeline2.dispose()
   })
 })
+
+// ============================================================================
+// Performance Benchmark Tests (RED Phase)
+// ============================================================================
+
+describe('Streaming Deduplication - Performance Benchmarks', () => {
+  it('10k events processed in <100ms', () => {
+    // This test verifies that dedup with 10k events is fast
+    // Current O(n) implementation with JSON.stringify may degrade
+    // Expected O(1) Bloom filter should maintain constant time
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.global(),
+      trigger: new CountTrigger(100000),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const baseTime = Date.now()
+    const events: StreamEvent[] = []
+
+    // Pre-generate 10,000 events
+    for (let i = 0; i < 10000; i++) {
+      events.push(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Time the processing
+    const startTime = performance.now()
+
+    for (const event of events) {
+      pipeline.process(event)
+    }
+
+    const endTime = performance.now()
+    const totalMs = endTime - startTime
+
+    // Must complete 10k events in under 100ms
+    // This is the acceptance criteria from the issue
+    expect(totalMs).toBeLessThan(100)
+
+    pipeline.dispose()
+  })
+
+  it('constant time per-item lookup as set grows', () => {
+    // This test exposes O(n) lookup degradation
+    // With Set-based dedup, lookup time increases as set grows
+    // With Bloom filter, lookup time should stay constant
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.global(),
+      trigger: new CountTrigger(200000),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const baseTime = Date.now()
+
+    // Measure time for first 1k items
+    const events1k: StreamEvent[] = []
+    for (let i = 0; i < 1000; i++) {
+      events1k.push(generateUniqueEvent(i, baseTime + i))
+    }
+
+    const start1k = performance.now()
+    for (const event of events1k) {
+      pipeline.process(event)
+    }
+    const time1k = performance.now() - start1k
+
+    // Add 49k more items
+    for (let i = 1000; i < 50000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Measure time for next 1k items (after 50k already processed)
+    const events50k: StreamEvent[] = []
+    for (let i = 50000; i < 51000; i++) {
+      events50k.push(generateUniqueEvent(i, baseTime + i))
+    }
+
+    const start50k = performance.now()
+    for (const event of events50k) {
+      pipeline.process(event)
+    }
+    const time50k = performance.now() - start50k
+
+    // Add 49k more items
+    for (let i = 51000; i < 100000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Measure time for next 1k items (after 100k already processed)
+    const events100k: StreamEvent[] = []
+    for (let i = 100000; i < 101000; i++) {
+      events100k.push(generateUniqueEvent(i, baseTime + i))
+    }
+
+    const start100k = performance.now()
+    for (const event of events100k) {
+      pipeline.process(event)
+    }
+    const time100k = performance.now() - start100k
+
+    // With O(1) dedup, time should be roughly constant
+    // With O(n) dedup, time at 100k would be ~100x slower than at 1k
+    // We allow 3x variance for O(1) (jitter, GC, etc.)
+    const ratio = time100k / time1k
+
+    expect(ratio).toBeLessThan(3)
+
+    pipeline.dispose()
+  })
+})
+
+// ============================================================================
+// Rolling Hash Dedup Tests (RED Phase)
+// ============================================================================
+
+describe('Streaming Deduplication - Rolling Hash', () => {
+  it('rolling hash dedup for large objects', () => {
+    // Rolling hash allows efficient dedup of large objects
+    // Without serializing the entire object (avoids JSON.stringify)
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.global(),
+      trigger: new CountTrigger(100000),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+        // EXPECTED (not yet implemented):
+        // mode: 'rolling-hash',
+        // hashAlgorithm: 'xxhash', // Fast non-crypto hash
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const baseTime = Date.now()
+
+    // Create events with large payloads
+    interface LargeEvent extends StreamEvent {
+      largePayload: string
+    }
+
+    const events: LargeEvent[] = []
+    for (let i = 0; i < 1000; i++) {
+      events.push({
+        id: `event-${i}`,
+        userId: `user-${i}`,
+        timestamp: baseTime + i,
+        value: i,
+        category: 'test',
+        largePayload: 'x'.repeat(10000), // 10KB payload per event
+      })
+    }
+
+    // Time the processing
+    const startTime = performance.now()
+
+    for (const event of events) {
+      pipeline.process(event as StreamEvent)
+    }
+
+    const endTime = performance.now()
+    const totalMs = endTime - startTime
+
+    // With JSON.stringify: ~10MB of serialization
+    // With rolling hash: minimal serialization
+    // Should complete 1000 events with 10KB payloads in <50ms
+    expect(totalMs).toBeLessThan(50)
+
+    pipeline.dispose()
+  })
+
+  it('rolling hash incremental update', () => {
+    // Rolling hash can update incrementally when object changes
+    // This is faster than re-hashing the entire object
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.global(),
+      trigger: new CountTrigger(100000),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+        // EXPECTED:
+        // mode: 'rolling-hash',
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const baseTime = Date.now()
+
+    // Process initial events
+    for (let i = 0; i < 5000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Process updates to existing events (same id, different timestamp)
+    // With rolling hash, we should detect these as duplicates efficiently
+    const updateStart = performance.now()
+
+    for (let i = 0; i < 5000; i++) {
+      const event = generateUniqueEvent(i, baseTime + i + 100000)
+      pipeline.process(event)
+    }
+
+    const updateTime = performance.now() - updateStart
+
+    // Duplicate detection should be fast even with updates
+    expect(updateTime).toBeLessThan(100)
+
+    pipeline.dispose()
+  })
+})
+
+// ============================================================================
+// Bloom Filter Performance Tests (RED Phase)
+// ============================================================================
+
+describe('Streaming Deduplication - Bloom Filter Performance', () => {
+  it('bloom filter constant memory regardless of item count', () => {
+    // Bloom filter memory should be configured upfront and not grow
+    // Unlike Set which grows O(n) with items
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.global(),
+      trigger: new CountTrigger(1000000),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+        // EXPECTED:
+        // mode: 'bloom',
+        // expectedItems: 100000,
+        // falsePositiveRate: 0.01,
+        // This should use ~120KB regardless of actual items
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const baseTime = Date.now()
+
+    // Process 10k items
+    for (let i = 0; i < 10000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+    const memory10k = estimateDedupMemory(pipeline)
+
+    // Process 90k more items (100k total)
+    for (let i = 10000; i < 100000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+    const memory100k = estimateDedupMemory(pipeline)
+
+    // Memory should not grow significantly (within 20% variance)
+    const memoryRatio = memory100k / memory10k
+
+    expect(memoryRatio).toBeLessThan(1.2)
+
+    pipeline.dispose()
+  })
+
+  it('bloom filter O(k) lookup time', () => {
+    // Bloom filter lookup is O(k) where k = number of hash functions
+    // Typically k=7 for 1% FPR, so lookup is constant
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.global(),
+      trigger: new CountTrigger(1000000),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+        // EXPECTED:
+        // mode: 'bloom',
+        // expectedItems: 500000,
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const baseTime = Date.now()
+
+    // Build up a large set
+    for (let i = 0; i < 500000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Now test lookup performance with duplicates
+    const lookupEvents: StreamEvent[] = []
+    for (let i = 0; i < 10000; i++) {
+      lookupEvents.push(generateUniqueEvent(i, baseTime + i + 1000000))
+    }
+
+    const lookupStart = performance.now()
+    for (const event of lookupEvents) {
+      pipeline.process(event)
+    }
+    const lookupTime = performance.now() - lookupStart
+
+    // 10k lookups in a 500k item bloom filter should be fast
+    // O(k) where k~7 means each lookup is ~7 memory accesses
+    expect(lookupTime).toBeLessThan(50)
+
+    pipeline.dispose()
+  })
+
+  it('bloom filter false positive rate within bounds', () => {
+    // With 100k items and 1% target FPR, actual FPR should be <2%
+    // This test uses a tumbling window with EventTimeTrigger to ensure results emit
+
+    const pipeline = createStreamingPipeline<StreamEvent>({
+      windowAssigner: WindowManager.tumbling(hours(1)),
+      trigger: new EventTimeTrigger(),
+      deduplication: {
+        enabled: true,
+        keyExtractor: (e) => e.id,
+        // EXPECTED:
+        // mode: 'bloom',
+        // expectedItems: 100000,
+        // falsePositiveRate: 0.01,
+      },
+    }).aggregate({ count: { $count: {} } })
+
+    const results: IncrementalResult<StreamEvent>[] = []
+    pipeline.onResult((r) => results.push(r))
+
+    const baseTime = Date.now()
+
+    // Add 100k items to the filter
+    for (let i = 0; i < 100000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Process 100k NEW items (these should NOT be deduplicated)
+    // False positives will reduce the count below 100k
+    for (let i = 100000; i < 200000; i++) {
+      pipeline.process(generateUniqueEvent(i, baseTime + i))
+    }
+
+    // Advance watermark to trigger result
+    pipeline.advanceWatermark(baseTime + hours(1).toMillis())
+
+    // With 1% FPR, we expect ~99k of the second batch to pass through
+    // Total should be ~199k (100k + 99k)
+    const count = results[0]?.aggregations.get(undefined)?.count as number
+
+    // Allow up to 2% FPR (3960 false positives out of 100k)
+    expect(count).toBeGreaterThan(196000)
+    expect(count).toBeLessThanOrEqual(200000)
+
+    pipeline.dispose()
+  })
+})

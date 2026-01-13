@@ -28,8 +28,8 @@
     }
   ],
   "env": {
-    "TURSO_URL": "@turso_url",
-    "TURSO_TOKEN": "@turso_token"
+    "WORKOS_AUTH_DOMAIN": "@workos_auth_domain",
+    "JWT_TOKEN": "@jwt_token"
   },
   "regions": ["iad1", "sfo1", "cdg1", "hnd1", "syd1"]
 }

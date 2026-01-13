@@ -16,6 +16,7 @@
  */
 
 import type { PQCodebook } from '../../types/vector'
+import { l2DistanceSquared, splitIntoSubvectors as vectorOpsSplit } from './vector-ops'
 
 // ============================================================================
 // TYPES
@@ -111,15 +112,9 @@ function initializeCentroidsKMeansPlusPlus(
 
 /**
  * Compute squared L2 distance between two vectors
+ * Delegates to shared vector-ops implementation
  */
-function squaredL2Distance(a: Float32Array, b: Float32Array): number {
-  let sum = 0
-  for (let i = 0; i < a.length; i++) {
-    const diff = a[i]! - b[i]!
-    sum += diff * diff
-  }
-  return sum
-}
+const squaredL2Distance = l2DistanceSquared
 
 /**
  * Find the index of the nearest centroid
@@ -570,20 +565,10 @@ export class ProductQuantization {
 
   /**
    * Split a vector into M subvectors
+   * Delegates to shared vector-ops implementation
    */
   splitIntoSubvectors(vector: Float32Array): Float32Array[] {
-    const { numSubquantizers: M, subvectorDimension: subDim } = this.codebook
-    const subvectors: Float32Array[] = []
-
-    for (let m = 0; m < M; m++) {
-      const subvector = new Float32Array(subDim)
-      for (let d = 0; d < subDim; d++) {
-        subvector[d] = vector[m * subDim + d]!
-      }
-      subvectors.push(subvector)
-    }
-
-    return subvectors
+    return vectorOpsSplit(vector, this.codebook.numSubquantizers)
   }
 
   /**

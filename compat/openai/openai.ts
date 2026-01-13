@@ -52,6 +52,14 @@ import type {
   OpenAIErrorResponse,
   RequestOptions,
 } from './types'
+import {
+  createRetryHandler,
+  parseRetryAfter,
+  type RetryHandler,
+  type RetryConfig,
+  type CircuitBreakerConfig,
+} from '../core/retry'
+import { fromOpenAIError, type CompatError } from '../core/errors'
 
 // =============================================================================
 // Configuration
@@ -60,6 +68,24 @@ import type {
 const DEFAULT_BASE_URL = 'https://api.openai.com'
 const DEFAULT_TIMEOUT = 600000 // 10 minutes (OpenAI's default for completions)
 const MAX_RETRIES = 2
+
+/**
+ * OpenAI-specific retry configuration
+ */
+export interface OpenAIRetryConfig {
+  /** Maximum number of retry attempts (default: 2) */
+  maxRetries?: number
+  /** Initial delay in milliseconds (default: 1000) */
+  initialDelay?: number
+  /** Maximum delay cap in milliseconds (default: 32000) */
+  maxDelay?: number
+  /** Backoff multiplier (default: 2) */
+  multiplier?: number
+  /** Jitter factor 0-1 (default: 0.25) */
+  jitter?: number
+  /** Circuit breaker configuration */
+  circuitBreaker?: CircuitBreakerConfig
+}
 
 /**
  * OpenAI client configuration
@@ -79,6 +105,8 @@ export interface OpenAIConfig {
   fetch?: typeof fetch
   /** Default headers to include in all requests */
   defaultHeaders?: Record<string, string>
+  /** Retry configuration using centralized retry handler */
+  retry?: OpenAIRetryConfig
 }
 
 // =============================================================================
@@ -87,22 +115,95 @@ export interface OpenAIConfig {
 
 /**
  * OpenAI API Error
+ *
+ * Enhanced with unified CompatError properties for cross-SDK consistency.
+ * Preserves all original OpenAI error properties for backward compatibility.
+ *
+ * @example Unified error handling
+ * ```typescript
+ * import { isCompatError } from '@dotdo/compat/core'
+ *
+ * try {
+ *   await openai.chat.completions.create({ model: 'gpt-4', messages: [] })
+ * } catch (error) {
+ *   if (isCompatError(error)) {
+ *     console.log(error.sdk)        // 'openai'
+ *     console.log(error.retryable)  // true for rate limits
+ *   }
+ *   // Original OpenAI properties still available
+ *   if (error instanceof OpenAIError) {
+ *     console.log(error.type)       // 'rate_limit_error'
+ *     console.log(error.code)       // 'rate_limit_exceeded'
+ *   }
+ * }
+ * ```
  */
 export class OpenAIError extends Error {
+  /** HTTP status code */
   status: number
+  /** OpenAI error code */
   code?: string
+  /** OpenAI error type */
   type: string
+  /** Parameter that caused the error */
   param?: string
+  /** Request ID for debugging */
   requestId?: string
+
+  // CompatError-compatible properties for unified error handling
+  /** SDK identifier for cross-SDK error handling */
+  readonly sdk: string = 'openai'
+  /** Normalized error code (SCREAMING_SNAKE_CASE) */
+  readonly compatCode: string
+  /** HTTP status code (alias for consistency with CompatError) */
+  readonly statusCode: number
+  /** Whether this error is safe to retry */
+  readonly retryable: boolean
 
   constructor(error: OpenAIAPIError, status: number, requestId?: string) {
     super(error.message)
     this.name = 'OpenAIError'
     this.status = status
-    this.code = error.code
+    this.statusCode = status
+    this.code = error.code ?? undefined
     this.type = error.type
-    this.param = error.param
+    this.param = error.param ?? undefined
     this.requestId = requestId
+
+    // Generate normalized CompatError properties
+    const compatError = fromOpenAIError(error, status, requestId)
+    this.compatCode = compatError.code
+    this.retryable = compatError.retryable
+  }
+
+  /**
+   * Convert to a normalized CompatError instance
+   */
+  toCompatError(): CompatError {
+    return fromOpenAIError(
+      { message: this.message, type: this.type, code: this.code ?? null, param: this.param ?? null },
+      this.status,
+      this.requestId
+    )
+  }
+
+  /**
+   * Serialize to JSON with both OpenAI and compat properties
+   */
+  toJSON(): Record<string, unknown> {
+    return {
+      name: this.name,
+      message: this.message,
+      status: this.status,
+      code: this.code,
+      type: this.type,
+      param: this.param,
+      requestId: this.requestId,
+      // Compat properties
+      sdk: this.sdk,
+      compatCode: this.compatCode,
+      retryable: this.retryable,
+    }
   }
 }
 
@@ -390,6 +491,9 @@ export class OpenAI {
   private _fetch: typeof fetch
   private defaultHeaders: Record<string, string>
 
+  /** Retry handler for centralized retry logic */
+  readonly _retryHandler: RetryHandler
+
   // Resources
   readonly chat: Chat
   readonly embeddings: Embeddings
@@ -405,9 +509,20 @@ export class OpenAI {
     this.organization = config.organization
     this.baseURL = (config.baseURL ?? DEFAULT_BASE_URL).replace(/\/$/, '')
     this.timeout = config.timeout ?? DEFAULT_TIMEOUT
-    this.maxRetries = config.maxRetries ?? MAX_RETRIES
+    this.maxRetries = config.retry?.maxRetries ?? config.maxRetries ?? MAX_RETRIES
     this._fetch = config.fetch ?? globalThis.fetch.bind(globalThis)
     this.defaultHeaders = config.defaultHeaders ?? {}
+
+    // Initialize centralized retry handler
+    this._retryHandler = createRetryHandler({
+      maxRetries: this.maxRetries,
+      initialDelay: config.retry?.initialDelay ?? 1000,
+      maxDelay: config.retry?.maxDelay ?? 32000,
+      multiplier: config.retry?.multiplier ?? 2,
+      jitter: config.retry?.jitter ?? 0.25,
+      timeoutBudget: this.timeout,
+      circuitBreaker: config.retry?.circuitBreaker,
+    })
 
     // Initialize resources
     this.chat = new Chat(this)
@@ -428,43 +543,38 @@ export class OpenAI {
     const url = `${this.baseURL}${path}`
     const headers = this.buildHeaders(options?.headers)
 
-    let lastError: Error | null = null
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        options?.timeout ?? this.timeout
+      )
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(
-          () => controller.abort(),
-          options?.timeout ?? this.timeout
-        )
+        const response = await this._fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          signal: options?.signal ?? controller.signal,
+        })
 
-        try {
-          const response = await this._fetch(url, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(body),
-            signal: options?.signal ?? controller.signal,
-          })
+        const requestId = response.headers.get('x-request-id') ?? undefined
 
-          const requestId = response.headers.get('x-request-id') ?? undefined
+        if (!response.ok) {
+          const errorData = (await response.json()) as OpenAIErrorResponse
 
-          if (!response.ok) {
-            const errorData = (await response.json()) as OpenAIErrorResponse
+          // Don't retry client errors (4xx except 429)
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
             throw new OpenAIError(errorData.error, response.status, requestId)
           }
 
-          return (await response.json()) as T
-        } finally {
-          clearTimeout(timeoutId)
-        }
-      } catch (error) {
-        lastError = error as Error
-
-        // Don't retry client errors (4xx)
-        if (error instanceof OpenAIError && error.status >= 400 && error.status < 500) {
+          // For retryable errors, throw with status for retry handler
+          const error = new OpenAIError(errorData.error, response.status, requestId)
           throw error
         }
 
+        return (await response.json()) as T
+      } catch (error) {
         // Don't retry abort errors
         if (error instanceof Error && error.name === 'AbortError') {
           throw new OpenAIError(
@@ -472,16 +582,11 @@ export class OpenAI {
             408
           )
         }
-
-        // Retry with exponential backoff
-        if (attempt < this.maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
-          await this.sleep(delay)
-        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    })
   }
 
   /**
@@ -534,59 +639,46 @@ export class OpenAI {
     const url = `${this.baseURL}${path}`
     const headers = this.buildHeaders(options?.headers)
 
-    let lastError: Error | null = null
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        options?.timeout ?? this.timeout
+      )
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(
-          () => controller.abort(),
-          options?.timeout ?? this.timeout
-        )
+        const response = await this._fetch(url, {
+          method: 'GET',
+          headers,
+          signal: options?.signal ?? controller.signal,
+        })
 
-        try {
-          const response = await this._fetch(url, {
-            method: 'GET',
-            headers,
-            signal: options?.signal ?? controller.signal,
-          })
+        const requestId = response.headers.get('x-request-id') ?? undefined
 
-          const requestId = response.headers.get('x-request-id') ?? undefined
+        if (!response.ok) {
+          const errorData = (await response.json()) as OpenAIErrorResponse
 
-          if (!response.ok) {
-            const errorData = (await response.json()) as OpenAIErrorResponse
+          // Don't retry client errors (4xx except 429)
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
             throw new OpenAIError(errorData.error, response.status, requestId)
           }
 
-          return (await response.json()) as T
-        } finally {
-          clearTimeout(timeoutId)
+          throw new OpenAIError(errorData.error, response.status, requestId)
         }
+
+        return (await response.json()) as T
       } catch (error) {
-        lastError = error as Error
-
-        // Don't retry client errors (4xx)
-        if (error instanceof OpenAIError && error.status >= 400 && error.status < 500) {
-          throw error
-        }
-
-        // Don't retry abort errors
         if (error instanceof Error && error.name === 'AbortError') {
           throw new OpenAIError(
             { type: 'api_error', message: 'Request timed out' },
             408
           )
         }
-
-        // Retry with exponential backoff
-        if (attempt < this.maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
-          await this.sleep(delay)
-        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    })
   }
 
   /**
@@ -600,59 +692,46 @@ export class OpenAI {
     const url = `${this.baseURL}${path}`
     const headers = this.buildHeaders(options?.headers)
 
-    let lastError: Error | null = null
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        options?.timeout ?? this.timeout
+      )
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(
-          () => controller.abort(),
-          options?.timeout ?? this.timeout
-        )
+        const response = await this._fetch(url, {
+          method: 'DELETE',
+          headers,
+          signal: options?.signal ?? controller.signal,
+        })
 
-        try {
-          const response = await this._fetch(url, {
-            method: 'DELETE',
-            headers,
-            signal: options?.signal ?? controller.signal,
-          })
+        const requestId = response.headers.get('x-request-id') ?? undefined
 
-          const requestId = response.headers.get('x-request-id') ?? undefined
+        if (!response.ok) {
+          const errorData = (await response.json()) as OpenAIErrorResponse
 
-          if (!response.ok) {
-            const errorData = (await response.json()) as OpenAIErrorResponse
+          // Don't retry client errors (4xx except 429)
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
             throw new OpenAIError(errorData.error, response.status, requestId)
           }
 
-          return (await response.json()) as T
-        } finally {
-          clearTimeout(timeoutId)
+          throw new OpenAIError(errorData.error, response.status, requestId)
         }
+
+        return (await response.json()) as T
       } catch (error) {
-        lastError = error as Error
-
-        // Don't retry client errors (4xx)
-        if (error instanceof OpenAIError && error.status >= 400 && error.status < 500) {
-          throw error
-        }
-
-        // Don't retry abort errors
         if (error instanceof Error && error.name === 'AbortError') {
           throw new OpenAIError(
             { type: 'api_error', message: 'Request timed out' },
             408
           )
         }
-
-        // Retry with exponential backoff
-        if (attempt < this.maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
-          await this.sleep(delay)
-        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    })
   }
 
   /**
@@ -676,60 +755,47 @@ export class OpenAI {
       headers['OpenAI-Organization'] = this.organization
     }
 
-    let lastError: Error | null = null
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        options?.timeout ?? this.timeout
+      )
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(
-          () => controller.abort(),
-          options?.timeout ?? this.timeout
-        )
+        const response = await this._fetch(url, {
+          method: 'POST',
+          headers,
+          body: formData,
+          signal: options?.signal ?? controller.signal,
+        })
 
-        try {
-          const response = await this._fetch(url, {
-            method: 'POST',
-            headers,
-            body: formData,
-            signal: options?.signal ?? controller.signal,
-          })
+        const requestId = response.headers.get('x-request-id') ?? undefined
 
-          const requestId = response.headers.get('x-request-id') ?? undefined
+        if (!response.ok) {
+          const errorData = (await response.json()) as OpenAIErrorResponse
 
-          if (!response.ok) {
-            const errorData = (await response.json()) as OpenAIErrorResponse
+          // Don't retry client errors (4xx except 429)
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
             throw new OpenAIError(errorData.error, response.status, requestId)
           }
 
-          return (await response.json()) as T
-        } finally {
-          clearTimeout(timeoutId)
+          throw new OpenAIError(errorData.error, response.status, requestId)
         }
+
+        return (await response.json()) as T
       } catch (error) {
-        lastError = error as Error
-
-        // Don't retry client errors (4xx)
-        if (error instanceof OpenAIError && error.status >= 400 && error.status < 500) {
-          throw error
-        }
-
-        // Don't retry abort errors
         if (error instanceof Error && error.name === 'AbortError') {
           throw new OpenAIError(
             { type: 'api_error', message: 'Request timed out' },
             408
           )
         }
-
-        // Retry with exponential backoff
-        if (attempt < this.maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
-          await this.sleep(delay)
-        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    })
   }
 
   /**
@@ -748,13 +814,6 @@ export class OpenAI {
     }
 
     return headers
-  }
-
-  /**
-   * Sleep utility
-   */
-  private sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms))
   }
 }
 

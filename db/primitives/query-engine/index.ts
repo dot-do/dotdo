@@ -159,6 +159,24 @@ export {
   type ParsedSelect,
 } from './parsers/sql-parser'
 
+// Common parser primitives (shared infrastructure)
+export {
+  // Tokenizer
+  Tokenizer,
+  TokenType,
+  type Token,
+  type TokenizerOptions,
+  TokenizerError,
+
+  // AST Builder
+  ASTBuilder,
+
+  // Value parsing utilities
+  parseStringLiteral,
+  parseNumericLiteral,
+  parseBooleanLiteral,
+} from './parsers/common'
+
 // =============================================================================
 // Query Planner
 // =============================================================================

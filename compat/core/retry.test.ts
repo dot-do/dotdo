@@ -311,6 +311,10 @@ describe('Retry Decisions', () => {
       expect(isRetryableStatus(504)).toBe(true)
     })
 
+    it('retries on 529 Overloaded (Anthropic)', () => {
+      expect(isRetryableStatus(529)).toBe(true)
+    })
+
     it('does NOT retry on 400 Bad Request', () => {
       expect(isRetryableStatus(400)).toBe(false)
     })

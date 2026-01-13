@@ -1,6 +1,6 @@
 # Docker Deployment for dotdo
 
-This directory contains Docker configuration for running stateless Durable Objects on workerd/miniflare with external state management (libSQL/Turso + R2/S3).
+This directory contains Docker configuration for running stateless Durable Objects on workerd/miniflare with JWT-authorized Iceberg state storage on R2/S3.
 
 ## Architecture
 
@@ -19,15 +19,20 @@ This directory contains Docker configuration for running stateless Durable Objec
                     |                     |                     |
                     +---------------------+---------------------+
                                           |
-                    +---------------------+---------------------+
-                    |                                           |
-           +--------v--------+                         +--------v--------+
-           |     Turso       |                         |   R2 / MinIO    |
-           |    (libSQL)     |                         |    (Iceberg)    |
-           +-----------------+                         +-----------------+
+                                 +--------v--------+
+                                 |   R2 / MinIO    |
+                                 |    (Iceberg)    |
+                                 +-----------------+
 ```
 
 ## Quick Start
+
+### Prerequisites
+
+```bash
+# Login first to get JWT
+do login
+```
 
 ### Local Development
 
@@ -50,7 +55,6 @@ docker-compose down -v
 
 The development stack includes:
 - **app** - dotdo with hot reload (port 8787)
-- **turso-local** - Local libSQL server (port 8080)
 - **minio** - S3-compatible storage (API: 9000, Console: 9001)
 - **traefik** - Reverse proxy (HTTP: 80, Dashboard: 8081)
 
@@ -80,12 +84,8 @@ docker-compose -f docker-compose.prod.yml up -d
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `TURSO_URL` | libSQL/Turso connection URL | `libsql://mydb-org.turso.io` |
-| `TURSO_TOKEN` | Turso authentication token | `eyJhbGc...` |
-| `R2_ENDPOINT` | R2 or S3-compatible endpoint | `https://account.r2.cloudflarestorage.com` |
-| `R2_ACCESS_KEY_ID` | S3 access key | `AKIAIOSFODNN7EXAMPLE` |
-| `R2_SECRET_ACCESS_KEY` | S3 secret key | `wJalrXUtnFEMI/K7MDENG/...` |
-| `R2_BUCKET` | Bucket name for Iceberg data | `dotdo-iceberg` |
+| `WORKOS_AUTH_DOMAIN` | WorkOS auth domain for JWT validation | `your-auth-domain.workos.com` |
+| `JWT_TOKEN` | JWT from `do login` for R2 storage access | `eyJhbGc...` |
 
 ### Optional
 
@@ -94,6 +94,8 @@ docker-compose -f docker-compose.prod.yml up -d
 | `NODE_ENV` | Environment mode | `production` |
 | `PORT` | Application port | `8787` |
 | `LOG_LEVEL` | Logging verbosity | `info` |
+| `R2_ENDPOINT` | R2 or S3-compatible endpoint | (from JWT) |
+| `R2_BUCKET` | Bucket name for Iceberg data | `dotdo-iceberg` |
 | `DOMAIN` | Production domain | `dotdo.local` |
 | `REPLICAS` | Number of app replicas | `2` |
 | `ACME_EMAIL` | Email for Let's Encrypt | `admin@dotdo.dev` |
@@ -160,7 +162,6 @@ Docker health checks are configured with:
 dotdo-network (bridge)
   |
   +-- app (8787)
-  +-- turso-local (8080, 5001)
   +-- minio (9000, 9001)
   +-- traefik (80, 443, 8081)
 ```
@@ -205,16 +206,6 @@ docker-compose logs app
 
 # Check health
 docker inspect --format='{{json .State.Health}}' dotdo-app | jq
-```
-
-### Connection to Turso fails
-
-```bash
-# Test connection from container
-docker exec -it dotdo-app wget -O- http://turso-local:8080/health
-
-# Check environment
-docker exec -it dotdo-app printenv | grep TURSO
 ```
 
 ### MinIO bucket not created

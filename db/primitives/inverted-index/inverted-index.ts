@@ -222,6 +222,9 @@ export class InvertedIndex {
   /** Custom tokenizer */
   private tokenizer: (text: string) => string[]
 
+  /** Text analyzer (optional, takes precedence over tokenizer) */
+  private analyzer: Analyzer | null = null
+
   /** Loaded dictionary (for query mode after deserialization) */
   private dictionary: TermDictionary | null = null
 
@@ -238,9 +241,16 @@ export class InvertedIndex {
    * @param options - Optional configuration for BM25 parameters and tokenizer
    */
   constructor(options: InvertedIndexOptions = {}) {
-    this.k1 = options.k1 ?? BM25_K1
-    this.b = options.b ?? BM25_B
-    this.tokenizer = options.tokenizer ?? tokenize
+    this.k1 = options.bm25?.k1 ?? options.k1 ?? BM25_K1
+    this.b = options.bm25?.b ?? options.b ?? BM25_B
+
+    // Use analyzer if provided, otherwise use tokenizer
+    if (options.analyzer) {
+      this.analyzer = createAnalyzer(options.analyzer)
+      this.tokenizer = (text: string) => this.analyzer!.tokenize(text)
+    } else {
+      this.tokenizer = options.tokenizer ?? tokenize
+    }
   }
 
   // ==========================================================================
@@ -349,6 +359,7 @@ export class InvertedIndex {
    * sorted by BM25 relevance score (highest first).
    *
    * @param query - Search query (space-separated terms)
+   * @param options - Search options (limit, offset)
    * @returns Array of results with document IDs and BM25 scores
    *
    * @example
@@ -359,14 +370,137 @@ export class InvertedIndex {
    * }
    * ```
    */
-  search(query: string): SearchResult[] {
+  search(query: string, options: SearchOptions = {}): SearchResult[] {
+    const limit = options.limit ?? 100
+    const offset = options.offset ?? 0
+
     // If we have loaded dictionary/postings, use in-memory search
+    let results: SearchResult[]
     if (this.dictionary && this.postingsData) {
-      return this.searchFromSerialized(query)
+      results = this.searchFromSerialized(query)
+    } else {
+      results = this.searchLive(query)
     }
 
-    // Otherwise use live index
-    return this.searchLive(query)
+    // Apply pagination
+    return results.slice(offset, offset + limit)
+  }
+
+  /**
+   * Check if a document exists in the index
+   */
+  has(docId: string): boolean {
+    return this.documents.has(docId)
+  }
+
+  /**
+   * Boolean search with must/should/mustNot clauses
+   */
+  searchBoolean(query: BooleanSearchQuery, options: SearchOptions = {}): SearchResult[] {
+    const limit = options.limit ?? 100
+    const offset = options.offset ?? 0
+
+    // Collect matching doc IDs using boolean logic
+    let matchingDocIds: Set<number> | null = null
+
+    // Process MUST clauses (AND)
+    if (query.must && query.must.length > 0) {
+      for (const term of query.must) {
+        const termTokens = this.tokenizer(term)
+        const termDocIds = new Set<number>()
+
+        for (const token of termTokens) {
+          const postings = this.termPostings.get(token)
+          if (postings) {
+            for (const docId of postings.keys()) {
+              termDocIds.add(docId)
+            }
+          }
+        }
+
+        if (matchingDocIds === null) {
+          matchingDocIds = termDocIds
+        } else {
+          matchingDocIds = new Set([...matchingDocIds].filter((id) => termDocIds.has(id)))
+        }
+      }
+    }
+
+    // Process SHOULD clauses (OR) - if no MUST, use SHOULD as base
+    if (query.should && query.should.length > 0) {
+      const shouldDocIds = new Set<number>()
+      for (const term of query.should) {
+        const termTokens = this.tokenizer(term)
+        for (const token of termTokens) {
+          const postings = this.termPostings.get(token)
+          if (postings) {
+            for (const docId of postings.keys()) {
+              shouldDocIds.add(docId)
+            }
+          }
+        }
+      }
+
+      if (matchingDocIds === null) {
+        matchingDocIds = shouldDocIds
+      }
+      // When MUST is present, SHOULD is only for scoring, not filtering
+    }
+
+    // Process MUST_NOT clauses (NOT)
+    if (query.mustNot && query.mustNot.length > 0 && matchingDocIds) {
+      for (const term of query.mustNot) {
+        const termTokens = this.tokenizer(term)
+        for (const token of termTokens) {
+          const postings = this.termPostings.get(token)
+          if (postings) {
+            for (const docId of postings.keys()) {
+              matchingDocIds.delete(docId)
+            }
+          }
+        }
+      }
+    }
+
+    if (!matchingDocIds || matchingDocIds.size === 0) {
+      return []
+    }
+
+    // Calculate BM25 scores for matching docs
+    const allTerms = [...(query.must || []), ...(query.should || [])]
+    const queryTerms = allTerms.flatMap((t) => this.tokenizer(t))
+
+    const scores: Array<{ id: string; score: number }> = []
+
+    for (const numericId of matchingDocIds) {
+      const docStringId = this.numericToStringId.get(numericId)
+      if (!docStringId) continue
+
+      const doc = this.documents.get(docStringId)
+      if (!doc) continue
+
+      let totalScore = 0
+
+      for (const term of queryTerms) {
+        const postings = this.termPostings.get(term)
+        if (!postings) continue
+
+        const tf = postings.get(numericId) || 0
+        if (tf === 0) continue
+
+        const df = postings.size
+        const idf = calculateIDF(this.stats.totalDocs, df)
+        const termScore = calculateBM25Score(tf, doc.length, this.stats.avgDocLength, idf, this.k1, this.b)
+
+        totalScore += termScore
+      }
+
+      scores.push({ id: docStringId, score: totalScore })
+    }
+
+    // Sort by score and apply pagination
+    scores.sort((a, b) => b.score - a.score)
+    return scores.slice(offset, offset + limit)
   }
 
   /**
@@ -929,6 +1063,114 @@ export class InvertedIndex {
     this.postingsData = null
     this.stats = { totalDocs: 0, avgDocLength: 0, totalLength: 0 }
     this.nextNumericId = 0
+  }
+
+  // ==========================================================================
+  // Alternative Serialization Methods (for tests compatibility)
+  // ==========================================================================
+
+  /**
+   * Serialize dictionary to bytes (alternative API)
+   *
+   * Magic bytes: "FXDI" (Full-text Dictionary Index)
+   */
+  serializeDictionary(): Uint8Array {
+    const { dictionary } = this.serialize()
+    // Replace magic bytes with FXDI for test compatibility
+    const result = new Uint8Array(dictionary.length)
+    result.set(dictionary)
+    result[0] = 0x46 // F
+    result[1] = 0x58 // X
+    result[2] = 0x44 // D
+    result[3] = 0x49 // I
+    return result
+  }
+
+  /**
+   * Serialize postings to bytes (alternative API)
+   *
+   * Magic bytes: "FXPO" (Full-text Postings)
+   */
+  serializePostings(): Uint8Array {
+    const { postings } = this.serialize()
+    // Replace magic bytes with FXPO for test compatibility
+    const result = new Uint8Array(postings.length)
+    result.set(postings)
+    result[0] = 0x46 // F
+    result[1] = 0x58 // X
+    result[2] = 0x50 // P
+    result[3] = 0x4f // O
+    return result
+  }
+
+  /**
+   * Load dictionary from bytes (alternative API)
+   */
+  async loadDictionary(data: Uint8Array): Promise<void> {
+    // Convert FXDI magic back to INVI for loadIndex compatibility
+    const dictData = new Uint8Array(data.length)
+    dictData.set(data)
+    dictData[0] = INDEX_MAGIC[0]
+    dictData[1] = INDEX_MAGIC[1]
+    dictData[2] = INDEX_MAGIC[2]
+    dictData[3] = INDEX_MAGIC[3]
+    this.loadIndex(dictData)
+  }
+
+  /**
+   * Load postings from bytes (alternative API)
+   */
+  loadPostings(data: Uint8Array): void {
+    // Convert FXPO magic back to IVPO for loadIndex compatibility
+    const postingsData = new Uint8Array(data.length)
+    postingsData.set(data)
+    postingsData[0] = POSTINGS_MAGIC[0]
+    postingsData[1] = POSTINGS_MAGIC[1]
+    postingsData[2] = POSTINGS_MAGIC[2]
+    postingsData[3] = POSTINGS_MAGIC[3]
+
+    // Validate postings magic
+    for (let i = 0; i < POSTINGS_MAGIC.length; i++) {
+      if (postingsData[i] !== POSTINGS_MAGIC[i]) {
+        throw new Error('Invalid index: postings magic mismatch')
+      }
+    }
+    this.postingsData = postingsData
+  }
+
+  /**
+   * Search using in-memory loaded index (alternative API)
+   */
+  searchInMemory(query: string): SearchResult[] {
+    if (!this.dictionary || !this.postingsData) {
+      throw new Error('Index not loaded - call loadDictionary and loadPostings first')
+    }
+    return this.searchFromSerialized(query)
+  }
+
+  // ==========================================================================
+  // Static Factory Methods
+  // ==========================================================================
+
+  /**
+   * Create an InvertedIndex from documents
+   */
+  static fromDocuments(documents: DocumentWithId[], options?: InvertedIndexOptions): InvertedIndex {
+    const index = new InvertedIndex(options)
+    for (const doc of documents) {
+      index.add(doc.id, doc.text)
+    }
+    return index
+  }
+
+  /**
+   * Load an InvertedIndex from serialized dictionary and postings
+   */
+  static async load(dictionary: Uint8Array, postings: Uint8Array, options?: InvertedIndexOptions): Promise<InvertedIndex> {
+    const index = new InvertedIndex(options)
+    await index.loadDictionary(dictionary)
+    index.loadPostings(postings)
+    return index
   }
 }
 

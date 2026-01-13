@@ -1,17 +1,15 @@
 # =============================================================================
 # dotdo - Production Stack
-# Stateless DO deployment with external state (Turso + R2)
+# Stateless DO deployment with JWT-authorized Iceberg storage
 # =============================================================================
+#
+# Prerequisites:
+#   do login                         # Get JWT from oauth.do
 #
 # Usage:
 #   docker-compose -f docker-compose.prod.yml up -d
 #   docker-compose -f docker-compose.prod.yml logs -f
 #   docker-compose -f docker-compose.prod.yml down
-#
-# Prerequisites:
-#   - Set environment variables in .env.prod or export them
-#   - External Turso database provisioned
-#   - R2 or S3-compatible storage configured
 #
 # =============================================================================
 
@@ -30,13 +28,14 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=8787
-      # External libSQL/Turso (REQUIRED)
-      - TURSO_URL=${TURSO_URL:?TURSO_URL is required}
-      - TURSO_TOKEN=${TURSO_TOKEN:?TURSO_TOKEN is required}
-      # R2/S3 Storage for Iceberg (REQUIRED)
-      - R2_ENDPOINT=${R2_ENDPOINT:?R2_ENDPOINT is required}
-      - R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID is required}
-      - R2_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY is required}
+      # WorkOS auth domain for JWT validation (REQUIRED)
+      - WORKOS_AUTH_DOMAIN=${WORKOS_AUTH_DOMAIN:?WORKOS_AUTH_DOMAIN is required}
+      # JWT from `do login` for R2 storage access (REQUIRED)
+      - JWT_TOKEN=${JWT_TOKEN:?JWT_TOKEN is required}
+      # R2/S3 Storage for Iceberg (optional, usually provided by JWT)
+      - R2_ENDPOINT=${R2_ENDPOINT:-}
+      - R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:-}
+      - R2_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY:-}
       - R2_BUCKET=${R2_BUCKET:-dotdo-iceberg}
       # Observability
       - LOG_LEVEL=${LOG_LEVEL:-info}

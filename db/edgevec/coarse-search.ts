@@ -14,6 +14,8 @@
  * @module db/edgevec/coarse-search
  */
 
+import { cosineDistance, dotProduct, l2DistanceSquared, magnitude } from './vector-ops'
+
 // ============================================================================
 // TYPES
 // ============================================================================

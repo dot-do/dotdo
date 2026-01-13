@@ -483,6 +483,9 @@ export default defineWorkspace([
   // Usage metering system tests (counters, aggregation, limits)
   createNodeWorkspace('metering', ['services/metering/tests/**/*.test.ts']),
 
+  // E2E integration tests (Iceberg state persistence, DO cross-platform migration)
+  createNodeWorkspace('e2e-integration', ['tests/e2e/**/*.test.ts']),
+
   // ============================================
   // Workers Environment Tests
   // ============================================

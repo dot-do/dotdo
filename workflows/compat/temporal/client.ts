@@ -19,6 +19,7 @@ import type {
   WorkflowExecutionStatus,
   WorkflowContext,
 } from './types'
+import { createExactlyOnceContext } from '../../../db/primitives/exactly-once-context'
 
 // Terminal states for workflows
 const TERMINAL_STATUS_SET = new Set<WorkflowExecutionStatus>([
@@ -211,12 +212,16 @@ export class WorkflowClient {
     const workflowFn = typeof workflowType === 'function' ? workflowType : workflowFunctions.get(typeName)
     if (workflowFn) {
       // Create a new context for this workflow execution
+      const exactlyOnce = createExactlyOnceContext({
+        eventIdTtl: 24 * 60 * 60 * 1000, // 24 hours default TTL for step IDs
+      })
       const context: WorkflowContext = {
         workflow: state,
         patchState: null,
         storage: this.storage,
         waitManager: getGlobalWaitManager(),
         workflowStep: null,
+        exactlyOnce,
       }
 
       // Run the workflow in its own context (enabling concurrent execution)

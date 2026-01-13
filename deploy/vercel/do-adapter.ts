@@ -2,7 +2,7 @@
  * Vercel DO Adapter
  *
  * Adapts stateless Durable Objects for Vercel Edge Functions.
- * Provides state management via libSQL/Turso and concurrency
+ * Provides state management via Iceberg on R2/S3 and concurrency
  * control via ConsistencyGuard.
  *
  * @module deploy/vercel/do-adapter
@@ -17,15 +17,11 @@
  * ```
  */
 
-import { createClient, type Client } from '@libsql/client/web'
 import type { VercelEnv } from './env.d'
 import { isConsistencyGuardEnabled, getLockTtl } from './env.d'
-import {
-  HybridConsistencyGuard,
-  executeWithLock,
-  type Lock,
-  type ConsistencyGuard,
-} from '../../db/spikes/consistency-poc'
+import { IcebergStateAdapter } from '../../objects/persistence/iceberg-state'
+import { AuthorizedR2Client } from '../../lib/storage/authorized-r2'
+import { extractStorageClaims } from '../../lib/auth/jwt-storage-claims'
 
 // ============================================================================
 // TYPES
@@ -56,78 +52,53 @@ export class VercelDoState {
   readonly id: VercelDoId
   readonly storage: VercelDoStorage
 
-  private _db: Client | null = null
-  private _guard: ConsistencyGuard | null = null
-  private _lock: Lock | null = null
+  private _icebergAdapter?: IcebergStateAdapter
+  private _r2Client?: AuthorizedR2Client
+  private _fencingToken?: number
 
   constructor(
     doId: string,
-    private tursoUrl: string,
-    private tursoToken: string,
+    private jwtToken: string,
     private nodeId: string
   ) {
     this.id = new VercelDoId(doId)
     this.storage = new VercelDoStorage(
       doId,
-      () => this.getDb(),
-      () => this._lock?.fencingToken
+      () => this._icebergAdapter,
+      () => this._fencingToken
     )
   }
 
   /**
-   * Get or create libSQL client
+   * Initialize the state with JWT-authorized R2 access
    */
-  getDb(): Client {
-    if (!this._db) {
-      this._db = createClient({
-        url: this.tursoUrl,
-        authToken: this.tursoToken,
-      })
-    }
-    return this._db
+  async init(): Promise<void> {
+    const claims = await extractStorageClaims(this.jwtToken)
+    this._r2Client = new AuthorizedR2Client(claims)
+    this._icebergAdapter = new IcebergStateAdapter(this._r2Client, this.id.toString())
+    await this._icebergAdapter.loadFromIceberg()
   }
 
   /**
-   * Get or create consistency guard
+   * Set the current fencing token (internal use)
    */
-  getGuard(): ConsistencyGuard {
-    if (!this._guard) {
-      this._guard = new HybridConsistencyGuard(
-        this.getDb(),
-        this.nodeId
-      )
-    }
-    return this._guard
-  }
-
-  /**
-   * Set the current lock (internal use)
-   */
-  setLock(lock: Lock | null): void {
-    this._lock = lock
-  }
-
-  /**
-   * Get the current lock
-   */
-  getLock(): Lock | null {
-    return this._lock
+  setFencingToken(token: number | undefined): void {
+    this._fencingToken = token
   }
 
   /**
    * Get the current fencing token
    */
   getFencingToken(): number | undefined {
-    return this._lock?.fencingToken
+    return this._fencingToken
   }
 
   /**
-   * Close resources
+   * Save state to Iceberg
    */
-  close(): void {
-    if (this._db) {
-      this._db.close()
-      this._db = null
+  async flush(): Promise<void> {
+    if (this._icebergAdapter) {
+      await this._icebergAdapter.saveToIceberg()
     }
   }
 
@@ -173,7 +144,7 @@ export class VercelDoId {
 
 /**
  * Vercel DO Storage - replaces DurableObjectStorage
- * Backed by libSQL/Turso
+ * Backed by in-memory SQLite with Iceberg persistence
  */
 export class VercelDoStorage {
   private cache = new Map<string, unknown>()
@@ -181,44 +152,37 @@ export class VercelDoStorage {
 
   constructor(
     private doId: string,
-    private getDb: () => Client,
+    private getAdapter: () => IcebergStateAdapter | undefined,
     private getFencingToken: () => number | undefined
   ) {}
 
   /**
    * Get a value from storage
    */
-  async get<T = unknown>(key: string): Promise<T | undefined> {
-    // Check cache first
-    if (this.cache.has(key)) {
-      return this.cache.get(key) as T
+  async get<T = unknown>(key: string): Promise<T | undefined>
+  async get<T = unknown>(keys: string[]): Promise<Map<string, T>>
+  async get<T = unknown>(keyOrKeys: string | string[]): Promise<T | undefined | Map<string, T>> {
+    if (typeof keyOrKeys === 'string') {
+      // Check cache first
+      if (this.cache.has(keyOrKeys)) {
+        return this.cache.get(keyOrKeys) as T
+      }
+
+      const adapter = this.getAdapter()
+      if (!adapter) return undefined
+
+      const value = await adapter.get<T>(keyOrKeys)
+      if (value !== undefined) {
+        this.cache.set(keyOrKeys, value)
+      }
+      return value
     }
 
-    // Query database
-    const db = this.getDb()
-    const result = await db.execute({
-      sql: 'SELECT value FROM do_storage WHERE do_id = ? AND key = ?',
-      args: [this.doId, key],
-    })
-
-    if (result.rows.length === 0) {
-      return undefined
-    }
-
-    const value = JSON.parse(result.rows[0]['value'] as string) as T
-    this.cache.set(key, value)
-    return value
-  }
-
-  /**
-   * Get multiple values from storage
-   */
-  async get<T = unknown>(keys: string[]): Promise<Map<string, T>> {
+    // Handle array of keys
     const result = new Map<string, T>()
     const uncachedKeys: string[] = []
 
-    // Check cache first
-    for (const key of keys) {
+    for (const key of keyOrKeys) {
       if (this.cache.has(key)) {
         result.set(key, this.cache.get(key) as T)
       } else {
@@ -226,20 +190,16 @@ export class VercelDoStorage {
       }
     }
 
-    // Query database for uncached keys
     if (uncachedKeys.length > 0) {
-      const db = this.getDb()
-      const placeholders = uncachedKeys.map(() => '?').join(',')
-      const queryResult = await db.execute({
-        sql: `SELECT key, value FROM do_storage WHERE do_id = ? AND key IN (${placeholders})`,
-        args: [this.doId, ...uncachedKeys],
-      })
-
-      for (const row of queryResult.rows) {
-        const key = row['key'] as string
-        const value = JSON.parse(row['value'] as string) as T
-        result.set(key, value)
-        this.cache.set(key, value)
+      const adapter = this.getAdapter()
+      if (adapter) {
+        for (const key of uncachedKeys) {
+          const value = await adapter.get<T>(key)
+          if (value !== undefined) {
+            result.set(key, value)
+            this.cache.set(key, value)
+          }
+        }
       }
     }
 
@@ -249,89 +209,50 @@ export class VercelDoStorage {
   /**
    * Put a value into storage
    */
-  async put<T>(key: string, value: T): Promise<void> {
-    const db = this.getDb()
-    const fencingToken = this.getFencingToken()
+  async put<T>(key: string, value: T): Promise<void>
+  async put<T>(entries: Record<string, T>): Promise<void>
+  async put<T>(keyOrEntries: string | Record<string, T>, value?: T): Promise<void> {
+    const adapter = this.getAdapter()
+    if (!adapter) return
 
-    await db.execute({
-      sql: `
-        INSERT INTO do_storage (do_id, key, value, fencing_token, updated_at)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT (do_id, key) DO UPDATE SET
-          value = excluded.value,
-          fencing_token = excluded.fencing_token,
-          updated_at = excluded.updated_at
-        WHERE do_storage.fencing_token IS NULL OR do_storage.fencing_token <= excluded.fencing_token
-      `,
-      args: [this.doId, key, JSON.stringify(value), fencingToken ?? null, Date.now()],
-    })
-
-    this.cache.set(key, value)
-    this.dirty.add(key)
-  }
-
-  /**
-   * Put multiple values into storage
-   */
-  async put<T>(entries: Record<string, T>): Promise<void> {
-    const db = this.getDb()
-    const fencingToken = this.getFencingToken()
-    const now = Date.now()
-
-    const statements = Object.entries(entries).map(([key, value]) => ({
-      sql: `
-        INSERT INTO do_storage (do_id, key, value, fencing_token, updated_at)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT (do_id, key) DO UPDATE SET
-          value = excluded.value,
-          fencing_token = excluded.fencing_token,
-          updated_at = excluded.updated_at
-        WHERE do_storage.fencing_token IS NULL OR do_storage.fencing_token <= excluded.fencing_token
-      `,
-      args: [this.doId, key, JSON.stringify(value), fencingToken ?? null, now],
-    }))
-
-    await db.batch(statements)
-
-    for (const [key, value] of Object.entries(entries)) {
-      this.cache.set(key, value)
-      this.dirty.add(key)
+    if (typeof keyOrEntries === 'string') {
+      await adapter.put(keyOrEntries, value)
+      this.cache.set(keyOrEntries, value)
+      this.dirty.add(keyOrEntries)
+    } else {
+      for (const [key, val] of Object.entries(keyOrEntries)) {
+        await adapter.put(key, val)
+        this.cache.set(key, val)
+        this.dirty.add(key)
+      }
     }
   }
 
   /**
    * Delete a value from storage
    */
-  async delete(key: string): Promise<boolean> {
-    const db = this.getDb()
-    const result = await db.execute({
-      sql: 'DELETE FROM do_storage WHERE do_id = ? AND key = ?',
-      args: [this.doId, key],
-    })
+  async delete(key: string): Promise<boolean>
+  async delete(keys: string[]): Promise<number>
+  async delete(keyOrKeys: string | string[]): Promise<boolean | number> {
+    const adapter = this.getAdapter()
+    if (!adapter) return typeof keyOrKeys === 'string' ? false : 0
 
-    this.cache.delete(key)
-    this.dirty.delete(key)
+    if (typeof keyOrKeys === 'string') {
+      const deleted = await adapter.delete(keyOrKeys)
+      this.cache.delete(keyOrKeys)
+      this.dirty.delete(keyOrKeys)
+      return deleted
+    }
 
-    return result.rowsAffected > 0
-  }
-
-  /**
-   * Delete multiple values from storage
-   */
-  async delete(keys: string[]): Promise<number> {
-    const db = this.getDb()
-    const placeholders = keys.map(() => '?').join(',')
-    const result = await db.execute({
-      sql: `DELETE FROM do_storage WHERE do_id = ? AND key IN (${placeholders})`,
-      args: [this.doId, ...keys],
-    })
-
-    for (const key of keys) {
+    let count = 0
+    for (const key of keyOrKeys) {
+      if (await adapter.delete(key)) {
+        count++
+      }
       this.cache.delete(key)
       this.dirty.delete(key)
     }
-
-    return result.rowsAffected
+    return count
   }
 
   /**
@@ -344,59 +265,20 @@ export class VercelDoStorage {
     limit?: number
     reverse?: boolean
   }): Promise<Map<string, T>> {
-    const db = this.getDb()
-    const conditions: string[] = ['do_id = ?']
-    const args: (string | number)[] = [this.doId]
+    const adapter = this.getAdapter()
+    if (!adapter) return new Map()
 
-    if (options?.prefix) {
-      conditions.push("key LIKE ? || '%'")
-      args.push(options.prefix)
-    }
-
-    if (options?.start) {
-      conditions.push('key >= ?')
-      args.push(options.start)
-    }
-
-    if (options?.end) {
-      conditions.push('key < ?')
-      args.push(options.end)
-    }
-
-    const orderDir = options?.reverse ? 'DESC' : 'ASC'
-    const limitClause = options?.limit ? `LIMIT ${options.limit}` : ''
-
-    const result = await db.execute({
-      sql: `
-        SELECT key, value FROM do_storage
-        WHERE ${conditions.join(' AND ')}
-        ORDER BY key ${orderDir}
-        ${limitClause}
-      `,
-      args,
-    })
-
-    const map = new Map<string, T>()
-    for (const row of result.rows) {
-      const key = row['key'] as string
-      const value = JSON.parse(row['value'] as string) as T
-      map.set(key, value)
-      this.cache.set(key, value)
-    }
-
-    return map
+    return adapter.list<T>(options)
   }
 
   /**
    * Delete all values for this DO
    */
   async deleteAll(): Promise<void> {
-    const db = this.getDb()
-    await db.execute({
-      sql: 'DELETE FROM do_storage WHERE do_id = ?',
-      args: [this.doId],
-    })
+    const adapter = this.getAdapter()
+    if (!adapter) return
 
+    await adapter.deleteAll()
     this.cache.clear()
     this.dirty.clear()
   }
@@ -413,7 +295,6 @@ export class VercelDoStorage {
    */
   async transaction<T>(callback: (txn: VercelDoStorage) => Promise<T>): Promise<T> {
     // For now, just execute in the same storage context
-    // Full transaction support would require libSQL transaction API
     return callback(this)
   }
 
@@ -439,27 +320,6 @@ export class VercelDoStorage {
     return Promise.resolve()
   }
 }
-
-// ============================================================================
-// STORAGE SCHEMA
-// ============================================================================
-
-/**
- * SQL schema for DO storage table
- */
-export const DO_STORAGE_SCHEMA = `
-CREATE TABLE IF NOT EXISTS do_storage (
-  do_id TEXT NOT NULL,
-  key TEXT NOT NULL,
-  value TEXT NOT NULL,
-  fencing_token INTEGER,
-  updated_at INTEGER NOT NULL,
-  PRIMARY KEY (do_id, key)
-);
-
-CREATE INDEX IF NOT EXISTS idx_do_storage_do_id ON do_storage(do_id);
-CREATE INDEX IF NOT EXISTS idx_do_storage_key_prefix ON do_storage(do_id, key);
-`
 
 // ============================================================================
 // HANDLER
@@ -491,37 +351,19 @@ export function createVercelDoHandler(
   const useConsistencyGuard = isConsistencyGuardEnabled(env)
   const lockTtl = getLockTtl(env)
 
-  let initialized = false
-
   /**
-   * Ensure storage tables exist
+   * Handle request
    */
-  async function ensureInitialized(): Promise<void> {
-    if (initialized) return
-
-    const db = createClient({
-      url: env.TURSO_URL,
-      authToken: env.TURSO_TOKEN,
-    })
-
-    try {
-      await db.executeMultiple(DO_STORAGE_SCHEMA)
-      initialized = true
-    } finally {
-      db.close()
-    }
-  }
-
-  /**
-   * Handle request without consistency guard
-   */
-  async function handleWithoutGuard(
+  async function handleRequest(
     request: Request,
     doId: string
   ): Promise<Response> {
-    const state = new VercelDoState(doId, env.TURSO_URL, env.TURSO_TOKEN, nodeId)
+    const state = new VercelDoState(doId, env.JWT_TOKEN, nodeId)
 
     try {
+      // Initialize state from Iceberg
+      await state.init()
+
       const instance = new DoClass(state, env)
 
       // Initialize if method exists
@@ -529,61 +371,25 @@ export function createVercelDoHandler(
         await instance.initialize({ ns: doId })
       }
 
-      return await instance.fetch(request)
-    } finally {
-      state.close()
-    }
-  }
+      const response = await instance.fetch(request)
 
-  /**
-   * Handle request with consistency guard
-   */
-  async function handleWithGuard(
-    request: Request,
-    doId: string
-  ): Promise<Response> {
-    const state = new VercelDoState(doId, env.TURSO_URL, env.TURSO_TOKEN, nodeId)
-    const guard = state.getGuard()
+      // Save state back to Iceberg
+      await state.flush()
 
-    try {
-      // Initialize guard tables
-      await (guard as HybridConsistencyGuard).initialize()
-
-      // Execute with lock
-      return await executeWithLock(guard, {
-        doId,
-        lockOptions: { ttlMs: lockTtl },
-        operation: async (lock) => {
-          state.setLock(lock)
-
-          const instance = new DoClass(state, env)
-
-          // Initialize if method exists
-          if (instance.initialize) {
-            await instance.initialize({ ns: doId })
-          }
-
-          return instance.fetch(request)
-        },
-      })
-    } finally {
-      state.close()
+      return response
+    } catch (error) {
+      console.error('[VercelDoHandler] Error:', error)
+      throw error
     }
   }
 
   return {
     async fetch(request: Request, doId: string): Promise<Response> {
-      await ensureInitialized()
-
-      if (useConsistencyGuard) {
-        return handleWithGuard(request, doId)
-      } else {
-        return handleWithoutGuard(request, doId)
-      }
+      return handleRequest(request, doId)
     },
 
     async initialize(): Promise<void> {
-      await ensureInitialized()
+      // No initialization needed for JWT-authorized Iceberg storage
     },
   }
 }
@@ -594,5 +400,4 @@ export function createVercelDoHandler(
 
 export {
   createVercelDoHandler as default,
-  DO_STORAGE_SCHEMA,
 }

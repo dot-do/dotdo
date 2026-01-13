@@ -19,13 +19,18 @@
  */
 
 import type { Block } from './blocks'
+import {
+  createRetryHandler,
+  type RetryHandler,
+  type CircuitBreakerConfig,
+} from '../core/retry'
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
 /**
- * Retry configuration
+ * Legacy retry configuration (for backward compatibility)
  */
 export interface RetryConfig {
   /** Number of retries before giving up */
@@ -39,6 +44,24 @@ export interface RetryConfig {
 }
 
 /**
+ * New centralized retry configuration
+ */
+export interface SlackRetryConfig {
+  /** Maximum number of retry attempts (default: 3) */
+  maxRetries?: number
+  /** Initial delay in milliseconds (default: 1000) */
+  initialDelay?: number
+  /** Maximum delay cap in milliseconds (default: 30000) */
+  maxDelay?: number
+  /** Backoff multiplier (default: 2) */
+  multiplier?: number
+  /** Jitter factor 0-1 (default: 0.25) */
+  jitter?: number
+  /** Circuit breaker configuration */
+  circuitBreaker?: CircuitBreakerConfig
+}
+
+/**
  * WebClient configuration options
  */
 export interface WebClientOptions {
@@ -46,8 +69,10 @@ export interface WebClientOptions {
   slackApiUrl?: string
   /** Request timeout in ms */
   timeout?: number
-  /** Retry configuration */
+  /** Legacy retry configuration (use `retry` instead) */
   retryConfig?: RetryConfig
+  /** Centralized retry configuration */
+  retry?: SlackRetryConfig
   /** Custom headers */
   headers?: Record<string, string>
   /** Custom fetch implementation */
@@ -596,6 +621,9 @@ export class WebClient {
   private customHeaders: Record<string, string>
   private _customFetch?: typeof fetch
 
+  /** Retry handler for centralized retry logic */
+  readonly _retryHandler: RetryHandler
+
   readonly chat: ChatMethods
   readonly conversations: ConversationsMethods
   readonly users: UsersMethods
@@ -608,12 +636,26 @@ export class WebClient {
     this.customHeaders = options.headers ?? {}
     this._customFetch = options.fetch
 
+    // Legacy retry config (for backward compatibility)
     this.retryConfig = {
       retries: options.retryConfig?.retries ?? 0,
       minTimeout: options.retryConfig?.minTimeout ?? 1000,
       maxTimeout: options.retryConfig?.maxTimeout ?? 30000,
       factor: options.retryConfig?.factor ?? 2,
     }
+
+    // Initialize centralized retry handler
+    // Prefer new `retry` config, fall back to legacy `retryConfig`
+    const maxRetries = options.retry?.maxRetries ?? options.retryConfig?.retries ?? 0
+    this._retryHandler = createRetryHandler({
+      maxRetries,
+      initialDelay: options.retry?.initialDelay ?? options.retryConfig?.minTimeout ?? 1000,
+      maxDelay: options.retry?.maxDelay ?? options.retryConfig?.maxTimeout ?? 30000,
+      multiplier: options.retry?.multiplier ?? options.retryConfig?.factor ?? 2,
+      jitter: options.retry?.jitter ?? 0.25,
+      timeoutBudget: this.timeout * (maxRetries + 1),
+      circuitBreaker: options.retry?.circuitBreaker,
+    })
 
     this.chat = new ChatMethods(this)
     this.conversations = new ConversationsMethods(this)
@@ -647,49 +689,9 @@ export class WebClient {
     args: object = {},
     httpMethod: 'GET' | 'POST' = 'POST'
   ): Promise<T> {
-    let lastError: Error | undefined
-    let attempts = 0
-    const maxAttempts = this.retryConfig.retries + 1
-
-    while (attempts < maxAttempts) {
-      try {
-        return await this._request<T>(method, args, httpMethod)
-      } catch (error) {
-        lastError = error as Error
-
-        // Check if it's a rate limit error
-        if (error instanceof SlackError && error.code === 'rate_limited') {
-          attempts++
-          if (attempts < maxAttempts) {
-            // Get retry-after from error data or use default
-            const retryAfter = (error.data?.retryAfter as number) ?? 1
-            const delay = Math.min(
-              retryAfter * 1000,
-              this.retryConfig.maxTimeout
-            )
-            await this._sleep(delay)
-            continue
-          }
-        }
-
-        // For other errors, apply exponential backoff
-        if (this.retryConfig.retries > 0 && this._isRetryable(error as Error)) {
-          attempts++
-          if (attempts < maxAttempts) {
-            const delay = Math.min(
-              this.retryConfig.minTimeout * Math.pow(this.retryConfig.factor, attempts - 1),
-              this.retryConfig.maxTimeout
-            )
-            await this._sleep(delay)
-            continue
-          }
-        }
-
-        throw error
-      }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    return this._retryHandler.execute(async () => {
+      return await this._request<T>(method, args, httpMethod)
+    })
   }
 
   /**
@@ -770,29 +772,6 @@ export class WebClient {
     }
   }
 
-  /**
-   * Check if an error is retryable
-   */
-  private _isRetryable(error: Error): boolean {
-    // Network errors are retryable
-    if (error.message.includes('network') || error.message.includes('fetch')) {
-      return true
-    }
-
-    // Timeout errors are retryable
-    if (error.message.includes('timed out')) {
-      return true
-    }
-
-    return false
-  }
-
-  /**
-   * Sleep helper
-   */
-  private _sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms))
-  }
 }
 
 // ============================================================================

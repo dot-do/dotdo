@@ -124,8 +124,14 @@ export const DEFAULT_RETRY_CONFIG: RetryConfig = {
  * Determine if an HTTP status code is retryable
  */
 export function isRetryableStatus(status: number): boolean {
-  // Retry on rate limiting and server errors
-  const retryableStatuses = [429, 500, 502, 503, 504]
+  // Retry on rate limiting, server errors, and service overload
+  // 429: Rate limit exceeded
+  // 500: Internal Server Error
+  // 502: Bad Gateway
+  // 503: Service Unavailable
+  // 504: Gateway Timeout
+  // 529: Anthropic-specific overloaded status
+  const retryableStatuses = [429, 500, 502, 503, 504, 529]
   return retryableStatuses.includes(status)
 }
 

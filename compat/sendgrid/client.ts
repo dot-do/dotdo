@@ -28,7 +28,23 @@
  *   generation: 'dynamic',
  * })
  * ```
+ *
+ * @example Unified error handling
+ * ```typescript
+ * import { isCompatError } from '@dotdo/compat/core'
+ *
+ * try {
+ *   await client.mail.send({ ... })
+ * } catch (error) {
+ *   if (isCompatError(error)) {
+ *     console.log(error.sdk)       // 'sendgrid'
+ *     console.log(error.retryable) // true for 5xx errors
+ *   }
+ * }
+ * ```
  */
+
+import { wrapError, type CompatError } from '../core/errors'
 
 // =============================================================================
 // Types
@@ -319,15 +335,85 @@ export interface SendGridErrorDetail {
 // SendGridError
 // =============================================================================
 
+/**
+ * SendGrid API Error
+ *
+ * Enhanced with CompatError properties for unified cross-SDK error handling.
+ * Preserves SendGrid-specific properties (errors array) for backward compatibility.
+ */
 export class SendGridError extends Error {
   statusCode: number
   errors: SendGridErrorDetail[]
+
+  // CompatError-compatible properties for unified error handling
+  /** SDK identifier for cross-SDK error handling */
+  readonly sdk: string = 'sendgrid'
+  /** Normalized error code (SCREAMING_SNAKE_CASE) */
+  readonly compatCode: string
+  /** Whether this error is safe to retry */
+  readonly retryable: boolean
 
   constructor(message: string, statusCode: number, errors: SendGridErrorDetail[] = []) {
     super(message)
     this.name = 'SendGridError'
     this.statusCode = statusCode
     this.errors = errors
+
+    // Compute compat properties
+    this.compatCode = this.computeCompatCode(statusCode, errors)
+    this.retryable = statusCode >= 500 || statusCode === 429
+  }
+
+  private computeCompatCode(statusCode: number, errors: SendGridErrorDetail[]): string {
+    // Try to derive a code from the first error
+    if (errors.length > 0) {
+      const firstError = errors[0]
+      if (firstError.error_id) {
+        return firstError.error_id.toUpperCase().replace(/-/g, '_')
+      }
+      if (firstError.field) {
+        return 'VALIDATION_ERROR'
+      }
+    }
+
+    // Fall back to HTTP status-based codes
+    switch (statusCode) {
+      case 400:
+        return 'BAD_REQUEST'
+      case 401:
+        return 'AUTHENTICATION_ERROR'
+      case 403:
+        return 'AUTHORIZATION_ERROR'
+      case 404:
+        return 'NOT_FOUND'
+      case 429:
+        return 'RATE_LIMIT_ERROR'
+      default:
+        return statusCode >= 500 ? 'SERVICE_ERROR' : 'SENDGRID_ERROR'
+    }
+  }
+
+  /**
+   * Convert to a normalized CompatError instance
+   */
+  toCompatError(): CompatError {
+    return wrapError(this, 'sendgrid')
+  }
+
+  /**
+   * Serialize to JSON with both SendGrid and compat properties
+   */
+  toJSON(): Record<string, unknown> {
+    return {
+      name: this.name,
+      message: this.message,
+      statusCode: this.statusCode,
+      errors: this.errors,
+      // Compat properties
+      sdk: this.sdk,
+      compatCode: this.compatCode,
+      retryable: this.retryable,
+    }
   }
 }
 

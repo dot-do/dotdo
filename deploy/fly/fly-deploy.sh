@@ -46,24 +46,24 @@ check_secret() {
 echo -e "${YELLOW}Checking required secrets...${NC}"
 MISSING_SECRETS=0
 
-if ! check_secret "TURSO_URL"; then
-    echo -e "${RED}  Missing: TURSO_URL${NC}"
+if ! check_secret "WORKOS_AUTH_DOMAIN"; then
+    echo -e "${RED}  Missing: WORKOS_AUTH_DOMAIN${NC}"
     MISSING_SECRETS=1
 fi
 
-if ! check_secret "TURSO_TOKEN"; then
-    echo -e "${RED}  Missing: TURSO_TOKEN${NC}"
+if ! check_secret "JWT_TOKEN"; then
+    echo -e "${RED}  Missing: JWT_TOKEN${NC}"
     MISSING_SECRETS=1
 fi
 
 if [ $MISSING_SECRETS -eq 1 ]; then
     echo ""
     echo -e "${YELLOW}Please set required secrets:${NC}"
-    echo "  fly secrets set TURSO_URL=libsql://your-db.turso.io -a $APP_NAME"
-    echo "  fly secrets set TURSO_TOKEN=your-token -a $APP_NAME"
+    echo "  fly secrets set WORKOS_AUTH_DOMAIN=your-auth-domain.workos.com -a $APP_NAME"
+    echo "  fly secrets set JWT_TOKEN=\$(cat ~/.dotdo/jwt) -a $APP_NAME"
     echo ""
     echo -e "${YELLOW}Optional secrets:${NC}"
-    echo "  fly secrets set R2_ACCESS_KEY=... R2_SECRET_KEY=... R2_ENDPOINT=... -a $APP_NAME"
+    echo "  fly secrets set R2_ENDPOINT=... R2_BUCKET=... -a $APP_NAME"
     echo "  fly secrets set OPENAI_API_KEY=... -a $APP_NAME"
     echo "  fly secrets set ANTHROPIC_API_KEY=... -a $APP_NAME"
     exit 1

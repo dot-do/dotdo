@@ -7,6 +7,8 @@
  * @module db/edgevec/quantization
  */
 
+import { l2DistanceSquared, dotProduct } from './vector-ops'
+
 // ============================================================================
 // TYPE DEFINITIONS
 // ============================================================================
@@ -183,13 +185,9 @@ export class ProductQuantizer {
     return centroids
   }
 
+  /** Use shared l2DistanceSquared from vector-ops */
   private l2Distance(a: Float32Array, b: Float32Array): number {
-    let sum = 0
-    for (let i = 0; i < a.length; i++) {
-      const diff = a[i]! - b[i]!
-      sum += diff * diff
-    }
-    return sum // Return squared distance for efficiency
+    return l2DistanceSquared(a, b) // Return squared distance for efficiency
   }
 
   // ============================================================================
@@ -511,6 +509,7 @@ export class ScalarQuantizer {
 
   /**
    * Compute dot product on int8 vectors
+   * Note: Using local implementation for int8 arrays (shared dotProduct is for Float32Array)
    */
   dotProduct(a: Int8Array, b: Int8Array): number {
     let dot = 0

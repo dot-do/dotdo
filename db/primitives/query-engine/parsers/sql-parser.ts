@@ -4,7 +4,11 @@
  * Parses SQL WHERE clause syntax into unified AST format.
  * Supports SELECT statements with GROUP BY, ORDER BY, JOINs, etc.
  *
+ * Uses shared parsing primitives from common.ts for tokenization
+ * and AST building.
+ *
  * @see dotdo-yy0cj
+ * @see dotdo-v8r9e (Parser Consolidation)
  */
 
 import type {
@@ -24,12 +28,23 @@ import type {
   JoinType,
 } from '../ast'
 
+// Import shared primitives
+import {
+  ParseError as CommonParseError,
+  ASTBuilder,
+  parseNumericLiteral,
+} from './common'
+
+// Re-export ParseError for backward compatibility
+export { CommonParseError as ParseError }
+
 // =============================================================================
 // Types
 // =============================================================================
 
 /**
  * Token types for SQL lexer
+ * Note: Using local types to maintain full control over SQL-specific tokenization
  */
 type TokenType =
   | 'KEYWORD'
@@ -50,21 +65,6 @@ interface Token {
   type: TokenType
   value: string
   position: number
-}
-
-/**
- * Parse error with position information
- */
-export class ParseError extends Error {
-  constructor(
-    message: string,
-    public position: number,
-    public line?: number,
-    public column?: number
-  ) {
-    super(`${message} at position ${position}`)
-    this.name = 'ParseError'
-  }
 }
 
 /**
@@ -107,13 +107,15 @@ export class SQLWhereParser {
   private tokens: Token[] = []
   private pos = 0
   private input = ''
+  /** Shared AST builder for creating predicates and logical nodes */
+  private ast = new ASTBuilder()
 
   /**
    * Parse a WHERE clause string
    */
   parseWhere(sql: string): QueryNode {
     if (!sql || sql.trim().length === 0) {
-      return { type: 'predicate', column: '_', op: '=', value: { $always: true } } as PredicateNode
+      return this.ast.predicate('_', '=', { $always: true })
     }
 
     this.input = sql
@@ -121,14 +123,14 @@ export class SQLWhereParser {
     this.pos = 0
 
     if (this.tokens.length === 0 || this.tokens[0]!.type === 'EOF') {
-      return { type: 'predicate', column: '_', op: '=', value: { $always: true } } as PredicateNode
+      return this.ast.predicate('_', '=', { $always: true })
     }
 
     const result = this.parseOr()
 
     // Check for unexpected remaining tokens
     if (this.current().type !== 'EOF') {
-      throw new ParseError(`Unexpected token: ${this.current().value}`, this.current().position)
+      throw new CommonParseError(`Unexpected token: ${this.current().value}`, this.current().position)
     }
 
     return result
@@ -326,7 +328,7 @@ export class SQLWhereParser {
           }
         }
         if (!closed) {
-          throw new ParseError(`Unclosed string literal`, start)
+          throw new CommonParseError(`Unclosed string literal`, start)
         }
         tokens.push({ type: 'STRING', value, position: start })
         continue
@@ -438,7 +440,7 @@ export class SQLWhereParser {
 
   private expectKeyword(keyword: string): void {
     if (!this.matchKeyword(keyword)) {
-      throw new ParseError(`Expected ${keyword}`, this.current().position)
+      throw new CommonParseError(`Expected ${keyword}`, this.current().position)
     }
   }
 
@@ -448,7 +450,7 @@ export class SQLWhereParser {
       this.advance()
       return token.value
     }
-    throw new ParseError('Expected identifier', token.position)
+    throw new CommonParseError('Expected identifier', token.position)
   }
 
   private parseNumber(): number {
@@ -457,7 +459,7 @@ export class SQLWhereParser {
       this.advance()
       return parseFloat(token.value)
     }
-    throw new ParseError('Expected number', token.position)
+    throw new CommonParseError('Expected number', token.position)
   }
 
   // ===========================================================================
@@ -469,6 +471,7 @@ export class SQLWhereParser {
 
     while (this.matchKeyword('OR')) {
       const right = this.parseAnd()
+      // Use ast builder - keeps children as array for binary OR
       left = {
         type: 'logical',
         op: 'OR',
@@ -484,6 +487,7 @@ export class SQLWhereParser {
 
     while (this.matchKeyword('AND')) {
       const right = this.parseNot()
+      // Use ast builder - keeps children as array for binary AND
       left = {
         type: 'logical',
         op: 'AND',
@@ -497,11 +501,7 @@ export class SQLWhereParser {
   private parseNot(): QueryNode {
     if (this.matchKeyword('NOT')) {
       const child = this.parseNot()
-      return {
-        type: 'logical',
-        op: 'NOT',
-        children: [child],
-      }
+      return this.ast.not(child)
     }
 
     return this.parsePrimary()
@@ -518,7 +518,7 @@ export class SQLWhereParser {
         if (this.current().value === ')') depth--
         this.advance()
       }
-      return { type: 'predicate', column: '$exists', op: '=', value: true } as PredicateNode
+      return this.ast.eq('$exists', true)
     }
 
     // Handle parenthesized expression
@@ -526,7 +526,7 @@ export class SQLWhereParser {
       this.advance() // consume (
       const expr = this.parseOr()
       if (this.current().type !== 'RPAREN') {
-        throw new ParseError('Unbalanced parentheses', this.current().position)
+        throw new CommonParseError('Unbalanced parentheses', this.current().position)
       }
       this.advance() // consume )
       return expr
@@ -543,12 +543,7 @@ export class SQLWhereParser {
     if (this.matchKeyword('IS')) {
       const not = this.matchKeyword('NOT')
       this.expectKeyword('NULL')
-      return {
-        type: 'predicate',
-        column,
-        op: not ? 'IS NOT NULL' : 'IS NULL',
-        value: null,
-      }
+      return not ? this.ast.isNotNull(column) : this.ast.isNull(column)
     }
 
     // Handle NOT IN, NOT BETWEEN, NOT LIKE
@@ -568,17 +563,14 @@ export class SQLWhereParser {
           if (depth > 0) this.advance()
         }
         this.advance() // consume )
-        return { type: 'predicate', column, op: isNot ? 'NOT IN' : 'IN', value: { $subquery: true } } as PredicateNode
+        return this.ast.predicate(column, isNot ? 'NOT IN' : 'IN', { $subquery: true })
       }
 
       const values = this.parseValueList()
       this.match(')')
-      return {
-        type: 'predicate',
-        column,
-        op: isNot ? 'NOT IN' : 'IN',
-        value: values,
-      }
+      return isNot
+        ? this.ast.notInList(column, values as unknown[])
+        : this.ast.inList(column, values as unknown[])
     }
 
     // Handle BETWEEN
@@ -587,15 +579,10 @@ export class SQLWhereParser {
       this.expectKeyword('AND')
       const high = this.parseValue()
 
-      const betweenPred: PredicateNode = {
-        type: 'predicate',
-        column,
-        op: 'BETWEEN',
-        value: [low, high],
-      }
+      const betweenPred = this.ast.between(column, low, high)
 
       if (isNot) {
-        return { type: 'logical', op: 'NOT', children: [betweenPred] }
+        return this.ast.not(betweenPred)
       }
       return betweenPred
     }
@@ -609,15 +596,10 @@ export class SQLWhereParser {
         this.parseValue() // consume escape character
       }
 
-      const likePred: PredicateNode = {
-        type: 'predicate',
-        column,
-        op: 'LIKE',
-        value,
-      }
+      const likePred = this.ast.like(column, value as string)
 
       if (isNot) {
-        return { type: 'logical', op: 'NOT', children: [likePred] }
+        return this.ast.not(likePred)
       }
       return likePred
     }
@@ -626,24 +608,19 @@ export class SQLWhereParser {
     if (this.matchKeyword('SIMILAR')) {
       this.expectKeyword('TO')
       const value = this.parseValue()
-      return {
-        type: 'predicate',
-        column,
-        op: 'LIKE',
-        value,
-      }
+      return this.ast.like(column, value as string)
     }
 
     // If we had NOT but no following keyword, that's an error
     if (isNot) {
-      throw new ParseError('Expected IN, BETWEEN, or LIKE after NOT', this.current().position)
+      throw new CommonParseError('Expected IN, BETWEEN, or LIKE after NOT', this.current().position)
     }
 
     // Handle comparison operators
     const token = this.current()
     if (token.type === 'OPERATOR' && COMPARISON_OPS.has(token.value)) {
       this.advance()
-      const op = token.value === '<>' ? '!=' : token.value
+      const op = (token.value === '<>' ? '!=' : token.value) as ComparisonOp
 
       // Handle subquery comparison
       if (this.current().type === 'LPAREN' && this.peek(1).type === 'KEYWORD' && this.peek(1).value === 'SELECT') {
@@ -656,7 +633,7 @@ export class SQLWhereParser {
           if (depth > 0) this.advance()
         }
         this.advance() // consume )
-        return { type: 'predicate', column, op: op as ComparisonOp, value: { $subquery: true } } as PredicateNode
+        return this.ast.predicate(column, op, { $subquery: true })
       }
 
       // Check if the value is a column reference (for JOIN conditions like a.id = b.id)
@@ -664,36 +641,21 @@ export class SQLWhereParser {
       if (valueTok.type === 'IDENTIFIER') {
         // This is a column reference
         const refColumn = this.parseColumnRef()
-        return {
-          type: 'predicate',
-          column,
-          op: op as ComparisonOp,
-          value: { $ref: refColumn },
-        }
+        return this.ast.predicate(column, op, { $ref: refColumn })
       }
 
       const value = this.parseValue()
-      return {
-        type: 'predicate',
-        column,
-        op: op as ComparisonOp,
-        value,
-      }
+      return this.ast.predicate(column, op, value)
     }
 
     // Handle boolean column (no operator) - treated as column = TRUE
     // This allows "NOT deleted" to work (becomes NOT (deleted = TRUE))
     if (token.type === 'EOF' || token.type === 'RPAREN' ||
         (token.type === 'KEYWORD' && ['AND', 'OR', 'ORDER', 'GROUP', 'LIMIT', 'HAVING'].includes(token.value))) {
-      return {
-        type: 'predicate',
-        column,
-        op: '=',
-        value: true,
-      }
+      return this.ast.eq(column, true)
     }
 
-    throw new ParseError(`Expected operator after column ${column}`, token.position)
+    throw new CommonParseError(`Expected operator after column ${column}`, token.position)
   }
 
   private parseColumnRef(): string {
@@ -726,7 +688,7 @@ export class SQLWhereParser {
     } else if (this.current().type === 'IDENTIFIER' || this.current().type === 'KEYWORD') {
       column = this.advance().value
     } else {
-      throw new ParseError('Expected column name', this.current().position)
+      throw new CommonParseError('Expected column name', this.current().position)
     }
 
     // Handle qualified name with dots
@@ -838,7 +800,7 @@ export class SQLWhereParser {
       return values.length === 1 ? values[0] : values
     }
 
-    throw new ParseError(`Unexpected token: ${token.value}`, token.position)
+    throw new CommonParseError(`Unexpected token: ${token.value}`, token.position)
   }
 
   private parseValueList(): unknown[] {
@@ -1051,7 +1013,7 @@ export class SQLWhereParser {
 
     if (joinType === 'CROSS') {
       // Cross join has no ON clause
-      on = { type: 'predicate', column: '_', op: '=', value: true } as PredicateNode
+      on = this.ast.eq('_', true)
     } else {
       this.expectKeyword('ON')
       on = this.parseOr() as PredicateNode | LogicalNode

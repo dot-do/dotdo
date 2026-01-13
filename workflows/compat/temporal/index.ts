@@ -92,6 +92,7 @@ import {
   ActivityTimeoutError,
   TaskQueueNotRegisteredError,
 } from '../activity-router'
+import { createExactlyOnceContext } from '../../../db/primitives/exactly-once-context'
 
 // Re-export error classes for backward compatibility
 export { ActivityTimeoutError, TaskQueueNotRegisteredError }
@@ -948,6 +949,8 @@ interface WorkflowContext {
   waitManager: WaitForEventManager | null
   /** CF Workflows step context for this workflow execution */
   workflowStep: WorkflowStep | null
+  /** ExactlyOnceContext for step deduplication with TTL-based cleanup */
+  exactlyOnce: ReturnType<typeof createExactlyOnceContext>
 }
 
 // AsyncLocalStorage provides execution-scoped context
@@ -958,7 +961,7 @@ const workflowContextStorage = new AsyncLocalStorage<WorkflowContext>()
  * Get the current workflow context from AsyncLocalStorage.
  * Returns null if not executing within a workflow.
  */
-function getCurrentContext(): WorkflowContext | null {
+export function getCurrentContext(): WorkflowContext | null {
   return workflowContextStorage.getStore() ?? null
 }
 
@@ -1156,8 +1159,10 @@ const nowCounters = new WeakMap<WorkflowState, number>()
  * ```
  */
 export function workflowNow(): Date {
+  const ctx = getCurrentContext()
   const workflow = getCurrentWorkflow()
-  if (!workflow) {
+
+  if (!workflow || !ctx) {
     // Outside workflow context - fall back to real time
     // This allows usage in tests or non-workflow code
     return new Date()
@@ -1169,8 +1174,18 @@ export function workflowNow(): Date {
 
   // Create deterministic step ID based on call order
   const stepId = `workflowNow:${counter}`
+  const eventId = `${workflow.workflowId}:${stepId}`
 
-  // Check for existing result (replay case)
+  // Use ExactlyOnceContext for deduplication (synchronous wrapper for sync function)
+  // Check if already processed (replay case)
+  if (ctx.exactlyOnce.isProcessedSync(eventId)) {
+    const cached = ctx.exactlyOnce.getSync(eventId)
+    if (cached !== undefined) {
+      return new Date(cached as number)
+    }
+  }
+
+  // Fallback: Check for existing result in stepResults (backward compatibility)
   if (workflow.stepResults.has(stepId)) {
     return new Date(workflow.stepResults.get(stepId) as number)
   }
@@ -1184,7 +1199,10 @@ export function workflowNow(): Date {
   const stepIncrement = counter + 1 // 1ms per call for minimal progression (counter is 0-indexed)
   const deterministicTime = baseTime + stepIncrement
 
-  // Store for replay
+  // Mark as processed with the result
+  ctx.exactlyOnce.markProcessedSync(eventId, deterministicTime)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, deterministicTime)
   workflow.historyLength++
 
@@ -2170,6 +2188,19 @@ export async function sleep(duration: string | number): Promise<void> {
   const ms = parseDuration(duration)
   const durationStr = typeof duration === 'string' ? duration : formatDurationForCF(ms)
   const stepId = generateSleepStepId(ms)
+  const eventId = `${workflow.workflowId}:${stepId}`
+
+  // Check for replay using ExactlyOnceContext
+  if (ctx?.exactlyOnce.isProcessedSync(eventId)) {
+    // Already completed, skip sleep
+    return
+  }
+
+  // Fallback: Check for replay in workflow stepResults (backward compatibility)
+  if (workflow.stepResults.has(stepId)) {
+    // Already completed, skip sleep
+    return
+  }
 
   // Use the unified storage strategy pattern
   // - CFWorkflowsStorageStrategy: Uses step.sleep() - FREE, doesn't consume wall-clock time
@@ -2177,7 +2208,10 @@ export async function sleep(duration: string | number): Promise<void> {
   const strategy = getCurrentStorageStrategy()
   await strategy.sleep(stepId, ms, durationStr)
 
-  // Update in-memory cache for replay within same execution
+  // Cache via ExactlyOnceContext for replay
+  ctx?.exactlyOnce.markProcessedSync(eventId, true)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, true)
   workflow.historyLength++
 }
@@ -2292,6 +2326,7 @@ export function proxyActivities<T extends Activities>(options: ActivityOptions):
   return new Proxy({} as T, {
     get(_, name: string) {
       return async (...args: unknown[]): Promise<unknown> => {
+        const ctx = getCurrentContext()
         const workflow = getCurrentWorkflow()
         if (!workflow) {
           throw new Error('Activities can only be called within a workflow')
@@ -2305,8 +2340,21 @@ export function proxyActivities<T extends Activities>(options: ActivityOptions):
 
         // Include task queue in step ID to ensure isolation between queues
         const stepId = `activity:${targetTaskQueue}:${name}:${JSON.stringify(args)}`
+        const eventId = `${workflow.workflowId}:${stepId}`
 
-        // Check for replay in workflow stepResults (handles both success and error)
+        // Check for replay using ExactlyOnceContext (handles both success and error)
+        if (ctx?.exactlyOnce.isProcessedSync(eventId)) {
+          const cached = ctx.exactlyOnce.getSync(eventId)
+          // If cached value is an error, re-throw it
+          if (cached instanceof Error) {
+            throw cached
+          }
+          if (cached !== undefined) {
+            return cached
+          }
+        }
+
+        // Fallback: Check for replay in workflow stepResults (backward compatibility)
         if (workflow.stepResults.has(stepId)) {
           const cached = workflow.stepResults.get(stepId)
           // If cached value is an error, re-throw it
@@ -2347,6 +2395,10 @@ export function proxyActivities<T extends Activities>(options: ActivityOptions):
             ? await step.do(stepName, stepDoOptions, callback)
             : await step.do(stepName, callback)
 
+          // Cache via ExactlyOnceContext
+          ctx?.exactlyOnce.markProcessedSync(eventId, result)
+
+          // Also keep in stepResults for backward compatibility
           workflow.stepResults.set(stepId, result)
           workflow.historyLength++
           return result
@@ -2390,13 +2442,18 @@ export function proxyActivities<T extends Activities>(options: ActivityOptions):
             // Route activity via the shared ActivityRouter - handles timeouts and retries
             const result = await activityRouter.route(name, args, routerOptions, activityContext)
 
-            // Cache successful result
+            // Cache successful result via ExactlyOnceContext
+            ctx?.exactlyOnce.markProcessedSync(eventId, result)
+            // Also keep in stepResults for backward compatibility
             workflow.stepResults.set(stepId, result)
             workflow.historyLength++
             return result
           } catch (error) {
             // Cache error for replay (determinism)
             const err = ensureError(error)
+            // Cache error via ExactlyOnceContext
+            ctx?.exactlyOnce.markProcessedSync(eventId, err)
+            // Also keep in stepResults for backward compatibility
             workflow.stepResults.set(stepId, err)
             workflow.historyLength++
             throw err
@@ -2430,6 +2487,9 @@ export function proxyActivities<T extends Activities>(options: ActivityOptions):
           'do'
         )
 
+        // Cache via ExactlyOnceContext
+        ctx?.exactlyOnce.markProcessedSync(eventId, result)
+        // Also keep in stepResults for backward compatibility
         workflow.stepResults.set(stepId, result)
         workflow.historyLength++
         return result
@@ -2523,12 +2583,16 @@ export async function startChild<T, TArgs extends unknown[]>(
   if (workflowFn) {
     // Create a new context for the child workflow
     // Inherits storage from parent context or uses global fallback
+    const childExactlyOnce = createExactlyOnceContext({
+      eventIdTtl: 24 * 60 * 60 * 1000, // 24 hours default TTL for step IDs
+    })
     const childContext: WorkflowContext = {
       workflow: childState,
       patchState: null,
       storage: getCurrentStorage(),
       waitManager: globalWaitManager,
       workflowStep: null,
+      exactlyOnce: childExactlyOnce,
     }
 
     // Run the child workflow in its own context
@@ -2868,12 +2932,16 @@ export class WorkflowClient {
     const workflowFn = typeof workflowType === 'function' ? workflowType : workflowFunctions.get(typeName)
     if (workflowFn) {
       // Create a new context for this workflow execution
+      const exactlyOnce = createExactlyOnceContext({
+        eventIdTtl: 24 * 60 * 60 * 1000, // 24 hours default TTL for step IDs
+      })
       const context: WorkflowContext = {
         workflow: state,
         patchState: null,
         storage: this.storage,
         waitManager: globalWaitManager,
         workflowStep: null,
+        exactlyOnce,
       }
 
       // Run the workflow in its own context (enabling concurrent execution)
@@ -3156,8 +3224,10 @@ const randomCounters = new WeakMap<WorkflowState, number>()
  * ```
  */
 export function uuid4(): string {
+  const ctx = getCurrentContext()
   const workflow = getCurrentWorkflow()
-  if (!workflow) {
+
+  if (!workflow || !ctx) {
     // Outside workflow context - fall back to non-deterministic
     // This allows usage in tests or non-workflow code
     return crypto.randomUUID()
@@ -3169,14 +3239,29 @@ export function uuid4(): string {
 
   // Create deterministic step ID based on call order
   const stepId = `uuid4:${counter}`
+  const eventId = `${workflow.workflowId}:${stepId}`
 
-  // Check for existing result (replay case)
+  // Use ExactlyOnceContext for deduplication (synchronous wrapper for sync function)
+  // Check if already processed (replay case)
+  if (ctx.exactlyOnce.isProcessedSync(eventId)) {
+    const cached = ctx.exactlyOnce.getSync(eventId)
+    if (cached !== undefined) {
+      return cached as string
+    }
+  }
+
+  // Fallback: Check for existing result in stepResults (backward compatibility)
   if (workflow.stepResults.has(stepId)) {
     return workflow.stepResults.get(stepId) as string
   }
 
-  // Generate new UUID and store for replay
+  // Generate new UUID and store via ExactlyOnceContext for replay
   const id = crypto.randomUUID()
+
+  // Mark as processed with the result
+  ctx.exactlyOnce.markProcessedSync(eventId, id)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, id)
   workflow.historyLength++
 
@@ -3209,8 +3294,10 @@ export function uuid4(): string {
  * ```
  */
 export function random(): number {
+  const ctx = getCurrentContext()
   const workflow = getCurrentWorkflow()
-  if (!workflow) {
+
+  if (!workflow || !ctx) {
     // Outside workflow context - fall back to non-deterministic
     // This allows usage in tests or non-workflow code
     return Math.random()
@@ -3222,14 +3309,29 @@ export function random(): number {
 
   // Create deterministic step ID based on call order
   const stepId = `random:${counter}`
+  const eventId = `${workflow.workflowId}:${stepId}`
 
-  // Check for existing result (replay case)
+  // Use ExactlyOnceContext for deduplication (synchronous wrapper for sync function)
+  // Check if already processed (replay case)
+  if (ctx.exactlyOnce.isProcessedSync(eventId)) {
+    const cached = ctx.exactlyOnce.getSync(eventId)
+    if (cached !== undefined) {
+      return cached as number
+    }
+  }
+
+  // Fallback: Check for existing result in stepResults (backward compatibility)
   if (workflow.stepResults.has(stepId)) {
     return workflow.stepResults.get(stepId) as number
   }
 
-  // Generate new random number and store for replay
+  // Generate new random number and store via ExactlyOnceContext for replay
   const num = Math.random()
+
+  // Mark as processed with the result
+  ctx.exactlyOnce.markProcessedSync(eventId, num)
+
+  // Also keep in stepResults for backward compatibility
   workflow.stepResults.set(stepId, num)
   workflow.historyLength++
 

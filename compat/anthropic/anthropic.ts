@@ -50,6 +50,10 @@ import type {
   MessageStartEvent,
   MessageDeltaEvent,
 } from './types'
+import {
+  createRetryHandler,
+  type RetryHandler,
+} from '../core/retry'
 
 // =============================================================================
 // Constants
@@ -295,6 +299,9 @@ export class Anthropic {
   private readonly apiVersion: string
   private readonly _fetch: typeof fetch
 
+  /** Retry handler for centralized retry logic */
+  readonly _retryHandler: RetryHandler
+
   /** Messages API resource */
   readonly messages: MessagesResource
 
@@ -306,10 +313,22 @@ export class Anthropic {
     this.apiKey = config.apiKey
     this.baseURL = config.baseURL ?? DEFAULT_BASE_URL
     this.timeout = config.timeout ?? DEFAULT_TIMEOUT
-    this.maxRetries = config.maxRetries ?? DEFAULT_MAX_RETRIES
+    this.maxRetries = config.retry?.maxRetries ?? config.maxRetries ?? DEFAULT_MAX_RETRIES
     this.defaultHeaders = config.defaultHeaders ?? {}
     this.apiVersion = config.apiVersion ?? DEFAULT_API_VERSION
     this._fetch = config.fetch ?? globalThis.fetch.bind(globalThis)
+
+    // Initialize centralized retry handler
+    // Note: Anthropic also uses 529 for overload errors, which should be retried
+    this._retryHandler = createRetryHandler({
+      maxRetries: this.maxRetries,
+      initialDelay: config.retry?.initialDelay ?? 1000,
+      maxDelay: config.retry?.maxDelay ?? 30000,
+      multiplier: config.retry?.multiplier ?? 2,
+      jitter: config.retry?.jitter ?? 0.25,
+      timeoutBudget: this.timeout,
+      circuitBreaker: config.retry?.circuitBreaker,
+    })
 
     // Initialize resources
     this.messages = new MessagesResource(this)
@@ -333,61 +352,54 @@ export class Anthropic {
       ...this.defaultHeaders,
     }
 
-    let lastError: Error | null = null
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), this.timeout)
 
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), this.timeout)
+        const response = await this._fetch(url, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+          signal: controller.signal,
+        })
 
-        try {
-          const response = await this._fetch(url, {
-            method,
-            headers,
-            body: body ? JSON.stringify(body) : undefined,
-            signal: controller.signal,
-          })
+        // For streaming requests, return the response directly
+        if (body?.stream) {
+          if (!response.ok) {
+            const errorData = await response.json() as AnthropicErrorResponse
 
-          // For streaming requests, return the response directly
-          if (body?.stream) {
-            if (!response.ok) {
-              const errorData = await response.json() as AnthropicErrorResponse
+            // Don't retry client errors (4xx except 429) and 529 is retryable (overload)
+            const status = response.status
+            if (status >= 400 && status < 500 && status !== 429) {
               throw new AnthropicError(
                 errorData.error.type,
                 errorData.error.message,
-                response.status,
+                status,
                 response.headers.get('request-id') ?? undefined
               )
             }
-            return response
+
+            throw new AnthropicError(
+              errorData.error.type,
+              errorData.error.message,
+              status,
+              response.headers.get('request-id') ?? undefined
+            )
           }
-
           return response
-        } finally {
-          clearTimeout(timeoutId)
         }
+
+        return response
       } catch (error) {
-        lastError = error as Error
-
-        // Don't retry client errors
-        if (error instanceof AnthropicError && error.status >= 400 && error.status < 500) {
-          throw error
-        }
-
-        // Don't retry abort errors
         if (error instanceof Error && error.name === 'AbortError') {
           throw new AnthropicError('api_error', 'Request timed out', 408)
         }
-
-        // Retry with exponential backoff
-        if (attempt < this.maxRetries) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
-          await sleep(delay)
-        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
-    }
-
-    throw lastError ?? new Error('Unknown error')
+    })
   }
 
   /**
@@ -399,30 +411,63 @@ export class Anthropic {
     path: string,
     body?: Record<string, unknown>
   ): Promise<T> {
-    const response = await this._rawRequest(method, path, body)
+    const url = `${this.baseURL}${path}`
 
-    const data = await response.json()
-
-    if (!response.ok) {
-      const errorData = data as AnthropicErrorResponse
-      throw new AnthropicError(
-        errorData.error.type,
-        errorData.error.message,
-        response.status,
-        response.headers.get('request-id') ?? undefined
-      )
+    const headers: Record<string, string> = {
+      'x-api-key': this.apiKey,
+      'anthropic-version': this.apiVersion,
+      'content-type': 'application/json',
+      ...this.defaultHeaders,
     }
 
-    return data as T
+    return this._retryHandler.execute(async () => {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), this.timeout)
+
+      try {
+        const response = await this._fetch(url, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+          signal: controller.signal,
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          const errorData = data as AnthropicErrorResponse
+          const status = response.status
+
+          // Don't retry client errors (4xx except 429) - 529 is retryable (overload)
+          if (status >= 400 && status < 500 && status !== 429) {
+            throw new AnthropicError(
+              errorData.error.type,
+              errorData.error.message,
+              status,
+              response.headers.get('request-id') ?? undefined
+            )
+          }
+
+          // For retryable errors (5xx, 429, 529), throw to trigger retry
+          throw new AnthropicError(
+            errorData.error.type,
+            errorData.error.message,
+            status,
+            response.headers.get('request-id') ?? undefined
+          )
+        }
+
+        return data as T
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          throw new AnthropicError('api_error', 'Request timed out', 408)
+        }
+        throw error
+      } finally {
+        clearTimeout(timeoutId)
+      }
+    })
   }
-}
-
-// =============================================================================
-// Utilities
-// =============================================================================
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 // =============================================================================

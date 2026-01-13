@@ -8,7 +8,7 @@ This chart deploys dotdo as stateless pods with:
 - Consistent hash routing at the ingress level
 - Horizontal Pod Autoscaling (HPA)
 - Cross-pod RPC communication
-- External state storage (libSQL/Turso)
+- JWT-authorized Iceberg state storage on R2/S3
 - Linkerd service mesh integration
 - Prometheus metrics
 
@@ -17,7 +17,7 @@ This chart deploys dotdo as stateless pods with:
 - Kubernetes 1.23+
 - Helm 3.8+
 - NGINX Ingress Controller (or similar)
-- libSQL/Turso database
+- JWT from `do login` for R2 storage authorization
 - (Optional) Linkerd service mesh
 - (Optional) Prometheus Operator
 
@@ -26,9 +26,12 @@ This chart deploys dotdo as stateless pods with:
 ### Quick Start
 
 ```bash
+# Login first to get JWT
+do login
+
 # Add secrets first
 kubectl create secret generic dotdo-secrets \
-  --from-literal=turso-token=YOUR_TOKEN \
+  --from-literal=jwt-token=$(cat ~/.dotdo/jwt) \
   --from-literal=r2-access-key=YOUR_KEY \
   --from-literal=r2-secret-key=YOUR_SECRET
 
@@ -36,26 +39,32 @@ kubectl create secret generic dotdo-secrets \
 helm install dotdo ./deploy/helm/dotdo \
   --set secrets.create=false \
   --set secrets.existingSecret=dotdo-secrets \
-  --set env.TURSO_URL=libsql://your-db.turso.io
+  --set workos.authDomain=your-auth-domain.workos.com
 ```
 
 ### Production Installation
 
 ```bash
+# Login first
+do login
+
 helm install dotdo ./deploy/helm/dotdo \
   -f values-production.yaml \
-  --set secrets.tursoToken=$TURSO_TOKEN \
+  --set secrets.jwtToken=$(cat ~/.dotdo/jwt) \
   --set secrets.r2AccessKey=$R2_ACCESS_KEY \
   --set secrets.r2SecretKey=$R2_SECRET_KEY \
-  --set env.TURSO_URL=$TURSO_URL
+  --set workos.authDomain=$WORKOS_AUTH_DOMAIN
 ```
 
 ### Fly.io Hybrid
 
 ```bash
+# Login first
+do login
+
 helm install dotdo ./deploy/helm/dotdo \
   -f values-fly.yaml \
-  --set env.TURSO_URL=$TURSO_URL
+  --set workos.authDomain=$WORKOS_AUTH_DOMAIN
 ```
 
 ## Configuration
@@ -80,7 +89,7 @@ helm install dotdo ./deploy/helm/dotdo \
 
 | Variable | Description |
 |----------|-------------|
-| `TURSO_URL` | libSQL/Turso connection URL |
+| `WORKOS_AUTH_DOMAIN` | WorkOS auth domain for JWT validation |
 | `R2_ENDPOINT` | R2-compatible storage endpoint |
 | `R2_BUCKET` | Storage bucket name |
 | `REDIS_URL` | Redis URL for cross-pod communication |
@@ -95,7 +104,7 @@ Secrets can be created by the chart or use an existing secret:
 # Create new secret
 secrets:
   create: true
-  tursoToken: "your-token"
+  jwtToken: "your-jwt"
   r2AccessKey: "your-key"
   r2SecretKey: "your-secret"
 
@@ -106,7 +115,7 @@ secrets:
 ```
 
 Expected secret keys:
-- `turso-token`
+- `jwt-token`
 - `r2-access-key`
 - `r2-secret-key`
 - `redis-password`
@@ -118,9 +127,10 @@ Expected secret keys:
 
 Unlike traditional Durable Objects that run on Cloudflare's edge:
 
-1. **Pods are stateless** - All persistent state lives in libSQL/Turso
-2. **Consistent hash routing** - Ingress routes DO requests to the same pod when possible
-3. **Cross-pod RPC** - DOs can communicate across pods via the headless service
+1. **Pods are stateless** - All persistent state lives in Iceberg on R2/S3
+2. **JWT authorization** - `do login` provides JWT that authorizes R2 access
+3. **Consistent hash routing** - Ingress routes DO requests to the same pod when possible
+4. **Cross-pod RPC** - DOs can communicate across pods via the headless service
 
 ### Routing Strategy
 

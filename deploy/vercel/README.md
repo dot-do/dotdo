@@ -1,22 +1,21 @@
 # Vercel Edge Deployment for dotdo
 
-Deploy stateless Durable Objects to Vercel Edge Functions with Turso/libSQL for state persistence.
+Deploy stateless Durable Objects to Vercel Edge Functions with JWT-authorized Iceberg state storage.
 
 ## Overview
 
 This deployment adapter enables dotdo's stateless DO architecture to run on Vercel's Edge Runtime:
 
-- **State**: Turso/libSQL (external, globally replicated)
+- **State**: JWT-authorized Iceberg on R2/S3
 - **Consistency**: ConsistencyGuard with fencing tokens
 - **Routing**: Edge function with consistent hashing
 - **Cold Start**: < 500ms (edge functions are fast)
 
 ## Prerequisites
 
-1. **Turso Database**
+1. **JWT Token** - Login to get JWT for R2 storage authorization
    ```bash
-   turso db create my-dotdo-db
-   turso db tokens create my-dotdo-db
+   do login
    ```
 
 2. **Vercel CLI**
@@ -53,8 +52,8 @@ export default edgeRouter({
 Set up Vercel secrets:
 
 ```bash
-vercel secrets add turso_url "libsql://my-db-username.turso.io"
-vercel secrets add turso_token "your-turso-auth-token"
+vercel secrets add workos_auth_domain "your-auth-domain.workos.com"
+vercel secrets add jwt_token "$(cat ~/.dotdo/jwt)"
 ```
 
 ### 3. Deploy
@@ -82,8 +81,8 @@ vercel deploy
     }
   ],
   "env": {
-    "TURSO_URL": "@turso_url",
-    "TURSO_TOKEN": "@turso_token"
+    "WORKOS_AUTH_DOMAIN": "@workos_auth_domain",
+    "JWT_TOKEN": "@jwt_token"
   },
   "regions": ["iad1", "sfo1", "cdg1", "hnd1", "syd1"]
 }
@@ -93,8 +92,8 @@ vercel deploy
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `TURSO_URL` | Yes | Turso database URL |
-| `TURSO_TOKEN` | Yes | Turso auth token |
+| `WORKOS_AUTH_DOMAIN` | Yes | WorkOS auth domain for JWT validation |
+| `JWT_TOKEN` | Yes | JWT from `do login` for R2 storage access |
 | `ENABLE_CONSISTENCY_GUARD` | No | Enable lock coordination (default: true) |
 | `LOCK_TTL_MS` | No | Lock TTL in milliseconds (default: 30000) |
 | `DEBUG` | No | Enable debug logging (default: false) |
@@ -197,16 +196,16 @@ Vercel Edge Function (global)
    ▼
 ConsistencyGuard (optional)
    │
-   ├── Acquire lock (libSQL)
+   ├── Acquire lock (fencing token)
    │
    ├── Execute DO handler
    │
    ├── Release lock
    │
    ▼
-Turso/libSQL (state)
+Iceberg on R2/S3 (state)
    │
-   └── Globally replicated
+   └── JWT-authorized access
 ```
 
 ## Consistency Model
@@ -233,7 +232,7 @@ ENABLE_CONSISTENCY_GUARD=false
 | Feature | Cloudflare DO | Vercel Edge |
 |---------|--------------|-------------|
 | Single instance | Native | Via ConsistencyGuard |
-| State | In-memory + SQLite | External libSQL |
+| State | In-memory + SQLite | Iceberg on R2/S3 |
 | Hibernation | Yes | No |
 | Alarms | Yes | No (use external scheduler) |
 | Cold start | ~0ms | < 500ms |
@@ -255,24 +254,24 @@ The DO is being accessed concurrently. Options:
 - Enable lock waiting in handler
 - Disable ConsistencyGuard if eventual consistency is OK
 
-### "TURSO_URL is required"
+### "WORKOS_AUTH_DOMAIN is required"
 
 Set environment variables:
 ```bash
-vercel env add TURSO_URL
-vercel env add TURSO_TOKEN
+vercel env add WORKOS_AUTH_DOMAIN
+vercel env add JWT_TOKEN
 ```
 
 ### High latency
 
-1. Check Turso database region matches Vercel regions
+1. Check R2/S3 bucket region matches Vercel regions
 2. Consider disabling ConsistencyGuard
 3. Use read replicas for read-heavy workloads
 
 ## Migration from Cloudflare
 
-1. Export state from DO SQLite
-2. Import into Turso
+1. Export state from DO SQLite to Iceberg
+2. Run `do login` to get JWT
 3. Update imports:
    ```diff
    - import { DO } from 'dotdo'
@@ -282,6 +281,6 @@ vercel env add TURSO_TOKEN
 
 ## Related
 
-- [Turso Documentation](https://docs.turso.tech)
+- [Iceberg State Storage](../../db/iceberg/)
 - [Vercel Edge Functions](https://vercel.com/docs/functions/edge-functions)
 - [dotdo Documentation](https://dotdo.dev/docs)

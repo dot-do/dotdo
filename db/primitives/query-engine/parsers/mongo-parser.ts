@@ -4,7 +4,10 @@
  * Parses MongoDB query syntax into unified AST format.
  * Supports find queries and aggregation pipelines.
  *
+ * Uses shared parsing primitives from common.ts for AST building.
+ *
  * @see dotdo-z35j6
+ * @see dotdo-v8r9e (Parser Consolidation)
  */
 
 import type {
@@ -22,6 +25,9 @@ import type {
   ColumnSpec,
   AliasedAggregation,
 } from '../ast'
+
+// Import shared primitives
+import { ASTBuilder } from './common'
 
 // =============================================================================
 // Types
@@ -86,6 +92,9 @@ const MONGO_AGG_TO_AST: Record<string, AggregateFunction> = {
 // =============================================================================
 
 export class MongoQueryParser {
+  /** Shared AST builder for creating predicates and logical nodes */
+  private ast = new ASTBuilder()
+
   /**
    * Parse a MongoDB query document to unified AST
    */
@@ -109,7 +118,7 @@ export class MongoQueryParser {
   private parseDocument(doc: MongoQuery, fieldPath = ''): QueryNode {
     // Handle empty query (matches all)
     if (Object.keys(doc).length === 0) {
-      return { type: 'predicate', column: '_', op: '=', value: { $always: true } } as PredicateNode
+      return this.ast.predicate('_', '=', { $always: true })
     }
 
     const predicates: QueryNode[] = []
@@ -148,11 +157,7 @@ export class MongoQueryParser {
       case '$nor':
         // $nor is NOT(OR(...))
         const orNode = this.parseLogicalArray('OR', value)
-        return {
-          type: 'logical',
-          op: 'NOT',
-          children: [orNode],
-        }
+        return this.ast.not(orNode)
 
       case '$text':
         return this.parseTextSearch(value as Record<string, unknown>)
@@ -185,42 +190,22 @@ export class MongoQueryParser {
   private parseFieldCondition(field: string, condition: unknown): QueryNode {
     // Handle null value
     if (condition === null) {
-      return {
-        type: 'predicate',
-        column: field,
-        op: 'IS NULL',
-        value: null,
-      }
+      return this.ast.isNull(field)
     }
 
     // Handle RegExp
     if (condition instanceof RegExp) {
-      return {
-        type: 'predicate',
-        column: field,
-        op: 'LIKE',
-        value: this.regexToLike(condition),
-      }
+      return this.ast.like(field, this.regexToLike(condition))
     }
 
     // Handle Date
     if (condition instanceof Date) {
-      return {
-        type: 'predicate',
-        column: field,
-        op: '=',
-        value: condition.getTime(),
-      }
+      return this.ast.eq(field, condition.getTime())
     }
 
     // Handle primitive values (implicit $eq)
     if (typeof condition !== 'object') {
-      return {
-        type: 'predicate',
-        column: field,
-        op: '=',
-        value: condition,
-      }
+      return this.ast.eq(field, condition)
     }
 
     // Handle operator object
@@ -238,63 +223,42 @@ export class MongoQueryParser {
         case '$gte':
         case '$lt':
         case '$lte':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: MONGO_TO_AST_OP[op]!,
-            value: value instanceof Date ? value.getTime() : value,
-          })
+          predicates.push(
+            this.ast.predicate(
+              field,
+              this.ast.mapMongoOp(op),
+              value instanceof Date ? value.getTime() : value
+            )
+          )
           break
 
         case '$in':
           if (!Array.isArray(value)) {
             throw new Error('$in requires an array')
           }
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: 'IN',
-            value,
-          })
+          predicates.push(this.ast.inList(field, value))
           break
 
         case '$nin':
           if (!Array.isArray(value)) {
             throw new Error('$nin requires an array')
           }
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: 'NOT IN',
-            value,
-          })
+          predicates.push(this.ast.notInList(field, value))
           break
 
         case '$exists':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: value ? 'IS NOT NULL' : 'IS NULL',
-            value: null,
-          })
+          predicates.push(value ? this.ast.isNotNull(field) : this.ast.isNull(field))
           break
 
         case '$not':
           const innerPred = this.parseOperatorObject(field, value as Record<string, unknown>)
-          predicates.push({
-            type: 'logical',
-            op: 'NOT',
-            children: [innerPred],
-          })
+          predicates.push(this.ast.not(innerPred))
           break
 
         case '$regex':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: 'LIKE',
-            value: typeof value === 'string' ? value : String(value),
-          })
+          predicates.push(
+            this.ast.like(field, typeof value === 'string' ? value : String(value))
+          )
           break
 
         case '$options':
@@ -303,48 +267,23 @@ export class MongoQueryParser {
 
         case '$type':
           // Type checking predicate
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: '=',
-            value: { $type: value },
-          } as PredicateNode)
+          predicates.push(this.ast.eq(field, { $type: value }))
           break
 
         case '$mod':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: '=',
-            value: { $mod: value },
-          } as PredicateNode)
+          predicates.push(this.ast.eq(field, { $mod: value }))
           break
 
         case '$all':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: '=',
-            value: { $all: value },
-          } as PredicateNode)
+          predicates.push(this.ast.eq(field, { $all: value }))
           break
 
         case '$elemMatch':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: '=',
-            value: { $elemMatch: value },
-          } as PredicateNode)
+          predicates.push(this.ast.eq(field, { $elemMatch: value }))
           break
 
         case '$size':
-          predicates.push({
-            type: 'predicate',
-            column: field,
-            op: '=',
-            value: { $size: value },
-          } as PredicateNode)
+          predicates.push(this.ast.eq(field, { $size: value }))
           break
 
         default:
@@ -366,13 +305,7 @@ export class MongoQueryParser {
 
   private parseTextSearch(textDoc: Record<string, unknown>): PredicateNode {
     const search = textDoc.$search as string
-
-    return {
-      type: 'predicate',
-      column: '$text',
-      op: 'CONTAINS',
-      value: search,
-    }
+    return this.ast.predicate('$text', 'CONTAINS', search)
   }
 
   private parseVectorSearch(vectorDoc: Record<string, unknown>): PredicateNode {
@@ -380,6 +313,7 @@ export class MongoQueryParser {
     const k = (vectorDoc.$k as number) || 10
     const minScore = vectorDoc.$minScore as number | undefined
 
+    // Vector search uses special NEAR operator with additional properties
     return {
       type: 'predicate',
       column: '$vector',
@@ -407,24 +341,17 @@ export class MongoQueryParser {
             ? left.slice(1)
             : String(left)
 
-          return {
-            type: 'predicate',
-            column,
-            op: op === '$gt' ? '>' : op === '$lt' ? '<' : '=',
-            value: typeof right === 'string' && right.startsWith('$')
-              ? { $ref: right.slice(1) }
-              : right,
-          }
+          const astOp = op === '$gt' ? '>' : op === '$lt' ? '<' : '='
+          const value = typeof right === 'string' && right.startsWith('$')
+            ? { $ref: right.slice(1) }
+            : right
+
+          return this.ast.predicate(column, astOp as ComparisonOp, value)
         }
       }
     }
 
-    return {
-      type: 'predicate',
-      column: '$expr',
-      op: '=',
-      value: expr,
-    } as PredicateNode
+    return this.ast.eq('$expr', expr)
   }
 
   private parseStage(stage: AggregationPipelineStage, result: ParsedPipeline): void {
@@ -587,12 +514,7 @@ export class MongoQueryParser {
       joinType: 'LEFT',
       left: '$current',
       right: from,
-      on: {
-        type: 'predicate',
-        column: localField,
-        op: '=',
-        value: { $ref: `${from}.${foreignField}` },
-      },
+      on: this.ast.eq(localField, { $ref: `${from}.${foreignField}` }),
     }
   }
 

@@ -339,6 +339,46 @@ export class ExactlyOnceContext implements ExactlyOnceContextInterface {
     this.processingLocks = new Map()
     this.transactionLock = null
   }
+
+  // ==========================================================================
+  // Synchronous helpers for deterministic workflow operations
+  // ==========================================================================
+  // These are used by uuid4(), random(), workflowNow() which must be sync
+
+  /**
+   * Check if event was already processed (sync version)
+   */
+  isProcessedSync(eventId: string): boolean {
+    const entry = this.processedIds.get(eventId)
+    if (!entry) return false
+
+    const ttl = this.options.eventIdTtl
+    if (ttl !== undefined && Date.now() - entry.timestamp >= ttl) {
+      this.processedIds.delete(eventId)
+      return false
+    }
+    return true
+  }
+
+  /**
+   * Get cached result for a processed event (sync version)
+   */
+  getSync(eventId: string): unknown {
+    const entry = this.processedIds.get(eventId)
+    return entry?.result
+  }
+
+  /**
+   * Mark an event as processed with its result (sync version)
+   */
+  markProcessedSync(eventId: string, result: unknown): void {
+    this.processedIds.set(eventId, {
+      timestamp: Date.now(),
+      result,
+    })
+    this.metrics.incrementCounter(MetricNames.EXACTLY_ONCE_PROCESSED)
+    this.metrics.recordGauge(MetricNames.EXACTLY_ONCE_PROCESSED_IDS, this.processedIds.size)
+  }
 }
 
 /**

@@ -9,9 +9,9 @@ data:
   NODE_ENV: {{ .Values.env.NODE_ENV | quote }}
   LOG_LEVEL: {{ .Values.env.LOG_LEVEL | quote }}
 
-  # Database configuration
-  {{- if .Values.env.TURSO_URL }}
-  TURSO_URL: {{ .Values.env.TURSO_URL | quote }}
+  # WorkOS authentication
+  {{- if .Values.workos.authDomain }}
+  WORKOS_AUTH_DOMAIN: {{ .Values.workos.authDomain | quote }}
   {{- end }}
 
   # Object storage (R2-compatible)

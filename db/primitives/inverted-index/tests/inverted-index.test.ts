@@ -597,7 +597,7 @@ describe('Large Index', () => {
     }
 
     const start = performance.now()
-    const results = index.search('document number')
+    const results = index.search('document number', { limit: 10000 })
     const elapsed = performance.now() - start
 
     expect(results.length).toBe(1000)
@@ -632,7 +632,7 @@ describe('Large Index', () => {
 
     expect(restored.documentCount).toBe(1000)
 
-    const results = restored.search('category')
+    const results = restored.search('category', { limit: 10000 })
     expect(results.length).toBe(1000)
   })
 })
@@ -816,7 +816,7 @@ describe('Performance', () => {
     }
 
     const start = performance.now()
-    const results = index.search('common words')
+    const results = index.search('common words', { limit: 100000 })
     const elapsed = performance.now() - start
 
     expect(elapsed).toBeLessThan(200) // < 200ms

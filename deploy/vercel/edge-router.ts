@@ -166,7 +166,7 @@ function getHandler(
   DoClass: DOClass,
   env: VercelEnv
 ): VercelDoHandler {
-  const cacheKey = `${className}:${env.TURSO_URL}`
+  const cacheKey = `${className}:${env.WORKOS_AUTH_DOMAIN}`
 
   let handler = handlerCache.get(cacheKey)
   if (!handler) {

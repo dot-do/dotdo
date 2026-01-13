@@ -1,45 +1,58 @@
 # Deployment Options
 
-dotdo runs natively on Cloudflare Workers with Durable Objects, but also supports stateless deployment to other platforms via external state management.
+dotdo runs natively on Cloudflare Workers with Durable Objects, but also supports stateless deployment to other platforms via JWT-authorized Iceberg state storage.
 
 ## Quick Comparison
 
 | Platform | Cold Start | State | Best For |
 |----------|------------|-------|----------|
 | **Cloudflare Workers** | 0ms | Native DO + SQLite | Production (native) |
-| **Docker** | N/A | Turso + R2/MinIO | Self-hosted, dev |
-| **Kubernetes** | ~1s | Turso + S3 | Enterprise, hybrid |
-| **fly.io** | ~300ms | Turso + R2 | Global edge, cost-effective |
-| **Vercel Edge** | ~500ms | Turso | Jamstack, existing Vercel |
+| **Docker** | N/A | JWT + R2/MinIO | Self-hosted, dev |
+| **Kubernetes** | ~1s | JWT + S3 | Enterprise, hybrid |
+| **fly.io** | ~300ms | JWT + R2 | Global edge, cost-effective |
+| **Vercel Edge** | ~500ms | JWT + R2 | Jamstack, existing Vercel |
+| **Render** | ~500ms | JWT + R2 | Simple PaaS deployment |
+| **Railway** | ~500ms | JWT + R2 | Developer-friendly PaaS |
 
 ## Architecture
 
-All non-Cloudflare deployments follow the same stateless pattern:
+All non-Cloudflare deployments follow the same stateless pattern with JWT-authorized storage:
 
 ```
-                     ┌─────────────────────────────────────────┐
-                     │           Stateless Compute             │
-                     │  (Docker / K8s / fly.io / Vercel Edge)  │
-                     └──────────────────┬──────────────────────┘
-                                        │
-              ┌─────────────────────────┼─────────────────────────┐
-              │                         │                         │
-              ▼                         ▼                         ▼
-    ┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐
-    │     Turso       │      │   R2 / S3       │      │     Redis       │
-    │    (libSQL)     │      │   (Iceberg)     │      │   (optional)    │
-    │                 │      │                 │      │                 │
-    │  • DO state     │      │  • Blobs        │      │  • Cross-pod    │
-    │  • SQLite data  │      │  • Artifacts    │      │    routing      │
-    │  • Consistency  │      │  • Analytics    │      │  • Pub/sub      │
-    └─────────────────┘      └─────────────────┘      └─────────────────┘
+User runs: do login
+       ↓
+oauth.do → JWT { org_id, tenant_id, storage_claims }
+       ↓
+JWT authorizes R2 path: r2://{bucket}/{org}/{tenant}/do/{id}/
+       ↓
+DO Cold Start (any platform)
+       ↓
+Load snapshot from Iceberg → In-memory SQLite
+       ↓
+Run DO, periodically checkpoint to Iceberg
 ```
 
 ### State Management
 
-- **Turso/libSQL**: Replaces DO's built-in SQLite. Globally distributed with edge replicas.
+- **JWT Authorization**: Users run `do login` to authenticate via oauth.do/WorkOS. The JWT contains storage claims that authorize R2 access.
+- **No separate database credentials**: The JWT authorizes R2 path-scoped access. No separate database tokens needed.
+- **Iceberg format**: DO state is stored in Iceberg format on R2/S3, enabling analytics and time-travel queries.
 - **ConsistencyGuard**: Fencing tokens ensure single-writer semantics per DO ID.
-- **R2/S3**: Object storage for blobs and Iceberg-formatted analytics data.
+
+### Authentication Flow
+
+```bash
+# 1. Login to get JWT (opens browser)
+do login
+
+# 2. JWT stored locally (~/.dotdo/jwt)
+# Contains: org_id, tenant_id, storage_claims
+
+# 3. Deploy with JWT
+fly deploy                    # JWT read from environment
+docker-compose up             # JWT passed as env var
+kubectl apply -f deployment   # JWT in secret
+```
 
 ## Storage Options
 
@@ -82,11 +95,15 @@ R2/S3 Bucket
 
 Self-hosted deployment with Docker Compose. Includes:
 - Multi-stage production builds
-- Local Turso + MinIO for development
+- Local MinIO for R2-compatible storage
 - Traefik reverse proxy with TLS
 - Docker Swarm support
 
 ```bash
+# Login first to get JWT
+do login
+
+# Then start services
 cd deploy/docker
 docker-compose up
 ```
@@ -101,9 +118,13 @@ Production-grade Kubernetes deployment:
 - Pod disruption budgets
 
 ```bash
+# Login first
+do login
+
+# Install with JWT from secret
 helm install dotdo ./deploy/helm/dotdo \
-  --set env.TURSO_URL=$TURSO_URL \
-  --set secrets.tursoToken=$TURSO_TOKEN
+  --set workos.authDomain=your-auth-domain.workos.com \
+  --set secrets.jwtToken=$(cat ~/.dotdo/jwt)
 ```
 
 ### [fly.io](./fly/)
@@ -115,15 +136,20 @@ Global edge deployment with automatic scaling:
 - Multi-region with `fly scale count`
 
 ```bash
+# Login first
+do login
+
+# Set secrets and deploy
 cd deploy/fly
 fly launch --no-deploy
-fly secrets set TURSO_URL=... TURSO_TOKEN=...
+fly secrets set WORKOS_AUTH_DOMAIN=your-auth-domain.workos.com
+fly secrets set JWT_TOKEN=$(cat ~/.dotdo/jwt)
 fly deploy
 ```
 
 ### [Vercel Edge](./vercel/)
 
-Edge functions with Turso backend:
+Edge functions with JWT-authorized storage:
 - ~500ms cold starts
 - ConsistencyGuard for single-writer guarantees
 - Middleware support (CORS, auth, rate limiting)
@@ -132,6 +158,36 @@ Edge functions with Turso backend:
 ```typescript
 import { edgeRouter } from 'dotdo/deploy/vercel'
 export default edgeRouter({ classes: { Business, Agent } })
+```
+
+### [Render](./render/)
+
+Simple PaaS deployment:
+- Docker-based deployment
+- Auto-scaling web services
+- Environment variable management
+
+```bash
+# Login first
+do login
+
+# Deploy via Render dashboard or CLI
+render deploy
+```
+
+### [Railway](./railway/)
+
+Developer-friendly PaaS:
+- Docker-based deployment
+- Simple healthcheck configuration
+- Environment management
+
+```bash
+# Login first
+do login
+
+# Deploy via Railway CLI
+railway up
 ```
 
 ## Not Yet Implemented
@@ -150,12 +206,12 @@ Common across all platforms:
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `TURSO_URL` | Yes | libSQL/Turso connection URL |
-| `TURSO_TOKEN` | Yes | Turso authentication token |
-| `R2_ENDPOINT` | No | S3-compatible endpoint |
-| `R2_ACCESS_KEY_ID` | No | S3 access key |
-| `R2_SECRET_ACCESS_KEY` | No | S3 secret key |
+| `WORKOS_AUTH_DOMAIN` | Yes | WorkOS auth domain for JWT validation |
+| `JWT_TOKEN` | Yes* | JWT from `do login` (or from env) |
+| `R2_ENDPOINT` | No | S3-compatible endpoint (for non-R2 storage) |
 | `R2_BUCKET` | No | Bucket for Iceberg data |
+
+*JWT_TOKEN can be provided via environment or read from `~/.dotdo/jwt`
 
 ## Choosing a Platform
 
@@ -178,6 +234,11 @@ Common across all platforms:
 - You're already on Vercel
 - Your app is primarily Jamstack/Next.js
 - You want simple deployment with `vercel deploy`
+
+**Use Render/Railway when:**
+- You want simple PaaS deployment
+- You prefer managed infrastructure
+- You're prototyping or running smaller workloads
 
 ## Related
 
