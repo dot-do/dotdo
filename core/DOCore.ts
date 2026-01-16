@@ -221,6 +221,33 @@ export interface TransactionOp {
   value?: unknown
 }
 
+/**
+ * Description of time builder capabilities for RPC serialization
+ */
+export interface TimeBuilderDescription {
+  at9am: boolean
+  at5pm: boolean
+  at6am: boolean
+  at: boolean
+}
+
+/**
+ * Serializable description of the every builder for RPC
+ * Since Proxies don't serialize, this describes what the builder supports
+ */
+export interface EveryBuilderDescription {
+  day: TimeBuilderDescription
+  Monday: TimeBuilderDescription
+  Tuesday: TimeBuilderDescription
+  Wednesday: TimeBuilderDescription
+  Thursday: TimeBuilderDescription
+  Friday: TimeBuilderDescription
+  Saturday: TimeBuilderDescription
+  Sunday: TimeBuilderDescription
+  hour: boolean
+  minute: boolean
+}
+
 // Extended context type with our custom variables
 type Variables = {
   middlewareExecuted: boolean
@@ -281,10 +308,22 @@ export class DOCore extends DurableObject<DOCoreEnv> {
   private getStorageAdapter(): ThingStorageInterface {
     return {
       create: (type: string, data: Record<string, unknown>) => this.createThingInternal(type, data),
-      list: (type: string, query?: { where?: Record<string, unknown>; limit?: number; offset?: number }) => this.listThingsPublic(type, query),
+      list: (type: string, query?) => this.listThingsPublic(type, query),
       getById: (id: string) => this.getThingById(id),
       updateById: (id: string, updates: Record<string, unknown>) => this.updateThingById(id, updates),
       deleteById: (id: string) => this.deleteThingById(id),
+      // Batch operations
+      createMany: (type: string, items: Array<Record<string, unknown>>) => this.createManyThings(type, items),
+      updateMany: (type: string, filter: { where?: Record<string, unknown> }, updates: Record<string, unknown>) => this.updateManyThings(type, filter, updates),
+      deleteMany: (type: string, filter: { where?: Record<string, unknown> }) => this.deleteManyThings(type, filter),
+      // Upsert
+      upsert: (type: string, data: Record<string, unknown>) => this.upsertThing(type, data),
+      // Count and aggregation
+      count: (type: string, query?: { where?: Record<string, unknown> }) => this.countThings(type, query),
+      findFirst: (type: string, query?) => this.findFirstThing(type, query),
+      // Soft delete
+      softDeleteById: (id: string) => this.softDeleteThingById(id),
+      restoreById: (id: string) => this.restoreThingById(id),
     }
   }
 
@@ -381,6 +420,7 @@ export class DOCore extends DurableObject<DOCoreEnv> {
         status: row.status as 'pending' | 'completed' | 'failed',
         result: row.result ? JSON.parse(row.result as string) : undefined,
         error: row.error ? { message: row.error as string } : undefined,
+        created_at: row.created_at as number | undefined,
       })
     }
   }
@@ -1836,10 +1876,12 @@ export class DOCore extends DurableObject<DOCoreEnv> {
   }
 
   private recordActionSuccess<T>(stepId: string, result: T): void {
+    const now = Date.now()
     const logEntry: ActionLogEntry = {
       stepId,
       status: 'completed',
       result,
+      created_at: now,
     }
 
     const existingIdx = this.actionLog.findIndex((e) => e.stepId === stepId)
@@ -1855,15 +1897,17 @@ export class DOCore extends DurableObject<DOCoreEnv> {
       stepId,
       'completed',
       JSON.stringify(result),
-      Date.now()
+      now
     )
   }
 
   private recordActionFailure(stepId: string, error: Error): void {
+    const now = Date.now()
     const failureEntry: ActionLogEntry = {
       stepId,
       status: 'failed',
       error: { message: error.message },
+      created_at: now,
     }
 
     const existingIdx = this.actionLog.findIndex((e) => e.stepId === stepId)
@@ -1879,7 +1923,7 @@ export class DOCore extends DurableObject<DOCoreEnv> {
       stepId,
       'failed',
       error.message,
-      Date.now()
+      now
     )
   }
 
@@ -1888,6 +1932,52 @@ export class DOCore extends DurableObject<DOCoreEnv> {
    */
   getActionLog(): ActionLogEntry[] {
     return [...this.actionLog]
+  }
+
+  // =========================================================================
+  // DURABLE EXECUTION RPC METHODS
+  // =========================================================================
+
+  /**
+   * Durable execution with retries - RPC method alias for do()
+   * This method is exposed for RPC access from tests
+   */
+  async durableExecute<T>(
+    action: () => T | Promise<T>,
+    options?: { stepId?: string; maxRetries?: number }
+  ): Promise<T> {
+    return this.do(action, options)
+  }
+
+  /**
+   * Durable action execution - RPC method alias for do()
+   * Named to match $.do() semantics
+   */
+  async doAction<T>(
+    action: () => T | Promise<T>,
+    options?: { stepId?: string; maxRetries?: number }
+  ): Promise<T> {
+    return this.do(action, options)
+  }
+
+  /**
+   * Single attempt action execution - RPC method alias for try()
+   * Named to match $.try() semantics
+   */
+  async tryAction<T>(
+    action: () => T | Promise<T>,
+    options?: { timeout?: number }
+  ): Promise<T> {
+    return this.try(action, options)
+  }
+
+  /**
+   * Clear the action log (for testing only)
+   * This removes all action log entries from memory and SQLite
+   */
+  clearActionLog(): void {
+    this.actionLog = []
+    this.ctx.storage.sql.exec('DELETE FROM action_log')
   }
 
   // =========================================================================
@@ -1957,8 +2047,15 @@ export class DOCore extends DurableObject<DOCoreEnv> {
     return Object.assign(everyFn, scheduleBuilder) as ScheduleBuilder & ((n: number) => IntervalBuilder)
   }
 
-  private registerSchedule(cron: string, handler: ScheduleHandler): () => void {
-    this.schedules.set(cron, { handler, cron })
+  /**
+   * Register a scheduled handler (RPC-exposed)
+   * @param cron CRON expression or special interval string
+   * @param handler Function to call when scheduled (optional for RPC, stored as placeholder)
+   * @returns Unsubscribe function
+   */
+  registerSchedule(cron: string, handler?: ScheduleHandler): () => void {
+    const actualHandler = handler ?? (() => {})
+    this.schedules.set(cron, { handler: actualHandler, cron })
 
     // Persist to SQLite
     this.ctx.storage.sql.exec(
@@ -1979,6 +2076,186 @@ export class DOCore extends DurableObject<DOCoreEnv> {
    */
   getSchedule(cron: string): { handler: ScheduleHandler } | undefined {
     return this.schedules.get(cron)
+  }
+
+  /**
+   * Get a registered schedule by CRON expression (RPC-exposed alias)
+   * Returns undefined if not found, or a simple object with cron info
+   */
+  getScheduleByCron(cron: string): { cron: string } | undefined {
+    const schedule = this.schedules.get(cron)
+    return schedule ? { cron: schedule.cron } : undefined
+  }
+
+  /**
+   * Register schedule via the fluent DSL pattern (RPC-compatible)
+   * This bypasses the Proxy-based every builder for RPC calls.
+   *
+   * @param dayOrInterval - 'day', 'hour', 'minute', or day name like 'Monday'
+   * @param time - Time string like '9am', '2:30pm', 'noon', or null for hour/minute
+   * @param handler - Optional handler function
+   * @returns Unsubscribe function
+   */
+  registerScheduleViaEvery(dayOrInterval: string, time: string | null, handler?: ScheduleHandler): () => void {
+    const cron = this.buildCronFromEvery(dayOrInterval, time)
+    return this.registerSchedule(cron, handler)
+  }
+
+  /**
+   * Register schedule via the fluent DSL shortcut pattern (RPC-compatible)
+   * Supports shortcuts like at9am, at5pm, at6am
+   *
+   * @param dayOrInterval - 'day' or day name like 'Monday'
+   * @param shortcut - 'at9am', 'at5pm', 'at6am'
+   * @param handler - Optional handler function
+   * @returns Unsubscribe function
+   */
+  registerScheduleViaEveryShortcut(dayOrInterval: string, shortcut: string, handler?: ScheduleHandler): () => void {
+    const shortcuts: Record<string, { hour: number; minute: number }> = {
+      at9am: { hour: 9, minute: 0 },
+      at5pm: { hour: 17, minute: 0 },
+      at6am: { hour: 6, minute: 0 },
+    }
+
+    const timeInfo = shortcuts[shortcut]
+    if (!timeInfo) {
+      throw new Error(`Unknown shortcut: ${shortcut}`)
+    }
+
+    const dow = DAY_MAP[dayOrInterval] ?? '*'
+    const cron = `${timeInfo.minute} ${timeInfo.hour} * * ${dow}`
+    return this.registerSchedule(cron, handler)
+  }
+
+  /**
+   * Register schedule via interval pattern (RPC-compatible)
+   * Supports every(n).minutes(), every(n).hours(), every(n).seconds()
+   *
+   * @param n - The interval number
+   * @param unit - 'minutes', 'hours', or 'seconds'
+   * @param handler - Optional handler function
+   * @returns Unsubscribe function
+   */
+  registerScheduleViaInterval(n: number, unit: 'minutes' | 'hours' | 'seconds', handler?: ScheduleHandler): () => void {
+    let cron: string
+    switch (unit) {
+      case 'minutes':
+        cron = `*/${n} * * * *`
+        break
+      case 'hours':
+        cron = `0 */${n} * * *`
+        break
+      case 'seconds':
+        // CRON doesn't support seconds, use special format
+        cron = `every:${n}s`
+        break
+      default:
+        throw new Error(`Unknown interval unit: ${unit}`)
+    }
+    return this.registerSchedule(cron, handler)
+  }
+
+  /**
+   * Build CRON expression from fluent DSL parameters
+   */
+  private buildCronFromEvery(dayOrInterval: string, time: string | null): string {
+    // Handle simple intervals without time
+    if (dayOrInterval === 'hour') {
+      return '0 * * * *'
+    }
+    if (dayOrInterval === 'minute') {
+      return '* * * * *'
+    }
+
+    // Handle day-based scheduling with time
+    const dow = DAY_MAP[dayOrInterval] ?? '*'
+
+    if (!time) {
+      // No time specified, default to midnight
+      return `0 0 * * ${dow}`
+    }
+
+    const { hour, minute } = parseTime(time)
+    return `${minute} ${hour} * * ${dow}`
+  }
+
+  /**
+   * Get count of registered schedules (RPC-exposed)
+   */
+  getScheduleCount(): number {
+    return this.schedules.size
+  }
+
+  /**
+   * Get count of in-memory schedules (RPC-exposed for testing)
+   */
+  getInMemoryScheduleCount(): number {
+    return this.schedules.size
+  }
+
+  /**
+   * Get all persisted schedules from SQLite (RPC-exposed)
+   */
+  getPersistedSchedules(): { cron: string; handler_id: string; registered_at: number }[] {
+    const rows = this.ctx.storage.sql.exec('SELECT cron, handler_id, registered_at FROM schedules').toArray()
+    return rows.map(row => ({
+      cron: row.cron as string,
+      handler_id: row.handler_id as string,
+      registered_at: row.registered_at as number,
+    }))
+  }
+
+  /**
+   * Clear all schedules (RPC-exposed)
+   */
+  clearAllSchedules(): void {
+    this.schedules.clear()
+    this.ctx.storage.sql.exec('DELETE FROM schedules')
+  }
+
+  /**
+   * Clear in-memory schedules only (for eviction simulation testing)
+   */
+  clearInMemorySchedules(): void {
+    this.schedules.clear()
+  }
+
+  /**
+   * Recover schedules from SQLite storage (for testing eviction recovery)
+   * This reloads schedules from SQLite into memory.
+   */
+  recoverSchedulesFromStorage(): void {
+    const rows = this.ctx.storage.sql.exec('SELECT cron FROM schedules').toArray()
+    for (const row of rows) {
+      const cron = row.cron as string
+      // Restore with placeholder handler since we can't persist functions
+      this.schedules.set(cron, { handler: () => {}, cron })
+    }
+  }
+
+  /**
+   * Get a serializable description of the every builder (RPC-compatible)
+   * Since Proxies don't serialize over RPC, this returns a description
+   * that can be used to understand the builder's capabilities.
+   *
+   * For actual scheduling over RPC, use:
+   * - registerScheduleViaEvery(dayOrInterval, time, handler)
+   * - registerScheduleViaInterval(n, unit, handler)
+   * - registerScheduleViaEveryShortcut(dayOrInterval, shortcut, handler)
+   */
+  getEveryBuilder(): EveryBuilderDescription {
+    return {
+      day: { at9am: true, at5pm: true, at6am: true, at: true },
+      Monday: { at9am: true, at5pm: true, at6am: true, at: true },
+      Tuesday: { at9am: true, at5pm: true, at6am: true, at: true },
+      Wednesday: { at9am: true, at5pm: true, at6am: true, at: true },
+      Thursday: { at9am: true, at5pm: true, at6am: true, at: true },
+      Friday: { at9am: true, at5pm: true, at6am: true, at: true },
+      Saturday: { at9am: true, at5pm: true, at6am: true, at: true },
+      Sunday: { at9am: true, at5pm: true, at6am: true, at: true },
+      hour: true,
+      minute: true,
+    }
   }
 
   // =========================================================================

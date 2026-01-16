@@ -668,12 +668,15 @@ describe('RpcClient Streaming Output', () => {
     it('should emit complete event after result with all logs', async () => {
       await connectClient()
 
+      // Use evaluateStreaming which tracks logs and emits complete event
+      const logs: any[] = []
+      const streaming = client.evaluateStreaming('fullTask()')
+      streaming.onLog((log) => logs.push(log))
+
       let completeData: any = null
       client.on('evaluate:complete', (data) => {
         completeData = data
       })
-
-      const evaluatePromise = client.evaluate('fullTask()')
 
       await vi.advanceTimersByTimeAsync(0)
 
@@ -694,7 +697,7 @@ describe('RpcClient Streaming Output', () => {
         logs: [{ level: 'info', message: 'Final' }],
       })
 
-      await evaluatePromise
+      await streaming.result
 
       // Complete event should have both streamed and final logs
       expect(completeData).not.toBeNull()
@@ -785,8 +788,11 @@ describe('RpcClient Streaming Output', () => {
         interruptedData = data
       })
 
+      // Use evaluateStreaming which tracks streaming state for interruption events
+      const streaming = client.evaluateStreaming('interruptedTask()')
+
       // Attach rejection handler immediately to prevent unhandled rejection warning
-      const evaluatePromise = client.evaluate('interruptedTask()').catch(() => {
+      const evaluatePromise = streaming.result.catch(() => {
         // Expected to reject
       })
 

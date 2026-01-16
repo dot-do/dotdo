@@ -29,6 +29,7 @@ export interface ActionLogEntry {
   status: 'pending' | 'completed' | 'failed'
   result?: unknown
   error?: { message: string }
+  created_at?: number
 }
 
 /**

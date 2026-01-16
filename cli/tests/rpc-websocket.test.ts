@@ -1231,13 +1231,18 @@ describe('RpcClient WebSocket Integration', () => {
       await vi.advanceTimersByTimeAsync(0)
 
       const callMsg = JSON.parse(mockWs.send.mock.calls[mockWs.send.mock.calls.length - 1][0])
-      expect(callMsg.path).toEqual(['customers', 'get'])
-      expect(callMsg.args).toEqual(['cust_123'])
+      // New pipeline proxy sends 'pipeline' type with operations array
+      expect(callMsg.type).toBe('pipeline')
+      expect(callMsg.operations).toEqual([
+        { path: 'customers', args: [], type: 'get' },
+        { path: 'get', args: ['cust_123'], type: 'call' },
+      ])
 
       simulateResponse(mockWs, callMsg.id, { $id: 'cust_123', name: 'Alice' })
 
       const result = await callPromise
-      expect(result).toEqual({ $id: 'cust_123', name: 'Alice' })
+      // Result should include pipeline metadata but match the data
+      expect(result).toMatchObject({ $id: 'cust_123', name: 'Alice' })
     })
 
     it('should handle deeply nested callback in arguments', async () => {

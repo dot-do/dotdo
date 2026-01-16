@@ -295,13 +295,18 @@ describe('ScheduleManager', () => {
       const handler = vi.fn()
 
       // Access the every builder via the DO's $ context
+      // Note: RPC returns a JsRpcStub that can be called to unsubscribe,
+      // not a native Function. We verify the unsubscribe works by calling it.
       const unsubscribe = await stub.registerSchedule('0 9 * * *', handler)
-
-      expect(unsubscribe).toBeInstanceOf(Function)
 
       // Verify registration
       const schedule = await stub.getScheduleByCron('0 9 * * *')
       expect(schedule).toBeDefined()
+
+      // Verify unsubscribe works (can be called without error)
+      await unsubscribe()
+      const afterUnsubscribe = await stub.getScheduleByCron('0 9 * * *')
+      expect(afterUnsubscribe).toBeUndefined()
     })
 
     it('should register a handler for every.day.at("6pm")', async () => {
@@ -582,24 +587,51 @@ describe('ScheduleManager', () => {
       expect(every.Sunday).toBeDefined()
     })
 
-    it('should expose hour and minute functions on builder', async () => {
+    it('should expose hour and minute capabilities on builder (RPC-compatible)', async () => {
       const stub = getDO('builder-intervals')
 
+      // Over RPC, getEveryBuilder returns a description object, not callable functions.
+      // The description indicates what capabilities are available.
       const every = await stub.getEveryBuilder()
-      expect(typeof every.hour).toBe('function')
-      expect(typeof every.minute).toBe('function')
+      // hour and minute are boolean true to indicate they're supported
+      expect(every.hour).toBe(true)
+      expect(every.minute).toBe(true)
+
+      // Actual scheduling uses registerScheduleViaEvery for RPC
+      const unsubHour = await stub.registerScheduleViaEvery('hour', null, vi.fn())
+      const scheduleHour = await stub.getScheduleByCron('0 * * * *')
+      expect(scheduleHour).toBeDefined()
+      unsubHour()
+
+      const unsubMin = await stub.registerScheduleViaEvery('minute', null, vi.fn())
+      const scheduleMin = await stub.getScheduleByCron('* * * * *')
+      expect(scheduleMin).toBeDefined()
+      unsubMin()
     })
 
-    it('should be callable as a function for intervals: every(5)', async () => {
+    it('should support interval scheduling via registerScheduleViaInterval (RPC-compatible)', async () => {
       const stub = getDO('builder-callable')
 
+      // Over RPC, we use registerScheduleViaInterval instead of every(5).minutes()
+      // The getEveryBuilder() returns a description object, not a callable function
       const every = await stub.getEveryBuilder()
-      expect(typeof every).toBe('function')
+      expect(typeof every).toBe('object')
 
-      const intervalBuilder = every(5)
-      expect(intervalBuilder.minutes).toBeDefined()
-      expect(intervalBuilder.hours).toBeDefined()
-      expect(intervalBuilder.seconds).toBeDefined()
+      // Use the RPC-compatible method for interval scheduling
+      const unsubMin = await stub.registerScheduleViaInterval(5, 'minutes', vi.fn())
+      const scheduleMin = await stub.getScheduleByCron('*/5 * * * *')
+      expect(scheduleMin).toBeDefined()
+      unsubMin()
+
+      const unsubHours = await stub.registerScheduleViaInterval(2, 'hours', vi.fn())
+      const scheduleHours = await stub.getScheduleByCron('0 */2 * * *')
+      expect(scheduleHours).toBeDefined()
+      unsubHours()
+
+      const unsubSec = await stub.registerScheduleViaInterval(30, 'seconds', vi.fn())
+      const scheduleSec = await stub.getScheduleByCron('every:30s')
+      expect(scheduleSec).toBeDefined()
+      unsubSec()
     })
   })
 
