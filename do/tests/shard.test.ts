@@ -332,6 +332,323 @@ describe('extractShardFromQuery', () => {
   })
 })
 
+describe('Least-Loaded Load Balancing (do-ftgn)', () => {
+  describe('LoadBalancedRouter', () => {
+    it('should route to least loaded DO instance', async () => {
+      const shard = await import('../shard')
+      const { LoadBalancedRouter, LoadMetricsStore } = shard as any
+
+      // Create a metrics store to track load
+      const metricsStore = new LoadMetricsStore()
+
+      // Simulate existing load on shards
+      metricsStore.recordLoad('acme:users:shard-0', 100) // High load
+      metricsStore.recordLoad('acme:users:shard-1', 20)  // Low load
+      metricsStore.recordLoad('acme:users:shard-2', 50)  // Medium load
+      metricsStore.recordLoad('acme:users:shard-3', 80)  // High-ish load
+
+      const router = new LoadBalancedRouter({
+        defaultShardCount: 4,
+        metricsStore,
+        strategy: 'least-loaded',
+      })
+
+      const result = router.route({
+        namespace: 'acme',
+        path: '/users/new-user',
+        entityType: 'users',
+      })
+
+      // Should route to shard-1 since it has the lowest load (20)
+      expect(result.doName).toBe('acme:users:shard-1')
+      expect(result.shardIndex).toBe(1)
+      expect(result.loadBalanced).toBe(true)
+    })
+
+    it('should fall back to round-robin when loads are equal', async () => {
+      const shard = await import('../shard')
+      const { LoadBalancedRouter, LoadMetricsStore } = shard as any
+
+      const metricsStore = new LoadMetricsStore()
+      // All shards have equal load
+      metricsStore.recordLoad('acme:users:shard-0', 50)
+      metricsStore.recordLoad('acme:users:shard-1', 50)
+      metricsStore.recordLoad('acme:users:shard-2', 50)
+      metricsStore.recordLoad('acme:users:shard-3', 50)
+
+      const router = new LoadBalancedRouter({
+        defaultShardCount: 4,
+        metricsStore,
+        strategy: 'least-loaded',
+      })
+
+      // Multiple requests should distribute round-robin when loads are equal
+      const results = [
+        router.route({ namespace: 'acme', path: '/users/a', entityType: 'users' }),
+        router.route({ namespace: 'acme', path: '/users/b', entityType: 'users' }),
+        router.route({ namespace: 'acme', path: '/users/c', entityType: 'users' }),
+        router.route({ namespace: 'acme', path: '/users/d', entityType: 'users' }),
+      ]
+
+      // Should use different shards
+      const uniqueShards = new Set(results.map((r: any) => r.shardIndex))
+      expect(uniqueShards.size).toBeGreaterThanOrEqual(2)
+    })
+
+    it('should use consistent hashing for existing entity lookups', async () => {
+      const shard = await import('../shard')
+      const { LoadBalancedRouter, LoadMetricsStore } = shard as any
+
+      const metricsStore = new LoadMetricsStore()
+      metricsStore.recordLoad('acme:users:shard-0', 100)
+      metricsStore.recordLoad('acme:users:shard-1', 20)
+
+      const router = new LoadBalancedRouter({
+        defaultShardCount: 4,
+        metricsStore,
+        strategy: 'least-loaded',
+      })
+
+      // Existing entity lookup should use consistent hashing (not load balancing)
+      const result = router.route({
+        namespace: 'acme',
+        path: '/users/existing-user-123',
+        entityType: 'users',
+        entityId: 'existing-user-123',
+      })
+
+      // Should use consistent hashing since we have an entityId
+      expect(result.loadBalanced).toBe(false)
+      expect(result.sharded).toBe(true)
+
+      // Same key should always route to same shard
+      const result2 = router.route({
+        namespace: 'acme',
+        path: '/users/existing-user-123',
+        entityType: 'users',
+        entityId: 'existing-user-123',
+      })
+      expect(result.doName).toBe(result2.doName)
+    })
+
+    it('should track request counts as load metric', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+
+      const store = new LoadMetricsStore()
+
+      // Record request load
+      store.recordRequest('acme:users:shard-0')
+      store.recordRequest('acme:users:shard-0')
+      store.recordRequest('acme:users:shard-1')
+
+      expect(store.getLoad('acme:users:shard-0')).toBe(2)
+      expect(store.getLoad('acme:users:shard-1')).toBe(1)
+      expect(store.getLoad('acme:users:shard-2')).toBe(0) // No requests
+    })
+
+    it('should decay old load metrics over time', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+
+      const store = new LoadMetricsStore({
+        decayIntervalMs: 100,
+        decayFactor: 0.5,
+      })
+
+      store.recordLoad('acme:shard-0', 100)
+      expect(store.getLoad('acme:shard-0')).toBe(100)
+
+      // Wait for decay
+      await new Promise(resolve => setTimeout(resolve, 150))
+      store.applyDecay()
+
+      // Load should be reduced by decay factor
+      expect(store.getLoad('acme:shard-0')).toBe(50)
+    })
+
+    it('should report telemetry for load balancing decisions', async () => {
+      const shard = await import('../shard')
+      const { LoadBalancedRouter, LoadMetricsStore } = shard as any
+
+      const metricsStore = new LoadMetricsStore()
+      const telemetryEvents: any[] = []
+
+      metricsStore.recordLoad('acme:users:shard-0', 100)
+      metricsStore.recordLoad('acme:users:shard-1', 20)
+
+      const router = new LoadBalancedRouter({
+        defaultShardCount: 4,
+        metricsStore,
+        strategy: 'least-loaded',
+        onTelemetry: (event: any) => telemetryEvents.push(event),
+      })
+
+      router.route({
+        namespace: 'acme',
+        path: '/users/new',
+        entityType: 'users',
+      })
+
+      expect(telemetryEvents.length).toBe(1)
+      expect(telemetryEvents[0]).toMatchObject({
+        type: 'load_balance_decision',
+        selectedShard: 1,
+        loadSnapshot: expect.any(Object),
+      })
+    })
+
+    it('should support weighted load balancing', async () => {
+      const shard = await import('../shard')
+      const { LoadBalancedRouter, LoadMetricsStore } = shard as any
+
+      const metricsStore = new LoadMetricsStore()
+      metricsStore.recordLoad('acme:users:shard-0', 50)
+      metricsStore.recordLoad('acme:users:shard-1', 50)
+      metricsStore.recordLoad('acme:users:shard-2', 50)
+
+      const router = new LoadBalancedRouter({
+        defaultShardCount: 3,
+        metricsStore,
+        strategy: 'weighted',
+        weights: {
+          'acme:users:shard-0': 2, // 2x capacity
+          'acme:users:shard-1': 1, // normal
+          'acme:users:shard-2': 1, // normal
+        },
+      })
+
+      // With equal loads but different weights, shard-0 should be preferred
+      // (it has 2x capacity so effective load is 50/2 = 25)
+      const result = router.route({
+        namespace: 'acme',
+        path: '/users/new',
+        entityType: 'users',
+      })
+
+      expect(result.doName).toBe('acme:users:shard-0')
+    })
+
+    it('should find least loaded shard across all candidates', async () => {
+      const shard = await import('../shard')
+      const { LoadBalancedRouter, LoadMetricsStore } = shard as any
+
+      const metricsStore = new LoadMetricsStore()
+
+      // Simulate 16 shards with varying loads
+      for (let i = 0; i < 16; i++) {
+        metricsStore.recordLoad(`acme:orders:shard-${i}`, i === 7 ? 5 : 50 + i)
+      }
+
+      const router = new LoadBalancedRouter({
+        defaultShardCount: 16,
+        metricsStore,
+        strategy: 'least-loaded',
+      })
+
+      const result = router.route({
+        namespace: 'acme',
+        path: '/orders/new',
+        entityType: 'orders',
+      })
+
+      // Should pick shard-7 with load of 5
+      expect(result.shardIndex).toBe(7)
+      expect(result.doName).toBe('acme:orders:shard-7')
+    })
+  })
+
+  describe('LoadMetricsStore', () => {
+    it('should initialize with zero load for all shards', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+      const store = new LoadMetricsStore()
+
+      expect(store.getLoad('any-shard')).toBe(0)
+    })
+
+    it('should support multiple metric types', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+      const store = new LoadMetricsStore()
+
+      store.recordMetric('acme:shard-0', 'requests', 100)
+      store.recordMetric('acme:shard-0', 'connections', 5)
+      store.recordMetric('acme:shard-0', 'memory', 256)
+
+      expect(store.getMetric('acme:shard-0', 'requests')).toBe(100)
+      expect(store.getMetric('acme:shard-0', 'connections')).toBe(5)
+      expect(store.getMetric('acme:shard-0', 'memory')).toBe(256)
+    })
+
+    it('should calculate composite load from multiple metrics', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+      const store = new LoadMetricsStore({
+        loadWeights: {
+          requests: 1,
+          connections: 10,
+          memory: 0.1,
+        },
+      })
+
+      store.recordMetric('acme:shard-0', 'requests', 100)    // 100 * 1 = 100
+      store.recordMetric('acme:shard-0', 'connections', 5)   // 5 * 10 = 50
+      store.recordMetric('acme:shard-0', 'memory', 256)      // 256 * 0.1 = 25.6
+
+      // Composite load = 100 + 50 + 25.6 = 175.6
+      expect(store.getCompositeLoad('acme:shard-0')).toBeCloseTo(175.6)
+    })
+
+    it('should get all shard loads for a namespace', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+      const store = new LoadMetricsStore()
+
+      store.recordLoad('acme:users:shard-0', 100)
+      store.recordLoad('acme:users:shard-1', 50)
+      store.recordLoad('acme:orders:shard-0', 200)
+
+      const userLoads = store.getShardLoads('acme', 'users', 4)
+
+      expect(userLoads).toEqual({
+        'acme:users:shard-0': 100,
+        'acme:users:shard-1': 50,
+        'acme:users:shard-2': 0,
+        'acme:users:shard-3': 0,
+      })
+    })
+
+    it('should find least loaded shard', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+      const store = new LoadMetricsStore()
+
+      store.recordLoad('acme:users:shard-0', 100)
+      store.recordLoad('acme:users:shard-1', 25)
+      store.recordLoad('acme:users:shard-2', 50)
+      store.recordLoad('acme:users:shard-3', 75)
+
+      const { shardIndex, doName, load } = store.findLeastLoaded('acme', 'users', 4)
+
+      expect(shardIndex).toBe(1)
+      expect(doName).toBe('acme:users:shard-1')
+      expect(load).toBe(25)
+    })
+
+    it('should reset metrics', async () => {
+      const shard = await import('../shard')
+      const { LoadMetricsStore } = shard as any
+      const store = new LoadMetricsStore()
+
+      store.recordLoad('acme:shard-0', 100)
+      store.reset()
+
+      expect(store.getLoad('acme:shard-0')).toBe(0)
+    })
+  })
+})
+
 describe('ShardRouter integration scenarios', () => {
   describe('Multi-tenant SaaS scenario', () => {
     it('should shard users by user ID within tenant', () => {

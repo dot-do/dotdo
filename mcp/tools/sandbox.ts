@@ -1,6 +1,6 @@
 // sandbox tool - Execute code in a secure sandbox with $ context injection
 import type { MCPTool } from '../server'
-import { createSandbox, type SandboxOptions, type SandboxResult, type SandboxPermissions, type ResourceLimits } from '../sandbox'
+import { createSandbox, type SandboxOptions, type SandboxResult, type SandboxPermissions, type ResourceLimits, type SandboxResourceEnforcer } from '../sandbox'
 import type { WorkflowContext } from '../../do/context'
 
 export interface SandboxParams {
@@ -15,6 +15,30 @@ export interface SandboxToolDeps {
   context: WorkflowContext
   defaultPermissions?: SandboxPermissions
   defaultResourceLimits?: ResourceLimits
+  /**
+   * Optional resource enforcer for rate limiting and concurrency control.
+   *
+   * If not provided, no rate limiting or concurrency control is applied.
+   * For production use in Cloudflare Workers, create an enforcer per DO instance
+   * using {@link createScopedResourceEnforcer} to prevent state leakage between requests.
+   *
+   * @example
+   * ```typescript
+   * import { createScopedResourceEnforcer } from '@dotdo/mcp'
+   *
+   * class MyDO {
+   *   private enforcer = createScopedResourceEnforcer()
+   *
+   *   getSandboxTool() {
+   *     return createSandboxTool({
+   *       context: this.context,
+   *       enforcer: this.enforcer // DO-scoped, no state leakage
+   *     })
+   *   }
+   * }
+   * ```
+   */
+  enforcer?: SandboxResourceEnforcer
 }
 
 /**

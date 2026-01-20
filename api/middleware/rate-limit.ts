@@ -140,15 +140,23 @@ export class RateLimiter {
   private simulateStorageFailure = false
 
   constructor(config: RateLimitConfig) {
+    const defaultTier = config.defaultTier !== undefined ? config.defaultTier : 'free'
+    const tiers = { ...DEFAULT_TIERS, ...(config.tiers !== undefined ? config.tiers : {}) }
+    const tenantOverrides = config.tenantOverrides !== undefined ? config.tenantOverrides : {}
+    const userOverrides = config.userOverrides !== undefined ? config.userOverrides : {}
+    const failOpen = config.failOpen !== undefined ? config.failOpen : true
+    const windowStrategy = config.windowStrategy !== undefined ? config.windowStrategy : 'sliding'
+    const skipPaths = config.skipPaths !== undefined ? config.skipPaths : []
+
     this.config = {
       keyStrategy: config.keyStrategy,
-      defaultTier: config.defaultTier ?? 'free',
-      tiers: { ...DEFAULT_TIERS, ...config.tiers },
-      tenantOverrides: config.tenantOverrides ?? {},
-      userOverrides: config.userOverrides ?? {},
-      failOpen: config.failOpen ?? true,
-      windowStrategy: config.windowStrategy ?? 'sliding',
-      skipPaths: config.skipPaths ?? [],
+      defaultTier,
+      tiers,
+      tenantOverrides,
+      userOverrides,
+      failOpen,
+      windowStrategy,
+      skipPaths,
     }
 
     // Validate tiers
@@ -411,7 +419,17 @@ export class RateLimiter {
     if (context?.tenantId) {
       const tenantOverride = this.config.tenantOverrides[context.tenantId]
       if (tenantOverride) {
-        return { ...baseTier, name: tenantOverride.name ?? baseTier.name, requestsPerWindow: tenantOverride.requestsPerWindow ?? baseTier.requestsPerWindow, windowMs: tenantOverride.windowMs ?? baseTier.windowMs, burstCapacity: tenantOverride.burstCapacity ?? baseTier.burstCapacity }
+        return {
+          ...baseTier,
+          name: tenantOverride.name ?? baseTier.name,
+          requestsPerWindow: tenantOverride.requestsPerWindow ?? baseTier.requestsPerWindow,
+          windowMs: tenantOverride.windowMs ?? baseTier.windowMs,
+          ...(tenantOverride.burstCapacity !== undefined
+            ? { burstCapacity: tenantOverride.burstCapacity }
+            : baseTier.burstCapacity !== undefined
+            ? { burstCapacity: baseTier.burstCapacity }
+            : {}),
+        }
       }
     }
 
@@ -419,7 +437,17 @@ export class RateLimiter {
     if (context?.userId) {
       const userOverride = this.config.userOverrides[context.userId]
       if (userOverride) {
-        return { ...baseTier, name: userOverride.name ?? baseTier.name, requestsPerWindow: userOverride.requestsPerWindow ?? baseTier.requestsPerWindow, windowMs: userOverride.windowMs ?? baseTier.windowMs, burstCapacity: userOverride.burstCapacity ?? baseTier.burstCapacity }
+        return {
+          ...baseTier,
+          name: userOverride.name ?? baseTier.name,
+          requestsPerWindow: userOverride.requestsPerWindow ?? baseTier.requestsPerWindow,
+          windowMs: userOverride.windowMs ?? baseTier.windowMs,
+          ...(userOverride.burstCapacity !== undefined
+            ? { burstCapacity: userOverride.burstCapacity }
+            : baseTier.burstCapacity !== undefined
+            ? { burstCapacity: baseTier.burstCapacity }
+            : {}),
+        }
       }
     }
 
@@ -463,7 +491,7 @@ export class RateLimiter {
       limit: 100,
       resetAt,
       headers: this.buildHeaders(100, allowed ? 100 : 0, resetAt),
-      error: allowed ? undefined : { code: 'STORAGE_ERROR', message: 'Rate limit storage unavailable' },
+      ...(!allowed && { error: { code: 'STORAGE_ERROR', message: 'Rate limit storage unavailable' } }),
       key: 'unknown',
       tier: this.config.defaultTier,
     }
@@ -559,7 +587,11 @@ export function rateLimitMiddleware(config: RateLimitConfig): MiddlewareHandler 
     const userId = c.get('userId') as string | undefined
     const tier = c.get('tier') as string | undefined
 
-    const result = await rateLimiter.check(c.req.raw, { tenantId, userId, tier })
+    const result = await rateLimiter.check(c.req.raw, {
+      ...(tenantId !== undefined && { tenantId }),
+      ...(userId !== undefined && { userId }),
+      ...(tier !== undefined && { tier }),
+    })
 
     // Set rate limit headers on context
     for (const [key, value] of Object.entries(result.headers)) {
@@ -571,7 +603,7 @@ export function rateLimitMiddleware(config: RateLimitConfig): MiddlewareHandler 
       const rateLimitError = RateLimitError.exceeded({
         limit: result.limit,
         window: `${Math.round(60000 / 1000)}s`, // Assumes 60s window, could be configurable
-        retryAfter: result.retryAfter,
+        ...(result.retryAfter !== undefined && { retryAfter: result.retryAfter }),
       })
       return c.json(rateLimitError.toJSON(), rateLimitError.httpStatus)
     }

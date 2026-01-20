@@ -23,6 +23,12 @@ import {
 import { IntegrationRegistry, type Integration, type IntegrationConfig } from '../../integrations'
 import { createLogger } from '../../utils/logger'
 
+// Primitives capability types (optional dependencies)
+// These are interface types that match the module signatures without hard dependencies
+import type { FsModule } from '../../gitx/src/do/FsModule'
+import type { GitModule } from '../../gitx/src/do/GitModule'
+import type { BashModule } from '../../bashx/src/do/index'
+
 const logger = createLogger('[WorkflowContext]')
 
 /**
@@ -47,6 +53,14 @@ export interface WorkflowContext {
 
   // Integration registry for third-party services
   integrations: IntegrationRegistry
+
+  // Primitives (optional, wired via CreateContextOptions)
+  /** File system operations (from fsx/gitx) */
+  fs?: FsModule
+  /** Git operations (from gitx) */
+  git?: GitModule
+  /** Bash/shell execution (from bashx) */
+  bash?: BashModule
 
   // Internal state (prefixed with _ to indicate private)
   _events: EventsStore
@@ -105,6 +119,12 @@ export interface CreateContextOptions {
   integrationRegistry?: IntegrationRegistry
   /** Initial integration configurations to auto-initialize */
   integrationConfigs?: Record<string, IntegrationConfig>
+  /** File system module instance (from fsx/gitx) for $.fs */
+  fs?: FsModule
+  /** Git module instance (from gitx) for $.git */
+  git?: GitModule
+  /** Bash module instance (from bashx) for $.bash */
+  bash?: BashModule
 }
 
 /**
@@ -344,6 +364,11 @@ export function createContext(
 
     // Integration registry for third-party services
     integrations,
+
+    // Primitives (wired from options)
+    fs: options?.fs,
+    git: options?.git,
+    bash: options?.bash,
 
     // Internal state
     _events: events,

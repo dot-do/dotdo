@@ -6406,3 +6406,710 @@ time=2026-01-20T09:43:01.204-06:00 level=INFO msg="   Consider running 'bd sync'
 time=2026-01-20T09:43:01.614-06:00 level=INFO msg="Pulled from remote"
 time=2026-01-20T09:43:01.723-06:00 level=INFO msg="Imported from JSONL"
 time=2026-01-20T09:43:01.729-06:00 level=INFO msg="Auto-import complete"
+time=2026-01-20T14:09:03.259-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:03.262-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:03.291-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:03.291-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:03.291-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:03.292-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:10.255-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:10.257-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:10.316-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:10.317-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:10.317-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:10.317-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:14.160-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:14.165-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:14.282-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:14.282-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:14.282-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:14.282-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:16.928-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:16.934-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:17.036-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:17.037-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:17.038-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:17.038-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:19.277-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:19.284-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:19.381-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:19.381-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:19.381-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:19.381-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:20.003-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:20.004-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:20.086-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:20.086-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:20.086-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:20.086-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:22.960-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:22.964-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:23.003-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:23.003-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:23.003-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:23.003-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:29.433-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:29.437-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:29.551-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:29.551-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:29.551-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:29.552-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:30.736-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:30.737-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:30.841-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:30.841-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:30.841-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:30.841-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:33.166-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:33.167-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:33.250-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:33.250-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:33.250-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:33.250-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:34.144-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:34.149-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:34.190-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:34.190-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:34.190-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:34.190-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:38.651-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:38.653-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:38.715-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:38.715-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:38.715-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:38.715-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:38.808-06:00 level=INFO msg="daemon already running (lock held), exiting"
+time=2026-01-20T14:09:39.976-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:39.978-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:40.019-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:40.019-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:40.019-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:40.020-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:41.223-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:41.223-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:41.272-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:41.274-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:41.274-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:41.274-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:43.081-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:43.081-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:43.113-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:43.113-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:43.113-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:43.113-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:47.597-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:47.598-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:47.671-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:47.671-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:47.671-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:47.672-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:47.706-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:47.708-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:47.769-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:47.769-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:47.769-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:47.770-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:50.054-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:50.057-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:50.162-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:50.162-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:50.162-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:50.162-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:52.354-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:52.362-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:52.420-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:52.420-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:52.421-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:52.421-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:52.453-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:52.455-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:52.491-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:52.491-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:52.491-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:52.491-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:53.245-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:53.252-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:53.355-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:53.355-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:53.355-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:53.355-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:58.498-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:58.510-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:58.607-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:58.607-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:58.607-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:58.607-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:59.000-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:59.005-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:59.087-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:59.087-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:59.087-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:59.087-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:09:59.349-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:09:59.356-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:09:59.424-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:09:59.424-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:09:59.424-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:09:59.424-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:02.427-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:02.429-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:02.499-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:02.499-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:02.499-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:02.500-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:02.852-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:02.853-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:02.885-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:02.885-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:02.885-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:02.885-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:06.230-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:06.232-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:06.287-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:06.287-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:06.287-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:06.287-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:06.882-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:06.893-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:06.997-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:06.997-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:06.997-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:06.998-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:11.556-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:11.558-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:11.582-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:11.582-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:11.582-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:11.583-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:11.715-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:11.716-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:11.737-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:11.737-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:11.737-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:11.737-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:12.215-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:12.216-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:12.230-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:12.230-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:12.230-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:12.230-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:12.625-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:12.626-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:12.640-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:12.640-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:12.640-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:12.640-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:12.768-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:12.769-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:12.783-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:12.783-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:12.783-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:12.783-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:13.421-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:13.421-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:13.434-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:13.434-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:13.434-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:13.435-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:17.129-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:17.130-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:17.145-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:17.145-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:17.145-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:17.146-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:18.085-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:18.086-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:18.101-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:18.101-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:18.101-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:18.101-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:18.440-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:18.443-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:18.456-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:18.456-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:18.456-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:18.456-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:18.878-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:18.878-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:18.892-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:18.892-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:18.892-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:18.892-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:19.477-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:19.478-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:19.492-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:19.492-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:19.492-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:19.492-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:19.810-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:19.814-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:19.828-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:19.828-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:19.828-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:19.828-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:23.750-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:23.750-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:23.763-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:23.763-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:23.763-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:23.763-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:24.546-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:24.546-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:24.561-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:24.561-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:24.561-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:24.561-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:25.159-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:25.160-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:25.173-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:25.173-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:25.173-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:25.173-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:25.766-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:25.768-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:25.781-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:25.781-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:25.781-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:25.781-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:31.631-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:31.631-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:31.651-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:31.651-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:31.651-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:31.651-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:32.433-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:32.434-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:32.448-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:32.448-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:32.448-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:32.448-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:33.050-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:33.050-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:33.063-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:33.064-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:33.064-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:33.064-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:38.361-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:38.361-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:38.375-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:38.375-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:38.375-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:38.375-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:40.592-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:40.592-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:40.606-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:40.606-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:40.606-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:40.606-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:41.229-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:41.230-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:41.247-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:41.248-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:41.248-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:41.248-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:49.906-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:49.907-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:49.924-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:49.924-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:49.924-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:49.924-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:52.828-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:52.828-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:52.843-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:52.843-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:52.843-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:52.843-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:53.605-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:53.606-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:53.620-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:53.620-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:53.620-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:53.620-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:55.833-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:55.834-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:55.851-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:55.851-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:55.851-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:55.851-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:56.384-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:56.385-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:56.402-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:56.402-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:56.402-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:56.402-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:10:57.406-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:10:57.407-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:10:57.421-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:10:57.421-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:10:57.421-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:10:57.421-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:00.471-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:00.472-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:00.487-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:00.487-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:00.487-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:00.487-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:02.941-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:02.942-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:02.957-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:02.957-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:02.957-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:02.957-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:07.132-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:07.133-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:07.148-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:07.148-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:07.148-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:07.148-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:07.202-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:07.208-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:07.224-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:07.224-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:07.224-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:07.224-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:09.752-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:09.753-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:09.774-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:09.774-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:09.774-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:09.775-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:13.385-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:13.390-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:13.407-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:13.407-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:13.407-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:13.407-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:20.143-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:20.145-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:20.160-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:20.160-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:20.160-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:20.160-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:28.077-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:28.079-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:28.099-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:28.099-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:28.099-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:28.099-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:36.974-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:36.976-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:36.991-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:36.991-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:36.991-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:36.991-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:48.696-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:48.697-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:48.711-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:48.711-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:48.711-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:48.711-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:11:49.459-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:11:49.460-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:11:49.484-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:11:49.484-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:11:49.484-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:11:49.484-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:13:29.499-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:13:29.506-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:13:29.613-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:13:29.613-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:13:29.613-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:13:29.614-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:16:14.482-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:16:14.494-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:16:14.699-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:16:14.699-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:16:14.699-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:16:14.702-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:19:44.034-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:19:44.036-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:19:44.302-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:19:44.302-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:19:44.302-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:19:44.482-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:22:43.629-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:22:43.641-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:22:44.105-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:22:44.105-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:22:44.105-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:22:44.106-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:23:18.973-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:23:18.977-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:23:19.055-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:23:19.055-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:23:19.055-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:23:19.055-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:23:35.966-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:23:35.974-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:23:36.641-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:23:36.641-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:23:36.641-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:23:36.642-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:24:02.774-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:24:02.842-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:24:03.418-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:24:03.418-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:24:03.418-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:24:03.418-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:24:29.544-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:24:29.579-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:24:29.785-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:24:29.785-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:24:29.785-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:24:29.785-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:24:45.135-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:24:45.139-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:24:45.203-06:00 level=INFO msg="daemon already running (lock held), exiting"
+time=2026-01-20T14:24:45.234-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:24:45.234-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:24:45.234-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:24:45.235-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:25:10.980-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:25:10.984-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:25:11.203-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:25:11.203-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:25:11.203-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:25:11.204-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:25:20.489-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:25:20.490-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:25:20.527-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:25:20.527-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:25:20.527-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:25:20.527-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:25:50.478-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:25:50.482-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:25:50.523-06:00 level=INFO msg="daemon already running (lock held), exiting"
+time=2026-01-20T14:25:50.532-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:25:50.532-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:25:50.532-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:25:50.532-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:26:13.742-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:26:13.760-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:26:13.976-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:26:13.976-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:26:13.976-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:26:13.976-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:26:26.862-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:26:26.887-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:26:27.018-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:26:27.018-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:26:27.018-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:26:27.019-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:26:38.200-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:26:38.207-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:26:38.313-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:26:38.313-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:26:38.313-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:26:38.314-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:26:54.357-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:26:54.362-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:26:54.442-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:26:54.442-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:26:54.442-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:26:54.442-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:27:14.991-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:27:14.994-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:27:15.075-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:27:15.075-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:27:15.075-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:27:15.077-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:27:17.743-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:27:17.746-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:27:17.810-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:27:17.811-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:27:17.811-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:27:17.812-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:27:32.341-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:27:32.348-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:27:32.486-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:27:32.486-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:27:32.487-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:27:32.488-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:27:57.454-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:27:57.462-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:27:57.540-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:27:57.540-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:27:57.540-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:27:57.543-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:01.411-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:01.415-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:01.744-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:01.744-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:01.744-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:01.744-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:01.916-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:01.919-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:01.990-06:00 level=INFO msg="daemon already running (lock held), exiting"
+time=2026-01-20T14:28:02.025-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:02.026-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:02.026-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:02.027-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:09.353-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:09.358-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:09.403-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:09.403-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:09.403-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:09.403-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:17.217-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:17.217-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:17.249-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:17.249-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:17.249-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:17.249-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:21.414-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:21.420-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:21.617-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:21.617-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:21.617-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:21.620-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:24.159-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:24.168-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:24.248-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:24.248-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:24.248-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:24.249-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:28:43.255-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:28:43.260-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:28:43.379-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:28:43.379-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:28:43.379-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:28:43.380-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:29:01.746-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:29:01.753-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:29:01.830-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:29:01.830-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:29:01.830-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:29:01.830-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:29:39.853-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:29:39.860-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:29:39.910-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:29:39.910-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:29:39.910-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:29:39.912-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:30:56.221-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:30:56.225-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:30:56.259-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:30:56.261-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:30:56.261-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:30:56.261-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:30:56.482-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:30:56.484-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:30:56.571-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:30:56.571-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:30:56.571-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:30:56.572-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:01.194-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:01.197-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:01.321-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:01.321-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:01.321-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:01.321-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:04.711-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:04.712-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:04.838-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:04.838-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:04.839-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:04.839-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:19.520-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:19.523-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:19.729-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:19.729-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:19.729-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:19.729-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:26.281-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:26.288-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:26.351-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:26.352-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:26.352-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:26.352-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:33.129-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:33.133-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:33.240-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:33.240-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:33.240-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:33.240-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:36.894-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:36.942-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:37.105-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:37.130-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:37.139-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:37.140-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:31:50.969-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:31:50.973-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:31:51.065-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:31:51.065-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:31:51.065-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:31:51.065-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:05.496-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:05.501-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:05.628-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:05.628-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:05.628-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:05.628-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:05.798-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:05.801-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:05.895-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:05.895-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:05.895-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:05.895-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:12.875-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:12.882-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:12.989-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:12.989-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:12.989-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:12.993-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:30.260-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:30.265-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:30.356-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:30.356-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:30.356-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:30.356-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:31.034-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:31.037-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:31.084-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:31.084-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:31.084-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:31.084-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:32.178-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:32.180-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:32.244-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:32.244-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:32.244-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:32.244-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:47.608-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:47.614-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:47.723-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:47.723-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:47.723-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:47.723-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:54.104-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:54.112-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:54.160-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:54.160-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:54.160-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:54.162-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:32:55.897-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:32:55.898-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:32:55.988-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:32:55.988-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:32:55.988-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:32:55.989-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:33:56.408-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:33:56.432-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:33:56.793-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:33:56.793-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:33:56.793-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:33:56.793-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:33:58.078-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:33:58.078-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:33:58.134-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:33:58.134-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:33:58.134-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:33:58.135-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"
+time=2026-01-20T14:34:44.417-06:00 level=INFO msg="Daemon started (interval: %v, auto-commit: %v, auto-push: %v)" !BADKEY=5s !BADKEY=false !BADKEY=false
+time=2026-01-20T14:34:44.422-06:00 level=INFO msg="using database" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db
+time=2026-01-20T14:34:44.552-06:00 level=INFO msg="daemon already running (lock held), exiting"
+time=2026-01-20T14:34:44.570-06:00 level=INFO msg="database opened" path=/Users/nathanclevenger/projects/dotdo/.beads/beads.db freshness_checking=true
+time=2026-01-20T14:34:44.571-06:00 level=INFO msg="upgrading .beads/.gitignore"
+time=2026-01-20T14:34:44.571-06:00 level=WARN msg="failed to upgrade .gitignore" error="open .beads/.gitignore: no such file or directory"
+time=2026-01-20T14:34:44.571-06:00 level=ERROR msg="repository fingerprint validation failed" error="failed to read repo_id: get metadata: sqlite3: database disk image is malformed"

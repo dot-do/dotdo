@@ -324,19 +324,24 @@ export async function generateText(
   // Use real AI SDK for actual models
   const { generateText: aiGenerateText } = await import('ai')
 
-  const result = await aiGenerateText({
-    ...options,
-    model,
-  })
+  // Filter out undefined values to satisfy exactOptionalPropertyTypes
+  const filteredOptions: Record<string, unknown> = { model }
+  for (const [key, value] of Object.entries(options)) {
+    if (value !== undefined && key !== 'model') {
+      filteredOptions[key] = value
+    }
+  }
+
+  const result = await aiGenerateText(filteredOptions as Parameters<typeof aiGenerateText>[0])
 
   return {
     text: result.text,
     usage: {
-      promptTokens: result.usage?.promptTokens || 0,
-      completionTokens: result.usage?.completionTokens || 0,
-      totalTokens: result.usage?.totalTokens || 0,
+      promptTokens: result.usage?.promptTokens ?? 0,
+      completionTokens: result.usage?.completionTokens ?? 0,
+      totalTokens: result.usage?.totalTokens ?? 0,
     },
-    finishReason: result.finishReason,
+    ...(result.finishReason !== undefined && { finishReason: result.finishReason }),
   }
 }
 
@@ -408,20 +413,24 @@ export async function generateObject<T>(
   // Use real AI SDK for actual models
   const { generateObject: aiGenerateObject } = await import('ai')
 
-  const result = await aiGenerateObject({
-    ...options,
-    model,
-    output: 'object',
-  } as any)
+  // Filter out undefined values to satisfy exactOptionalPropertyTypes
+  const filteredOptions: Record<string, unknown> = { model, output: 'object' }
+  for (const [key, value] of Object.entries(options)) {
+    if (value !== undefined && key !== 'model') {
+      filteredOptions[key] = value
+    }
+  }
+
+  const result = await aiGenerateObject(filteredOptions as any)
 
   return {
     object: result.object as T,
     usage: {
-      promptTokens: result.usage?.promptTokens || 0,
-      completionTokens: result.usage?.completionTokens || 0,
-      totalTokens: result.usage?.totalTokens || 0,
+      promptTokens: result.usage?.promptTokens ?? 0,
+      completionTokens: result.usage?.completionTokens ?? 0,
+      totalTokens: result.usage?.totalTokens ?? 0,
     },
-    finishReason: result.finishReason,
+    ...(result.finishReason !== undefined && { finishReason: result.finishReason }),
   }
 }
 
@@ -636,9 +645,9 @@ export async function complete(options: CompletionOptions): Promise<string> {
   const result = await generateText({
     model: options.model,
     prompt: options.prompt,
-    system: options.system,
-    maxTokens: options.maxTokens,
-    temperature: options.temperature,
+    ...(options.system !== undefined && { system: options.system }),
+    ...(options.maxTokens !== undefined && { maxTokens: options.maxTokens }),
+    ...(options.temperature !== undefined && { temperature: options.temperature }),
   })
 
   return result.text
@@ -678,8 +687,8 @@ export async function chat(options: ChatOptions): Promise<string> {
   const result = await generateText({
     model: options.model,
     messages: options.messages,
-    maxTokens: options.maxTokens,
-    temperature: options.temperature,
+    ...(options.maxTokens !== undefined && { maxTokens: options.maxTokens }),
+    ...(options.temperature !== undefined && { temperature: options.temperature }),
   })
 
   return result.text

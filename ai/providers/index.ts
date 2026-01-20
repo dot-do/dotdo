@@ -14,22 +14,8 @@
  * @packageDocumentation
  */
 
-// Type declarations for AI SDK - these may not be available at compile time
-// but are dynamically imported when needed
-interface LanguageModel {
-  modelId: string
-  provider: string
-  specificationVersion: string
-  doGenerate?: (options: unknown) => Promise<unknown>
-  doStream?: (options: unknown) => Promise<unknown>
-}
-
-interface EmbeddingModel<T extends string = string> {
-  modelId: string
-  provider: string
-  specificationVersion: string
-  doEmbed?: (options: unknown) => Promise<unknown>
-}
+// Import types from AI SDK
+import type { LanguageModel, EmbeddingModel } from 'ai'
 
 // Declare process for Node.js environments
 declare const process: { env: Record<string, string | undefined> } | undefined
@@ -48,23 +34,23 @@ export type ProviderId = 'openai' | 'anthropic' | 'google' | 'cloudflare' | 'ope
  */
 export interface ProviderConfig {
   /** OpenAI API key */
-  openaiApiKey?: string
+  openaiApiKey?: string | undefined
   /** Anthropic API key */
-  anthropicApiKey?: string
+  anthropicApiKey?: string | undefined
   /** Google AI API key */
-  googleApiKey?: string
+  googleApiKey?: string | undefined
   /** Cloudflare Account ID */
-  cloudflareAccountId?: string
+  cloudflareAccountId?: string | undefined
   /** Cloudflare API Token */
-  cloudflareApiToken?: string
+  cloudflareApiToken?: string | undefined
   /** OpenRouter API key */
-  openrouterApiKey?: string
+  openrouterApiKey?: string | undefined
   /** Cloudflare AI Gateway URL */
-  gatewayUrl?: string
+  gatewayUrl?: string | undefined
   /** AI Gateway auth token */
-  gatewayToken?: string
+  gatewayToken?: string | undefined
   /** Custom base URLs per provider */
-  baseUrls?: Partial<Record<ProviderId, string>>
+  baseUrls?: Partial<Record<ProviderId, string | undefined>> | undefined
 }
 
 /**
@@ -79,28 +65,53 @@ export interface AIProvider {
 
 /**
  * Model alias mapping for convenience names
+ * Updated January 2026 to match current provider offerings
  */
 const MODEL_ALIASES: Record<string, { provider: ProviderId; model: string }> = {
-  // Anthropic aliases
+  // ==========================================================================
+  // Anthropic Aliases
+  // ==========================================================================
   'opus': { provider: 'anthropic', model: 'claude-opus-4-5-20251101' },
   'claude-opus-4.5': { provider: 'anthropic', model: 'claude-opus-4-5-20251101' },
+  'claude-opus-4-5': { provider: 'anthropic', model: 'claude-opus-4-5-20251101' },
+
   'sonnet': { provider: 'anthropic', model: 'claude-sonnet-4-20250514' },
+  'claude-sonnet-4': { provider: 'anthropic', model: 'claude-sonnet-4-20250514' },
   'claude-sonnet-4.5': { provider: 'anthropic', model: 'claude-sonnet-4-20250514' },
+
   'haiku': { provider: 'anthropic', model: 'claude-3-5-haiku-20241022' },
   'claude-3-5-haiku': { provider: 'anthropic', model: 'claude-3-5-haiku-20241022' },
+  'claude-3.5-haiku': { provider: 'anthropic', model: 'claude-3-5-haiku-20241022' },
 
-  // OpenAI aliases
+  // Legacy Claude 3.5 Sonnet
+  'claude-3.5-sonnet': { provider: 'anthropic', model: 'claude-3-5-sonnet-20241022' },
+  'claude-3-5-sonnet': { provider: 'anthropic', model: 'claude-3-5-sonnet-20241022' },
+
+  // ==========================================================================
+  // OpenAI Aliases
+  // ==========================================================================
   'gpt-4o': { provider: 'openai', model: 'gpt-4o' },
+  'gpt-4o-mini': { provider: 'openai', model: 'gpt-4o-mini' },
   'gpt-4': { provider: 'openai', model: 'gpt-4-turbo' },
   'gpt-4-turbo': { provider: 'openai', model: 'gpt-4-turbo' },
   'gpt-3.5': { provider: 'openai', model: 'gpt-3.5-turbo' },
   'gpt-3.5-turbo': { provider: 'openai', model: 'gpt-3.5-turbo' },
 
-  // Google aliases
-  'gemini': { provider: 'google', model: 'gemini-2.0-flash-exp' },
-  'gemini-flash': { provider: 'google', model: 'gemini-2.0-flash-exp' },
+  // o-series reasoning models
+  'o1': { provider: 'openai', model: 'o1' },
+  'o1-mini': { provider: 'openai', model: 'o1-mini' },
+  'o3-mini': { provider: 'openai', model: 'o3-mini' },
+
+  // ==========================================================================
+  // Google Aliases
+  // ==========================================================================
+  'gemini': { provider: 'google', model: 'gemini-2.0-flash' },
+  'gemini-flash': { provider: 'google', model: 'gemini-2.0-flash' },
+  'gemini-2.0-flash': { provider: 'google', model: 'gemini-2.0-flash' },
+  'gemini-2.0-flash-thinking': { provider: 'google', model: 'gemini-2.0-flash-thinking-exp' },
   'gemini-pro': { provider: 'google', model: 'gemini-1.5-pro' },
   'gemini-1.5-pro': { provider: 'google', model: 'gemini-1.5-pro' },
+  'gemini-1.5-flash': { provider: 'google', model: 'gemini-1.5-flash' },
 }
 
 /**
@@ -163,8 +174,8 @@ function getMergedConfig(): ProviderConfig {
 async function createOpenAIProvider(config: ProviderConfig): Promise<AIProvider> {
   const { createOpenAI } = await import('@ai-sdk/openai')
   const provider = createOpenAI({
-    apiKey: config.openaiApiKey,
-    baseURL: config.baseUrls?.openai,
+    ...(config.openaiApiKey && { apiKey: config.openaiApiKey }),
+    ...(config.baseUrls?.openai && { baseURL: config.baseUrls.openai }),
   })
 
   return {
@@ -179,8 +190,8 @@ async function createOpenAIProvider(config: ProviderConfig): Promise<AIProvider>
 async function createAnthropicProvider(config: ProviderConfig): Promise<AIProvider> {
   const { createAnthropic } = await import('@ai-sdk/anthropic')
   const provider = createAnthropic({
-    apiKey: config.anthropicApiKey,
-    baseURL: config.baseUrls?.anthropic,
+    ...(config.anthropicApiKey && { apiKey: config.anthropicApiKey }),
+    ...(config.baseUrls?.anthropic && { baseURL: config.baseUrls.anthropic }),
   })
 
   return {
@@ -194,8 +205,8 @@ async function createAnthropicProvider(config: ProviderConfig): Promise<AIProvid
 async function createGoogleProvider(config: ProviderConfig): Promise<AIProvider> {
   const { createGoogleGenerativeAI } = await import('@ai-sdk/google')
   const provider = createGoogleGenerativeAI({
-    apiKey: config.googleApiKey,
-    baseURL: config.baseUrls?.google,
+    ...(config.googleApiKey && { apiKey: config.googleApiKey }),
+    ...(config.baseUrls?.google && { baseURL: config.baseUrls.google }),
   })
 
   return {
@@ -210,7 +221,7 @@ async function createGoogleProvider(config: ProviderConfig): Promise<AIProvider>
 async function createOpenRouterProvider(config: ProviderConfig): Promise<AIProvider> {
   const { createOpenAI } = await import('@ai-sdk/openai')
   const provider = createOpenAI({
-    apiKey: config.openrouterApiKey,
+    ...(config.openrouterApiKey && { apiKey: config.openrouterApiKey }),
     baseURL: config.baseUrls?.openrouter || 'https://openrouter.ai/api/v1',
   })
 

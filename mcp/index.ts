@@ -21,8 +21,11 @@ export {
   RateLimiter,
   ConcurrencyLimiter,
   SandboxResourceEnforcer,
+  // Deprecated: Use createScopedResourceEnforcer instead (do-1oer)
   getGlobalResourceEnforcer,
-  setGlobalResourceEnforcer
+  setGlobalResourceEnforcer,
+  // Preferred: Creates isolated, request-scoped enforcer
+  createScopedResourceEnforcer
 } from './sandbox'
 export type {
   Sandbox,
