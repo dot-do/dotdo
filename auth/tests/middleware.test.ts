@@ -216,9 +216,11 @@ describe('Auth Middleware', () => {
     })
   })
 
-  describe('apiKeyMiddleware', () => {
+  describe('apiKeyMiddleware (legacy skipValidation mode)', () => {
+    // These tests verify backward compatibility when skipValidation is true
+    // For proper validation tests, see api-key-validation.test.ts
     beforeEach(() => {
-      app.use('/*', apiKeyMiddleware())
+      app.use('/*', apiKeyMiddleware({ skipValidation: true }))
       app.get('/api', (c) => c.json({ user: c.get('user') }))
     })
 
@@ -227,7 +229,7 @@ describe('Auth Middleware', () => {
       expect(res.status).toBe(401)
     })
 
-    it('should accept valid API key', async () => {
+    it('should accept any API key in skipValidation mode', async () => {
       const res = await app.request('/api', {
         headers: { 'X-API-Key': 'my-secret-key-12345' }
       })
@@ -240,7 +242,7 @@ describe('Auth Middleware', () => {
 
     it('should support custom header name', async () => {
       const customApp = new Hono()
-      customApp.use('/*', apiKeyMiddleware({ header: 'X-Custom-Key' }))
+      customApp.use('/*', apiKeyMiddleware({ header: 'X-Custom-Key', skipValidation: true }))
       customApp.get('/api', (c) => c.json({ ok: true }))
 
       const res = await customApp.request('/api', {

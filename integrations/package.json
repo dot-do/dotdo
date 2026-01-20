@@ -9,5 +9,11 @@
     "./stripe": "./stripe/index.ts",
     "./sendgrid": "./sendgrid/index.ts"
   },
-  "description": "Third-party integration registry for dotdo"
+  "description": "Third-party integration registry for dotdo",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
 }

@@ -15,11 +15,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@dotdo/auth": "workspace:*",
     "@dotdo/db": "workspace:*",
+    "@dotdo/integrations": "workspace:*",
     "@dotdo/rpc": "workspace:*",
+    "@dotdo/utils": "workspace:*",
     "hono": "^4.7.0"
   },
   "devDependencies": {
+    "@dotdo/test-utils": "workspace:*",
     "typescript": "^5.7.0"
   }
 }

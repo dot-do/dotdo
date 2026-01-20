@@ -25,6 +25,135 @@ import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('[WorkflowContext]')
 
+// =============================================================================
+// PRIMITIVE CAPABILITY INTERFACES (do-5ljl)
+// =============================================================================
+
+/**
+ * FsCapability interface for $.fs operations.
+ * This interface defines the contract for filesystem operations that can be
+ * wired into the WorkflowContext. It matches the FsModule API from gitx.do.
+ */
+export interface FsCapability {
+  /** Module name identifier */
+  readonly name: 'fs'
+  /** Initialize the module */
+  initialize?(): Promise<void>
+  /** Clean up resources */
+  dispose?(): Promise<void>
+  /** Read file contents */
+  readFile(path: string, options?: { encoding?: string }): Promise<string | Uint8Array>
+  /** Write data to a file */
+  writeFile(path: string, data: string | Uint8Array): Promise<void>
+  /** Check if path exists */
+  exists(path: string): Promise<boolean>
+  /** Create directory */
+  mkdir(path: string, options?: { recursive?: boolean }): Promise<void>
+  /** Read directory contents */
+  readdir(path: string): Promise<string[]>
+  /** Get file stats */
+  stat(path: string): Promise<{
+    isFile(): boolean
+    isDirectory(): boolean
+    isSymbolicLink(): boolean
+    size: number
+    mode: number
+    mtime: Date
+    atime: Date
+    ctime: Date
+    birthtime: Date
+  }>
+  /** Delete a file */
+  unlink(path: string): Promise<void>
+  /** Remove a directory */
+  rmdir(path: string, options?: { recursive?: boolean }): Promise<void>
+  /** Remove file or directory */
+  rm(path: string, options?: { recursive?: boolean; force?: boolean }): Promise<void>
+}
+
+/**
+ * GitCapability interface for $.git operations.
+ * This interface defines the contract for git operations that can be
+ * wired into the WorkflowContext. It matches the GitModule API from gitx.do.
+ */
+export interface GitCapability {
+  /** Module name identifier */
+  readonly name: 'git'
+  /** Current git binding configuration */
+  readonly binding: {
+    repo: string
+    branch: string
+    path?: string
+    commit?: string
+    lastSync?: Date
+  }
+  /** Initialize the module */
+  initialize?(): Promise<void>
+  /** Clean up resources */
+  dispose?(): Promise<void>
+  /** Sync from remote (R2) */
+  sync(): Promise<{ success: boolean; objectsFetched: number; filesWritten: number; commit?: string; error?: string }>
+  /** Push to remote (R2) */
+  push(): Promise<{ success: boolean; objectsPushed: number; commit?: string; error?: string }>
+  /** Get repository status */
+  status(): Promise<{ branch: string; head?: string; staged: string[]; unstaged: string[]; clean: boolean }>
+  /** Stage files for commit */
+  add(files: string | string[]): Promise<void>
+  /** Create a commit */
+  commit(message: string): Promise<string | { hash: string }>
+  /** Get diff */
+  diff(ref?: string): Promise<string>
+  /** Get commit log */
+  log(options?: { limit?: number }): Promise<Array<{ hash: string; message: string }>>
+  /** Pull changes (alias for sync) */
+  pull(remote?: string, branch?: string): Promise<void>
+}
+
+/**
+ * BashCapability interface for $.bash operations.
+ * This interface defines the contract for bash execution that can be
+ * wired into the WorkflowContext. It matches the BashModule API from bashx.do.
+ */
+export interface BashCapability {
+  /** Module name identifier */
+  readonly name: 'bash'
+  /** Initialize the module */
+  initialize?(): Promise<void>
+  /** Clean up resources */
+  dispose?(): Promise<void>
+  /** Execute a command */
+  exec(command: string, args?: string[], options?: {
+    timeout?: number
+    cwd?: string
+    env?: Record<string, string>
+    confirm?: boolean
+    dryRun?: boolean
+  }): Promise<{
+    command: string
+    stdout: string
+    stderr: string
+    exitCode: number
+    blocked?: boolean
+    blockReason?: string
+  }>
+  /** Run a script */
+  run(script: string, options?: { timeout?: number; cwd?: string }): Promise<{
+    command: string
+    stdout: string
+    stderr: string
+    exitCode: number
+  }>
+  /** Parse command without executing */
+  parse(input: string): unknown
+  /** Analyze command for safety */
+  analyze(input: string): {
+    classification: { type: string; impact: string; reversible: boolean; reason?: string }
+    intent: { commands: string[]; reads: string[]; writes: string[]; deletes: string[]; network: boolean; elevated: boolean }
+  }
+  /** Check if command is dangerous */
+  isDangerous(input: string): { dangerous: boolean; reason?: string }
+}
+
 /**
  * WorkflowContext interface defining the $ API.
  * Cross-DO RPC is accessed dynamically via $.Customer(id), $.Worker(id), etc.
@@ -47,6 +176,14 @@ export interface WorkflowContext {
 
   // Integration registry for third-party services
   integrations: IntegrationRegistry
+
+  // Primitives (optional, wired via CreateContextOptions) (do-5ljl)
+  /** File system operations (from fsx/gitx) */
+  fs?: FsCapability
+  /** Git operations (from gitx) */
+  git?: GitCapability
+  /** Bash/shell execution (from bashx) */
+  bash?: BashCapability
 
   // Internal state (prefixed with _ to indicate private)
   _events: EventsStore
@@ -105,6 +242,12 @@ export interface CreateContextOptions {
   integrationRegistry?: IntegrationRegistry
   /** Initial integration configurations to auto-initialize */
   integrationConfigs?: Record<string, IntegrationConfig>
+  /** File system capability instance (from fsx/gitx) for $.fs (do-5ljl) */
+  fs?: FsCapability
+  /** Git capability instance (from gitx) for $.git (do-5ljl) */
+  git?: GitCapability
+  /** Bash capability instance (from bashx) for $.bash (do-5ljl) */
+  bash?: BashCapability
 }
 
 /**
@@ -344,6 +487,11 @@ export function createContext(
 
     // Integration registry for third-party services
     integrations,
+
+    // Primitives - wired from options (do-5ljl)
+    fs: options?.fs,
+    git: options?.git,
+    bash: options?.bash,
 
     // Internal state
     _events: events,

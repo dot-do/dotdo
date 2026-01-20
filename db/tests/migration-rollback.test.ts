@@ -53,6 +53,7 @@ function createEnhancedMockSqlStorage() {
   const state = {
     tables: new Map<string, TableInfo>(),
     indexes: new Map<string, IndexInfo>(),
+    // Store with SQL column names (snake_case) as the mock simulates raw SQL storage
     _migrations: [] as Array<{ version: number; name: string; applied_at: number }>,
     _execLog: [] as string[],
   }
@@ -244,7 +245,7 @@ function createEnhancedMockSqlStorage() {
             },
 
             async run(): Promise<void> {
-              // INSERT into _migrations
+              // INSERT into _migrations (SQL uses snake_case column names)
               if (sql.includes('INSERT INTO _migrations')) {
                 const [version, name, applied_at] = boundValues as [number, string, number]
                 state._migrations.push({ version, name, applied_at })
@@ -848,7 +849,7 @@ describe('Migration Rollback', () => {
       expect(pending[1].version).toBe(3)
     })
 
-    it('should track applied_at timestamps', async () => {
+    it('should track appliedAt timestamps', async () => {
       await runner.initialize()
 
       const migrations: Migration[] = [
@@ -861,8 +862,8 @@ describe('Migration Rollback', () => {
 
       const applied = await runner.getAppliedMigrations()
       expect(applied).toHaveLength(1)
-      expect(applied[0].applied_at).toBeGreaterThanOrEqual(beforeApply)
-      expect(applied[0].applied_at).toBeLessThanOrEqual(afterApply)
+      expect(applied[0].appliedAt).toBeGreaterThanOrEqual(beforeApply)
+      expect(applied[0].appliedAt).toBeLessThanOrEqual(afterApply)
     })
   })
 

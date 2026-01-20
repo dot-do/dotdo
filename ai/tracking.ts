@@ -288,15 +288,16 @@ export class UsageTracker {
       byModel[record.model].requests++
     }
 
-    return {
+    const report: UsageReport = {
       totalCost,
       totalTokens,
       requestCount,
       byProvider: byProvider as Record<Provider, UsageStats>,
       byModel,
-      startTime,
-      endTime,
     }
+    if (startTime !== undefined) report.startTime = startTime
+    if (endTime !== undefined) report.endTime = endTime
+    return report
   }
 
   /**
@@ -327,6 +328,31 @@ export class UsageTracker {
 
 /**
  * Global singleton tracker instance.
- * Can be used for application-wide tracking.
+ *
+ * @deprecated Use `createRequestContext()` from `@dotdo/ai/context` instead.
+ * The global tracker can leak state between requests in multi-tenant environments.
+ *
+ * Migration example:
+ * ```ts
+ * // Before (leaky)
+ * import { globalTracker } from '@dotdo/ai'
+ * globalTracker.record({ ... })
+ *
+ * // After (isolated)
+ * import { createRequestContext } from '@dotdo/ai'
+ * const ctx = createRequestContext()
+ * ctx.tracker.record({ ... })
+ * ctx.cleanup() // at end of request
+ * ```
+ *
+ * For automatic scoping with AsyncLocalStorage:
+ * ```ts
+ * import { runWithContext, getCurrentContext } from '@dotdo/ai'
+ *
+ * await runWithContext(async () => {
+ *   const ctx = getCurrentContext()
+ *   ctx?.tracker.record({ ... })
+ * })
+ * ```
  */
 export const globalTracker = new UsageTracker()

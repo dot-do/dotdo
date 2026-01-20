@@ -3,6 +3,7 @@ import type { MiddlewareHandler, Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { jwtVerify } from 'jose'
 import { validateSecretPresent } from './validation'
+import { ApiKeyManager, ApiKeyAuth, type ApiKey } from './apikey'
 
 export interface AuthOptions {
   issuer?: string
@@ -22,6 +23,7 @@ declare module 'hono' {
   interface ContextVariableMap {
     user: AuthUser
     token: string
+    apiKey?: ApiKey
   }
 }
 
@@ -92,25 +94,77 @@ export function authMiddleware(options: AuthOptions = {}): MiddlewareHandler {
   }
 }
 
-export function apiKeyMiddleware(options: { header?: string } = {}): MiddlewareHandler {
-  const { header = 'X-API-Key' } = options
+export interface ApiKeyMiddlewareOptions {
+  /** Custom header name for API key (default: X-API-Key) */
+  header?: string
+  /** ApiKeyManager instance for validation (required unless skipValidation is true) */
+  manager?: ApiKeyManager
+  /** Required scopes for access */
+  requireScopes?: string[]
+  /** Skip validation for backward compatibility (default: false) */
+  skipValidation?: boolean
+}
+
+export function apiKeyMiddleware(options: ApiKeyMiddlewareOptions = {}): MiddlewareHandler {
+  const { header = 'X-API-Key', manager, requireScopes = [], skipValidation = false } = options
+
+  // Require manager unless skipValidation is explicitly set
+  if (!skipValidation && !manager) {
+    throw new Error('ApiKeyManager is required for API key validation')
+  }
 
   return async (c, next) => {
-    const apiKey = c.req.header(header)
-    if (!apiKey) {
+    const key = c.req.header(header)
+    if (!key) {
       throw new HTTPException(401, { message: `${header} header required` })
     }
 
-    // For now, just pass the key - validation happens elsewhere
-    // Real implementation would validate against stored keys
-    c.set('token', apiKey)
+    // Skip validation mode - backward compatibility (NOT RECOMMENDED for production)
+    if (skipValidation) {
+      c.set('token', key)
+      c.set('user', {
+        id: `apikey:${key.slice(0, 8)}`,
+        roles: ['api'],
+        scopes: ['api:*']
+      })
+      return next()
+    }
 
-    // Create minimal user from API key
+    // Proper validation with ApiKeyManager
+    const result = await manager!.validate(key)
+
+    if (!result.valid || !result.apiKey) {
+      throw new HTTPException(401, { message: result.error || 'Invalid API key' })
+    }
+
+    // Check required scopes
+    if (requireScopes.length > 0) {
+      const hasRequiredScope = requireScopes.some(scope =>
+        ApiKeyAuth.hasScope(result.apiKey!, scope)
+      )
+
+      if (!hasRequiredScope) {
+        throw new HTTPException(403, {
+          message: `Required scope: ${requireScopes.join(' or ')}`
+        })
+      }
+    }
+
+    // Check rate limit
+    const rateLimitOk = await manager!.checkRateLimit(result.apiKey.id)
+    if (!rateLimitOk) {
+      throw new HTTPException(429, { message: 'Rate limit exceeded' })
+    }
+
+    // Set context
+    c.set('token', key)
+    c.set('apiKey', result.apiKey)
     c.set('user', {
-      id: `apikey:${apiKey.slice(0, 8)}`,
+      id: `apikey:${result.apiKey.id}`,
       roles: ['api'],
-      scopes: ['api:*']
-    })
+      scopes: result.apiKey.scopes,
+      metadata: result.apiKey.metadata
+    } as AuthUser)
 
     return next()
   }
