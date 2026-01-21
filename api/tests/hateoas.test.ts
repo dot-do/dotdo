@@ -16,11 +16,17 @@ describe('HATEOAS Link Generation', () => {
 
       expectValidLink(links.self, 'self', 'GET')
       expect(links.self.href).toBe('https://api.example.com/users/123')
-      expectValidLink(links.update, 'update', 'PUT')
+      // RFC 8288 uses 'edit' relation for update operations
+      expectValidLink(links.update, 'edit', 'PUT')
       expect(links.update.href).toBe('https://api.example.com/users/123')
       expectValidLink(links.delete, 'delete', 'DELETE')
       expectValidLink(links.collection, 'collection', 'GET')
       expect(links.collection.href).toBe('https://api.example.com/users')
+      // New links: 'up' for parent navigation and 'canonical' for canonical URL
+      expectValidLink(links.up, 'up', 'GET')
+      expect(links.up.href).toBe('https://api.example.com/users')
+      expectValidLink(links.canonical, 'canonical', 'GET')
+      expect(links.canonical.href).toBe('https://api.example.com/users/123')
     })
 
     it('should include relation links', () => {
