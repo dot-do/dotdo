@@ -37,6 +37,11 @@ export {
   requireOwner,
   requireAll,
   requireAny,
+  // Role hierarchy guards
+  requireRoleLevel,
+  requireSuperAdmin,
+  requireAdmin,
+  requireEditor,
 } from './guards'
 
 // Guard function type for DO auth integration

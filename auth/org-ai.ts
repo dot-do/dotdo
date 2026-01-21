@@ -11,7 +11,19 @@
 import type { MiddlewareHandler } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { AuthUser } from './middleware'
-import { createLogger } from '../utils/logger'
+
+/**
+ * Simple logger for org.ai module
+ * @internal
+ */
+function createLogger(prefix: string) {
+  return {
+    debug: (message: string, ...args: unknown[]) => console.debug(prefix, message, ...args),
+    info: (message: string, ...args: unknown[]) => console.info(prefix, message, ...args),
+    warn: (message: string, ...args: unknown[]) => console.warn(prefix, message, ...args),
+    error: (message: string, ...args: unknown[]) => console.error(prefix, message, ...args),
+  }
+}
 
 // ============================================
 // Local type definitions for id.org.ai types
@@ -192,9 +204,10 @@ function setCacheEntry<T>(cache: Map<string, CacheEntry<T>>, key: string, value:
 function isMockModeEnabled(): boolean {
   if (globalConfig.mockMode === true) return true
   // Check environment variables (for both Node.js and Vite/Vitest)
-  // Note: globalThis.process is used to avoid direct Node.js dependency
+  // Note: globalThis is used to avoid direct Node.js dependency
   try {
-    const proc = globalThis.process as { env?: Record<string, string | undefined> } | undefined
+    const globalAny = globalThis as Record<string, unknown>
+    const proc = globalAny['process'] as { env?: Record<string, string | undefined> } | undefined
     if (proc?.env) {
       if (proc.env['ORG_AI_MOCK'] === 'true') return true
       if (proc.env['NODE_ENV'] === 'development') return true

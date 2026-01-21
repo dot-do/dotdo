@@ -35,7 +35,31 @@ import type {
   WorkerRef,
   Project,
   TaskDefinition,
+  TaskFunction,
 } from 'digital-tasks'
+
+/**
+ * Extended Thing type for Task-related properties
+ * Used to properly type Things that are actually Tasks
+ */
+interface TaskThing extends Thing {
+  status?: TaskStatus
+  priority?: TaskPriority
+  function?: TaskFunction
+  assignment?: { worker?: WorkerRef; assignedAt?: string }
+  output?: Record<string, unknown>
+  error?: string
+  progress?: TaskProgress
+  projectId?: string
+}
+
+/**
+ * Extended Thing type for Project-related properties
+ */
+interface ProjectThing extends Thing {
+  name?: string
+  status?: string
+}
 
 // ============================================================================
 // TEST HELPER: Get DO stub with real SQLite storage

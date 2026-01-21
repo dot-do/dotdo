@@ -12,7 +12,8 @@
  * @module @dotdo/rpc/client
  */
 
-import { SerializedError, deserializeError, isRPCError, handleResponseError } from './errors'
+import { deserializeError, isRPCError, handleResponseError } from './errors'
+import type { SerializedError } from './errors'
 import type { Transport, RPCMessage, RPCResponse } from './transport/types'
 import { PipelineBuilder, type PipelineRequest, type PipelineResponse } from './pipeline'
 

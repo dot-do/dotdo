@@ -1,9 +1,45 @@
-// HATEOAS link generation - self-describing APIs
-// See RFC 8288 (Web Linking) and RFC 5988 for standard link relations
+/**
+ * @dotdo/api - HATEOAS Link Generation
+ *
+ * Provides utilities for generating hypermedia links following the
+ * HAL (Hypertext Application Language) specification and IANA link relations.
+ *
+ * HATEOAS (Hypermedia as the Engine of Application State) enables
+ * self-describing APIs where clients can discover available actions
+ * and navigate resources through links.
+ *
+ * @see RFC 8288 (Web Linking)
+ * @see RFC 5988 for standard link relations
+ * @see https://www.iana.org/assignments/link-relations/link-relations.xhtml
+ *
+ * @module @dotdo/api/hateoas
+ *
+ * @example
+ * ```typescript
+ * import { generateLinks, withLinks, generateAPIRoot } from '@dotdo/api'
+ *
+ * // Generate links for a single resource
+ * const links = generateLinks('customers', customerId, baseUrl, {
+ *   relations: { orders: { resource: 'orders', type: 'hasMany' } }
+ * })
+ *
+ * // Wrap data with HATEOAS links
+ * const response = withLinks(customerData, links)
+ *
+ * // Generate discoverable API root
+ * const apiRoot = generateAPIRoot({
+ *   baseUrl: 'https://api.example.com',
+ *   resources: {
+ *     customers: { path: '/customers', title: 'Customers' }
+ *   }
+ * })
+ * ```
+ */
 
 /**
- * Standard link relation types as per IANA registry
- * https://www.iana.org/assignments/link-relations/link-relations.xhtml
+ * Standard link relation types as per IANA registry.
+ * Supports standard relations defined by RFC 8288 and common extensions.
+ * @see https://www.iana.org/assignments/link-relations/link-relations.xhtml
  */
 export type LinkRelation =
   | 'self'           // The target URI identifies the resource
@@ -32,10 +68,18 @@ export type LinkRelation =
   | 'alternate'      // Alternative representation
   | string           // Custom relation types
 
+/**
+ * HATEOAS link following HAL specification.
+ * Represents a navigable link to a related resource or action.
+ */
 export interface Link {
+  /** Target URI for the link */
   href: string
+  /** Relationship type (self, collection, item, etc.) */
   rel: LinkRelation
+  /** HTTP method for the link action */
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+  /** Human-readable title */
   title?: string
   /** Media type hint for the target resource */
   type?: string
@@ -49,8 +93,14 @@ export interface Link {
   deprecation?: string
 }
 
+/**
+ * Basic HATEOAS response wrapper with data and links.
+ * @template T - The type of the data payload
+ */
 export interface HATEOASResponse<T> {
+  /** The response data */
   data: T
+  /** Navigable links for HATEOAS discoverability */
   _links: Record<string, Link>
 }
 

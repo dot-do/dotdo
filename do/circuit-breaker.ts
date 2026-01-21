@@ -527,11 +527,172 @@ export function createCircuitBreakerRegistry(defaultConfig?: Partial<CircuitBrea
   return new CircuitBreakerRegistry(defaultConfig)
 }
 
+// ============================================================================
+// Request-Scoped Circuit Breaker Context (do-wffs)
+// ============================================================================
+// The global registry pattern causes state leakage between requests/tenants.
+// This module provides request-scoped contexts for isolation.
+
 /**
- * Global circuit breaker registry (singleton)
+ * Minimal AsyncLocalStorage interface for type safety.
+ * Compatible with Node.js AsyncLocalStorage and Cloudflare Workers.
+ */
+interface AsyncLocalStorageInterface<T> {
+  run<R>(store: T, callback: () => R): R
+  getStore(): T | undefined
+}
+
+/**
+ * AsyncLocalStorage instance for circuit breaker context - lazily initialized.
+ */
+let asyncLocalStorage: AsyncLocalStorageInterface<CircuitBreakerRegistry> | null = null
+
+// Lazy initialization to avoid issues in environments without AsyncLocalStorage
+async function getAsyncLocalStorage(): Promise<AsyncLocalStorageInterface<CircuitBreakerRegistry>> {
+  if (!asyncLocalStorage) {
+    try {
+      // Try dynamic import for Node.js/Workers environments
+      const moduleName = 'node:async_hooks'
+      const asyncHooks = await (import(moduleName) as Promise<{
+        AsyncLocalStorage: new <T>() => AsyncLocalStorageInterface<T>
+      }>)
+
+      if (typeof asyncHooks?.AsyncLocalStorage !== 'function') {
+        throw new Error('AsyncLocalStorage not available')
+      }
+
+      asyncLocalStorage = new asyncHooks.AsyncLocalStorage<CircuitBreakerRegistry>()
+    } catch {
+      // Fallback: Simple stack-based implementation for non-ALS environments
+      const contextStack: CircuitBreakerRegistry[] = []
+
+      asyncLocalStorage = {
+        run<R>(store: CircuitBreakerRegistry, callback: () => R): R {
+          contextStack.push(store)
+
+          const result = callback()
+
+          const isPromiseLike = (val: unknown): val is PromiseLike<unknown> =>
+            val !== null &&
+            typeof val === 'object' &&
+            typeof (val as PromiseLike<unknown>).then === 'function'
+
+          if (isPromiseLike(result)) {
+            const resultPromise = Promise.resolve(result).finally(() => {
+              contextStack.pop()
+            })
+            return resultPromise as unknown as R
+          }
+
+          contextStack.pop()
+          return result
+        },
+        getStore(): CircuitBreakerRegistry | undefined {
+          return contextStack[contextStack.length - 1]
+        },
+      }
+    }
+  }
+  return asyncLocalStorage!
+}
+
+/**
+ * Run a function with a circuit breaker registry scoped to this request.
+ *
+ * @param fn - The async function to run with the scoped registry
+ * @param config - Optional default configuration for circuit breakers
+ * @returns The result of the function
+ *
+ * @example
+ * ```ts
+ * // In middleware - ensures tenant isolation
+ * app.use(async (c, next) => {
+ *   await runWithCircuitBreakerRegistry(async () => {
+ *     await next()
+ *   })
+ * })
+ *
+ * // In handler - circuits are isolated per request
+ * const circuit = getCircuitBreaker('customer-service')
+ * await circuit.execute(() => fetchCustomer(id))
+ * ```
+ */
+export async function runWithCircuitBreakerRegistry<T>(
+  fn: () => Promise<T>,
+  config?: Partial<CircuitBreakerConfig>
+): Promise<T> {
+  const registry = new CircuitBreakerRegistry(config)
+  const als = await getAsyncLocalStorage()
+
+  try {
+    return await als.run(registry, fn)
+  } finally {
+    // Clear the registry to release resources
+    registry.clear()
+  }
+}
+
+/**
+ * Get the current circuit breaker registry from the request context.
+ * Returns undefined if not running within runWithCircuitBreakerRegistry().
+ *
+ * @returns The current CircuitBreakerRegistry or undefined
+ */
+export function getCurrentCircuitBreakerRegistry(): CircuitBreakerRegistry | undefined {
+  if (!asyncLocalStorage) {
+    return undefined
+  }
+  return asyncLocalStorage.getStore()
+}
+
+/**
+ * Get or create a circuit breaker for the given name.
+ *
+ * When running within runWithCircuitBreakerRegistry(), returns a circuit
+ * from the request-scoped registry (tenant-isolated).
+ *
+ * When running outside a context, falls back to the global registry
+ * (deprecated behavior - use runWithCircuitBreakerRegistry for proper isolation).
+ *
+ * @param name - The circuit breaker name
+ * @param config - Optional configuration
+ * @returns A CircuitBreaker instance
+ */
+export function getCircuitBreaker(name: string, config?: Partial<CircuitBreakerConfig>): CircuitBreaker {
+  const registry = getCurrentCircuitBreakerRegistry()
+  if (registry) {
+    return registry.get(name, config)
+  }
+  // Fall back to global registry for backward compatibility
+  return getGlobalCircuitBreakerRegistry().get(name, config)
+}
+
+// ============================================================================
+// Global Circuit Breaker Registry (DEPRECATED - do-wffs)
+// ============================================================================
+// DEPRECATED: The global registry pattern causes state leakage between
+// requests/tenants. Use runWithCircuitBreakerRegistry() for proper isolation.
+//
+// Migration guide:
+// 1. Wrap request handlers with runWithCircuitBreakerRegistry()
+// 2. Use getCurrentCircuitBreakerRegistry() or getCircuitBreaker() to get circuits
+// 3. Circuits will be automatically isolated per request
+//
+// Example:
+//   await runWithCircuitBreakerRegistry(async () => {
+//     const circuit = getCircuitBreaker('my-service')
+//     await circuit.execute(() => callService())
+//   })
+
+/**
+ * @deprecated Global registry causes tenant state leakage. Use runWithCircuitBreakerRegistry() instead.
+ * @internal
  */
 let globalRegistry: CircuitBreakerRegistry | null = null
 
+/**
+ * @deprecated Use runWithCircuitBreakerRegistry() and getCurrentCircuitBreakerRegistry() instead.
+ */
 export function getGlobalCircuitBreakerRegistry(): CircuitBreakerRegistry {
   if (!globalRegistry) {
     globalRegistry = new CircuitBreakerRegistry()
@@ -539,6 +700,9 @@ export function getGlobalCircuitBreakerRegistry(): CircuitBreakerRegistry {
   return globalRegistry
 }
 
+/**
+ * @deprecated Use runWithCircuitBreakerRegistry() instead.
+ */
 export function resetGlobalCircuitBreakerRegistry(): void {
   if (globalRegistry) {
     globalRegistry.clear()

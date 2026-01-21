@@ -542,6 +542,11 @@ export function createContext(
       })
   })
 
+  // Reference to the final proxy-wrapped context, set after proxy creation.
+  // This allows the run() method to pass the complete proxy (with dynamic DO accessors)
+  // rather than the unwrapped baseContext. (do-1e3z: avoid duplicate baseContext reference)
+  let proxyContext: WorkflowContext
+
   // Create the base context object
   const baseContext = {
     // Fire-and-forget event emission with retry support
@@ -626,9 +631,10 @@ export function createContext(
      * This ensures context is available in all nested async operations.
      */
     run<T>(fn: () => T): T {
-      // The 'this' here refers to the proxy-wrapped context, not baseContext
-      // We use a closure to capture the correct reference
-      return runWithWorkflowContextSync(baseContext as unknown as WorkflowContext, fn)
+      // Use proxyContext (the proxy-wrapped context) so that getCurrentWorkflowContext()
+      // returns the full context with dynamic DO accessors like $.Customer(id).
+      // proxyContext is assigned after createDORPCProxy() below. (do-1e3z)
+      return runWithWorkflowContextSync(proxyContext, fn)
     },
 
     /**
@@ -669,8 +675,10 @@ export function createContext(
   }
 
   // Wrap context in Proxy to support cross-DO RPC: $.Customer(id)
-  // Uses _env and _stubCache from baseContext directly - no duplicate reference needed
-  return createDORPCProxy(baseContext) as WorkflowContext
+  // Uses _env and _stubCache from baseContext directly - no duplicate reference needed.
+  // Assign to proxyContext so the run() method can propagate the complete context. (do-1e3z)
+  proxyContext = createDORPCProxy(baseContext) as WorkflowContext
+  return proxyContext
 }
 
 // Re-export types for convenience

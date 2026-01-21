@@ -9,17 +9,18 @@ import { createAPI, type APIOptions } from '../app'
 import { HTTPException } from 'hono/http-exception'
 
 describe('api/app.ts - createAPI', () => {
-  // Suppress console.log output during tests
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>
+  // Suppress console output during tests
+  let consoleInfoSpy: ReturnType<typeof vi.spyOn>
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
-    consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    // logger.info uses console.info, not console.log
+    consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {
-    consoleLogSpy.mockRestore()
+    consoleInfoSpy.mockRestore()
     consoleErrorSpy.mockRestore()
   })
 
@@ -183,7 +184,7 @@ describe('api/app.ts - createAPI', () => {
       })
       expect(body._links.health).toMatchObject({
         href: expect.stringContaining('/health'),
-        rel: 'health',
+        rel: 'related',
         method: 'GET',
         title: 'Health check endpoint'
       })
@@ -307,20 +308,32 @@ describe('api/app.ts - createAPI', () => {
   })
 
   describe('Logging Middleware', () => {
-    it('should log request details', async () => {
+    it('should log request details via logger.info', async () => {
       const app = createAPI()
       await app.request('http://localhost/health')
 
-      expect(consoleLogSpy).toHaveBeenCalled()
-      const logCall = consoleLogSpy.mock.calls[0][0]
-      const logData = JSON.parse(logCall)
+      // Logger uses console.info with (prefix, message, data) args
+      expect(consoleInfoSpy).toHaveBeenCalled()
 
-      expect(logData).toHaveProperty('method', 'GET')
-      expect(logData).toHaveProperty('url', 'http://localhost/health')
-      expect(logData).toHaveProperty('status', 200)
-      expect(logData).toHaveProperty('duration')
-      expect(logData).toHaveProperty('timestamp')
-      expect(logData).toHaveProperty('requestId')
+      // First arg is the prefix like '[API]'
+      const prefix = consoleInfoSpy.mock.calls[0][0]
+      expect(prefix).toContain('[API]')
+
+      // Second arg is the log message containing method, url, status, duration
+      const message = consoleInfoSpy.mock.calls[0][1]
+      expect(message).toContain('GET')
+      expect(message).toContain('http://localhost/health')
+      expect(message).toContain('200')
+      expect(message).toMatch(/\d+ms/)
+
+      // Third arg contains structured data
+      const data = consoleInfoSpy.mock.calls[0][2]
+      expect(data).toHaveProperty('method', 'GET')
+      expect(data).toHaveProperty('url', 'http://localhost/health')
+      expect(data).toHaveProperty('status', 200)
+      expect(data).toHaveProperty('duration')
+      expect(data).toHaveProperty('timestamp')
+      expect(data).toHaveProperty('requestId')
     })
 
     it('should log correct status for different responses', async () => {
@@ -329,21 +342,23 @@ describe('api/app.ts - createAPI', () => {
       await app.request('http://localhost/health')
       await app.request('http://localhost/not-found')
 
-      expect(consoleLogSpy).toHaveBeenCalledTimes(2)
+      expect(consoleInfoSpy).toHaveBeenCalledTimes(2)
 
-      const successLog = JSON.parse(consoleLogSpy.mock.calls[0][0])
-      const errorLog = JSON.parse(consoleLogSpy.mock.calls[1][0])
+      // Check structured data for each call
+      const successData = consoleInfoSpy.mock.calls[0][2]
+      const errorData = consoleInfoSpy.mock.calls[1][2]
 
-      expect(successLog.status).toBe(200)
-      expect(errorLog.status).toBe(404)
+      expect(successData.status).toBe(200)
+      expect(errorData.status).toBe(404)
     })
 
-    it('should include duration in milliseconds format', async () => {
+    it('should include duration in milliseconds', async () => {
       const app = createAPI()
       await app.request('http://localhost/health')
 
-      const logData = JSON.parse(consoleLogSpy.mock.calls[0][0])
-      expect(logData.duration).toMatch(/^\d+ms$/)
+      const data = consoleInfoSpy.mock.calls[0][2]
+      expect(typeof data.duration).toBe('number')
+      expect(data.duration).toBeGreaterThanOrEqual(0)
     })
   })
 

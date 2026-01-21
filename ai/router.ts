@@ -692,15 +692,14 @@ export class Router {
       return this.executor(prompt, options)
     }
 
-    // Default implementation (placeholder)
-    // Real implementation would call actual provider APIs
-    const result: ExecuteResult = {
-      result: `Response from ${options.provider}: ${prompt}`,
-    }
-    if (options.provider !== undefined) {
-      result.provider = options.provider
-    }
-    return result
+    // No executor configured - this is a configuration error
+    // In production, an executor must be set via _setExecutor() or
+    // the Router should be integrated with actual provider APIs
+    throw new Error(
+      `No executor configured for provider '${options.provider}'. ` +
+      `Use _setExecutor() to configure how requests should be executed, ` +
+      `or ensure proper provider API integration is set up.`
+    )
   }
 
   private _selectProviderForLoadBalancing(): Provider {
@@ -960,13 +959,15 @@ export class Router {
     // If advanced fallback config is provided, use it
     if (fallbackConfig) {
       // Check for model-specific chain first
-      if (options.model && fallbackConfig.byModel?.[options.model]) {
-        return this._normalizeFallbackChain(fallbackConfig.byModel[options.model])
+      const modelChain = options.model ? fallbackConfig.byModel?.[options.model] : undefined
+      if (modelChain) {
+        return this._normalizeFallbackChain(modelChain)
       }
 
       // Check for capability-specific chain
-      if (options.capability && fallbackConfig.byCapability?.[options.capability]) {
-        return this._normalizeFallbackChain(fallbackConfig.byCapability[options.capability])
+      const capabilityChain = options.capability ? fallbackConfig.byCapability?.[options.capability] : undefined
+      if (capabilityChain) {
+        return this._normalizeFallbackChain(capabilityChain)
       }
 
       // Use default chain from advanced config

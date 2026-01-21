@@ -8,7 +8,8 @@
  * @module rpc/batch-rpc
  */
 
-import { SerializedError, deserializeError, isRPCError, RPCErrorCode } from './errors'
+import { deserializeError, isRPCError } from './errors'
+import type { SerializedError } from './errors'
 import { generateCorrelationId, CORRELATION_ID_HEADER } from './client'
 
 /**

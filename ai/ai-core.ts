@@ -16,8 +16,10 @@
  * - Chat API support
  */
 
-// Import types from Vercel AI SDK
-import type { LanguageModel, EmbeddingModel } from 'ai'
+// Type aliases for AI SDK models
+// These match the AI SDK's type definitions
+type LanguageModel = string | { provider: string; modelId: string; specificationVersion: string; doGenerate: (options: unknown) => Promise<unknown>; doStream: (options: unknown) => Promise<unknown> }
+type EmbeddingModel = string | { provider: string; modelId: string; specificationVersion: string; doEmbed: (options: unknown) => Promise<unknown> }
 import type { ZodTypeAny } from 'zod'
 
 // Core types (defined inline to avoid dependency on primitives submodule)
@@ -66,9 +68,16 @@ export interface AIGenerateResult {
   }
 }
 
-export interface SimpleSchema {
-  [key: string]: string | string[] | SimpleSchema
+// SimpleSchema represents a schema where values can be:
+// - string (field description)
+// - string[] (array of items description)
+// - nested object (recursive structure)
+export type SimpleSchema = {
+  [key: string]: string | string[] | SimpleSchemaValue
 }
+
+// Internal type to break circular reference
+type SimpleSchemaValue = string | string[] | { [key: string]: string | string[] | SimpleSchemaValue }
 
 // ============================================================================
 // Provider Configuration

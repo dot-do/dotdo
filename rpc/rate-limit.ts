@@ -558,22 +558,63 @@ export class RPCRateLimiter {
   }
 
   /**
+   * Reset rate limit state for a specific user
+   */
+  resetUser(userId: string): void {
+    const key = `user:${userId}`
+    this.slidingWindows.delete(key)
+  }
+
+  /**
+   * Reset rate limit state for a specific tenant
+   */
+  resetTenant(tenantId: string): void {
+    const key = `tenant:${tenantId}`
+    this.slidingWindows.delete(key)
+  }
+
+  /**
    * Get current state for a key (for observability)
    */
   getState(key: string): { requests: number; windowMs: number; limit: number } | null {
     const state = this.slidingWindows.get(key)
     if (!state) return null
 
-    // Find the method from the key to get proper limits
-    const methodMatch = key.match(/:([^:]+)$/)
-    const method = methodMatch?.[1] ?? ''
-    const limits = this.getLimitsForMethod(method)
+    // Determine limits based on key type
+    let limits: MethodRateLimit | UserTenantRateLimit
+
+    if (key.startsWith('user:') && this.config.userLimit) {
+      limits = this.config.userLimit
+    } else if (key.startsWith('tenant:') && this.config.tenantLimit) {
+      limits = this.config.tenantLimit
+    } else {
+      // For method-based keys, fall back to default tier for observability
+      const defaultTier = this.config.defaultTier ?? DEFAULT_RPC_TIERS['free']!
+      limits = {
+        requestsPerWindow: defaultTier.requestsPerWindow,
+        windowMs: defaultTier.windowMs,
+      }
+    }
 
     return {
       requests: state.requests.length,
       windowMs: limits.windowMs,
       limit: limits.requestsPerWindow,
     }
+  }
+
+  /**
+   * Get state for a user's rate limit
+   */
+  getUserState(userId: string): { requests: number; windowMs: number; limit: number } | null {
+    return this.getState(`user:${userId}`)
+  }
+
+  /**
+   * Get state for a tenant's rate limit
+   */
+  getTenantState(tenantId: string): { requests: number; windowMs: number; limit: number } | null {
+    return this.getState(`tenant:${tenantId}`)
   }
 }
 

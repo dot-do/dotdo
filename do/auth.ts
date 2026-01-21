@@ -29,6 +29,18 @@ import {
   userHasAtLeastRole,
 } from '@dotdo/auth'
 import { createLogger } from '@dotdo/utils'
+// Import shared header constants from @dotdo/rpc to avoid circular dependencies
+import {
+  DO_SOURCE_HEADER,
+  DO_SOURCE_ID_HEADER,
+  DO_SIGNATURE_HEADER,
+  DO_TIMESTAMP_HEADER,
+  DO_NONCE_HEADER,
+  CF_WORKER_HEADER,
+  WORKER_NAME_HEADER,
+  INTERNAL_TRUST_HEADER,
+} from '@dotdo/rpc'
+import { CORRELATION_ID_HEADER } from '@dotdo/rpc'
 
 const logger = createLogger('[DOAuth]')
 

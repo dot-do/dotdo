@@ -14,6 +14,12 @@ import './middleware'
 import { ROLE_HIERARCHY, isRoleAtLeast, userHasAtLeastRole, type BuiltInRole, type UserContext } from './rbac'
 
 /**
+ * Function type for getting the resource owner ID from the request context.
+ * Used with requireOwner() guard for DO auth integration.
+ */
+export type GetResourceOwnerIdFn = (c: Context) => string | Promise<string>
+
+/**
  * Require that a user is authenticated.
  *
  * This guard checks that a user is present in the request context.

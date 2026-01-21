@@ -233,7 +233,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
 
       const rels = await response.json()
       expect(rels.length).toBe(2)
-      expect(rels.every((r: any) => r.subject === 'user-1')).toBe(true)
+      expect(rels.every((r: Relationship) => r.subject === 'user-1')).toBe(true)
     })
 
     it('should remove a relationship via RPC', async () => {
@@ -285,7 +285,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
 
       const things = await response.json() as Thing[]
       expect(things.length).toBe(2)
-      expect(things.every((t: any) => t.$type === 'Customer')).toBe(true)
+      expect(things.every((t: Thing) => t.$type === 'Customer')).toBe(true)
     })
   })
 
@@ -301,7 +301,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
       const events = await response.json() as Event[]
 
       expect(events.length).toBeGreaterThan(0)
-      const createEvent = events.find((e: any) => e.payload?.$type === 'Customer')
+      const createEvent = events.find((e) => (e.payload as Thing | undefined)?.$type === 'Customer')
       expect(createEvent).toBeDefined()
     })
 
@@ -318,7 +318,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
       const events = await response.json() as Event[]
 
       expect(events.length).toBeGreaterThan(0)
-      const updateEvent = events.find((e: any) => e.payload?.$id === created.$id)
+      const updateEvent = events.find((e) => (e.payload as Thing | undefined)?.$id === created.$id)
       expect(updateEvent).toBeDefined()
     })
 
@@ -335,7 +335,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
       const events = await response.json() as Event[]
 
       expect(events.length).toBeGreaterThan(0)
-      const deleteEvent = events.find((e: any) => e.payload?.$id === created.$id)
+      const deleteEvent = events.find((e) => (e.payload as Thing | undefined)?.$id === created.$id)
       expect(deleteEvent).toBeDefined()
     })
 
@@ -350,7 +350,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
       const events = await response.json() as Event[]
 
       expect(events.length).toBeGreaterThan(0)
-      const addEvent = events.find((e: any) => e.payload?.subject === 'user-1')
+      const addEvent = events.find((e) => (e.payload as Relationship | undefined)?.subject === 'user-1')
       expect(addEvent).toBeDefined()
     })
 
@@ -366,7 +366,7 @@ describe('Entity Management (do-7rf.6.5)', () => {
       const events = await response.json() as Event[]
 
       expect(events.length).toBeGreaterThan(0)
-      const removeEvent = events.find((e: any) => e.payload?.subject === 'user-1')
+      const removeEvent = events.find((e) => (e.payload as Relationship | undefined)?.subject === 'user-1')
       expect(removeEvent).toBeDefined()
     })
   })

@@ -1,12 +1,14 @@
 /**
- * @dotdo/observability - Structured Logging and Distributed Tracing
+ * @dotdo/observability - Structured Logging, Tracing, and Metrics
  *
  * Provides comprehensive observability for dotdo applications:
  *
  * - **Structured Logging**: JSON-formatted logs with levels, context, and sanitization
  * - **Distributed Tracing**: W3C Trace Context compatible spans with hierarchies
+ * - **Metrics Collection**: Counters, gauges, and histograms for operational data
  * - **Context Propagation**: Request-scoped context across async boundaries
  * - **Hono Middleware**: Automatic request tracing and logging
+ * - **DO Integration**: Specialized observability utilities for Durable Objects
  *
  * @example
  * ```typescript
@@ -143,3 +145,15 @@ export {
   type MeterConfig,
   type MetricsExporter,
 } from './metrics'
+
+// Durable Object integration
+export {
+  createDOObservability,
+  createDOMetrics,
+  extractDOContextFromHeaders,
+  injectDOContextToHeaders,
+  createStorageTracker,
+  type DOObservabilityConfig,
+  type DOObservabilityContext,
+  type DOMetrics,
+} from './do-integration'

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { Hono } from 'hono'
 import { SignJWT, generateKeyPair, exportSPKI, type KeyLike } from 'jose'
 import { authMiddleware, apiKeyMiddleware } from '../middleware'
+import { ApiKeyManager } from '../apikey'
 
 describe('Auth Middleware', () => {
   let app: Hono

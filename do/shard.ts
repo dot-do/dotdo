@@ -1725,14 +1725,16 @@ export interface HealthAwareRouterConfig extends LoadBalancedRouterConfig {
  */
 export class HealthAwareRouter extends LoadBalancedRouter {
   private healthMonitor: ShardHealthMonitor
-  private healthConfig: HealthAwareRouterConfig
+  private healthConfig: {
+    skipUnhealthyShards: boolean
+    preferHealthierShards: boolean
+  }
 
   constructor(config: Partial<HealthAwareRouterConfig> = {}) {
     super(config)
     this.healthConfig = {
       skipUnhealthyShards: config.skipUnhealthyShards ?? true,
       preferHealthierShards: config.preferHealthierShards ?? true,
-      ...config,
     }
     this.healthMonitor = config.healthMonitor ?? new ShardHealthMonitor()
   }

@@ -823,7 +823,8 @@ describe('RBAC - Role Hierarchy', () => {
 
     it('should handle unknown roles', () => {
       expect(getHighestRole(['unknown', 'viewer'])).toBe('viewer')
-      expect(getHighestRole(['unknown'])).toBe('unknown')
+      // Unknown roles have level -1 so they are not considered valid
+      expect(getHighestRole(['unknown'])).toBeUndefined()
     })
   })
 

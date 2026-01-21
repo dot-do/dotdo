@@ -1200,19 +1200,27 @@ function injectResourceChecks(code: string): string {
 
   let processedCode = stripped
 
-  // Step 3: Process while loops (both braced and braceless)
-  processedCode = processLoops(processedCode, 'while')
+  // Step 3: Process loops with multiple passes to handle nested braceless loops
+  // SECURITY FIX (do-94il): Nested braceless loops like "for (...) for (...) x++"
+  // require multiple passes because each pass only wraps the outermost braceless body.
+  // After wrapping, the inner loop becomes a braced body that gets processed in the next pass.
+  // We limit to 10 passes to prevent infinite loops in pathological cases.
+  const MAX_PASSES = 10
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    const before = processedCode
+    processedCode = processLoops(processedCode, 'while')
+    processedCode = processLoops(processedCode, 'for')
+    // If no changes were made, we're done
+    if (processedCode === before) break
+  }
 
-  // Step 4: Process for loops (both braced and braceless)
-  processedCode = processLoops(processedCode, 'for')
-
-  // Step 5: Process do-while loops (always have braces in practice)
+  // Step 4: Process do-while loops (always have braces in practice)
   processedCode = processedCode.replace(
     /\bdo\s*\{/g,
     'do { __resource__.checkCpuTime();'
   )
 
-  // Step 6: Track string concatenation patterns
+  // Step 5: Track string concatenation patterns
   // Standard concatenation: str = str + str or str += str
   processedCode = processedCode.replace(
     /(\w+)\s*=\s*(\w+)\s*\+\s*(\w+)\s*;?/g,
