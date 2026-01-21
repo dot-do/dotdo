@@ -67,11 +67,11 @@ function isSession(obj: unknown): obj is Session {
   if (!obj || typeof obj !== 'object') return false
   const s = obj as Record<string, unknown>
   return (
-    typeof s.$id === 'string' &&
-    s.$type === 'https://schema.org.ai/Session' &&
-    typeof s.identityId === 'string' &&
-    typeof s.token === 'string' &&
-    typeof s.expiresAt === 'string'
+    typeof s['$id'] === 'string' &&
+    s['$type'] === 'https://schema.org.ai/Session' &&
+    typeof s['identityId'] === 'string' &&
+    typeof s['token'] === 'string' &&
+    typeof s['expiresAt'] === 'string'
   )
 }
 
@@ -82,12 +82,12 @@ function isUser(obj: unknown): obj is User {
   if (!obj || typeof obj !== 'object') return false
   const u = obj as Record<string, unknown>
   return (
-    typeof u.$id === 'string' &&
-    u.$type === 'https://schema.org.ai/User' &&
-    typeof u.email === 'string' &&
-    typeof u.name === 'string' &&
-    typeof u.createdAt === 'string' &&
-    typeof u.updatedAt === 'string'
+    typeof u['$id'] === 'string' &&
+    u['$type'] === 'https://schema.org.ai/User' &&
+    typeof u['email'] === 'string' &&
+    typeof u['name'] === 'string' &&
+    typeof u['createdAt'] === 'string' &&
+    typeof u['updatedAt'] === 'string'
   )
 }
 
@@ -194,8 +194,8 @@ function isMockModeEnabled(): boolean {
   // Check environment variables (for both Node.js and Vite/Vitest)
   try {
     if (typeof process !== 'undefined' && process.env) {
-      if (process.env.ORG_AI_MOCK === 'true') return true
-      if (process.env.NODE_ENV === 'development') return true
+      if (process.env['ORG_AI_MOCK'] === 'true') return true
+      if (process.env['NODE_ENV'] === 'development') return true
     }
   } catch {
     // process.env may not be available in all environments
@@ -989,11 +989,11 @@ interface RawSessionOrganization {
  * Extract organizations from session metadata
  */
 function extractOrganizations(session: Session): OrgAiOrganization[] {
-  if (!session.metadata?.organizations) {
+  if (!session.metadata?.['organizations']) {
     return []
   }
 
-  const orgs = session.metadata.organizations as RawSessionOrganization[]
+  const orgs = session.metadata['organizations'] as RawSessionOrganization[]
   return orgs.map(org => {
     const result: OrgAiOrganization = {
       $id: org.$id || org.id || '',

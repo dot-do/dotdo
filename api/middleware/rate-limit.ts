@@ -763,18 +763,42 @@ export class RateLimiter {
 
   /**
    * Extract user ID from request
+   *
+   * Checks the following sources in order:
+   * 1. X-User-ID header (explicit user identification)
+   * 2. Authorization header with Bearer token (JWT decoded to extract sub/user_id claim)
+   * 3. Falls back to 'anonymous' if no user identification found
+   *
+   * @issue do-e9tp - Properly decode JWT and extract user ID
    */
   private extractUser(request: Request): string {
-    // Check X-User-ID header
+    // Check X-User-ID header first (highest priority - explicit user identification)
     const userHeader = request.headers.get('X-User-ID')
     if (userHeader) return userHeader
 
-    // Check Authorization header for JWT (would decode in real impl)
+    // Check Authorization header for JWT Bearer token
     const authHeader = request.headers.get('Authorization')
     if (authHeader?.startsWith('Bearer ')) {
-      // In real implementation, decode JWT and extract user ID
-      // For now, use a hash of the token
-      return `bearer:${authHeader.substring(7, 20)}`
+      const token = authHeader.substring(7).trim()
+
+      // Validate token is not empty
+      if (!token) {
+        return 'anonymous'
+      }
+
+      // Decode JWT payload (without verification - this is for rate limiting only)
+      const payload = decodeJWTPayloadUnsafe(token)
+      if (payload) {
+        const userId = extractUserIdFromJWTPayload(payload)
+        if (userId) {
+          return userId
+        }
+      }
+
+      // If JWT decoding failed or no user ID claim found, use a hash of the token
+      // This ensures different tokens still get different rate limit buckets
+      // Use first 32 chars of token as identifier (safe substring of the header part)
+      return `bearer:${token.substring(0, 32)}`
     }
 
     return 'anonymous'

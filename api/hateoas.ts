@@ -481,7 +481,7 @@ export function generateErrorLinks(
 export interface ErrorResponse {
   error: string
   status: number
-  requestId?: string
+  requestId?: string | undefined
   details?: unknown
   _links?: Record<string, Link>
 }

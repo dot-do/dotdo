@@ -752,8 +752,9 @@ export function createQueryWithJoins<T extends StorableData = StorableData>(
 
         // Apply whereConditions
         if (options.whereConditions && options.whereConditions.length > 0) {
+          const conditions = options.whereConditions
           results = results.filter(thing => {
-            return options.whereConditions!.every(condition =>
+            return conditions.every(condition =>
               matchesCondition(thing, condition)
             )
           })

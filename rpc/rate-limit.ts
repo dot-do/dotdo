@@ -53,7 +53,7 @@ export interface RPCRateLimitConfig {
   /** Method patterns for grouped limits (glob pattern -> limits) */
   patterns?: Record<string, MethodRateLimit>
   /** Default tier configuration */
-  defaultTier?: RPCRateLimitTier
+  defaultTier?: RPCRateLimitTier | undefined
   /** Key extractor function (default: uses X-RPC-Client-ID header or IP) */
   keyExtractor?: (request: Request, method: string) => string
   /** Whether to fail open on rate limit storage errors (default: true) */

@@ -41,7 +41,7 @@ export interface HealthCheckResult {
   latencyMs: number | null
 
   /** Error message if unhealthy */
-  error?: string
+  error?: string | undefined
 
   /** Circuit breaker state if applicable */
   circuitState?: CircuitState

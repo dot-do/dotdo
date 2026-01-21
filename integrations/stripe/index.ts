@@ -103,6 +103,12 @@ export interface StripeMethods extends Record<string, (...args: any[]) => Promis
 /**
  * Stripe Integration
  * Provides payment processing capabilities
+ *
+ * ## Hooks Pattern (do-07dn)
+ * Stripe supports full hooks pattern:
+ * - handleWebhook() for incoming Stripe webhooks
+ * - onEvent() for event subscription
+ * - setHooks() for method call observability
  */
 export class StripeIntegration implements Integration<StripeConfig, StripeMethods> {
   readonly name = 'stripe'
@@ -120,6 +126,7 @@ export class StripeIntegration implements Integration<StripeConfig, StripeMethod
   private _status: IntegrationStatus = 'uninitialized'
   private config: StripeConfig | null = null
   private webhookHandlers: IntegrationWebhookHandler[] = []
+  private hooks: IntegrationHooks = {}
 
   get status(): IntegrationStatus {
     return this._status
@@ -156,6 +163,7 @@ export class StripeIntegration implements Integration<StripeConfig, StripeMethod
   async shutdown(): Promise<void> {
     this.config = null
     this.webhookHandlers = []
+    this.hooks = {}
     this._status = 'uninitialized'
   }
 
@@ -358,6 +366,57 @@ export class StripeIntegration implements Integration<StripeConfig, StripeMethod
    */
   onEvent(handler: IntegrationWebhookHandler): void {
     this.webhookHandlers.push(handler)
+  }
+
+  // ============================================================================
+  // OBSERVABILITY HOOKS (do-07dn)
+  // ============================================================================
+
+  /**
+   * Configure observability hooks for method calls and errors.
+   */
+  setHooks(hooks: IntegrationHooks): void {
+    this.hooks = hooks
+  }
+
+  /**
+   * Helper to wrap method calls with hooks.
+   * Call this at the start and end of method implementations for full observability.
+   */
+  private async invokeWithHooks<T>(
+    method: string,
+    args: unknown[],
+    fn: () => Promise<IntegrationResult<T>>
+  ): Promise<IntegrationResult<T>> {
+    const context: MethodCallContext = {
+      method,
+      args,
+      timestamp: new Date(),
+    }
+
+    // Call before hook
+    if (this.hooks.onMethodCall?.before) {
+      await this.hooks.onMethodCall.before(context)
+    }
+
+    let result: IntegrationResult<T>
+    try {
+      result = await fn()
+    } catch (error) {
+      result = errorResult('UNEXPECTED_ERROR', String(error), error)
+    }
+
+    // Call after hook
+    if (this.hooks.onMethodCall?.after) {
+      await this.hooks.onMethodCall.after(context, result as IntegrationResult)
+    }
+
+    // Call error hook on failure
+    if (!result.success && this.hooks.onError) {
+      await this.hooks.onError(result.error!, { integration: this.name, method, args })
+    }
+
+    return result
   }
 }
 

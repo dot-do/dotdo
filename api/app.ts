@@ -1,4 +1,33 @@
-// Hono app setup - see do-7rf.7.1
+/**
+ * @dotdo/api - Transport Layer
+ *
+ * This module provides the HTTP transport layer for the dotdo API.
+ * It is a THIN layer responsible only for:
+ *
+ * - HTTP request/response handling
+ * - Middleware pipeline (CORS, auth, logging, request ID)
+ * - Route registration
+ * - Error formatting
+ * - HATEOAS link generation for discoverability
+ *
+ * ARCHITECTURE PRINCIPLE: No Business Logic Here
+ *
+ * Business logic belongs in the DO package (@dotdo/do), not here.
+ * The API layer should:
+ * - Accept HTTP requests
+ * - Validate authentication/authorization (via middleware)
+ * - Delegate to DO for actual work
+ * - Format responses with HATEOAS links
+ *
+ * This separation ensures:
+ * - Testability: Transport and business logic can be tested independently
+ * - Reusability: Business logic can be accessed via RPC, not just HTTP
+ * - Clarity: Each layer has a single responsibility
+ *
+ * @module api/app
+ * @see {@link @dotdo/do} for business logic
+ * @see {@link api/middleware} for cross-cutting concerns
+ */
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
@@ -115,8 +144,14 @@ export function createAPI(options?: APIOptions) {
   const baseApp = new Hono()
 
   // Global error handler using onError hook
+  // All error responses include HATEOAS links for discoverability
   baseApp.onError((error, c) => {
     const requestId = c.get('requestId') || 'unknown'
+    const baseUrl = new URL(c.req.url).origin + basePath
+    const errorLinks = generateErrorLinks(baseUrl, {
+      docsPath: '/docs',
+      healthPath: '/health'
+    })
 
     // Handle HTTPException from Hono
     if (error instanceof HTTPException) {
@@ -125,7 +160,8 @@ export function createAPI(options?: APIOptions) {
         {
           error: error.message,
           status,
-          requestId
+          requestId,
+          _links: errorLinks
         },
         status
       )
@@ -137,7 +173,8 @@ export function createAPI(options?: APIOptions) {
       {
         error: getErrorMessage(error),
         status: 500,
-        requestId
+        requestId,
+        _links: errorLinks
       },
       500
     )

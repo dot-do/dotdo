@@ -121,7 +121,7 @@ describe('Sandbox MCP Integration', () => {
       expect(response.status).toBe(200)
 
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
       expect(result.success).toBe(true)
       expect(result.value).toBe(2)
     })
@@ -143,7 +143,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       expect(result.value).toBe('event sent')
@@ -177,7 +177,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       expect(result.value).toContain('blocked')
@@ -203,7 +203,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       expect(result.value).toBe('all operations completed')
@@ -229,7 +229,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(false)
       expect(result.error).toContain('timed out')
@@ -247,7 +247,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       expect(result.resourceUsage).toBeDefined()
@@ -271,7 +271,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       // If timeout was properly capped, this should succeed quickly
@@ -298,7 +298,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       expect(result.auditLog).toBeDefined()
@@ -324,7 +324,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(true)
       expect(result.auditLog).toBeUndefined()
@@ -363,7 +363,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(false)
       expect(result.error).toContain('runtime error')
@@ -383,7 +383,7 @@ describe('Sandbox MCP Integration', () => {
 
       const response = await server.fetch(request)
       const json = await response.json()
-      const result = JSON.parse(json.content[0].text)
+      const result = json.content[0].data
 
       expect(result.success).toBe(false)
       expect(result.error).toBeDefined()

@@ -502,14 +502,31 @@ export function createContext(
   // Create the base context object
   const baseContext = {
     // Fire-and-forget event emission with retry support
+    // Note: This is intentionally fire-and-forget, but failures are now surfaced via logging (do-snrw)
     send(event: { type: string; payload?: unknown }) {
       events.emit({
         type: event.type,
         payload: event.payload as JsonValue,
         source: 'workflow'
       }).then(async (emitted) => {
-        // Process handlers with retry logic
-        await processEvent(emitted, event.type, event.payload)
+        // Process handlers with retry logic (do-snrw: surface failures instead of silently continuing)
+        const result = await processEvent(emitted, event.type, event.payload)
+
+        // Log failures explicitly so they're not silently swallowed (do-snrw)
+        if (!result.success) {
+          for (const failure of result.errors) {
+            logger.error(
+              `Handler ${failure.handlerIndex} for event "${event.type}" failed after ${failure.attempts} attempt(s):`,
+              failure.error.message,
+              { eventType: event.type, handlerIndex: failure.handlerIndex, attempts: failure.attempts }
+            )
+          }
+          // Log summary for visibility
+          logger.warn(
+            `Event "${event.type}" processing completed with failures: ${result.failedCount}/${result.failedCount + result.succeededCount} handlers failed`,
+            { eventType: event.type, succeeded: result.succeededCount, failed: result.failedCount }
+          )
+        }
       }).catch((err: unknown) => {
         // Catch any errors from emit() or processEvent()
         logger.error(`Error processing event "${event.type}":`, err)

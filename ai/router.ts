@@ -615,7 +615,7 @@ export class Router {
         try {
           const result = await this._executeWithProvider(prompt, {
             ...options,
-            model: modelOverride,
+            ...(modelOverride !== undefined && { model: modelOverride }),
             provider
           })
 
@@ -884,13 +884,14 @@ export class Router {
     // Check if failure threshold met (open the circuit)
     const shouldOpen = consecutiveFailures >= (cbConfig.failureThreshold ?? 3)
 
+    const openedAt = shouldOpen ? Date.now() : current?.openedAt
     this.healthStatus.set(provider, {
       healthy: !shouldOpen,
       lastCheck: Date.now(),
       consecutiveFailures,
       consecutiveSuccesses: 0,
       circuitState: shouldOpen ? 'open' : (current?.circuitState ?? 'closed'),
-      openedAt: shouldOpen ? Date.now() : current?.openedAt
+      ...(openedAt !== undefined && { openedAt })
     })
   }
 

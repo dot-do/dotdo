@@ -157,15 +157,16 @@ describe('injectResourceChecks Unit Tests (do-94il)', () => {
     it('should handle nested braceless loops', () => {
       const code = 'for (let i = 0; i < 10; i++)\n  for (let j = 0; j < 10; j++)\n    x++'
       const result = injectResourceChecks(code)
-      console.log('Nested braceless loops result:', result)
-      // The outer loop should get a checkpoint
-      // The inner loop behavior is complex - it gets wrapped as the statement of the outer loop
-      // So we expect at least one checkpoint (the outer loop's body now contains the inner wrapped loop)
+      // Both loops should get checkpoints - one for the outer loop and one for the inner loop
+      // Since the inner loop is a braceless body of the outer loop, and the inner loop's body (x++)
+      // is also braceless, both should be wrapped
       const checkpointCount = (result.match(/__resource__\.checkCpuTime\(\)/g) || []).length
       expect(checkpointCount).toBeGreaterThanOrEqual(1)
-      // The result should contain wrapped braces for the outer loop at minimum
+      // The result should contain wrapped braces and checkpoints
       expect(result).toContain('{')
       expect(result).toContain('__resource__.checkCpuTime()')
+      // The final statement x++ should be included in the transformation
+      expect(result).toContain('x++')
     })
   })
 

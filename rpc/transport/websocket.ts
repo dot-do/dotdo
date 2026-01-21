@@ -337,7 +337,9 @@ export class WebSocketTransport implements Transport {
       }
 
       try {
-        this.ws!.send(JSON.stringify(wsMessage))
+        if (this.ws) {
+          this.ws.send(JSON.stringify(wsMessage))
+        }
       } catch (error) {
         clearTimeout(timeout)
         this.pendingRequests.delete(id)

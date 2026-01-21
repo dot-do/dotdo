@@ -1,6 +1,46 @@
-// @dotdo/ai - AI Routing Layer
-// Template literals, AIPromise, multi-provider routing
-// Base for functions.do managed service
+/**
+ * @dotdo/ai - AI Routing Layer
+ *
+ * Provides a comprehensive AI interface with template literals, multi-provider routing,
+ * and intelligent fallback handling. Base for functions.do managed service.
+ *
+ * ## Key Features
+ *
+ * - **Template Literals**: Simple `ai\`...\`` syntax for AI calls
+ * - **AIPromise**: Extended Promise with metadata and streaming support
+ * - **Multi-Provider Routing**: Automatic fallback across OpenAI, Anthropic, Google, Cloudflare
+ * - **Usage Tracking**: Cost and token tracking with budget limits
+ * - **Request Scoping**: Isolated contexts for multi-tenant environments
+ * - **Caching**: Content-addressable caching for embeddings and generations
+ *
+ * @example
+ * ```typescript
+ * import { ai, Router, createRequestContext } from '@dotdo/ai'
+ *
+ * // Simple template literal
+ * const response = await ai`Summarize: ${article}`
+ *
+ * // With model selection
+ * const creative = await ai`Write a poem about ${topic}`
+ *   .model('claude-sonnet-4-20250514')
+ *   .temperature(0.9)
+ *
+ * // Multi-provider routing
+ * const router = new Router({
+ *   providers: [
+ *     { provider: 'anthropic', apiKey: env.ANTHROPIC_KEY },
+ *     { provider: 'openai', apiKey: env.OPENAI_KEY }
+ *   ],
+ *   fallback: ['anthropic', 'openai']
+ * })
+ *
+ * // Request-scoped context
+ * const ctx = createRequestContext()
+ * ctx.tracker.setBudgetLimit(1.00) // $1 limit
+ * ```
+ *
+ * @module @dotdo/ai
+ */
 
 // ============================================================================
 // Re-export from ai-functions (primitives) when available

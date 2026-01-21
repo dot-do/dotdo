@@ -842,6 +842,9 @@ function findMatchingParen(code: string, openIndex: number): number {
 /**
  * Find the end of a single statement (for braceless loops)
  * Returns the index after the statement ends (after semicolon or newline for single statements)
+ *
+ * This handles nested loops as statement bodies - if the statement starts with
+ * 'for' or 'while', we need to find the end of that entire loop (including its body).
  */
 function findStatementEnd(code: string, startIndex: number): number {
   let i = startIndex
@@ -864,7 +867,57 @@ function findStatementEnd(code: string, startIndex: number): number {
     return i + 1
   }
 
-  // Find end of statement
+  // Check if this is a nested loop statement (for or while)
+  // If so, we need to find the end of the entire loop including its body
+  const restOfCode = code.slice(i)
+  const nestedLoopMatch = restOfCode.match(/^(for|while)\s*\(/)
+  if (nestedLoopMatch) {
+    // This is a nested loop - find its condition's closing paren
+    const loopKeyword = nestedLoopMatch[1]
+    const openParenOffset = restOfCode.indexOf('(')
+    const openParenIndex = i + openParenOffset
+    const closeParenIndex = findMatchingParen(code, openParenIndex)
+
+    if (closeParenIndex !== -1) {
+      // Now find the end of the loop body
+      // Skip whitespace after closing paren
+      let bodyStart = closeParenIndex + 1
+      while (bodyStart < code.length && /\s/.test(code[bodyStart])) {
+        bodyStart++
+      }
+
+      if (code[bodyStart] === '{') {
+        // Braced body - find matching closing brace
+        let bd = 1
+        let j = bodyStart + 1
+        while (j < code.length && bd > 0) {
+          // Skip string literals
+          if (code[j] === '"' || code[j] === "'" || code[j] === '`') {
+            const q = code[j]
+            j++
+            while (j < code.length && code[j] !== q) {
+              if (code[j] === '\\') j++
+              j++
+            }
+            j++
+            continue
+          }
+          if (code[j] === '{') bd++
+          else if (code[j] === '}') bd--
+          j++
+        }
+        return j
+      } else if (code[bodyStart] === ';') {
+        // Empty body
+        return bodyStart + 1
+      } else {
+        // Braceless body - recursively find statement end
+        return findStatementEnd(code, bodyStart)
+      }
+    }
+  }
+
+  // Find end of regular statement
   while (i < code.length) {
     const char = code[i]
 
