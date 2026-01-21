@@ -1,6 +1,45 @@
-// @dotdo/mcp - MCP Server with Tools
-// Required by ChatGPT/DeepResearch: search, fetch
-// Plus: do (basic sandbox), sandbox (full $ context sandbox)
+/**
+ * @dotdo/mcp - Model Context Protocol Server
+ *
+ * Provides an MCP (Model Context Protocol) server implementation with built-in tools
+ * for AI agents. Required by ChatGPT and DeepResearch for search and fetch capabilities.
+ *
+ * ## Key Features
+ *
+ * - **MCP Server**: Standards-compliant MCP server with tool registration
+ * - **Search Tool**: Web search capabilities for AI agents
+ * - **Fetch Tool**: URL fetching with content extraction
+ * - **DO Tool**: Basic Durable Object sandbox for code execution
+ * - **Sandbox Tool**: Full WorkflowContext ($) sandbox with rate limiting
+ * - **Tool Discovery**: Registry for organizing and discovering available tools
+ * - **Resource Limits**: Configurable memory, CPU, and rate limits
+ *
+ * @example
+ * ```typescript
+ * import { createMCPServer, searchTool, fetchTool, createSandbox } from '@dotdo/mcp'
+ *
+ * // Create an MCP server
+ * const server = createMCPServer({
+ *   name: 'my-mcp-server',
+ *   version: '1.0.0'
+ * })
+ *
+ * // Add built-in tools
+ * server.addTool(searchTool)
+ * server.addTool(fetchTool)
+ *
+ * // Create a sandboxed execution environment
+ * const sandbox = createSandbox({
+ *   permissions: { network: true, filesystem: false },
+ *   resourceLimits: { maxMemoryMB: 128, maxExecutionMs: 5000 }
+ * })
+ *
+ * // Execute code in sandbox
+ * const result = await sandbox.execute('return 2 + 2')
+ * ```
+ *
+ * @module @dotdo/mcp
+ */
 
 // Server exports
 export { createMCPServer } from './server'

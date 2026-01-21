@@ -505,10 +505,10 @@ describe('HATEOAS E2E: Resource Relationships', () => {
     const res = await app.request('http://localhost/users/1')
     const body = await res.json()
 
-    // User should have orders relation link
+    // User should have orders relation link (uses RFC 8288 'related' rel for hasMany)
     expect(body._links.orders).toBeDefined()
     expect(body._links.orders.href).toBe('http://localhost/users/1/orders')
-    expect(body._links.orders.rel).toBe('orders')
+    expect(body._links.orders.rel).toBe('related')  // RFC 8288 standard relation
     expect(body._links.orders.method).toBe('GET')
   })
 
