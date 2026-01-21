@@ -1,6 +1,43 @@
-// @dotdo/api - Self-Describing Hono API
-// HATEOAS with clickable links, auto OpenAPI
-// Define once → SDK, CLI, API, MCP all auto-generated
+/**
+ * @dotdo/api - Self-Describing Hono API
+ *
+ * Provides a HATEOAS-compliant API framework with automatic SDK, CLI, and MCP generation.
+ * Define your resources once and get a fully discoverable, self-documenting API.
+ *
+ * ## Key Features
+ *
+ * - **HATEOAS Links**: Clickable hypermedia links for API discovery
+ * - **OpenAPI Generation**: Auto-generate OpenAPI specs from resource definitions
+ * - **Resource DSL**: Fluent API for defining entities with fields, relations, and hooks
+ * - **Rate Limiting**: Built-in rate limiting middleware with configurable tiers
+ * - **Request Scoping**: Isolated contexts for multi-tenant resource registries
+ *
+ * @example
+ * ```typescript
+ * import { createAPI, defineResource, generateOpenAPI } from '@dotdo/api'
+ *
+ * // Create the API
+ * const app = createAPI({
+ *   basePath: '/api/v1',
+ *   cors: { allowedOrigins: ['https://app.example.com'] },
+ *   auth: { enabled: true, secret: env.JWT_SECRET }
+ * })
+ *
+ * // Define a resource
+ * const Customer = defineResource<CustomerData>('customers')
+ *   .fields({
+ *     name: { type: 'string', required: true },
+ *     email: { type: 'string', format: 'email' }
+ *   })
+ *   .relations({ orders: { type: 'hasMany', resource: 'orders' } })
+ *   .build()
+ *
+ * // Generate OpenAPI spec
+ * const spec = generateOpenAPI({ title: 'My API', version: '1.0.0' })
+ * ```
+ *
+ * @module @dotdo/api
+ */
 
 export { createAPI } from './app'
 

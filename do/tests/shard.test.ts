@@ -876,19 +876,15 @@ describe('Load balancing edge cases (do-ka77)', () => {
     })
 
     it('should handle metrics decay with floor rounding', () => {
-      const store = new LoadMetricsStore({ decayIntervalMs: 1, decayFactor: 0.5 })
+      // Use decayIntervalMs: 0 to force immediate decay
+      const store = new LoadMetricsStore({ decayIntervalMs: 0, decayFactor: 0.5 })
       store.recordLoad('shard-0', 7) // 7 * 0.5 = 3.5 -> floor to 3
       store.recordMetric('shard-0', 'requests', 5)
 
-      // Wait for decay interval
-      return new Promise<void>((resolve) => {
-        setTimeout(() => {
-          store.applyDecay()
-          expect(store.getLoad('shard-0')).toBe(3)
-          expect(store.getMetric('shard-0', 'requests')).toBe(2)
-          resolve()
-        }, 10)
-      })
+      // Decay immediately since interval is 0
+      store.applyDecay()
+      expect(store.getLoad('shard-0')).toBe(3)
+      expect(store.getMetric('shard-0', 'requests')).toBe(2)
     })
 
     it('should find least loaded with all zero loads', () => {

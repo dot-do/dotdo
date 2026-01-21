@@ -749,9 +749,9 @@ describe('Router', () => {
         fallback: ['anthropic'],
         maxRetries: 5,
         backoff: {
-          initialDelay: 1000,
+          initialDelay: 10, // Use small values to avoid timeout
           multiplier: 10, // Would grow very fast
-          maxDelay: 5000,
+          maxDelay: 50, // Capped at 50ms
           jitter: false
         }
       })
@@ -768,9 +768,10 @@ describe('Router', () => {
 
       await router.execute('test')
 
-      // All delays should be capped at maxDelay
+      // All delays should be capped at maxDelay (50ms)
+      expect(delays.length).toBe(3)
       delays.forEach(delay => {
-        expect(delay).toBeLessThanOrEqual(5000)
+        expect(delay).toBeLessThanOrEqual(50)
       })
     })
 

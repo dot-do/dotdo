@@ -6,26 +6,54 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "main": "index.ts",
-  "types": "index.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "bin": {
-    "dotdo": "./cli.ts"
+    "dotdo": "./dist/cli.js"
   },
   "exports": {
-    ".": "./index.ts",
-    "./do": "./do.ts",
-    "./db": "./db.ts",
-    "./ai": "./ai.ts",
-    "./auth": "./auth.ts",
-    "./rpc": "./rpc.ts",
-    "./mcp": "./mcp.ts",
-    "./api": "./api.ts"
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./do": {
+      "import": "./dist/do.js",
+      "types": "./dist/do.d.ts"
+    },
+    "./db": {
+      "import": "./dist/db.js",
+      "types": "./dist/db.d.ts"
+    },
+    "./ai": {
+      "import": "./dist/ai.js",
+      "types": "./dist/ai.d.ts"
+    },
+    "./auth": {
+      "import": "./dist/auth.js",
+      "types": "./dist/auth.d.ts"
+    },
+    "./rpc": {
+      "import": "./dist/rpc.js",
+      "types": "./dist/rpc.d.ts"
+    },
+    "./mcp": {
+      "import": "./dist/mcp.js",
+      "types": "./dist/mcp.d.ts"
+    },
+    "./api": {
+      "import": "./dist/api.js",
+      "types": "./dist/api.d.ts"
+    }
   },
+  "files": ["dist"],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
   },
   "dependencies": {
     "@dotdo/ai": "workspace:*",

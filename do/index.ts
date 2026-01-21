@@ -526,3 +526,74 @@ export {
   type ShardResult,
   type ShardRouterConfig,
 } from './shard'
+
+/**
+ * Circuit breaker pattern for protecting against cascading failures.
+ *
+ * Implements the circuit breaker states:
+ * - CLOSED: Normal operation, requests pass through
+ * - OPEN: Circuit is open, requests fail fast with fallback response
+ * - HALF_OPEN: Testing if service has recovered
+ *
+ * @example
+ * ```typescript
+ * const breaker = createCircuitBreaker({
+ *   name: 'customer-do',
+ *   failureThreshold: 5,
+ *   resetTimeoutMs: 30000,
+ * })
+ *
+ * const result = await breaker.execute(
+ *   () => stub.fetch(request),
+ *   () => new Response('Fallback', { status: 503 })
+ * )
+ * ```
+ */
+export {
+  CircuitBreaker,
+  CircuitBreakerRegistry,
+  createCircuitBreaker,
+  createCircuitBreakerRegistry,
+  getGlobalCircuitBreakerRegistry,
+  resetGlobalCircuitBreakerRegistry,
+  type CircuitState,
+  type CircuitBreakerConfig,
+  type CircuitStats,
+  type CircuitBreakerResult,
+} from './circuit-breaker'
+
+/**
+ * Graceful degradation for DO unavailability.
+ *
+ * Combines circuit breaker, health checks, and fallback responses
+ * to handle DO failures gracefully.
+ *
+ * @example
+ * ```typescript
+ * const handler = createGracefulDegradationHandler({
+ *   circuitBreakerConfig: { failureThreshold: 5 },
+ *   healthCheckConfig: { timeoutMs: 5000 },
+ *   fallbackConfig: { enableCache: true },
+ * })
+ *
+ * const response = await handler.executeRequest(
+ *   namespace,
+ *   request,
+ *   () => stub.fetch(request)
+ * )
+ * ```
+ */
+export {
+  GracefulDegradationHandler,
+  HealthChecker,
+  FallbackHandler,
+  createGracefulDegradationHandler,
+  createHealthChecker,
+  createFallbackHandler,
+  type HealthStatus,
+  type HealthCheckResult,
+  type HealthReport,
+  type HealthCheckConfig,
+  type FallbackConfig,
+  type FallbackContext,
+} from './graceful-degradation'

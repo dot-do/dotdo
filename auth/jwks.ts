@@ -209,9 +209,11 @@ export function createJwksClient(options: JwksClientOptions): JwksClient {
         await fetchAndCache()
 
         // Try to find the key now
-        const jwk = cache!.jwks.keys.find((k) => k.kid === kid)
-        if (jwk) {
-          return importAndCacheKey(jwk)
+        if (cache) {
+          const jwk = cache.jwks.keys.find((k) => k.kid === kid)
+          if (jwk) {
+            return importAndCacheKey(jwk)
+          }
         }
       }
 
@@ -226,9 +228,11 @@ export function createJwksClient(options: JwksClientOptions): JwksClient {
           // Force refetch
           await fetchAndCache()
 
-          const jwk = cache!.jwks.keys.find((k) => k.kid === kid)
-          if (jwk) {
-            return importAndCacheKey(jwk)
+          if (cache) {
+            const jwk = cache.jwks.keys.find((k) => k.kid === kid)
+            if (jwk) {
+              return importAndCacheKey(jwk)
+            }
           }
         }
       }
