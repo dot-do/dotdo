@@ -34,9 +34,16 @@ import {
   type PipelineRequest,
   type PipelineExecutorOptions,
 } from './pipeline'
+import {
+  RPCRateLimiter,
+  type RPCRateLimitConfig,
+  type RPCRateLimitResult,
+} from './rate-limit'
+import { RateLimitError } from './errors'
 
 // Re-export for convenience
 export { CORRELATION_ID_HEADER }
+export type { RPCRateLimitConfig, RPCRateLimitResult }
 
 /**
  * Options for creating an RPC server.

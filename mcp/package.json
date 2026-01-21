@@ -6,16 +6,26 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "main": "index.ts",
-  "types": "index.ts",
-  "bin": {
-    "dotdo-mcp": "./cli.ts"
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
   },
+  "bin": {
+    "dotdo-mcp": "./dist/cli.js"
+  },
+  "files": ["dist"],
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
   },
   "dependencies": {
     "@dotdo/db": "workspace:*",

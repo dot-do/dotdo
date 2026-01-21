@@ -14,6 +14,7 @@ import type {
   EventQueryOptions,
   RetentionPolicy,
   DLQEntry,
+  DLQStats,
   ValidationFailure,
   EventRetryStatus,
   RetryMetrics,

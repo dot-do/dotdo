@@ -1,8 +1,7 @@
 // fetch tool - MCP tool that fetches a single Thing by $id with enrichments
+// Decoupled from @dotdo/db (do-7jse)
 import type { MCPTool } from '../server'
-import type { ThingsStore } from '@dotdo/db'
-import type { RelationshipsStore } from '@dotdo/db'
-import type { EventsStore } from '@dotdo/db'
+import type { ThingsStore, RelationshipsStore, EventsStore } from '../types'
 
 export interface FetchParams {
   $id: string

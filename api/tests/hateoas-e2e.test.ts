@@ -354,16 +354,16 @@ describe('HATEOAS E2E: API Discovery', () => {
     const res = await app.request('http://localhost/')
     const body = await res.json()
 
-    // Users resource link
+    // Users resource link (uses RFC 8288 'collection' rel)
     expect(body._links.users).toBeDefined()
     expect(body._links.users.href).toBe('http://localhost/users')
-    expect(body._links.users.rel).toBe('users')
+    expect(body._links.users.rel).toBe('collection')
     expect(body._links.users.method).toBe('GET')
 
-    // Orders resource link
+    // Orders resource link (uses RFC 8288 'collection' rel)
     expect(body._links.orders).toBeDefined()
     expect(body._links.orders.href).toBe('http://localhost/orders')
-    expect(body._links.orders.rel).toBe('orders')
+    expect(body._links.orders.rel).toBe('collection')
   })
 
   it('should provide health check link', async () => {

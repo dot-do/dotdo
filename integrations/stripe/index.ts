@@ -120,6 +120,7 @@ export class StripeIntegration implements Integration<StripeConfig, StripeMethod
   private _status: IntegrationStatus = 'uninitialized'
   private config: StripeConfig | null = null
   private webhookHandlers: IntegrationWebhookHandler[] = []
+  private hooks: IntegrationHooks = {}
 
   get status(): IntegrationStatus {
     return this._status
@@ -156,6 +157,7 @@ export class StripeIntegration implements Integration<StripeConfig, StripeMethod
   async shutdown(): Promise<void> {
     this.config = null
     this.webhookHandlers = []
+    this.hooks = {}
     this._status = 'uninitialized'
   }
 

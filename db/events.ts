@@ -136,9 +136,9 @@ export interface DLQStats {
   /** Entries grouped by error category */
   byErrorType: Record<string, number>
   /** Oldest entry timestamp (or undefined if DLQ is empty) */
-  oldestEntry?: number
+  oldestEntry?: number | undefined
   /** Newest entry timestamp (or undefined if DLQ is empty) */
-  newestEntry?: number
+  newestEntry?: number | undefined
   /** Average number of attempts before DLQ */
   averageAttempts: number
   /** Total unique events that failed */
