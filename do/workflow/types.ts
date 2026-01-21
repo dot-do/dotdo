@@ -7,12 +7,14 @@
  * @module do/workflow/types
  */
 
-import type { EventsStore, JsonValue, ThingsStore } from '../../db'
+import type { EventsStore, JsonValue, ThingsStore, SqlStorage } from '../../db'
 import type { OnProxy, EventHandler } from './events'
 import type { ScheduleRegistration } from './schedule'
 import type { DOStubProxy, CircuitBreakerRPCConfig } from './rpc'
 import type { FireAndForgetErrorStore } from '../fire-and-forget-errors'
 import type { IntegrationRegistry, IntegrationConfig } from '@dotdo/integrations'
+import type { EntitySchema as UnifiedEntitySchema } from '../schema/types'
+import type { EntitySchema as LegacyEntitySchema } from './entity'
 
 // Re-export for external use
 export type { CircuitBreakerRPCConfig }
@@ -238,6 +240,30 @@ export interface CreateContextOptions extends PrimitivesConfig {
    * - $.Product(id).delete()
    */
   things?: ThingsStore
+
+  /**
+   * SqlStorage instance for DDL generation (do-lekf.3)
+   *
+   * When provided along with things store, $.DB() will automatically
+   * generate and execute CREATE TABLE statements for each entity.
+   *
+   * @example
+   * ```ts
+   * const $ = createContext(state, env, {
+   *   things: createThingsStore(),
+   *   sql: state.storage.sql
+   * })
+   *
+   * // This will create Product table automatically
+   * $.DB({
+   *   Product: {
+   *     sku: 'string!#',
+   *     name: 'string!',
+   *   }
+   * })
+   * ```
+   */
+  sql?: SqlStorage
 }
 
 /**
@@ -305,9 +331,9 @@ export interface WorkflowContext {
   /** Things store for entity operations (do-lekf.2) */
   _things?: ThingsStore
   /** Entity schema registry - parsed from DB() calls */
-  _entitySchemas: Map<string, EntitySchema>
+  _entitySchemas: Map<string, UnifiedEntitySchema>
   /** Legacy entity schemas for entity proxy (do-lekf.2) */
-  _legacyEntitySchemas: Map<string, EntitySchema>
+  _legacyEntitySchemas: Map<string, LegacyEntitySchema>
 }
 
 /**

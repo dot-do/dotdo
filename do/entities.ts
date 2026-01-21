@@ -168,6 +168,89 @@ export class EntityManager {
 
       async list(options?: { type?: string; limit?: number; offset?: number }): Promise<Thing[]> {
         return baseStore.list(options)
+      },
+
+      async bulkCreate<D extends Partial<StorableData> & { $type: string }>(items: D[]) {
+        const things = await baseStore.bulkCreate(items)
+
+        // Emit Thing.created events for each item
+        for (const thing of things) {
+          await eventsStore.emit({
+            type: 'Thing.created',
+            payload: thing as unknown as JsonValue,
+            source: thing.$id
+          })
+        }
+
+        // Audit log - single entry for bulk operation with summary
+        const types = [...new Set(things.map(t => t.$type))]
+        const ids = things.map(t => t.$id)
+        await logAudit('bulk_create', 'Thing', undefined, {
+          count: things.length,
+          types,
+          ids
+        })
+
+        return things
+      },
+
+      async bulkUpdate(items: { id: string; data: Partial<Omit<Thing, '$id' | '$type'>> }[]) {
+        const things = await baseStore.bulkUpdate(items)
+
+        // Emit Thing.updated events for each item
+        for (const thing of things) {
+          await eventsStore.emit({
+            type: 'Thing.updated',
+            payload: thing,
+            source: thing.$id
+          })
+        }
+
+        // Audit log - single entry for bulk operation with summary
+        const ids = things.map(t => t.$id)
+        const allFields = new Set<string>()
+        for (const item of items) {
+          for (const field of Object.keys(item.data)) {
+            allFields.add(field)
+          }
+        }
+        await logAudit('bulk_update', 'Thing', undefined, {
+          count: things.length,
+          ids,
+          fields: [...allFields]
+        })
+
+        return things
+      },
+
+      async bulkDelete(ids: string[]) {
+        // Get all things first for event emission
+        const thingsToDelete: Thing[] = []
+        for (const id of ids) {
+          const thing = await baseStore.get(id)
+          if (thing) {
+            thingsToDelete.push(thing)
+          }
+        }
+
+        await baseStore.bulkDelete(ids)
+
+        // Emit Thing.deleted events for each item
+        for (const thing of thingsToDelete) {
+          await eventsStore.emit({
+            type: 'Thing.deleted',
+            payload: { $id: thing.$id, $type: thing.$type },
+            source: thing.$id
+          })
+        }
+
+        // Audit log - single entry for bulk operation with summary
+        const types = [...new Set(thingsToDelete.map(t => t.$type))]
+        await logAudit('bulk_delete', 'Thing', undefined, {
+          count: ids.length,
+          ids,
+          types
+        })
       }
     }
   }

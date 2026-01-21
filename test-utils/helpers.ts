@@ -204,14 +204,23 @@ export async function rpcMayFail<T>(
     body: JSON.stringify({ method, args })
   })
 
+  // Clone response before reading body to allow fallback to text() if json() fails
+  const clonedResponse = response.clone()
+
   try {
     const json = await response.json()
     if (response.ok) {
-      return { response, data: json as T }
+      return { response: clonedResponse, data: json as T }
     }
-    return { response, error: json }
+    return { response: clonedResponse, error: json }
   } catch {
-    return { response, error: await response.text() }
+    // If json parsing fails (e.g., empty body from void returns), try text
+    const text = await clonedResponse.text()
+    // Empty body is valid for void operations (delete, remove)
+    if (response.ok && text === '') {
+      return { response, data: undefined as T }
+    }
+    return { response, error: text || 'Empty response body' }
   }
 }
 

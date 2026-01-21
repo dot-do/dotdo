@@ -655,3 +655,145 @@ export function isGeneratedField(schema: UnifiedSchema, entityName: string, fiel
   const field = entity?.fields.get(fieldName)
   return field?.generated ?? false
 }
+
+// =============================================================================
+// Relation Operator Helpers (do-lekf.5)
+// =============================================================================
+
+/**
+ * Create a hasOne relation (forward exact).
+ * Represents a one-to-one or many-to-one relationship where this entity
+ * holds a foreign key to the target entity.
+ *
+ * @param target - Target entity type name
+ * @param options - Optional relation configuration
+ * @returns Relation string in IceType format
+ *
+ * @example
+ * ```ts
+ * $.Order.define({
+ *   customer: hasOne('Customer'),           // -> Customer
+ *   shipping: hasOne('Address', { optional: true }), // -> Address?
+ * })
+ * ```
+ */
+export function hasOne(target: string, options?: { optional?: boolean }): string {
+  const suffix = options?.optional ? '?' : ''
+  return `-> ${target}${suffix}`
+}
+
+/**
+ * Create a hasMany relation (backward exact with array).
+ * Represents a one-to-many relationship where the target entities
+ * hold foreign keys back to this entity.
+ *
+ * @param target - Target entity type name
+ * @param backref - Field name on target entity that references this entity
+ * @returns Relation string in IceType format
+ *
+ * @example
+ * ```ts
+ * $.Customer.define({
+ *   orders: hasMany('Order', 'customer'),    // <- Order.customer[]
+ * })
+ * ```
+ */
+export function hasMany(target: string, backref: string): string {
+  return `<- ${target}.${backref}[]`
+}
+
+/**
+ * Create a belongsTo relation (forward exact).
+ * Alias for hasOne - represents the "child" side of a relationship
+ * where this entity holds a foreign key to the "parent" entity.
+ *
+ * @param target - Target entity type name
+ * @param options - Optional relation configuration
+ * @returns Relation string in IceType format
+ *
+ * @example
+ * ```ts
+ * $.OrderItem.define({
+ *   order: belongsTo('Order'),              // -> Order
+ *   product: belongsTo('Product'),          // -> Product
+ * })
+ * ```
+ */
+export function belongsTo(target: string, options?: { optional?: boolean }): string {
+  return hasOne(target, options)
+}
+
+/**
+ * Create a manyToMany relation.
+ * Represents a many-to-many relationship through a join table/entity.
+ * Both sides use backward relations through the junction entity.
+ *
+ * @param target - Target entity type name
+ * @param through - Junction entity name
+ * @param targetField - Field on junction entity pointing to target
+ * @returns Relation string in IceType format
+ *
+ * @example
+ * ```ts
+ * // Student and Course with enrollment junction
+ * $.Student.define({
+ *   courses: manyToMany('Course', 'Enrollment', 'course'), // <- Enrollment.student[]
+ * })
+ * $.Course.define({
+ *   students: manyToMany('Student', 'Enrollment', 'student'), // <- Enrollment.course[]
+ * })
+ * $.Enrollment.define({
+ *   student: belongsTo('Student'),
+ *   course: belongsTo('Course'),
+ * })
+ * ```
+ */
+export function manyToMany(_target: string, through: string, sourceField: string): string {
+  // For many-to-many, we go through the junction table
+  // The actual relation is a hasMany to the junction, then navigate to target
+  return `<- ${through}.${sourceField}[]`
+}
+
+/**
+ * Create a fuzzy/semantic relation (forward fuzzy).
+ * Uses AI/semantic matching to resolve the relationship.
+ *
+ * @param target - Target entity type name
+ * @param options - Optional configuration including similarity threshold
+ * @returns Relation string in IceType format
+ *
+ * @example
+ * ```ts
+ * $.Product.define({
+ *   category: fuzzyRelation('Category'),                    // ~> Category
+ *   similar: fuzzyRelation('Product', { threshold: 0.8 }), // ~> Product(0.8)
+ * })
+ * ```
+ */
+export function fuzzyRelation(target: string, options?: { threshold?: number; optional?: boolean }): string {
+  const thresholdSuffix = options?.threshold !== undefined ? `(${options.threshold})` : ''
+  const optionalSuffix = options?.optional ? '?' : ''
+  return `~> ${target}${thresholdSuffix}${optionalSuffix}`
+}
+
+/**
+ * Create a backward fuzzy relation.
+ * Enables reverse lookup for semantic/AI-matched relations.
+ *
+ * @param target - Target entity type name
+ * @param backref - Field name on target entity
+ * @param options - Optional configuration including array and threshold
+ * @returns Relation string in IceType format
+ *
+ * @example
+ * ```ts
+ * $.Category.define({
+ *   products: fuzzyBackref('Product', 'category', { array: true }), // <~ Product.category[]
+ * })
+ * ```
+ */
+export function fuzzyBackref(target: string, backref: string, options?: { array?: boolean; threshold?: number }): string {
+  const arraySuffix = options?.array ? '[]' : ''
+  const thresholdSuffix = options?.threshold !== undefined ? `(${options.threshold})` : ''
+  return `<~ ${target}.${backref}${thresholdSuffix}${arraySuffix}`
+}

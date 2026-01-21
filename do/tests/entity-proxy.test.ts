@@ -321,3 +321,357 @@ describe('Entity Proxy (do-lekf.2)', () => {
     })
   })
 })
+
+// ============================================================================
+// TESTS: AI-Generated Fields (do-lekf.4)
+// ============================================================================
+
+describe('AI-Generated Fields (do-lekf.4)', () => {
+  describe('createEntityAccessor with AI fields', () => {
+    it('should call AI generator for prompt fields not provided in data', async () => {
+      const things = createThingsStore()
+      const mockSchemas = new Map<string, { name: string }>()
+      const generatedValues: Array<{ prompt: string; fieldName: string }> = []
+
+      // Create unified schema with AI-generated field
+      const unifiedSchemas = new Map()
+      unifiedSchemas.set('Product', {
+        name: 'Product',
+        fields: new Map([
+          ['name', { name: 'name', type: 'string', required: true, modifier: '!', optional: false, indexed: false, unique: false, array: false, generated: false }],
+          ['description', {
+            name: 'description',
+            type: 'string',
+            required: false,
+            modifier: '',
+            optional: true,
+            indexed: false,
+            unique: false,
+            array: false,
+            prompt: 'A compelling product description',
+            generated: true,
+          }],
+        ]),
+        directives: {
+          $instructions: 'Generate e-commerce content',
+        },
+        relations: new Map(),
+        version: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+
+      // Mock AI generator
+      const mockAIGenerate = async (prompt: string, context: { fieldName: string }) => {
+        generatedValues.push({ prompt, fieldName: context.fieldName })
+        return `Generated: ${context.fieldName} content`
+      }
+
+      // Import createEntityAccessor directly for testing
+      const { createEntityAccessor } = await import('../workflow/entity')
+
+      const accessor = createEntityAccessor(
+        {
+          things,
+          schemas: mockSchemas,
+          unifiedSchemas,
+          aiGenerate: mockAIGenerate,
+        },
+        'Product'
+      )
+
+      // Create product without description
+      const product = await accessor.create({
+        name: 'Widget',
+        price: 9.99,
+      })
+
+      expect(product.name).toBe('Widget')
+      expect(product.description).toBe('Generated: description content')
+      expect(generatedValues).toHaveLength(1)
+      expect(generatedValues[0]?.fieldName).toBe('description')
+    })
+
+    it('should NOT call AI generator when field value is provided', async () => {
+      const things = createThingsStore()
+      const mockSchemas = new Map<string, { name: string }>()
+      const generatedValues: Array<{ prompt: string; fieldName: string }> = []
+
+      // Create unified schema with AI-generated field
+      const unifiedSchemas = new Map()
+      unifiedSchemas.set('Product', {
+        name: 'Product',
+        fields: new Map([
+          ['name', { name: 'name', type: 'string', required: true, modifier: '!', optional: false, indexed: false, unique: false, array: false, generated: false }],
+          ['description', {
+            name: 'description',
+            type: 'string',
+            required: false,
+            modifier: '',
+            optional: true,
+            indexed: false,
+            unique: false,
+            array: false,
+            prompt: 'A compelling product description',
+            generated: true,
+          }],
+        ]),
+        directives: {},
+        relations: new Map(),
+        version: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+
+      // Mock AI generator that records calls
+      const mockAIGenerate = async (prompt: string, context: { fieldName: string }) => {
+        generatedValues.push({ prompt, fieldName: context.fieldName })
+        return 'Should not be used'
+      }
+
+      const { createEntityAccessor } = await import('../workflow/entity')
+
+      const accessor = createEntityAccessor(
+        {
+          things,
+          schemas: mockSchemas,
+          unifiedSchemas,
+          aiGenerate: mockAIGenerate,
+        },
+        'Product'
+      )
+
+      // Create product WITH description provided
+      const product = await accessor.create({
+        name: 'Widget',
+        price: 9.99,
+        description: 'User-provided description',
+      })
+
+      expect(product.name).toBe('Widget')
+      expect(product.description).toBe('User-provided description')
+      // AI generator should not have been called
+      expect(generatedValues).toHaveLength(0)
+    })
+
+    it('should pass schema $instructions to AI generator context', async () => {
+      const things = createThingsStore()
+      const mockSchemas = new Map<string, { name: string }>()
+      let receivedContext: unknown = null
+
+      // Create unified schema with $instructions directive
+      const unifiedSchemas = new Map()
+      unifiedSchemas.set('Product', {
+        name: 'Product',
+        fields: new Map([
+          ['name', { name: 'name', type: 'string', required: true, modifier: '!', optional: false, indexed: false, unique: false, array: false, generated: false }],
+          ['description', {
+            name: 'description',
+            type: 'string',
+            required: false,
+            modifier: '',
+            optional: true,
+            indexed: false,
+            unique: false,
+            array: false,
+            prompt: 'A compelling product description',
+            generated: true,
+          }],
+        ]),
+        directives: {
+          $instructions: 'Generate e-commerce optimized content',
+          $fuzzyThreshold: 0.85,
+        },
+        relations: new Map(),
+        version: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+
+      // Mock AI generator that captures context
+      const mockAIGenerate = async (_prompt: string, context: unknown) => {
+        receivedContext = context
+        return 'Generated content'
+      }
+
+      const { createEntityAccessor } = await import('../workflow/entity')
+
+      const accessor = createEntityAccessor(
+        {
+          things,
+          schemas: mockSchemas,
+          unifiedSchemas,
+          aiGenerate: mockAIGenerate,
+        },
+        'Product'
+      )
+
+      await accessor.create({
+        name: 'Widget',
+        price: 9.99,
+      })
+
+      expect(receivedContext).toBeDefined()
+      const ctx = receivedContext as { instructions?: string; fuzzyThreshold?: number; entityType?: string; entityData?: unknown }
+      expect(ctx.instructions).toBe('Generate e-commerce optimized content')
+      expect(ctx.fuzzyThreshold).toBe(0.85)
+      expect(ctx.entityType).toBe('Product')
+      expect(ctx.entityData).toEqual({ name: 'Widget', price: 9.99 })
+    })
+
+    it('should handle multiple AI-generated fields', async () => {
+      const things = createThingsStore()
+      const mockSchemas = new Map<string, { name: string }>()
+      const generatedFields: string[] = []
+
+      // Create unified schema with multiple AI-generated fields
+      const unifiedSchemas = new Map()
+      unifiedSchemas.set('Product', {
+        name: 'Product',
+        fields: new Map([
+          ['name', { name: 'name', type: 'string', required: true, modifier: '!', optional: false, indexed: false, unique: false, array: false, generated: false }],
+          ['description', {
+            name: 'description',
+            type: 'string',
+            required: false,
+            modifier: '',
+            optional: true,
+            indexed: false,
+            unique: false,
+            array: false,
+            prompt: 'A compelling product description',
+            generated: true,
+          }],
+          ['seoKeywords', {
+            name: 'seoKeywords',
+            type: 'string',
+            required: false,
+            modifier: '',
+            optional: true,
+            indexed: false,
+            unique: false,
+            array: false,
+            prompt: 'SEO keywords for the product',
+            generated: true,
+          }],
+        ]),
+        directives: {},
+        relations: new Map(),
+        version: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+
+      // Mock AI generator
+      const mockAIGenerate = async (_prompt: string, context: { fieldName: string }) => {
+        generatedFields.push(context.fieldName)
+        return `Generated: ${context.fieldName}`
+      }
+
+      const { createEntityAccessor } = await import('../workflow/entity')
+
+      const accessor = createEntityAccessor(
+        {
+          things,
+          schemas: mockSchemas,
+          unifiedSchemas,
+          aiGenerate: mockAIGenerate,
+        },
+        'Product'
+      )
+
+      const product = await accessor.create({
+        name: 'Widget',
+      })
+
+      expect(product.description).toBe('Generated: description')
+      expect(product.seoKeywords).toBe('Generated: seoKeywords')
+      expect(generatedFields).toContain('description')
+      expect(generatedFields).toContain('seoKeywords')
+    })
+
+    it('should continue creating entity even if AI generation fails', async () => {
+      const things = createThingsStore()
+      const mockSchemas = new Map<string, { name: string }>()
+
+      // Create unified schema with AI-generated field
+      const unifiedSchemas = new Map()
+      unifiedSchemas.set('Product', {
+        name: 'Product',
+        fields: new Map([
+          ['name', { name: 'name', type: 'string', required: true, modifier: '!', optional: false, indexed: false, unique: false, array: false, generated: false }],
+          ['description', {
+            name: 'description',
+            type: 'string',
+            required: false,
+            modifier: '',
+            optional: true,
+            indexed: false,
+            unique: false,
+            array: false,
+            prompt: 'A compelling product description',
+            generated: true,
+          }],
+        ]),
+        directives: {},
+        relations: new Map(),
+        version: 1,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      })
+
+      // Mock AI generator that throws an error
+      const mockAIGenerate = async () => {
+        throw new Error('AI service unavailable')
+      }
+
+      const { createEntityAccessor } = await import('../workflow/entity')
+
+      const accessor = createEntityAccessor(
+        {
+          things,
+          schemas: mockSchemas,
+          unifiedSchemas,
+          aiGenerate: mockAIGenerate,
+        },
+        'Product'
+      )
+
+      // Should not throw - entity is still created
+      const product = await accessor.create({
+        name: 'Widget',
+        price: 9.99,
+      })
+
+      expect(product.name).toBe('Widget')
+      expect(product.price).toBe(9.99)
+      // description will be undefined since AI failed
+      expect(product.description).toBeUndefined()
+    })
+
+    it('should work when no unified schemas are provided', async () => {
+      const things = createThingsStore()
+      const mockSchemas = new Map<string, { name: string }>()
+
+      const { createEntityAccessor } = await import('../workflow/entity')
+
+      // No unified schemas - should work normally
+      const accessor = createEntityAccessor(
+        {
+          things,
+          schemas: mockSchemas,
+          // No unifiedSchemas
+        },
+        'Product'
+      )
+
+      const product = await accessor.create({
+        name: 'Widget',
+        price: 9.99,
+      })
+
+      expect(product.name).toBe('Widget')
+      expect(product.price).toBe(9.99)
+    })
+  })
+})
