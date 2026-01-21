@@ -730,7 +730,7 @@ export function createSQLiteEventsStore(adapter: SQLiteAdapter): EventsStore {
     },
 
     // queryWithCursor implementation for SQLite (do-8m4e)
-    async queryWithCursor(options: any = {}) {
+    async queryWithCursor(options: { type?: string; source?: string; correlationId?: string; since?: number; until?: number; cursor?: string; limit?: number; direction?: 'forward' | 'backward' } = {}) {
       const { type, source, correlationId, since, until, cursor, limit = 100, direction = 'forward' } = options
 
       // Fetch events using query method

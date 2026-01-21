@@ -16,6 +16,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { env, runInDurableObject } from 'cloudflare:test'
 import { DO } from '../DO'
+import type { WorkflowContext } from '../context'
 import {
   createEveryProxy,
   getSchedules,
@@ -29,6 +30,15 @@ import {
   calculateNextAlarmTime,
   createAlarmStore,
 } from '../workflow/alarm'
+
+/**
+ * Test interface for accessing protected DO members
+ * Used for testing internal state that would otherwise require `as any`
+ */
+interface TestDO extends DO {
+  $: WorkflowContext
+  state: DurableObjectState
+}
 
 // ============================================================================
 // HELPER FUNCTIONS
@@ -433,7 +443,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
 
       // Use runInDurableObject to access internal $ context
       const scheduleCount = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
 
         // Register schedules
         $.every.hour(async () => {})
@@ -451,7 +461,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const schedule = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
 
         $.every.Monday.at9am(async () => {})
 
@@ -471,7 +481,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const result = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
         let executed = false
 
         $.every.hour(async () => {
@@ -493,7 +503,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const result = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
         const executions: string[] = []
 
         $.every.hour(async () => {
@@ -519,7 +529,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const result = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
         const executions: string[] = []
 
         $.every.hour(async () => {
@@ -547,7 +557,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const hasAlarm = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
         const state = (instance as any).state as DurableObjectState
 
         $.every.hour(async () => {})
@@ -569,7 +579,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const alarmTime = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
         const state = (instance as any).state as DurableObjectState
 
         // Register a 5-minute interval
@@ -594,7 +604,7 @@ describe('Real Alarm Scheduling (via miniflare)', () => {
       const stub = env.DO.get(id)
 
       const hasPersistedData = await runInDurableObject(stub, async (instance: DO) => {
-        const $ = (instance as any).$
+        const $ = (instance as TestDO).$
         const state = (instance as any).state as DurableObjectState
 
         $.every.hour(async () => {})
