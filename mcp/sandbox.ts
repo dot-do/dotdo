@@ -552,6 +552,29 @@ __createTrackedArray.prototype = __OriginalArray.prototype;
 // Replace Array globally
 globalThis.Array = __createTrackedArray;
 
+// Hook Array.prototype.join to track memory (prevents Array(n).fill(str).join('') bypass)
+const __origJoin = __OriginalArray.prototype.join;
+__OriginalArray.prototype.join = function(separator) {
+  const result = __origJoin.call(this, separator);
+  if (result.length > 1000) {
+    __resource__.trackAllocation(result.length * 2);
+  }
+  return result;
+};
+
+// Hook Array.prototype.fill to track memory
+const __origFill = __OriginalArray.prototype.fill;
+__OriginalArray.prototype.fill = function(value, start, end) {
+  const result = __origFill.call(this, value, start, end);
+  const fillStart = start || 0;
+  const fillEnd = end !== undefined ? end : this.length;
+  const fillCount = fillEnd - fillStart;
+  if (typeof value === 'string' && value.length > 0) {
+    __resource__.trackAllocation(fillCount * value.length * 2);
+  }
+  return result;
+};
+
 // Track string length to catch exponential growth
 // Intercept String.prototype.concat and the + operator by watching string creation
 let __lastStringLength = 0;
@@ -613,73 +636,301 @@ function findMatchingParen(code: string, openIndex: number): number {
  * Inject CPU checkpoints and memory tracking into code
  * This adds checkpoint calls at loop boundaries and tracks string growth
  */
-function injectResourceChecks(code: string): string {
-  // Process loops by finding them manually to handle nested parens
+/**
+ * Normalize Unicode whitespace characters to regular spaces.
+ * Prevents bypasses using exotic whitespace characters like U+00A0, U+200B, etc.
+ */
+function normalizeWhitespace(code: string): string {
+  return code.replace(/[\u00A0\u1680\u2000-\u200B\u2028\u2029\u202F\u205F\u3000\uFEFF]/g, ' ')
+}
+
+/**
+ * Strip comments from code while preserving positions.
+ * Returns the code with comments replaced by spaces.
+ */
+function stripComments(code: string): { stripped: string } {
+  let result = ''
+  let i = 0
+
+  while (i < code.length) {
+    // Check for string literals
+    if (code[i] === '"' || code[i] === "'" || code[i] === '`') {
+      const quote = code[i]
+      result += code[i]
+      i++
+      if (quote === '`') {
+        // Template literal
+        while (i < code.length) {
+          if (code[i] === '\\' && i + 1 < code.length) {
+            result += code[i]! + code[i + 1]!
+            i += 2
+          } else if (code[i] === '$' && code[i + 1] === '{') {
+            result += code[i]! + code[i + 1]!
+            i += 2
+            let braceDepth = 1
+            while (i < code.length && braceDepth > 0) {
+              if (code[i] === '{') braceDepth++
+              else if (code[i] === '}') braceDepth--
+              result += code[i]
+              i++
+            }
+          } else if (code[i] === '`') {
+            result += code[i]
+            i++
+            break
+          } else {
+            result += code[i]
+            i++
+          }
+        }
+      } else {
+        // Regular string
+        while (i < code.length && code[i] !== quote) {
+          if (code[i] === '\\' && i + 1 < code.length) {
+            result += code[i]! + code[i + 1]!
+            i += 2
+          } else {
+            result += code[i]
+            i++
+          }
+        }
+        if (i < code.length) {
+          result += code[i]
+          i++
+        }
+      }
+    }
+    // Line comment
+    else if (code[i] === '/' && code[i + 1] === '/') {
+      let end = i
+      while (end < code.length && code[end] !== '\n') end++
+      result += ' '.repeat(end - i)
+      i = end
+    }
+    // Block comment
+    else if (code[i] === '/' && code[i + 1] === '*') {
+      let end = i + 2
+      while (end < code.length - 1 && !(code[end] === '*' && code[end + 1] === '/')) end++
+      end += 2
+      let spaces = ''
+      for (let j = i; j < end; j++) spaces += code[j] === '\n' ? '\n' : ' '
+      result += spaces
+      i = end
+    }
+    else {
+      result += code[i]
+      i++
+    }
+  }
+  return { stripped: result }
+}
+
+/**
+ * Find the end of a statement, handling control flow keywords recursively.
+ * This is critical for nested braceless loops like: for (...) for (...) x++
+ */
+function findStatementEnd(code: string, startIndex: number): number {
+  let i = startIndex
+  while (i < code.length && /\s/.test(code[i])) i++
+  if (i >= code.length) return i
+  if (code[i] === '{') return -1 // Caller handles braced
+  if (code[i] === ';') return i + 1
+
+  // Check for control flow keywords
+  const keywords = ['for', 'while', 'do', 'if', 'switch', 'with', 'try']
+  for (const kw of keywords) {
+    if (code.slice(i, i + kw.length) === kw && (!code[i + kw.length] || /[\s(;{]/.test(code[i + kw.length]))) {
+      i += kw.length
+      while (i < code.length && /\s/.test(code[i])) i++
+
+      if (kw === 'do') {
+        // do { body } while (cond);
+        i = findControlFlowBodyEnd(code, i)
+        while (i < code.length && /\s/.test(code[i])) i++
+        if (code.slice(i, i + 5) === 'while') {
+          i += 5
+          while (i < code.length && /\s/.test(code[i])) i++
+          if (code[i] === '(') {
+            const close = findMatchingParen(code, i)
+            if (close !== -1) i = close + 1
+          }
+          while (i < code.length && /\s/.test(code[i])) i++
+          if (code[i] === ';') i++
+        }
+        return i
+      } else if (kw === 'if') {
+        if (code[i] === '(') {
+          const close = findMatchingParen(code, i)
+          if (close !== -1) {
+            i = close + 1
+            i = findControlFlowBodyEnd(code, i)
+            let j = i
+            while (j < code.length && /\s/.test(code[j])) j++
+            if (code.slice(j, j + 4) === 'else') {
+              i = j + 4
+              i = findControlFlowBodyEnd(code, i)
+            }
+          }
+        }
+        return i
+      } else {
+        // for, while, switch, with, try: (condition) body
+        if (code[i] === '(') {
+          const close = findMatchingParen(code, i)
+          if (close !== -1) {
+            i = close + 1
+            i = findControlFlowBodyEnd(code, i)
+          }
+        }
+        return i
+      }
+    }
+  }
+
+  // Regular statement - find semicolon
+  let braceDepth = 0, parenDepth = 0, bracketDepth = 0
+  while (i < code.length) {
+    const char = code[i]
+    if (char === '"' || char === "'" || char === '`') {
+      const quote = char
+      i++
+      while (i < code.length) {
+        if (code[i] === '\\' && i + 1 < code.length) i += 2
+        else if (code[i] === quote) { i++; break }
+        else i++
+      }
+      continue
+    }
+    if (char === '{') braceDepth++
+    else if (char === '}') braceDepth--
+    else if (char === '(') parenDepth++
+    else if (char === ')') parenDepth--
+    else if (char === '[') bracketDepth++
+    else if (char === ']') bracketDepth--
+    if (char === ';' && braceDepth === 0 && parenDepth === 0 && bracketDepth === 0) return i + 1
+    if (char === '\n' && braceDepth === 0 && parenDepth === 0 && bracketDepth === 0) {
+      let j = i + 1
+      while (j < code.length && /[ \t]/.test(code[j])) j++
+      if (j < code.length && /[+\-*/%&|^<>=!?:,.]/.test(code[j])) { i++; continue }
+      return i + 1
+    }
+    i++
+  }
+  return i
+}
+
+/**
+ * Find the end of a control flow body (handles both braced and braceless).
+ */
+function findControlFlowBodyEnd(code: string, startIndex: number): number {
+  let i = startIndex
+  while (i < code.length && /\s/.test(code[i])) i++
+  if (i >= code.length) return i
+  if (code[i] === '{') {
+    let braceDepth = 1
+    i++
+    while (i < code.length && braceDepth > 0) {
+      if (code[i] === '"' || code[i] === "'" || code[i] === '`') {
+        const quote = code[i]
+        i++
+        while (i < code.length) {
+          if (code[i] === '\\' && i + 1 < code.length) i += 2
+          else if (code[i] === quote) { i++; break }
+          else i++
+        }
+        continue
+      }
+      if (code[i] === '{') braceDepth++
+      else if (code[i] === '}') braceDepth--
+      i++
+    }
+    return i
+  }
+  if (code[i] === ';') return i + 1
+  return findStatementEnd(code, i)
+}
+
+/**
+ * Process loops of a given type (while or for).
+ * Handles both braced and braceless loop bodies.
+ */
+function processLoops(code: string, loopType: 'while' | 'for'): string {
   let result = ''
   let lastIndex = 0
-
-  // Find while loops
-  const whileRegex = /while\s*\(/g
+  const loopRegex = new RegExp(`\\b${loopType}\\s*\\(`, 'g')
   let match
-  while ((match = whileRegex.exec(code)) !== null) {
+
+  while ((match = loopRegex.exec(code)) !== null) {
     const openParenIndex = match.index + match[0].length - 1
     const closeParenIndex = findMatchingParen(code, openParenIndex)
-
-    if (closeParenIndex === -1) continue
-
-    // Look for opening brace after the closing paren
-    const afterParen = code.slice(closeParenIndex + 1)
-    const braceMatch = afterParen.match(/^\s*\{/)
-
-    if (braceMatch) {
-      // Found a while loop with body
-      const braceIndex = closeParenIndex + 1 + braceMatch.index + braceMatch[0].length
-      // Copy everything up to and including the opening brace
-      result += code.slice(lastIndex, braceIndex)
-      // Add checkpoint
-      result += ' __resource__.checkCpuTime();'
-      lastIndex = braceIndex
-    }
-  }
-  result += code.slice(lastIndex)
-  code = result
-
-  // Process for loops similarly
-  result = ''
-  lastIndex = 0
-  const forRegex = /for\s*\(/g
-  while ((match = forRegex.exec(code)) !== null) {
-    const openParenIndex = match.index + match[0].length - 1
-    const closeParenIndex = findMatchingParen(code, openParenIndex)
-
     if (closeParenIndex === -1) continue
 
     const afterParen = code.slice(closeParenIndex + 1)
-    const braceMatch = afterParen.match(/^\s*\{/)
+    const wsMatch = afterParen.match(/^\s*/)
+    const whitespace = wsMatch ? wsMatch[0] : ''
+    const afterWhitespace = afterParen.slice(whitespace.length)
 
-    if (braceMatch) {
-      const braceIndex = closeParenIndex + 1 + braceMatch.index + braceMatch[0].length
+    if (afterWhitespace.startsWith('{')) {
+      // Braced loop
+      const braceIndex = closeParenIndex + 1 + whitespace.length + 1
       result += code.slice(lastIndex, braceIndex)
       result += ' __resource__.checkCpuTime();'
       lastIndex = braceIndex
+    } else if (afterWhitespace.length > 0 && !afterWhitespace.startsWith(';')) {
+      // Braceless loop - wrap in braces with checkpoint
+      const statementStart = closeParenIndex + 1 + whitespace.length
+      const statementEnd = findStatementEnd(code, statementStart)
+      if (statementEnd > statementStart) {
+        let statement = code.slice(statementStart, statementEnd)
+        // Recursively process nested loops in the statement
+        statement = processLoops(statement, 'for')
+        statement = processLoops(statement, 'while')
+        result += code.slice(lastIndex, statementStart)
+        result += '{ __resource__.checkCpuTime(); ' + statement.trim() + ' }'
+        lastIndex = statementEnd
+      }
+    } else if (afterWhitespace.startsWith(';')) {
+      // Empty loop body
+      const semiIndex = closeParenIndex + 1 + whitespace.length + 1
+      result += code.slice(lastIndex, closeParenIndex + 1)
+      result += '{ __resource__.checkCpuTime(); }'
+      lastIndex = semiIndex
     }
+    loopRegex.lastIndex = lastIndex > match.index + match[0].length ? lastIndex : match.index + match[0].length
   }
   result += code.slice(lastIndex)
-  code = result
+  return result
+}
 
-  // Match do-while: do { ... } while
-  code = code.replace(
-    /do\s*\{/g,
-    'do { __resource__.checkCpuTime();'
-  )
+/**
+ * Inject CPU checkpoints and memory tracking into code.
+ *
+ * SECURITY FIX (do-94il): This implementation addresses regex bypass vulnerabilities:
+ * 1. Strips comments to prevent comment obfuscation attacks
+ * 2. Normalizes Unicode whitespace to prevent exotic whitespace bypasses
+ * 3. Handles braceless loops by wrapping them in braces with checkpoints
+ * 4. Recursively processes nested loops
+ * 5. Tracks string concatenation for memory protection
+ */
+function injectResourceChecks(code: string): string {
+  // Step 1: Normalize Unicode whitespace
+  code = normalizeWhitespace(code)
 
-  // Track string concatenation: str = str + str or str += str
-  // After any string assignment that uses +, track the result length
-  // Match: varname = anything + anything (where result could be string)
-  code = code.replace(
+  // Step 2: Strip comments
+  const { stripped } = stripComments(code)
+  let processedCode = stripped
+
+  // Step 3: Process loops (handles both braced and braceless)
+  processedCode = processLoops(processedCode, 'while')
+  processedCode = processLoops(processedCode, 'for')
+
+  // Step 4: Process do-while loops
+  processedCode = processedCode.replace(/\bdo\s*\{/g, 'do { __resource__.checkCpuTime();')
+
+  // Step 5: Track string concatenation
+  processedCode = processedCode.replace(
     /(\w+)\s*=\s*(\w+)\s*\+\s*(\w+)\s*;?/g,
     (match, varName, left, right) => {
-      // If same variable on both sides, likely string doubling
       if (left === varName || right === varName || left === right) {
         return `${match}; if (typeof ${varName} === 'string' && ${varName}.length > 1000) __resource__.trackAllocation(${varName}.length * 2);`
       }
@@ -687,7 +938,15 @@ function injectResourceChecks(code: string): string {
     }
   )
 
-  return code
+  // Step 6: Track template literal growth
+  processedCode = processedCode.replace(
+    /(\w+)\s*=\s*`[^`]*\$\{\s*\1\s*\}[^`]*\$\{\s*\1\s*\}[^`]*`\s*;?/g,
+    (match, varName) => {
+      return `${match}; if (typeof ${varName} === 'string' && ${varName}.length > 1000) __resource__.trackAllocation(${varName}.length * 2);`
+    }
+  )
+
+  return processedCode
 }
 
 /**

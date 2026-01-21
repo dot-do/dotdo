@@ -868,7 +868,7 @@ export function createInMemoryRetryQueue(
     },
 
     async processItem(id) {
-      const item = items.get(id)
+      const item = await this.get(id)
       if (!item) return false
       if (item.status !== 'pending') return false
 
@@ -884,11 +884,11 @@ export function createInMemoryRetryQueue(
           throw new Error('No handler function available for retry')
         }
 
-        this.markSucceeded(id)
+        await this.markSucceeded(id)
         return true
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
-        this.markFailed(id, message)
+        await this.markFailed(id, message)
         return false
       }
     },
@@ -905,8 +905,8 @@ export function createInMemoryRetryQueue(
       return { processed: ready.length, succeeded }
     },
 
-    markSucceeded(id) {
-      const item = items.get(id)
+    async markSucceeded(id) {
+      const item = await this.get(id)
       if (!item) return
 
       item.status = 'succeeded'
@@ -915,8 +915,8 @@ export function createInMemoryRetryQueue(
       errorStore.markRecovered(item.errorId)
     },
 
-    markFailed(id, error) {
-      const item = items.get(id)
+    async markFailed(id, error) {
+      const item = await this.get(id)
       if (!item) return
 
       item.lastError = error

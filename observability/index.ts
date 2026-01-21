@@ -1,12 +1,15 @@
 /**
- * @dotdo/observability - Structured Logging and Distributed Tracing
+ * @dotdo/observability - Structured Logging, Tracing, and Metrics
  *
  * Provides comprehensive observability for dotdo applications:
  *
  * - **Structured Logging**: JSON-formatted logs with levels, context, and sanitization
  * - **Distributed Tracing**: W3C Trace Context compatible spans with hierarchies
+ * - **Metrics Collection**: Counters, gauges, and histograms for operational data
  * - **Context Propagation**: Request-scoped context across async boundaries
  * - **Hono Middleware**: Automatic request tracing and logging
+ * - **DO Integration**: Specialized observability utilities for Durable Objects
+ * - **API Integration**: Enhanced middleware with full observability stack
  *
  * @example
  * ```typescript
@@ -15,6 +18,8 @@
  *   createTracer,
  *   observability,
  *   runWithContext,
+ *   createMeter,
+ *   createDOObservability,
  * } from '@dotdo/observability'
  *
  * // Structured logging
@@ -28,9 +33,19 @@
  *   // ... process order
  * })
  *
+ * // Metrics collection
+ * const meter = createMeter({ name: 'my-service' })
+ * const requestCounter = meter.createCounter('http.requests')
+ * requestCounter.inc({ method: 'GET', status: 200 })
+ *
  * // Hono middleware
  * const app = new Hono()
  * app.use('/*', observability({ service: 'my-api' }))
+ *
+ * // DO observability
+ * class MyDO extends DO {
+ *   private obs = createDOObservability({ doId: this.state.id, doClassName: 'MyDO' })
+ * }
  * ```
  *
  * @module @dotdo/observability
@@ -143,3 +158,25 @@ export {
   type MeterConfig,
   type MetricsExporter,
 } from './metrics'
+
+// Durable Object integration
+export {
+  createDOObservability,
+  createDOMetrics,
+  extractDOContextFromHeaders,
+  injectDOContextToHeaders,
+  createStorageTracker,
+  type DOObservabilityConfig,
+  type DOObservabilityContext,
+  type DOMetrics,
+} from './do-integration'
+
+// API integration
+export {
+  createAPIObservabilityMiddleware,
+  createAPIMetrics,
+  createRouteTracer,
+  metricsEndpoint,
+  type APIObservabilityConfig,
+  type APIMetrics,
+} from './api-integration'

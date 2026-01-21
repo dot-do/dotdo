@@ -186,6 +186,67 @@ export {
   type ErrorStats
 } from './fire-and-forget-errors'
 
+// WebSocket management
+export {
+  WebSocketManager,
+  type WebSocketMessage,
+  type WebSocketHandler,
+  type BroadcastResult,
+  type ConnectionMetadata,
+  type ConnectionHandler
+} from './websocket'
+
+// WebSocket hibernation with reconnection protocol (do-hb5s)
+export {
+  HibernationManager,
+  type HibernationAttachment,
+  type HibernationState,
+  type HibernationConfig,
+  DEFAULT_HIBERNATION_CONFIG,
+  estimateHibernationSavings,
+  isHibernationError,
+  createHibernationPayload,
+} from './hibernation'
+
+// WebSocket reconnection protocol (do-hb5s)
+export {
+  SessionManager,
+  type SessionState,
+  type BufferedEvent,
+  type ReconnectionConfig,
+  DEFAULT_RECONNECTION_CONFIG,
+  RECONNECTION_PROTOCOL_VERSION,
+  DEFAULT_SESSION_TIMEOUT_MS,
+  DEFAULT_MAX_EVENT_BUFFER,
+  type ProtocolMessage,
+  type SessionInitMessage,
+  type SessionResumeMessage,
+  type SessionResumedMessage,
+  type SessionExpiredMessage,
+  type SessionErrorMessage,
+  type EventMessage,
+  type HeartbeatPingMessage,
+  type HeartbeatPongMessage,
+  type ReconnectionProtocolMessage,
+  type SessionErrorCode,
+  type BackoffConfig,
+  DEFAULT_BACKOFF_CONFIG,
+  calculateBackoffDelay,
+  shouldRetry,
+  type ClientReconnectionState,
+  createClientState,
+  handleSessionInit,
+  handleSessionResumed,
+  handleSessionExpired,
+  handleEvent,
+  handleDisconnect,
+  createResumeMessage,
+  shouldAttemptResume,
+  getNextRetryDelay,
+  parseProtocolMessage,
+  isProtocolMessage,
+} from './websocket-reconnection'
+
 // Admin interface hooks
 export {
   AdminDO,
@@ -339,3 +400,94 @@ export {
   type AICommandResult,
   type AIDiagnosisResult,
 } from './primitives'
+
+/**
+ * Circuit Breaker pattern implementation for protecting against cascading failures.
+ *
+ * Provides:
+ * - State machine (closed, open, half-open)
+ * - Configurable failure thresholds
+ * - Timeout handling
+ * - Statistics and monitoring
+ */
+export {
+  CircuitBreaker,
+  CircuitBreakerRegistry,
+  createCircuitBreaker,
+  createCircuitBreakerRegistry,
+  getGlobalCircuitBreakerRegistry,
+  resetGlobalCircuitBreakerRegistry,
+  type CircuitState,
+  type CircuitBreakerConfig,
+  type CircuitStats,
+  type CircuitBreakerResult,
+} from './circuit-breaker'
+
+/**
+ * Graceful Degradation for DO unavailability (do-ejab).
+ *
+ * Provides comprehensive degradation handling:
+ * - Health checking with configurable thresholds
+ * - Response caching for stale data serving
+ * - Write queue for retry when DOs become available
+ * - Clear degradation status reporting to callers
+ * - Circuit breaker integration
+ *
+ * @example
+ * ```typescript
+ * const handler = createEnhancedGracefulDegradationHandler({
+ *   queueWritesOnFailure: true,
+ *   addStatusHeaders: true,
+ * })
+ *
+ * const { response, status } = await handler.executeRequest(
+ *   'customer-do',
+ *   request,
+ *   () => stub.fetch(request)
+ * )
+ *
+ * if (status.mode === 'write_queued') {
+ *   console.log('Write queued for retry:', status.pendingWrites)
+ * }
+ * ```
+ */
+export {
+  // Health checking
+  HealthChecker,
+  createHealthChecker,
+  type HealthStatus,
+  type HealthCheckResult,
+  type HealthReport,
+  type HealthCheckConfig,
+
+  // Fallback handling
+  FallbackHandler,
+  createFallbackHandler,
+  type FallbackConfig,
+  type FallbackContext,
+
+  // Write queue for DO unavailability
+  createWriteQueue,
+  createWriteQueueInstance,
+  type WriteQueue,
+  type QueuedWrite,
+  type WriteQueueConfig,
+  type WriteQueueStats,
+  type WriteQueueQueryOptions,
+
+  // Degradation status reporting
+  addDegradationHeaders,
+  parseDegradationHeaders,
+  type DegradationMode,
+  type DegradationStatus,
+  type DegradedResponse,
+
+  // Basic graceful degradation handler
+  GracefulDegradationHandler,
+  createGracefulDegradationHandler,
+
+  // Enhanced handler with write queue
+  EnhancedGracefulDegradationHandler,
+  createEnhancedGracefulDegradationHandler,
+  type EnhancedGracefulDegradationConfig,
+} from './graceful-degradation'

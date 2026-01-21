@@ -107,9 +107,9 @@ export class ApiKeyManager {
       scopes,
       active: true,
       createdAt: new Date(),
-      expiresAt,
-      metadata,
-      rateLimit
+      ...(expiresAt !== undefined && { expiresAt }),
+      ...(metadata !== undefined && { metadata }),
+      ...(rateLimit !== undefined && { rateLimit })
     }
 
     // Store
@@ -222,14 +222,15 @@ export class ApiKeyManager {
     }
 
     // Create new key with same properties
-    const { key, apiKey } = await this.create({
+    const createOptions: ApiKeyCreateOptions = {
       name: oldKey.name,
       prefix: oldKey.prefix.replace('_', ''),
       scopes: oldKey.scopes,
-      expiresAt: oldKey.expiresAt,
-      metadata: oldKey.metadata,
-      rateLimit: oldKey.rateLimit
-    })
+    }
+    if (oldKey.expiresAt !== undefined) createOptions.expiresAt = oldKey.expiresAt
+    if (oldKey.metadata !== undefined) createOptions.metadata = oldKey.metadata
+    if (oldKey.rateLimit !== undefined) createOptions.rateLimit = oldKey.rateLimit
+    const { key, apiKey } = await this.create(createOptions)
 
     // Revoke old key
     await this.revoke(id)

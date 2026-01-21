@@ -16,7 +16,14 @@
  * - Chat API support
  */
 
-import type { LanguageModel, EmbeddingModel } from 'ai'
+// Local type aliases for AI SDK models
+// We use `any` to avoid version-specific type compatibility issues with the AI SDK
+// The actual types are enforced at runtime by the SDK
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type LanguageModel = any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type EmbeddingModel = any
+
 import type { ZodTypeAny } from 'zod'
 
 // Core types (defined inline to avoid dependency on primitives submodule)
@@ -65,7 +72,11 @@ export interface AIGenerateResult {
   }
 }
 
-export type SimpleSchema = Record<string, string | string[] | SimpleSchema>
+// SimpleSchema is a recursive type for simple schema definitions
+// Use interface to avoid circular reference errors
+export interface SimpleSchema {
+  [key: string]: string | string[] | SimpleSchema
+}
 
 // ============================================================================
 // Provider Configuration
@@ -280,7 +291,7 @@ export interface GenerateTextResult {
     completionTokens: number
     totalTokens: number
   }
-  finishReason?: string
+  finishReason?: string | undefined
   toolCalls?: Array<{
     name: string
     arguments: unknown

@@ -4,6 +4,26 @@
 
 export { createAPI } from './app'
 
+// Service layer - business logic separated from transport
+// Clean architecture: services handle the "what", route handlers handle the "how"
+export {
+  // Health service
+  HealthService,
+  getHealthService,
+  resetHealthService,
+  type HealthResponse,
+  type ReadinessResponse,
+  type HealthDependency,
+  type HealthServiceConfig,
+  // Discovery service
+  DiscoveryService,
+  getDiscoveryService,
+  resetDiscoveryService,
+  type APIRootResponse,
+  type ErrorWithLinks,
+  type DiscoveryServiceConfig
+} from './services'
+
 // Resource definition
 export {
   defineResource,
@@ -26,9 +46,27 @@ export {
   generateCollectionLinks,
   withLinks,
   withCollectionLinks,
+  // HAL-compliant responses with embedded resources
+  createCollectionResponse,
+  withEmbedded,
+  generateRelatedLinks,
+  // API root and discoverability
+  generateAPIRootLinks,
+  generateAPIRoot,
+  // Error responses with links
+  generateErrorLinks,
+  createErrorResponse,
+  // Types
   type Link,
+  type LinkRelation,
   type HATEOASResponse,
+  type HALResponse,
+  type CollectionResponse,
+  type PaginationMeta,
   type ResourceConfig,
+  type CollectionLinksOptions,
+  type APIRootConfig,
+  type ErrorResponse,
 } from './hateoas'
 export {
   generateOpenAPI,

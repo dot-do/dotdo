@@ -1,6 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Hono, type Context, type Next } from 'hono'
-import { requireAuth, requireRole, requireScope, requireOwner, requireAll, requireAny } from '../guards'
+import {
+  requireAuth,
+  requireRole,
+  requireScope,
+  requireOwner,
+  requireAll,
+  requireAny,
+  requireRoleLevel,
+  requireSuperAdmin,
+  requireAdmin,
+  requireEditor,
+} from '../guards'
 
 // User type for testing
 interface TestUser {
