@@ -996,6 +996,88 @@ export function createSQLiteEventsStore(adapter: SQLiteAdapter): EventsStore {
       return replayedEvents
     },
 
+    async getDLQStats(): Promise<DLQStats> {
+      // Get total count
+      const totalRow = await sql
+        .prepare('SELECT COUNT(*) as count FROM dead_letter_queue')
+        .bind()
+        .first()
+      const total = (totalRow?.count as number) || 0
+
+      if (total === 0) {
+        return {
+          total: 0,
+          byEventType: {},
+          byErrorType: {},
+          averageAttempts: 0,
+          uniqueEvents: 0
+        }
+      }
+
+      // Get count by event type
+      const typeResult = await sql
+        .prepare('SELECT event_type, COUNT(*) as count FROM dead_letter_queue GROUP BY event_type')
+        .bind()
+        .all()
+      const byEventType: Record<string, number> = {}
+      for (const row of typeResult.results) {
+        byEventType[row.event_type as string] = row.count as number
+      }
+
+      // Get count by error type (extract from last_error using pattern)
+      const allEntries = await sql
+        .prepare('SELECT last_error FROM dead_letter_queue')
+        .bind()
+        .all()
+      const byErrorType: Record<string, number> = {}
+      for (const row of allEntries.results) {
+        const lastError = row.last_error as string
+        const errorMatch = lastError.match(/^(\w+Error|Error):?/)
+        const errorType = errorMatch?.[1] ?? 'UnknownError'
+        byErrorType[errorType] = (byErrorType[errorType] || 0) + 1
+      }
+
+      // Get oldest/newest entries
+      const oldestRow = await sql
+        .prepare('SELECT MIN(timestamp) as oldest FROM dead_letter_queue')
+        .bind()
+        .first()
+      const newestRow = await sql
+        .prepare('SELECT MAX(timestamp) as newest FROM dead_letter_queue')
+        .bind()
+        .first()
+
+      // Get average attempts
+      const avgRow = await sql
+        .prepare('SELECT AVG(attempts) as avg_attempts FROM dead_letter_queue')
+        .bind()
+        .first()
+
+      // Get unique event count
+      const uniqueRow = await sql
+        .prepare('SELECT COUNT(DISTINCT event_id) as unique_count FROM dead_letter_queue')
+        .bind()
+        .first()
+
+      // Build result with optional properties (exactOptionalPropertyTypes)
+      const stats: DLQStats = {
+        total,
+        byEventType,
+        byErrorType,
+        averageAttempts: (avgRow?.avg_attempts as number) || 0,
+        uniqueEvents: (uniqueRow?.unique_count as number) || 0
+      }
+
+      if (oldestRow?.oldest !== undefined && oldestRow.oldest !== null) {
+        stats.oldestEntry = oldestRow.oldest as number
+      }
+      if (newestRow?.newest !== undefined && newestRow.newest !== null) {
+        stats.newestEntry = newestRow.newest as number
+      }
+
+      return stats
+    },
+
     // Validation failure tracking - SQLite-persisted (do-6dc7.6)
     addValidationFailure(failure) {
       const id = generateId()

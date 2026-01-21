@@ -88,7 +88,7 @@ interface ProviderHealth {
   /** Circuit breaker state: closed (healthy), open (unhealthy), half-open (testing) */
   circuitState: 'closed' | 'open' | 'half-open'
   /** Timestamp when circuit breaker transitioned to open state */
-  openedAt?: number
+  openedAt?: number | undefined
 }
 
 interface ProviderLoadInfo {

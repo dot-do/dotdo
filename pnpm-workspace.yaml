@@ -9,6 +9,7 @@ packages:
   - app
   - dotdo
   - utils
+  - observability
   - integrations
   - test-utils
   - primitives/packages/**

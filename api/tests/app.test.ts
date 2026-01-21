@@ -9,18 +9,24 @@ import { createAPI, type APIOptions } from '../app'
 import { HTTPException } from 'hono/http-exception'
 
 describe('api/app.ts - createAPI', () => {
-  // Suppress console.log output during tests
+  // Suppress console output during tests (logger uses console.info/error)
   let consoleLogSpy: ReturnType<typeof vi.spyOn>
+  let consoleInfoSpy: ReturnType<typeof vi.spyOn>
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+  let consoleWarnSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
   afterEach(() => {
     consoleLogSpy.mockRestore()
+    consoleInfoSpy.mockRestore()
     consoleErrorSpy.mockRestore()
+    consoleWarnSpy.mockRestore()
   })
 
   describe('Basic API Creation', () => {

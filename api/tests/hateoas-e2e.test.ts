@@ -99,6 +99,14 @@ function createTestAPI() {
     },
   }
 
+  // Health check endpoint
+  app.get('/health', (c) => {
+    return c.json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    })
+  })
+
   // Root endpoint - API Discovery
   app.get('/', (c) => {
     const baseUrl = getBaseUrl(c.req.url)
