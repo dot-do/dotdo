@@ -10,10 +10,17 @@
 
 import { describe, it, expect } from 'vitest'
 import { env } from 'cloudflare:test'
-import { generateTestId, type Thing } from '@dotdo/test-utils'
 
 // Re-export TransactionDO for vitest-pool-workers to find it
 export { TransactionDO } from './fixtures/TransactionDO'
+
+/**
+ * Generate a unique test identifier to isolate test data.
+ * Inline version to avoid @dotdo/test-utils import issues.
+ */
+function generateTestId(prefix = 'test'): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
 
 interface TransactionResult {
   success: boolean
@@ -21,7 +28,12 @@ interface TransactionResult {
   error?: string
 }
 
-interface CounterThing extends Thing {
+interface CounterThing {
+  $id: string
+  $type: string
+  $version: number
+  $createdAt: number
+  $updatedAt: number
   value: number
 }
 

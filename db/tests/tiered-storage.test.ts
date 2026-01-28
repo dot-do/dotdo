@@ -12,9 +12,9 @@ import {
   type PromotionEvent,
   type DemotionEvent,
   type StorageTier,
-} from '../tiered-storage'
+} from '../storage/tiered-storage'
 import { createMemoryStorageAdapter } from '../adapters/memory'
-import type { StorageAdapter } from '../storage'
+import type { StorageAdapter } from '../storage/storage'
 
 /**
  * Mock Cache implementation for testing

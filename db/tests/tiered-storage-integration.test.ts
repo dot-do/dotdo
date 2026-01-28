@@ -36,7 +36,7 @@ import {
   type CacheLayerConfig,
   type PromotionEvent,
   type DemotionEvent,
-} from '../tiered-storage'
+} from '../storage/tiered-storage'
 import { createMemoryStorageAdapter } from '../adapters/memory'
 
 // ============================================================================

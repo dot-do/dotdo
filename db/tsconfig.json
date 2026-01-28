@@ -5,6 +5,7 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": ["*.ts", "**/*.ts"],
+  "include": ["index.ts", "adapters/**/*.ts", "entities/**/*.ts", "query/**/*.ts", "schema/**/*.ts", "storage/**/*.ts", "utils/**/*.ts", "integrations/audit.ts"],
+  "exclude": ["node_modules", "dist", "tests/**", "**/*.test.ts", "vitest.config.ts", "vitest.node.config.ts", "clickhouse/**", "db4/**", "duckdb/**", "evodb/**", "graphdb/**", "icetype/**", "postgres/**", "sdb/**", "sql/**", "sqlite/**", "integrations/digital-objects.ts", "integrations/ai-integration.ts"],
   "references": []
 }

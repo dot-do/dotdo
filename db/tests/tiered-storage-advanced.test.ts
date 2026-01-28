@@ -20,9 +20,9 @@ import {
   type R2StorageLayerConfig,
   type PromotionEvent,
   type DemotionEvent,
-} from '../tiered-storage'
+} from '../storage/tiered-storage'
 import { createMemoryStorageAdapter } from '../adapters/memory'
-import type { StorageAdapter } from '../storage'
+import type { StorageAdapter } from '../storage/storage'
 
 // ============================================================================
 // MOCK IMPLEMENTATIONS
