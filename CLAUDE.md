@@ -447,10 +447,6 @@ git submodule status
 
 Cross-repo shapes live in the standards body (**org.ai**); its ADRs supersede any conflicting local document. The `resolve() → ResolveManifest` shape is canonical in **org.ai ADR 0019** (a living candidate, not ratified — round-3 pending); see the local pointer `docs/adr/ADR-008-resolve-manifest-pointer.md`.
 
-## Constitutional decisions
-
-Cross-repo decisions live in `dot-org-ai/org.ai`; its ADRs supersede any conflicting local document. The `resolve() → ResolveManifest` identity shape dotdo computes at runtime is canonical in **org.ai ADR 0019** (a living candidate, round-3 pending) — see `docs/adr/ADR-008-resolve-manifest-pointer.md`.
-
 ## Related Repos
 
 - **primitives** (submodule at `/primitives`) - [primitives.org.ai](https://primitives.org.ai) - AI primitives packages
