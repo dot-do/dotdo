@@ -229,25 +229,21 @@ REPL features:
 
 rpc.do uses OAuth 2.0 Device Authorization Grant (RFC 8628) for CLI authentication.
 
+The auth stack is [id.org.ai](https://id.org.ai): `rpc.do/auth` is a thin adapter over the `id.org.ai` SDK rather than a second implementation. `DeviceFlow` runs id.org.ai's device flow, `TokenStore` is id.org.ai's shared token store (`~/.id.org.ai/token`, the same file `npx id.org.ai login` and `logout` manage), and refreshes go through id.org.ai under the client id that issued the token, with every rotation persisted. rpc.do authenticates as the registered `id_org_ai_cli` client by default. `https://oauth.do` is accepted as a legacy alias of `https://id.org.ai` (id.org.ai serves that hostname); other origins are rejected. A token file left by older releases at `~/.do/tokens.json` is migrated into the shared store once and replaced by a `tokens.json.migrated` note.
+
 ### Device Flow
 
 The device flow allows authentication in headless environments:
 
 ```typescript
-import { DeviceFlow, TokenStore, ensureLoggedIn } from 'rpc.do/auth'
+import { TokenStore, ensureLoggedIn } from 'rpc.do/auth'
 
-// Initialize components
+// Defaults: client id_org_ai_cli, origin https://id.org.ai, shared ~/.id.org.ai/token
 const tokenStore = new TokenStore()
-const deviceFlow = new DeviceFlow({
-  clientId: 'my-cli',
-  oauthBaseUrl: 'https://oauth.do',
-  scope: 'read write'
-})
 
-// Ensure user is logged in
+// Ensure user is logged in (refreshes via id.org.ai, or runs its device flow)
 const loggedIn = await ensureLoggedIn({
   tokenStore,
-  deviceFlow,
   interactive: true,
   onDisplayCode: ({ userCode, verificationUri }) => {
     console.log(`Go to ${verificationUri}`)
@@ -263,21 +259,21 @@ if (!loggedIn) {
 
 ### Token Storage
 
-Tokens are stored securely in `~/.do/tokens.json`:
+Tokens are stored securely in id.org.ai's shared token store, `~/.id.org.ai/token` (mode 0600), so a login is visible to every id.org.ai consumer:
 
 ```typescript
 import { TokenStore } from 'rpc.do/auth'
 
 const store = new TokenStore()
 
-// Get current tokens
+// Get current tokens (snake_case view of the shared record, incl. client_id)
 const tokens = await store.getTokens()
 
 // Check expiration
 const expired = await store.isTokenExpired()
 
-// Clear tokens (logout)
-await store.clearTokens()
+// Clear tokens (logout) — equivalent to `npx id.org.ai logout`
+await store.deleteTokens()
 ```
 
 ### Authenticated Transport
@@ -286,7 +282,7 @@ Use `AuthTransport` to automatically attach tokens to requests:
 
 ```typescript
 import { FetchTransport } from 'rpc.do/transport/fetch'
-import { AuthTransport, TokenStore } from 'rpc.do/auth'
+import { AuthTransport, TokenStore, createRefreshFn } from 'rpc.do/auth'
 import { createClient } from 'rpc.do'
 
 const baseTransport = new FetchTransport({ url: 'https://api.example.do' })
@@ -294,7 +290,8 @@ const tokenStore = new TokenStore()
 
 const transport = new AuthTransport({
   transport: baseTransport,
-  tokenStore
+  tokenStore,
+  onRefreshToken: createRefreshFn({ tokenStore }) // id.org.ai refresh, rotation saved
 })
 
 const $ = createClient({ transport })

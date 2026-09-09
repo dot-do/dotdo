@@ -1,14 +1,17 @@
-// CLI Login Commands - OAuth device flow integration for rpc.do CLI
+// CLI Login Commands - id.org.ai device flow integration for rpc.do CLI
 // Provides login, logout, and whoami commands
 
 import { DeviceFlow, DeviceFlowError, type DeviceFlowOptions } from '../auth/device-flow'
 export type { DeviceFlowOptions }
 import { TokenStore, type ITokenStore, type StoredTokens } from '../auth/token-store'
+import { DEFAULT_CLIENT_ID } from '../auth/config'
 
 /**
  * Device flow interface for dependency injection
  */
 export interface IDeviceFlow {
+  /** Client id the flow authenticates as; recorded with the tokens when present */
+  readonly clientId?: string
   requestDeviceCode(): Promise<{
     device_code: string
     user_code: string
@@ -77,13 +80,13 @@ export interface WhoamiOptions {
  * Options for creating default login configuration
  */
 export interface DefaultLoginOptionsConfig {
-  /** OAuth client ID */
-  clientId: string
-  /** OAuth server base URL */
-  oauthBaseUrl: string
-  /** Custom tokens path (default: ~/.do/tokens.json) */
+  /** OAuth client ID registered with id.org.ai (default: id_org_ai_cli) */
+  clientId?: string
+  /** OAuth origin: https://id.org.ai (default) or the legacy alias https://oauth.do */
+  oauthBaseUrl?: string
+  /** Custom token file (default: the shared ~/.id.org.ai/token) */
   tokensPath?: string
-  /** OAuth scope */
+  /** @deprecated Ignored — id.org.ai decides scopes per registered client */
   scope?: string
 }
 
@@ -131,13 +134,15 @@ export async function loginCommand(options: LoginOptions): Promise<CommandResult
     // Poll for token
     const tokenResponse = await deviceFlow.pollForToken(codeResponse.device_code)
 
-    // Save tokens
+    // Save tokens, recording the client id they were issued to (refreshes must use it)
     const expiresAt = Date.now() + tokenResponse.expires_in * 1000
-    await tokenStore.saveTokens({
+    const tokens: StoredTokens = {
       access_token: tokenResponse.access_token,
       refresh_token: tokenResponse.refresh_token ?? '',
       expires_at: expiresAt,
-    })
+      client_id: deviceFlow.clientId ?? DEFAULT_CLIENT_ID,
+    }
+    await tokenStore.saveTokens(tokens)
 
     onOutput('')
     onOutput('Successfully logged in!')
@@ -242,26 +247,24 @@ export async function whoamiCommand(options: WhoamiOptions): Promise<WhoamiResul
 }
 
 /**
- * Create default login options with real DeviceFlow and TokenStore
+ * Create default login options with the real id.org.ai-backed DeviceFlow and TokenStore
  *
  * @example
  * ```typescript
- * const options = createDefaultLoginOptions({
- *   clientId: 'rpc-do-cli',
- *   oauthBaseUrl: 'https://oauth.do',
- * })
+ * const options = createDefaultLoginOptions({})            // id_org_ai_cli @ https://id.org.ai
+ * const legacy = createDefaultLoginOptions({ oauthBaseUrl: 'https://oauth.do' }) // alias, same stack
  * ```
  */
-export function createDefaultLoginOptions(config: DefaultLoginOptionsConfig): {
+export function createDefaultLoginOptions(config: DefaultLoginOptionsConfig = {}): {
   deviceFlow: DeviceFlow
   tokenStore: TokenStore
 } {
-  const deviceFlowOptions: DeviceFlowOptions = {
-    clientId: config.clientId,
-    oauthBaseUrl: config.oauthBaseUrl,
+  const deviceFlowOptions: DeviceFlowOptions = {}
+  if (config.clientId !== undefined) {
+    deviceFlowOptions.clientId = config.clientId
   }
-  if (config.scope !== undefined) {
-    deviceFlowOptions.scope = config.scope
+  if (config.oauthBaseUrl !== undefined) {
+    deviceFlowOptions.oauthBaseUrl = config.oauthBaseUrl
   }
   const deviceFlow = new DeviceFlow(deviceFlowOptions)
 

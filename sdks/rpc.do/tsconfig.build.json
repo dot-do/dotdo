@@ -6,7 +6,7 @@
     "baseUrl": ".",
     "paths": {},
     "types": ["node"],
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "composite": false,
     "declaration": true,
     "declarationMap": true,

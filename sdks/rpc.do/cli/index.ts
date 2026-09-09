@@ -8,6 +8,7 @@ import { init, TEMPLATES } from './init'
 import { evalCommand, runCommand } from './eval'
 import { startRepl, ReplService, type ReplServiceOptions, type ReplCommand, type ProcessLineResult } from './repl'
 import { loginCommand, logoutCommand, whoamiCommand, createDefaultLoginOptions } from './login'
+import { DEFAULT_CLIENT_ID, DEFAULT_OAUTH_BASE_URL, LEGACY_OAUTH_BASE_URL } from '../auth/config'
 import { LogLevel, setLogLevel, initLogLevelFromEnv, createLogger } from './logger'
 
 // Export REPL functionality for use by other packages (e.g., dotdo CLI)
@@ -191,24 +192,24 @@ program
     })
   })
 
-// Default OAuth configuration
-const DEFAULT_CLIENT_ID = 'rpc-do-cli'
-const DEFAULT_OAUTH_URL = 'https://oauth.do'
+// Default OAuth configuration: the id.org.ai identity stack (shared token store
+// with `npx id.org.ai login`). GitHub/Google sign-in happens inside id.org.ai's
+// hosted flow, so there are no separate provider endpoints to target.
+const DEFAULT_OAUTH_URL = DEFAULT_OAUTH_BASE_URL
 
-// OAuth provider presets
+// OAuth provider presets — `oauth.do` is a legacy alias served by id.org.ai
 const OAUTH_PROVIDERS: Record<string, { clientId: string; oauthUrl: string }> = {
-  'oauth.do': { clientId: 'rpc-do-cli', oauthUrl: 'https://oauth.do' },
-  github: { clientId: 'rpc-do-github', oauthUrl: 'https://github.com/login/oauth' },
-  google: { clientId: 'rpc-do-google', oauthUrl: 'https://accounts.google.com/o/oauth2' },
+  'id.org.ai': { clientId: DEFAULT_CLIENT_ID, oauthUrl: DEFAULT_OAUTH_BASE_URL },
+  'oauth.do': { clientId: DEFAULT_CLIENT_ID, oauthUrl: LEGACY_OAUTH_BASE_URL },
 }
 
 program
   .command('login')
-  .description('Authenticate with OAuth device flow')
+  .description('Authenticate with the id.org.ai OAuth device flow')
   .option('--force', 'Force re-authentication even if already logged in')
-  .option('--provider <name>', 'OAuth provider preset (oauth.do, github, google)', 'oauth.do')
-  .option('--client-id <id>', 'OAuth client ID (overrides provider preset)')
-  .option('--oauth-url <url>', 'OAuth server URL (overrides provider preset)')
+  .option('--provider <name>', 'OAuth provider preset (id.org.ai, oauth.do)', 'id.org.ai')
+  .option('--client-id <id>', 'OAuth client ID registered with id.org.ai (overrides provider preset)')
+  .option('--oauth-url <url>', 'OAuth origin: https://id.org.ai or legacy alias https://oauth.do')
   .action(async (options: { force?: boolean; provider: string; clientId?: string; oauthUrl?: string }) => {
     // Get provider preset or use defaults
     const preset = OAUTH_PROVIDERS[options.provider] ?? { clientId: DEFAULT_CLIENT_ID, oauthUrl: DEFAULT_OAUTH_URL }

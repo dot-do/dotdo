@@ -67,21 +67,15 @@ const users: User[] = await $.users.list()
 
 ### OAuth Built-in
 
-Device flow, token refresh, secure storage - all handled. Works great for CLIs and desktop apps.
+Device flow, token refresh, secure storage - all handled by [id.org.ai](https://id.org.ai). Works great for CLIs and desktop apps.
 
 ```typescript
-import { TokenStore, DeviceFlow, ensureLoggedIn } from 'sdk.do'
+import { TokenStore, ensureLoggedIn } from 'sdk.do'
 
-const tokenStore = new TokenStore()
-const deviceFlow = new DeviceFlow({
-  clientId: 'my-app',
-  oauthBaseUrl: 'https://oauth.do',
-  scope: 'read write'
-})
+const tokenStore = new TokenStore() // shared ~/.id.org.ai/token
 
 await ensureLoggedIn({
   tokenStore,
-  deviceFlow,
   interactive: true,
   onDisplayCode: ({ userCode, verificationUri }) => {
     console.log(`Visit ${verificationUri}`)
@@ -172,9 +166,11 @@ console.log(customer.$id) // 'cus_abc123'
 
 ## Authentication
 
+The auth stack is [id.org.ai](https://id.org.ai). The `TokenStore`, `DeviceFlow`, `ensureLoggedIn`, `refreshToken` and `createRefreshFn` exports come from `rpc.do/auth`, which is a thin adapter over the `id.org.ai` SDK: one device flow, one shared token store (`~/.id.org.ai/token`, the same file `npx id.org.ai login` writes) and one refresh path under the client id that issued the token, with every rotation saved. The default client id is the registered `id_org_ai_cli`. `https://oauth.do` is accepted as a legacy alias of `https://id.org.ai`; other OAuth origins are rejected. An older `~/.do/tokens.json` is migrated into the shared store once.
+
 ### Token Store
 
-The SDK provides secure token storage that persists to `~/.do/tokens.json`:
+The SDK provides secure token storage that persists to id.org.ai's shared `~/.id.org.ai/token` (mode 0600):
 
 ```typescript
 import { TokenStore } from 'sdk.do'
@@ -182,20 +178,21 @@ import { TokenStore } from 'sdk.do'
 const tokenStore = new TokenStore()
 
 // Check if logged in
-const tokens = await tokenStore.get()
-if (tokens) {
-  console.log('Logged in, token expires:', tokens.expiresAt)
+const tokens = await tokenStore.getTokens()
+if (tokens && !(await tokenStore.isTokenExpired())) {
+  console.log('Logged in, token expires:', tokens.expires_at)
 }
 
-// Store tokens after login
-await tokenStore.set({
-  accessToken: 'eyJ...',
-  refreshToken: 'dGhp...',
-  expiresAt: Date.now() + 3600000
+// Store tokens after login (client_id records the issuing OAuth client)
+await tokenStore.saveTokens({
+  access_token: 'eyJ...',
+  refresh_token: 'dGhp...',
+  expires_at: Date.now() + 3600000,
+  client_id: 'id_org_ai_cli'
 })
 
-// Clear on logout
-await tokenStore.clear()
+// Clear on logout — equivalent to `npx id.org.ai logout`
+await tokenStore.deleteTokens()
 ```
 
 ### Authenticated Requests
@@ -203,7 +200,7 @@ await tokenStore.clear()
 Wrap any transport with `AuthTransport` to automatically include tokens:
 
 ```typescript
-import { createClient, AuthTransport, FetchTransport, TokenStore } from 'sdk.do'
+import { createClient, AuthTransport, FetchTransport, TokenStore, createRefreshFn } from 'sdk.do'
 
 const tokenStore = new TokenStore()
 const baseTransport = new FetchTransport({ url: 'https://api.dotdo.dev' })
@@ -211,14 +208,8 @@ const baseTransport = new FetchTransport({ url: 'https://api.dotdo.dev' })
 const transport = new AuthTransport({
   transport: baseTransport,
   tokenStore,
-  onTokenRefresh: async (refreshToken) => {
-    // Implement token refresh logic
-    const response = await fetch('https://oauth.do/token', {
-      method: 'POST',
-      body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: refreshToken })
-    })
-    return response.json()
-  }
+  // Refresh through id.org.ai under the issuing client id; the rotation is saved
+  onRefreshToken: createRefreshFn({ tokenStore })
 })
 
 const $ = createClient<API>('https://api.dotdo.dev', { transport })
@@ -236,27 +227,19 @@ For applications that cannot open a browser directly:
 import { DeviceFlow, TokenStore, ensureLoggedIn } from 'sdk.do'
 
 const tokenStore = new TokenStore()
-const deviceFlow = new DeviceFlow({
-  clientId: 'my-cli-app',
-  oauthBaseUrl: 'https://oauth.do',
-  scope: 'read write offline_access'
-})
+// Optional: pass your own registered id.org.ai client. `https://oauth.do` is
+// accepted as a legacy alias of the default `https://id.org.ai`.
+const deviceFlow = new DeviceFlow({ clientId: 'id_org_ai_cli' })
 
 // This handles the entire flow: check tokens, refresh if needed, or start device flow
-const tokens = await ensureLoggedIn({
+const loggedIn = await ensureLoggedIn({
   tokenStore,
   deviceFlow,
   interactive: true,
   onDisplayCode: ({ userCode, verificationUri, verificationUriComplete }) => {
     console.log('\nTo sign in, visit:', verificationUri)
     console.log('And enter code:', userCode)
-    console.log('\nOr open:', verificationUriComplete)
-  },
-  onPolling: () => {
-    process.stdout.write('.')
-  },
-  onSuccess: () => {
-    console.log('\nAuthenticated successfully!')
+    if (verificationUriComplete) console.log('\nOr open:', verificationUriComplete)
   }
 })
 ```
@@ -381,10 +364,10 @@ export default app
 | `AuthTransport` | Transport wrapper with authentication |
 | `RetryTransport` | Transport wrapper with retry logic |
 | `AutoTransport` | Auto-selects best transport |
-| `TokenStore` | Secure token storage (~/.do/tokens.json) |
-| `DeviceFlow` | OAuth 2.0 device authorization flow |
-| `ensureLoggedIn` | Helper to ensure user is authenticated |
-| `createRefreshHandler` | Automatic token refresh handler |
+| `TokenStore` | id.org.ai's shared token store (~/.id.org.ai/token) |
+| `DeviceFlow` | OAuth 2.0 device authorization flow via id.org.ai |
+| `ensureLoggedIn` | Helper to ensure user is authenticated (refresh or device login) |
+| `createRefreshFn` | id.org.ai token refresh bound to the issuing client id |
 | `createLogger` | Structured logging with correlation IDs |
 | `RPCError` | Typed RPC error class |
 | `TransportState` | Enum of transport connection states |

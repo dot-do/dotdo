@@ -21,10 +21,7 @@
  * const transport = new AuthTransport({
  *   transport: baseTransport,  // Wrap existing transport
  *   tokenStore: new TokenStore(),
- *   onRefreshToken: createRefreshFn({
- *     clientId: 'my-app',
- *     oauthBaseUrl: 'https://oauth.do',
- *   }),
+ *   onRefreshToken: createRefreshFn({ tokenStore: new TokenStore() }), // id.org.ai refresh
  * })
  *
  * const client = createClient<MyAPI>('https://api.example.com', { transport })
@@ -44,7 +41,7 @@
 import type { RPCMessage, RPCResponse } from '../types'
 import type { Transport, TransportState } from '../transport/types'
 import { FetchTransport, generateCorrelationId, CORRELATION_ID_HEADER } from '../transport/fetch'
-import type { ITokenStore } from './token-store'
+import type { ITokenStore, StoredTokens } from './token-store'
 
 /**
  * Token refresh function signature
@@ -53,6 +50,8 @@ export type RefreshTokenFn = (refreshToken: string) => Promise<{
   access_token: string
   refresh_token?: string
   expires_in: number
+  /** Client id the refresh was accepted under; persisted with the tokens */
+  client_id?: string
 }>
 
 /**
@@ -116,9 +115,7 @@ export interface AuthTransportOptions {
  * const transport = new AuthTransport({
  *   transport: baseTransport,
  *   tokenStore: new TokenStore(),
- *   onRefreshToken: async (refreshToken) => {
- *     return refreshToken({ refreshToken, clientId: 'my-app', oauthBaseUrl: 'https://oauth.do' })
- *   },
+ *   onRefreshToken: createRefreshFn({ tokenStore }), // refresh via id.org.ai
  * })
  *
  * const client = createClient({ transport })
@@ -181,7 +178,7 @@ export class AuthTransport implements Transport {
 
     // Handle 401 - try to refresh and retry
     if (response.error?.httpStatus === 401 && tokens?.refresh_token && this.onRefreshToken) {
-      const refreshed = await this.tryRefreshToken(tokens.refresh_token)
+      const refreshed = await this.tryRefreshToken(tokens)
       if (refreshed) {
         // Retry with new token
         return this.retryWithFreshToken<T>(message, correlationId)
@@ -229,27 +226,32 @@ export class AuthTransport implements Transport {
 
     const tokens = await this.tokenStore.getTokens()
     if (tokens?.refresh_token) {
-      await this.tryRefreshToken(tokens.refresh_token)
+      await this.tryRefreshToken(tokens)
     }
   }
 
   /**
    * Try to refresh the token
-   * Returns true if refresh was successful
+   * Returns true if refresh was successful. The rotated pair is always saved,
+   * keeping the client id it was issued under (id.org.ai binds refresh tokens
+   * to their issuing client).
    */
-  private async tryRefreshToken(refreshToken: string): Promise<boolean> {
+  private async tryRefreshToken(tokens: StoredTokens): Promise<boolean> {
     if (this.isRefreshing || !this.onRefreshToken) {
       return false
     }
 
     this.isRefreshing = true
     try {
-      const newTokens = await this.onRefreshToken(refreshToken)
-      await this.tokenStore.saveTokens({
+      const newTokens = await this.onRefreshToken(tokens.refresh_token)
+      const rotated: StoredTokens = {
         access_token: newTokens.access_token,
-        refresh_token: newTokens.refresh_token ?? refreshToken,
+        refresh_token: newTokens.refresh_token ?? tokens.refresh_token,
         expires_at: Date.now() + newTokens.expires_in * 1000,
-      })
+      }
+      const clientId = newTokens.client_id ?? tokens.client_id
+      if (clientId) rotated.client_id = clientId
+      await this.tokenStore.saveTokens(rotated)
       return true
     } catch {
       return false
@@ -316,10 +318,7 @@ export class AuthTransport implements Transport {
  * const transport = createAuthTransport({
  *   transport: baseTransport,
  *   tokenStore: new TokenStore(),
- *   onRefreshToken: createRefreshFn({
- *     clientId: 'my-app',
- *     oauthBaseUrl: 'https://oauth.do',
- *   }),
+ *   onRefreshToken: createRefreshFn({ tokenStore: new TokenStore() }),
  * })
  *
  * const client = createClient<MyAPI>('https://api.example.com', { transport })
