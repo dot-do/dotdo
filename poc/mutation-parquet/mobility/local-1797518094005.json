@@ -1,0 +1,173 @@
+{
+  "started": "2026-12-17T14:34:53.231Z",
+  "cleanup": {},
+  "runtime": "workerd 2026-12-11",
+  "scope": {
+    "ns": "tenant.invalid",
+    "branch": "main",
+    "object": "dataset-17",
+    "schema": 1
+  },
+  "live": false,
+  "moves": [
+    {
+      "from": 1,
+      "to": 2,
+      "copyMs": 19,
+      "fenceToActiveMs": 28,
+      "initial": {
+        "changes": 128,
+        "docs": 128,
+        "edges": 128,
+        "hash": "c47bb3e27fed29a6fb4fe9029d1cb5c79a4382c1d662491c1c9678dd34b5c6d0"
+      },
+      "cut": {
+        "changes": 131,
+        "docs": 128,
+        "edges": 128,
+        "hash": "0f9955f95d5d3bb680d4c5b7ff80832c43b025a8d1ff23e9bded9763811966f1"
+      },
+      "tail": 3,
+      "snapshotBytes": 35565,
+      "oldOwnerReadAndWriteRejected": true,
+      "duplicates": 2
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "copyMs": 16,
+      "fenceToActiveMs": 25,
+      "initial": {
+        "changes": 132,
+        "docs": 129,
+        "edges": 129,
+        "hash": "160461b6c53202058f8bfef70bc757147155b6b22df23e4fb6437104587375b2"
+      },
+      "cut": {
+        "changes": 134,
+        "docs": 128,
+        "edges": 128,
+        "hash": "25c0781803d644351aa354b41f98b3e91d1d84b8e576d11188eccfbc8547eef3"
+      },
+      "tail": 2,
+      "snapshotBytes": 35970,
+      "oldOwnerReadAndWriteRejected": true,
+      "duplicates": 2
+    }
+  ],
+  "ingress": "DFW",
+  "placement": {
+    "name": "return-0",
+    "anchor": null,
+    "candidates": [
+      null
+    ],
+    "colo": null
+  },
+  "initial": {
+    "changes": 128,
+    "docs": 128,
+    "edges": 128,
+    "hash": "c47bb3e27fed29a6fb4fe9029d1cb5c79a4382c1d662491c1c9678dd34b5c6d0"
+  },
+  "afterRestart": {
+    "changes": 132,
+    "docs": 129,
+    "edges": 129,
+    "hash": "160461b6c53202058f8bfef70bc757147155b6b22df23e4fb6437104587375b2"
+  },
+  "directory": [
+    {
+      "epoch": 1,
+      "name": "origin",
+      "provider": "managed",
+      "requested": "default",
+      "observed": null,
+      "observedAt": 1797518093721,
+      "evidence": "offline",
+      "anchor": null,
+      "schemaVersion": 1,
+      "status": "fenced",
+      "verifiedSeq": 131,
+      "checksum": "0f9955f95d5d3bb680d4c5b7ff80832c43b025a8d1ff23e9bded9763811966f1",
+      "registeredAt": 1797518093729,
+      "activatedAt": 1797518093739,
+      "endedAt": 1797518093855,
+      "physicalHash": "4624b967958af6a37140878d20eb891247bff56cfa338717c6d592a18dffca95",
+      "namespaceHash": "321a1c64be713196b76f59610d2577b75881c5e7a350d6cc3823fa13833a7e02"
+    },
+    {
+      "epoch": 2,
+      "name": "self",
+      "provider": "self",
+      "requested": "local",
+      "observed": null,
+      "observedAt": 1797518093806,
+      "evidence": "local-disk",
+      "anchor": null,
+      "schemaVersion": 1,
+      "status": "fenced",
+      "verifiedSeq": 134,
+      "checksum": "25c0781803d644351aa354b41f98b3e91d1d84b8e576d11188eccfbc8547eef3",
+      "registeredAt": 1797518093815,
+      "activatedAt": 1797518093855,
+      "endedAt": 1797518093958,
+      "physicalHash": "c4edaa6172a3a12362c9d5e501c5e5d49c39da3787ecab5229096d3ebceabb7d",
+      "namespaceHash": "ddf233216f9d69e785a2b570fdbcf541a94211f89d1606fa9533822bea70bfa3"
+    },
+    {
+      "epoch": 3,
+      "name": "return-0",
+      "provider": "managed",
+      "requested": "weur (anchor hint)",
+      "observed": null,
+      "observedAt": 1797518093978,
+      "evidence": "offline",
+      "anchor": null,
+      "schemaVersion": 1,
+      "status": "current",
+      "verifiedSeq": 134,
+      "checksum": "25c0781803d644351aa354b41f98b3e91d1d84b8e576d11188eccfbc8547eef3",
+      "registeredAt": 1797518093917,
+      "activatedAt": 1797518093958,
+      "endedAt": null,
+      "physicalHash": "2ad53d1fa688fdef4703f0c9af9cd7ceaf9aa3321130eb844d49d875920ac853",
+      "namespaceHash": "321a1c64be713196b76f59610d2577b75881c5e7a350d6cc3823fa13833a7e02"
+    }
+  ],
+  "observations": [
+    {
+      "epoch": 1,
+      "observed": null,
+      "measured": 1797518093721,
+      "evidence": "offline"
+    },
+    {
+      "epoch": 2,
+      "observed": null,
+      "measured": 1797518093806,
+      "evidence": "local-disk"
+    },
+    {
+      "epoch": 3,
+      "observed": null,
+      "measured": 1797518093915,
+      "evidence": "offline"
+    },
+    {
+      "epoch": 3,
+      "observed": null,
+      "measured": 1797518093978,
+      "evidence": "offline"
+    }
+  ],
+  "final": {
+    "changes": 135,
+    "docs": 129,
+    "edges": 129,
+    "hash": "b6a03e5788c7caa14a7eee78265d25275c91cbf76d5a9667d924032068dd7a07"
+  },
+  "faults": true,
+  "ok": true,
+  "finished": "2026-12-17T14:34:54.005Z"
+}

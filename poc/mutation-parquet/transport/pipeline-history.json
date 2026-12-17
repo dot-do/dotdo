@@ -1,0 +1,120 @@
+{
+  "semanticsJson": {
+    "date": "2026-12-16",
+    "rollsSha256": "b5f1e997dd84acfdc07c8cb7af2bfe194a66cd8a4f44484d8c02dfece2cc46f0",
+    "measurements": [
+      {
+        "run": "r10",
+        "q": "r10q1",
+        "rollSec": 10,
+        "durationSec": 180,
+        "n": 37800,
+        "files": 14,
+        "observedRowsPerOfferedSecond": 210,
+        "toR2SecondsP50P99": [
+          17.98,
+          59.98
+        ],
+        "fileToClickHouseSecondsP50P99": [
+          1.836,
+          2.81
+        ],
+        "endToEndSecondsP50P99": [
+          19.236,
+          62.79
+        ]
+      },
+      {
+        "run": "r30",
+        "q": "r30q1",
+        "rollSec": 30,
+        "durationSec": 180,
+        "n": 37800,
+        "files": 6,
+        "observedRowsPerOfferedSecond": 210,
+        "toR2SecondsP50P99": [
+          29.777,
+          58.777
+        ],
+        "fileToClickHouseSecondsP50P99": [
+          1.306,
+          2.748
+        ],
+        "endToEndSecondsP50P99": [
+          31.478,
+          60.478
+        ]
+      },
+      {
+        "run": "r60",
+        "q": "r60q1",
+        "rollSec": 60,
+        "durationSec": 240,
+        "n": 50400,
+        "files": 4,
+        "observedRowsPerOfferedSecond": 210,
+        "toR2SecondsP50P99": [
+          51.052,
+          101.052
+        ],
+        "fileToClickHouseSecondsP50P99": [
+          1.815,
+          2.657
+        ],
+        "endToEndSecondsP50P99": [
+          52.709,
+          103.709
+        ]
+      },
+      {
+        "run": "two",
+        "q": "twoq1",
+        "rollSec": 10,
+        "durationSec": 240,
+        "n": 2400,
+        "files": 23,
+        "observedRowsPerOfferedSecond": 10,
+        "toR2SecondsP50P99": [
+          16.043,
+          26.043
+        ],
+        "fileToClickHouseSecondsP50P99": [
+          1.291,
+          2.37
+        ],
+        "endToEndSecondsP50P99": [
+          17.114,
+          27.689
+        ]
+      },
+      {
+        "run": "two",
+        "q": "twoq2",
+        "rollSec": 60,
+        "durationSec": 240,
+        "n": 48000,
+        "files": 4,
+        "observedRowsPerOfferedSecond": 200,
+        "toR2SecondsP50P99": [
+          48.043,
+          90.043
+        ],
+        "fileToClickHouseSecondsP50P99": [
+          1.763,
+          2.095
+        ],
+        "endToEndSecondsP50P99": [
+          49.806,
+          92.138
+        ]
+      }
+    ]
+  },
+  "separateIcebergReadback": {
+    "startedAt": "2026-12-15T04:29:03.284Z",
+    "verifiedAt": "2026-12-15T04:30:40.963Z",
+    "verified": 2,
+    "files": 1,
+    "elapsedMsIncludingVerification": 97679
+  }
+}

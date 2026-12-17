@@ -1,0 +1,177 @@
+--- a/src/wire/streaming.ts
++++ b/src/wire/streaming.ts
+@@ -44,7 +44,12 @@
+  */
+ 
+ import * as pako from 'pako'
+-import { sha1 } from '../utils/sha1'
++import { sha1, StreamingSHA1 } from '../utils/sha1'
++// pako 2.1.0 has no TS declarations for the single-member API.
++// @ts-expect-error Internal pako API
++import zlib from 'pako/lib/zlib/inflate.js'
++// @ts-expect-error Internal pako API
++import ZStream from 'pako/lib/zlib/zstream.js'
+ import { MAX_PKT_LINE_DATA } from './pkt-line'
+ import { PackObjectType, encodeTypeAndSize } from '../pack/format'
+ import type { ObjectType } from '../types/objects'
+@@ -729,7 +734,7 @@
+  * Options for the streaming pack reader.
+  */
+ export interface StreamingPackReaderOptions {
+-  /** Callback for each parsed object */
++  /** Stage only. Publish after successful close, discard on abort/error. */
+   onObject?: (obj: {
+     sha: string
+     type: ObjectType
+@@ -780,6 +785,7 @@
+   options: StreamingPackReaderOptions = {}
+ ): WritableStream<Uint8Array> {
+   let buffer = new Uint8Array(0)
++  const checksum = new StreamingSHA1()
+   let headerParsed = false
+   let objectCount = 0
+   let objectsParsed = 0
+@@ -812,13 +818,14 @@
+         }
+ 
+         objectCount = view.getUint32(8, false)
++        checksum.update(buffer.subarray(0, 12))
+         headerParsed = true
+         buffer = buffer.subarray(12)
+       }
+ 
+       // Parse objects while we have complete ones
+       while (headerParsed && objectsParsed < objectCount && buffer.length > 0) {
+-        const parseResult = tryParseObject(buffer, objectsParsed)
++        const parseResult = tryParseObject(buffer, bytesProcessed - buffer.length)
+         if (!parseResult) break
+ 
+         const { type, data, consumed, offset, baseOffset, baseSha } = parseResult
+@@ -866,6 +873,8 @@
+           }
+         }
+ 
++        if (!resolvedType) throw new Error('Unresolved delta')
++        checksum.update(buffer.subarray(0, consumed))
+         buffer = buffer.subarray(consumed)
+         objectsParsed++
+ 
+@@ -873,6 +882,15 @@
+           options.onProgress(bytesProcessed, undefined)
+         }
+       }
++      if (objectsParsed === objectCount && headerParsed && buffer.length > 20) {
++        throw new Error('Trailing pack data')
++      }
++    },
++    close() {
++      if (!headerParsed || objectsParsed !== objectCount || buffer.length !== 20) {
++        throw new Error('Incomplete pack or unresolved base')
++      }
++      if (!checksum.digest().every((b, i) => b === buffer[i])) throw new Error('Bad pack checksum')
+     },
+   })
+ }
+@@ -883,7 +901,7 @@
+  */
+ function tryParseObject(
+   buffer: Uint8Array,
+-  objectIndex: number
++  startOffset: number
+ ): {
+   type: PackTypeString
+   data: Uint8Array
+@@ -895,7 +913,6 @@
+   if (buffer.length < 2) return null
+ 
+   let offset = 0
+-  const startOffset = objectIndex // Simplified; real impl tracks byte offsets
+ 
+   // Decode type and size
+   let byte = buffer[offset++]!
+@@ -906,7 +923,8 @@
+   while (byte & 0x80) {
+     if (offset >= buffer.length) return null
+     byte = buffer[offset++]!
+-    size |= (byte & 0x7f) << shift
++    if (shift > 25) throw new Error('Oversized header')
++    size += (byte & 0x7f) * 2 ** shift
+     shift += 7
+   }
+ 
+@@ -925,6 +943,7 @@
+       byte = buffer[offset++]!
+       baseOffset = (baseOffset << 7) | (byte & 0x7f)
+     }
++    baseOffset = startOffset - baseOffset
+   } else if (type === 7) {
+     // REF_DELTA
+     if (offset + 20 > buffer.length) return null
+@@ -935,43 +954,31 @@
+     offset += 20
+   }
+ 
+-  // Try to decompress
++  // Decode exactly one zlib member. pako.inflate can attempt to join members.
++  // This bounded fix still retries incomplete prefixes and caches earlier objects.
++  if (offset === buffer.length) return null
++  if (size > 8 * 1024 * 1024) throw new Error('Object exceeds reader limit')
++  const strm = new ZStream()
++  if (zlib.inflateInit(strm) !== 0) throw new Error('Cannot initialize zlib')
+   try {
+-    // Attempt decompression with increasing buffer sizes
+-    for (let tryLen = Math.min(size + 20, buffer.length - offset); tryLen <= buffer.length - offset; tryLen++) {
+-      try {
+-        const compressed = buffer.subarray(offset, offset + tryLen)
+-        const decompressed = pako.inflate(compressed)
+-        if (decompressed.length === size) {
+-          const typeStr = packTypeToString(type)
+-          const result: {
+-            type: PackTypeString
+-            data: Uint8Array
+-            consumed: number
+-            offset: number
+-            baseOffset?: number
+-            baseSha?: string
+-          } = {
+-            type: typeStr,
+-            data: decompressed,
+-            consumed: offset + tryLen,
+-            offset: startOffset,
+-          }
+-          if (baseOffset !== undefined) {
+-            result.baseOffset = baseOffset
+-          }
+-          if (baseSha !== undefined) {
+-            result.baseSha = baseSha
+-          }
+-          return result
+-        }
+-      } catch {
+-        // Continue trying with more data
+-      }
+-    }
+-    return null
+-  } catch {
+-    return null
++    strm.input = buffer.subarray(offset)
++    strm.avail_in = strm.input.length
++    strm.output = new Uint8Array(size + 1)
++    strm.avail_out = size + 1
++    const status = zlib.inflate(strm, 0)
++    if (strm.total_out > size) throw new Error('Excess object data')
++    if (status === 0) return null
++    if (status !== 1 || strm.total_out !== size) throw new Error('Bad zlib member')
++    return {
++      type: packTypeToString(type),
++      data: strm.output.subarray(0, size),
++      consumed: offset + strm.next_in,
++      offset: startOffset,
++      ...(baseOffset === undefined ? {} : { baseOffset }),
++      ...(baseSha === undefined ? {} : { baseSha }),
++    }
++  } finally {
++    zlib.inflateEnd(strm)
+   }
+ }
+ 

@@ -12,7 +12,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "test:r2-sql": "node --experimental-strip-types --test test/r2-sql.test.ts"
   },
   "dependencies": {
     "@dotdo/types": "workspace:*",

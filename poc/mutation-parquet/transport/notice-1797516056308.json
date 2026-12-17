@@ -1,0 +1,410 @@
+{
+  "start": "2026-12-17T13:56:19.444Z",
+  "run": "m7cdbeddc04c4b9acfd398b18",
+  "width": 4000,
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 14,
+    "workerAbsent": true,
+    "pipelinesAbsent": true,
+    "streamsAbsent": true,
+    "outputsAbsent": 0,
+    "priorFilesPresent": 20,
+    "bucketAbsent": true
+  },
+  "arms": [
+    {
+      "mode": "raw",
+      "wave": 0,
+      "count": 24000,
+      "elapsedMs": 2752,
+      "rate": 8721,
+      "jobs": [
+        {
+          "mode": "raw",
+          "wave": "0",
+          "lane": "0",
+          "tag": "m7cdbeddc04c4b9acfd398b18-raw-0",
+          "batches": [
+            {
+              "start": 0,
+              "sentMs": 1797515834763,
+              "endMs": 1797515836649,
+              "sendMs": 1886,
+              "totalMs": 1886,
+              "rows": 4000
+            },
+            {
+              "start": 4000,
+              "sentMs": 1797515834763,
+              "endMs": 1797515836611,
+              "sendMs": 1848,
+              "totalMs": 1848,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1886,
+          "clientMs": 2752
+        },
+        {
+          "mode": "raw",
+          "wave": "0",
+          "lane": "1",
+          "tag": "m7cdbeddc04c4b9acfd398b18-raw-0",
+          "batches": [
+            {
+              "start": 8000,
+              "sentMs": 1797515834032,
+              "endMs": 1797515836673,
+              "sendMs": 2641,
+              "totalMs": 2641,
+              "rows": 4000
+            },
+            {
+              "start": 12000,
+              "sentMs": 1797515834032,
+              "endMs": 1797515836673,
+              "sendMs": 2641,
+              "totalMs": 2641,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 2641,
+          "clientMs": 2752
+        },
+        {
+          "mode": "raw",
+          "wave": "0",
+          "lane": "2",
+          "tag": "m7cdbeddc04c4b9acfd398b18-raw-0",
+          "batches": [
+            {
+              "start": 16000,
+              "sentMs": 1797515834443,
+              "endMs": 1797515836647,
+              "sendMs": 2204,
+              "totalMs": 2204,
+              "rows": 4000
+            },
+            {
+              "start": 20000,
+              "sentMs": 1797515834443,
+              "endMs": 1797515836647,
+              "sendMs": 2204,
+              "totalMs": 2204,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 2204,
+          "clientMs": 2752
+        }
+      ]
+    },
+    {
+      "mode": "ref",
+      "wave": 0,
+      "count": 24000,
+      "elapsedMs": 1664,
+      "rate": 14423,
+      "jobs": [
+        {
+          "mode": "ref",
+          "wave": "0",
+          "lane": "0",
+          "tag": "m7cdbeddc04c4b9acfd398b18-ref-0",
+          "batches": [
+            {
+              "start": 0,
+              "sentMs": 1797515836849,
+              "endMs": 1797515838276,
+              "hash": "b77ea7a570362f5f9c0382fc99cb4ffa0bc2e666565f662fc7739f43ce5a7e0e",
+              "putMs": 594,
+              "sendMs": 833,
+              "totalMs": 1427,
+              "rows": 4000
+            },
+            {
+              "start": 4000,
+              "sentMs": 1797515836849,
+              "endMs": 1797515838275,
+              "hash": "9167fbef8833751c211779be61af41de16bc3d99c00c0df20368917bcbd17ef6",
+              "putMs": 549,
+              "sendMs": 877,
+              "totalMs": 1426,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1427,
+          "clientMs": 1664
+        },
+        {
+          "mode": "ref",
+          "wave": "0",
+          "lane": "1",
+          "tag": "m7cdbeddc04c4b9acfd398b18-ref-0",
+          "batches": [
+            {
+              "start": 8000,
+              "sentMs": 1797515836831,
+              "endMs": 1797515837755,
+              "hash": "e365ff94ba929598d8ba52dd3a34630c2b3fa2bbb353ea3211c3bf06eed763de",
+              "putMs": 501,
+              "sendMs": 423,
+              "totalMs": 924,
+              "rows": 4000
+            },
+            {
+              "start": 12000,
+              "sentMs": 1797515836831,
+              "endMs": 1797515838292,
+              "hash": "d1fab0d7cf2a2bf667ec2f90535b6f0b79e455b0820de1866833090faf74e886",
+              "putMs": 920,
+              "sendMs": 541,
+              "totalMs": 1461,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1461,
+          "clientMs": 1662
+        },
+        {
+          "mode": "ref",
+          "wave": "0",
+          "lane": "2",
+          "tag": "m7cdbeddc04c4b9acfd398b18-ref-0",
+          "batches": [
+            {
+              "start": 16000,
+              "sentMs": 1797515836853,
+              "endMs": 1797515837779,
+              "hash": "650deefdda3b7442a00d5bceb30380a362ea7faf9000a0cd63028a681e926689",
+              "putMs": 505,
+              "sendMs": 421,
+              "totalMs": 926,
+              "rows": 4000
+            },
+            {
+              "start": 20000,
+              "sentMs": 1797515836853,
+              "endMs": 1797515837778,
+              "hash": "1d8007d21444ac6570570a6e4f3df32083dd1a2a0b8f60fddc9e96c05c1884bd",
+              "putMs": 544,
+              "sendMs": 381,
+              "totalMs": 925,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 926,
+          "clientMs": 1182
+        }
+      ]
+    },
+    {
+      "mode": "ref",
+      "wave": 1,
+      "count": 24000,
+      "elapsedMs": 1487,
+      "rate": 16140,
+      "jobs": [
+        {
+          "mode": "ref",
+          "wave": "1",
+          "lane": "0",
+          "tag": "m7cdbeddc04c4b9acfd398b18-ref-1",
+          "batches": [
+            {
+              "start": 0,
+              "sentMs": 1797515838437,
+              "endMs": 1797515839794,
+              "hash": "76fa977109df444fa84cdec03b308ba4008486c8489b9cde07468566c1688595",
+              "putMs": 623,
+              "sendMs": 734,
+              "totalMs": 1357,
+              "rows": 4000
+            },
+            {
+              "start": 4000,
+              "sentMs": 1797515838437,
+              "endMs": 1797515839288,
+              "hash": "fb253ab66519233553f0a5377faa4c6a825a032516d6e38963e9e00518bd2998",
+              "putMs": 515,
+              "sendMs": 336,
+              "totalMs": 851,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1357,
+          "clientMs": 1482
+        },
+        {
+          "mode": "ref",
+          "wave": "1",
+          "lane": "1",
+          "tag": "m7cdbeddc04c4b9acfd398b18-ref-1",
+          "batches": [
+            {
+              "start": 8000,
+              "sentMs": 1797515838545,
+              "endMs": 1797515839805,
+              "hash": "1c8d149f7eb77f8b00db94385a3b0d3a2aac51ad3d30649fb7301a01ee1f9388",
+              "putMs": 537,
+              "sendMs": 723,
+              "totalMs": 1260,
+              "rows": 4000
+            },
+            {
+              "start": 12000,
+              "sentMs": 1797515838545,
+              "endMs": 1797515839805,
+              "hash": "a19a13a798b4e49bb82b897e526a3c03379155a7e1a61e5787b45e941e38c8fd",
+              "putMs": 549,
+              "sendMs": 711,
+              "totalMs": 1260,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1260,
+          "clientMs": 1487
+        },
+        {
+          "mode": "ref",
+          "wave": "1",
+          "lane": "2",
+          "tag": "m7cdbeddc04c4b9acfd398b18-ref-1",
+          "batches": [
+            {
+              "start": 16000,
+              "sentMs": 1797515838502,
+              "endMs": 1797515839804,
+              "hash": "ed883bafb07c300c3525c5ae38a30771f634cf2b62e6bd2cd7968773b65dec0d",
+              "putMs": 513,
+              "sendMs": 789,
+              "totalMs": 1302,
+              "rows": 4000
+            },
+            {
+              "start": 20000,
+              "sentMs": 1797515838502,
+              "endMs": 1797515839804,
+              "hash": "d0c5647439b131b98098ded2c1ec401381cac6f373ac6e94c7490e1f65e04456",
+              "putMs": 540,
+              "sendMs": 762,
+              "totalMs": 1302,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1302,
+          "clientMs": 1487
+        }
+      ]
+    },
+    {
+      "mode": "raw",
+      "wave": 1,
+      "count": 24000,
+      "elapsedMs": 1742,
+      "rate": 13777,
+      "jobs": [
+        {
+          "mode": "raw",
+          "wave": "1",
+          "lane": "0",
+          "tag": "m7cdbeddc04c4b9acfd398b18-raw-1",
+          "batches": [
+            {
+              "start": 0,
+              "sentMs": 1797515839927,
+              "endMs": 1797515841502,
+              "sendMs": 1575,
+              "totalMs": 1575,
+              "rows": 4000
+            },
+            {
+              "start": 4000,
+              "sentMs": 1797515839927,
+              "endMs": 1797515841501,
+              "sendMs": 1574,
+              "totalMs": 1574,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1575,
+          "clientMs": 1742
+        },
+        {
+          "mode": "raw",
+          "wave": "1",
+          "lane": "1",
+          "tag": "m7cdbeddc04c4b9acfd398b18-raw-1",
+          "batches": [
+            {
+              "start": 8000,
+              "sentMs": 1797515839927,
+              "endMs": 1797515841523,
+              "sendMs": 1596,
+              "totalMs": 1596,
+              "rows": 4000
+            },
+            {
+              "start": 12000,
+              "sentMs": 1797515839927,
+              "endMs": 1797515841524,
+              "sendMs": 1597,
+              "totalMs": 1597,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1597,
+          "clientMs": 1741
+        },
+        {
+          "mode": "raw",
+          "wave": "1",
+          "lane": "2",
+          "tag": "m7cdbeddc04c4b9acfd398b18-raw-1",
+          "batches": [
+            {
+              "start": 16000,
+              "sentMs": 1797515839927,
+              "endMs": 1797515841533,
+              "sendMs": 1606,
+              "totalMs": 1606,
+              "rows": 4000
+            },
+            {
+              "start": 20000,
+              "sentMs": 1797515839927,
+              "endMs": 1797515841533,
+              "sendMs": 1606,
+              "totalMs": 1606,
+              "rows": 4000
+            }
+          ],
+          "colo": "CMH",
+          "elapsedMs": 1606,
+          "clientMs": 1741
+        }
+      ]
+    }
+  ],
+  "files": [],
+  "result": {
+    "complete": false,
+    "verified": 0,
+    "notices": 0,
+    "rows": 0
+  },
+  "failure": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   complete: false,\n+   notices: 0,\n+   rows: 0,\n+   verified: 0\n-   co",
+  "finish": "2026-12-17T14:00:56.308Z"
+}

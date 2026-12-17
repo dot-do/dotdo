@@ -1,0 +1,1385 @@
+{
+  "node": "v26.9.0",
+  "sourceBuckets": 1,
+  "initialEdges": 8182,
+  "batch": 100,
+  "durationScope": "Local Miniflare ingestion through flush, excluding verification reads and startup",
+  "layouts": [
+    {
+      "policy": {
+        "defaults": {
+          "maxDeltas": 0,
+          "compactRatio": 0.25,
+          "reverseEdges": "local",
+          "reverseMinRows": 1
+        },
+        "reverse": {
+          "buckets": 2,
+          "maxDeltas": 4,
+          "compactRatio": 0.25
+        }
+      },
+      "initial": {
+        "mutations": 8192,
+        "durationMs": 841.62,
+        "sourceParquetBytes": 2772118,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 2,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 646,
+        "reverseHeadBytes": 0,
+        "headBytes": 646,
+        "headPuts": 1,
+        "puts": 3
+      },
+      "documentEdits": {
+        "mutations": 12,
+        "durationMs": 1502.19,
+        "sourceParquetBytes": 30629438,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 12,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 7752,
+        "reverseHeadBytes": 0,
+        "headBytes": 7752,
+        "headPuts": 12,
+        "puts": 24
+      },
+      "edgeEdits": {
+        "mutations": 4,
+        "durationMs": 779.49,
+        "sourceParquetBytes": 11089236,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 8,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 2584,
+        "reverseHeadBytes": 0,
+        "headBytes": 2584,
+        "headPuts": 4,
+        "puts": 12
+      },
+      "updates": {
+        "mutations": 16,
+        "durationMs": 2281.68,
+        "sourceParquetBytes": 41718674,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 20,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 10336,
+        "reverseHeadBytes": 0,
+        "headBytes": 10336,
+        "headPuts": 16,
+        "puts": 36
+      },
+      "total": {
+        "mutations": 8208,
+        "durationMs": 3123.29,
+        "sourceParquetBytes": 44490792,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 22,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 10982,
+        "reverseHeadBytes": 0,
+        "headBytes": 10982,
+        "headPuts": 17,
+        "puts": 39
+      },
+      "reads": [
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p000101"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 32,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 51663,
+            "footerBytes": 43566,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p006712"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 32,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 51719,
+            "footerBytes": 43566,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50699,
+            "footerBytes": 48096,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50621,
+            "footerBytes": 48096,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50710,
+            "footerBytes": 48095,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50627,
+            "footerBytes": 48095,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50724,
+            "footerBytes": 48098,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50639,
+            "footerBytes": 48098,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50725,
+            "footerBytes": 48098,
+            "headBytes": 646
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 64,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 50640,
+            "footerBytes": 48098,
+            "headBytes": 646
+          }
+        }
+      ]
+    },
+    {
+      "policy": {
+        "defaults": {
+          "maxDeltas": 4,
+          "compactRatio": 0.25,
+          "reverseEdges": "local",
+          "reverseMinRows": 1
+        },
+        "reverse": {
+          "buckets": 2,
+          "maxDeltas": 4,
+          "compactRatio": 0.25
+        }
+      },
+      "initial": {
+        "mutations": 8192,
+        "durationMs": 783.96,
+        "sourceParquetBytes": 2772118,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 2,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 646,
+        "reverseHeadBytes": 0,
+        "headBytes": 646,
+        "headPuts": 1,
+        "puts": 3
+      },
+      "documentEdits": {
+        "mutations": 12,
+        "durationMs": 71.03,
+        "sourceParquetBytes": 31205,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 12,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 13398,
+        "reverseHeadBytes": 0,
+        "headBytes": 13398,
+        "headPuts": 12,
+        "puts": 24
+      },
+      "edgeEdits": {
+        "mutations": 4,
+        "durationMs": 30.33,
+        "sourceParquetBytes": 18926,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 8,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 6346,
+        "reverseHeadBytes": 0,
+        "headBytes": 6346,
+        "headPuts": 4,
+        "puts": 12
+      },
+      "updates": {
+        "mutations": 16,
+        "durationMs": 101.36,
+        "sourceParquetBytes": 50131,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 20,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 19744,
+        "reverseHeadBytes": 0,
+        "headBytes": 19744,
+        "headPuts": 16,
+        "puts": 36
+      },
+      "total": {
+        "mutations": 8208,
+        "durationMs": 885.32,
+        "sourceParquetBytes": 2822249,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 22,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 20390,
+        "reverseHeadBytes": 0,
+        "headBytes": 20390,
+        "headPuts": 17,
+        "puts": 39
+      },
+      "reads": [
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p000101"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 4,
+            "selected": 1,
+            "ranges": 5,
+            "bytes": 6559,
+            "footerBytes": 5777,
+            "headBytes": 1382
+          }
+        },
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p006712"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1771,
+            "footerBytes": 1421,
+            "headBytes": 1382
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 65,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 51979,
+            "footerBytes": 48968,
+            "headBytes": 1057
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 65,
+            "selected": 1,
+            "ranges": 3,
+            "bytes": 49414,
+            "footerBytes": 48968,
+            "headBytes": 1057
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 3,
+            "groups": 66,
+            "selected": 3,
+            "ranges": 6,
+            "bytes": 53347,
+            "footerBytes": 49884,
+            "headBytes": 1410
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 3,
+            "groups": 66,
+            "selected": 2,
+            "ranges": 5,
+            "bytes": 50782,
+            "footerBytes": 49884,
+            "headBytes": 1410
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 67,
+            "selected": 4,
+            "ranges": 8,
+            "bytes": 54699,
+            "footerBytes": 50796,
+            "headBytes": 1763
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 4,
+            "groups": 67,
+            "selected": 2,
+            "ranges": 6,
+            "bytes": 51694,
+            "footerBytes": 50796,
+            "headBytes": 1763
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 68,
+            "selected": 5,
+            "ranges": 10,
+            "bytes": 56067,
+            "footerBytes": 51712,
+            "headBytes": 2116
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 68,
+            "selected": 3,
+            "ranges": 8,
+            "bytes": 53062,
+            "footerBytes": 51712,
+            "headBytes": 2116
+          }
+        }
+      ]
+    },
+    {
+      "policy": {
+        "defaults": {
+          "maxDeltas": 4,
+          "compactRatio": 0.25,
+          "reverseEdges": "global",
+          "reverseMinRows": 1
+        },
+        "reverse": {
+          "buckets": 2,
+          "maxDeltas": 4,
+          "compactRatio": 0.25
+        }
+      },
+      "initial": {
+        "mutations": 8192,
+        "durationMs": 743.85,
+        "sourceParquetBytes": 2662303,
+        "reverseParquetBytes": 118406,
+        "sourceParquetPuts": 2,
+        "reverseParquetPuts": 2,
+        "sourceHeadBytes": 646,
+        "reverseHeadBytes": 503,
+        "headBytes": 1149,
+        "headPuts": 2,
+        "puts": 6
+      },
+      "documentEdits": {
+        "mutations": 12,
+        "durationMs": 101.69,
+        "sourceParquetBytes": 31205,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 12,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 13398,
+        "reverseHeadBytes": 0,
+        "headBytes": 13398,
+        "headPuts": 12,
+        "puts": 24
+      },
+      "edgeEdits": {
+        "mutations": 4,
+        "durationMs": 44.75,
+        "sourceParquetBytes": 18735,
+        "reverseParquetBytes": 6334,
+        "sourceParquetPuts": 8,
+        "reverseParquetPuts": 4,
+        "sourceHeadBytes": 6342,
+        "reverseHeadBytes": 4412,
+        "headBytes": 10754,
+        "headPuts": 8,
+        "puts": 20
+      },
+      "updates": {
+        "mutations": 16,
+        "durationMs": 146.44,
+        "sourceParquetBytes": 49940,
+        "reverseParquetBytes": 6334,
+        "sourceParquetPuts": 20,
+        "reverseParquetPuts": 4,
+        "sourceHeadBytes": 19740,
+        "reverseHeadBytes": 4412,
+        "headBytes": 24152,
+        "headPuts": 20,
+        "puts": 44
+      },
+      "total": {
+        "mutations": 8208,
+        "durationMs": 890.28,
+        "sourceParquetBytes": 2712243,
+        "reverseParquetBytes": 124740,
+        "sourceParquetPuts": 22,
+        "reverseParquetPuts": 6,
+        "sourceHeadBytes": 20386,
+        "reverseHeadBytes": 4915,
+        "headBytes": 25301,
+        "headPuts": 22,
+        "puts": 50
+      },
+      "reads": [
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p000101"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 4,
+            "selected": 1,
+            "ranges": 5,
+            "bytes": 6559,
+            "footerBytes": 5777,
+            "headBytes": 1382
+          }
+        },
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p006712"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1771,
+            "footerBytes": 1421,
+            "headBytes": 1382
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 33,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 27852,
+            "footerBytes": 24980,
+            "headBytes": 1056
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 17,
+            "selected": 1,
+            "ranges": 3,
+            "bytes": 14848,
+            "footerBytes": 14297,
+            "reverseHeadBytes": 749,
+            "pendingFiles": 0,
+            "indexedScopes": 1,
+            "headBytes": 1056
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 3,
+            "groups": 34,
+            "selected": 3,
+            "ranges": 6,
+            "bytes": 29175,
+            "footerBytes": 25915,
+            "headBytes": 1409
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 3,
+            "groups": 18,
+            "selected": 2,
+            "ranges": 5,
+            "bytes": 16442,
+            "footerBytes": 15329,
+            "reverseHeadBytes": 985,
+            "pendingFiles": 0,
+            "indexedScopes": 1,
+            "headBytes": 1409
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 35,
+            "selected": 4,
+            "ranges": 8,
+            "bytes": 30488,
+            "footerBytes": 26847,
+            "headBytes": 1762
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 4,
+            "groups": 19,
+            "selected": 2,
+            "ranges": 6,
+            "bytes": 17471,
+            "footerBytes": 16358,
+            "reverseHeadBytes": 1221,
+            "pendingFiles": 0,
+            "indexedScopes": 1,
+            "headBytes": 1762
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 36,
+            "selected": 5,
+            "ranges": 10,
+            "bytes": 31811,
+            "footerBytes": 27782,
+            "headBytes": 2115
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 20,
+            "selected": 3,
+            "ranges": 8,
+            "bytes": 19065,
+            "footerBytes": 17390,
+            "reverseHeadBytes": 1457,
+            "pendingFiles": 0,
+            "indexedScopes": 1,
+            "headBytes": 2115
+          }
+        }
+      ]
+    },
+    {
+      "policy": {
+        "defaults": {
+          "maxDeltas": 4,
+          "compactRatio": 0.25,
+          "reverseEdges": false,
+          "reverseMinRows": 1
+        },
+        "reverse": {
+          "buckets": 2,
+          "maxDeltas": 4,
+          "compactRatio": 0.25
+        }
+      },
+      "initial": {
+        "mutations": 8192,
+        "durationMs": 661.43,
+        "sourceParquetBytes": 2662303,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 2,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 643,
+        "reverseHeadBytes": 0,
+        "headBytes": 643,
+        "headPuts": 1,
+        "puts": 3
+      },
+      "documentEdits": {
+        "mutations": 12,
+        "durationMs": 136.36,
+        "sourceParquetBytes": 31205,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 12,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 13362,
+        "reverseHeadBytes": 0,
+        "headBytes": 13362,
+        "headPuts": 12,
+        "puts": 24
+      },
+      "edgeEdits": {
+        "mutations": 4,
+        "durationMs": 32.18,
+        "sourceParquetBytes": 18735,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 8,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 6330,
+        "reverseHeadBytes": 0,
+        "headBytes": 6330,
+        "headPuts": 4,
+        "puts": 12
+      },
+      "updates": {
+        "mutations": 16,
+        "durationMs": 168.54,
+        "sourceParquetBytes": 49940,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 20,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 19692,
+        "reverseHeadBytes": 0,
+        "headBytes": 19692,
+        "headPuts": 16,
+        "puts": 36
+      },
+      "total": {
+        "mutations": 8208,
+        "durationMs": 829.97,
+        "sourceParquetBytes": 2712243,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 22,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 20335,
+        "reverseHeadBytes": 0,
+        "headBytes": 20335,
+        "headPuts": 17,
+        "puts": 39
+      },
+      "reads": [
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p000101"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 4,
+            "selected": 1,
+            "ranges": 5,
+            "bytes": 6559,
+            "footerBytes": 5777,
+            "headBytes": 1379
+          }
+        },
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p006712"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1771,
+            "footerBytes": 1421,
+            "headBytes": 1379
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 33,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 27852,
+            "footerBytes": 24980,
+            "headBytes": 1053
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 33,
+            "selected": 1,
+            "ranges": 3,
+            "bytes": 25483,
+            "footerBytes": 24980,
+            "reverseHeadBytes": 0,
+            "pendingFiles": 2,
+            "indexedScopes": 0,
+            "headBytes": 1053
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 3,
+            "groups": 34,
+            "selected": 3,
+            "ranges": 6,
+            "bytes": 29175,
+            "footerBytes": 25915,
+            "headBytes": 1406
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 3,
+            "groups": 34,
+            "selected": 2,
+            "ranges": 5,
+            "bytes": 26924,
+            "footerBytes": 25915,
+            "reverseHeadBytes": 0,
+            "pendingFiles": 3,
+            "indexedScopes": 0,
+            "headBytes": 1406
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 35,
+            "selected": 4,
+            "ranges": 8,
+            "bytes": 30488,
+            "footerBytes": 26847,
+            "headBytes": 1759
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 4,
+            "groups": 35,
+            "selected": 2,
+            "ranges": 6,
+            "bytes": 27856,
+            "footerBytes": 26847,
+            "reverseHeadBytes": 0,
+            "pendingFiles": 4,
+            "indexedScopes": 0,
+            "headBytes": 1759
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 36,
+            "selected": 5,
+            "ranges": 10,
+            "bytes": 31811,
+            "footerBytes": 27782,
+            "headBytes": 2112
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 36,
+            "selected": 3,
+            "ranges": 8,
+            "bytes": 29297,
+            "footerBytes": 27782,
+            "reverseHeadBytes": 0,
+            "pendingFiles": 5,
+            "indexedScopes": 0,
+            "headBytes": 2112
+          }
+        }
+      ]
+    },
+    {
+      "policy": {
+        "defaults": {
+          "maxDeltas": 4,
+          "compactRatio": 0.25,
+          "reverseEdges": "global",
+          "reverseMinRows": 8
+        },
+        "reverse": {
+          "buckets": 2,
+          "maxDeltas": 4,
+          "compactRatio": 0.25
+        }
+      },
+      "initial": {
+        "mutations": 8192,
+        "durationMs": 739.39,
+        "sourceParquetBytes": 2662303,
+        "reverseParquetBytes": 118406,
+        "sourceParquetPuts": 2,
+        "reverseParquetPuts": 2,
+        "sourceHeadBytes": 646,
+        "reverseHeadBytes": 503,
+        "headBytes": 1149,
+        "headPuts": 2,
+        "puts": 6
+      },
+      "documentEdits": {
+        "mutations": 12,
+        "durationMs": 84.21,
+        "sourceParquetBytes": 31205,
+        "reverseParquetBytes": 0,
+        "sourceParquetPuts": 12,
+        "reverseParquetPuts": 0,
+        "sourceHeadBytes": 13398,
+        "reverseHeadBytes": 0,
+        "headBytes": 13398,
+        "headPuts": 12,
+        "puts": 24
+      },
+      "edgeEdits": {
+        "mutations": 4,
+        "durationMs": 37.12,
+        "sourceParquetBytes": 18735,
+        "reverseParquetBytes": 1611,
+        "sourceParquetPuts": 8,
+        "reverseParquetPuts": 1,
+        "sourceHeadBytes": 6342,
+        "reverseHeadBytes": 974,
+        "headBytes": 7316,
+        "headPuts": 5,
+        "puts": 14
+      },
+      "updates": {
+        "mutations": 16,
+        "durationMs": 121.32,
+        "sourceParquetBytes": 49940,
+        "reverseParquetBytes": 1611,
+        "sourceParquetPuts": 20,
+        "reverseParquetPuts": 1,
+        "sourceHeadBytes": 19740,
+        "reverseHeadBytes": 974,
+        "headBytes": 20714,
+        "headPuts": 17,
+        "puts": 38
+      },
+      "total": {
+        "mutations": 8208,
+        "durationMs": 860.71,
+        "sourceParquetBytes": 2712243,
+        "reverseParquetBytes": 120017,
+        "sourceParquetPuts": 22,
+        "reverseParquetPuts": 3,
+        "sourceHeadBytes": 20386,
+        "reverseHeadBytes": 1477,
+        "headBytes": 21863,
+        "headPuts": 19,
+        "puts": 44
+      },
+      "reads": [
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p000101"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 4,
+            "selected": 1,
+            "ranges": 5,
+            "bytes": 6559,
+            "footerBytes": 5777,
+            "headBytes": 1382
+          }
+        },
+        {
+          "seq": 8204,
+          "table": "docs",
+          "where": {
+            "id": "p006712"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1771,
+            "footerBytes": 1421,
+            "headBytes": 1382
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 33,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 27852,
+            "footerBytes": 24980,
+            "headBytes": 1056
+          }
+        },
+        {
+          "seq": 8205,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 17,
+            "selected": 1,
+            "ranges": 3,
+            "bytes": 14720,
+            "footerBytes": 14217,
+            "reverseHeadBytes": 503,
+            "pendingFiles": 1,
+            "indexedScopes": 1,
+            "headBytes": 1056
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 3,
+            "groups": 34,
+            "selected": 3,
+            "ranges": 6,
+            "bytes": 29175,
+            "footerBytes": 25915,
+            "headBytes": 1409
+          }
+        },
+        {
+          "seq": 8206,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 3,
+            "groups": 18,
+            "selected": 2,
+            "ranges": 5,
+            "bytes": 16161,
+            "footerBytes": 15152,
+            "reverseHeadBytes": 503,
+            "pendingFiles": 2,
+            "indexedScopes": 1,
+            "headBytes": 1409
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 4,
+            "groups": 35,
+            "selected": 4,
+            "ranges": 8,
+            "bytes": 30488,
+            "footerBytes": 26847,
+            "headBytes": 1762
+          }
+        },
+        {
+          "seq": 8207,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 0,
+          "stats": {
+            "files": 4,
+            "groups": 19,
+            "selected": 2,
+            "ranges": 6,
+            "bytes": 17093,
+            "footerBytes": 16084,
+            "reverseHeadBytes": 503,
+            "pendingFiles": 3,
+            "indexedScopes": 1,
+            "headBytes": 1762
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "out",
+            "id": "p000017",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 5,
+            "groups": 36,
+            "selected": 5,
+            "ranges": 10,
+            "bytes": 31811,
+            "footerBytes": 27782,
+            "headBytes": 2115
+          }
+        },
+        {
+          "seq": 8208,
+          "table": "rels",
+          "where": {
+            "dir": "in",
+            "id": "https://schema.org.ai/Dataset",
+            "verb": "near"
+          },
+          "rows": 1,
+          "stats": {
+            "files": 2,
+            "groups": 17,
+            "selected": 1,
+            "ranges": 3,
+            "bytes": 14909,
+            "footerBytes": 14299,
+            "reverseHeadBytes": 974,
+            "pendingFiles": 0,
+            "indexedScopes": 1,
+            "headBytes": 2115
+          }
+        }
+      ]
+    }
+  ]
+}

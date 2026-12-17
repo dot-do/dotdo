@@ -1,0 +1,291 @@
+{
+  "local": [
+    {
+      "length": 500,
+      "withEdge": true,
+      "offset": 0,
+      "ingest": {
+        "read": 999,
+        "written": 6007,
+        "result": {
+          "accepted": 500
+        }
+      },
+      "publish": {
+        "read": 3005,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 169052,
+          "headBytes": 618
+        }
+      }
+    },
+    {
+      "length": 100,
+      "withEdge": false,
+      "offset": 0,
+      "ingest": {
+        "read": 500,
+        "written": 502,
+        "result": {
+          "accepted": 100
+        }
+      },
+      "publish": {
+        "read": 303,
+        "written": 1,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 1,
+          "bytes": 32886,
+          "headBytes": 824
+        }
+      }
+    },
+    {
+      "length": 100,
+      "withEdge": true,
+      "offset": 0,
+      "ingest": {
+        "read": 700,
+        "written": 904,
+        "result": {
+          "accepted": 100
+        }
+      },
+      "publish": {
+        "read": 905,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 35642,
+          "headBytes": 1208
+        }
+      }
+    },
+    {
+      "length": 1,
+      "withEdge": true,
+      "offset": 100,
+      "ingest": {
+        "read": 7,
+        "written": 13,
+        "result": {
+          "accepted": 1
+        }
+      },
+      "publish": {
+        "read": 314,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 3498,
+          "headBytes": 1559
+        }
+      }
+    },
+    {
+      "length": 100,
+      "withEdge": true,
+      "offset": 101,
+      "ingest": {
+        "read": 700,
+        "written": 904,
+        "result": {
+          "accepted": 100
+        }
+      },
+      "publish": {
+        "read": 3608,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 169078,
+          "headBytes": 618
+        }
+      }
+    }
+  ],
+  "global": [
+    {
+      "length": 500,
+      "withEdge": true,
+      "offset": 0,
+      "ingest": {
+        "read": 999,
+        "written": 4507,
+        "result": {
+          "accepted": 500
+        }
+      },
+      "publish": {
+        "read": 2005,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 162389,
+          "headBytes": 617
+        }
+      },
+      "reverse": {
+        "heads": 2,
+        "ranges": 3,
+        "puts": 3,
+        "result": {
+          "written": 2,
+          "bytes": 7560,
+          "headBytes": 486,
+          "scopes": 1
+        }
+      }
+    },
+    {
+      "length": 100,
+      "withEdge": false,
+      "offset": 0,
+      "ingest": {
+        "read": 500,
+        "written": 502,
+        "result": {
+          "accepted": 100
+        }
+      },
+      "publish": {
+        "read": 303,
+        "written": 1,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 1,
+          "bytes": 32886,
+          "headBytes": 823
+        }
+      },
+      "reverse": {
+        "heads": 2,
+        "ranges": 0,
+        "puts": 0,
+        "result": {
+          "written": 0,
+          "bytes": 0,
+          "headBytes": 0,
+          "scopes": 0
+        }
+      }
+    },
+    {
+      "length": 100,
+      "withEdge": true,
+      "offset": 0,
+      "ingest": {
+        "read": 600,
+        "written": 704,
+        "result": {
+          "accepted": 100
+        }
+      },
+      "publish": {
+        "read": 605,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 35119,
+          "headBytes": 1206
+        }
+      },
+      "reverse": {
+        "heads": 2,
+        "ranges": 2,
+        "puts": 3,
+        "result": {
+          "written": 2,
+          "bytes": 3855,
+          "headBytes": 905,
+          "scopes": 1
+        }
+      }
+    },
+    {
+      "length": 1,
+      "withEdge": true,
+      "offset": 100,
+      "ingest": {
+        "read": 6,
+        "written": 11,
+        "result": {
+          "accepted": 1
+        }
+      },
+      "publish": {
+        "read": 211,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 3275,
+          "headBytes": 1557
+        }
+      },
+      "reverse": {
+        "heads": 2,
+        "ranges": 2,
+        "puts": 2,
+        "result": {
+          "written": 1,
+          "bytes": 1214,
+          "headBytes": 1140,
+          "scopes": 1
+        }
+      }
+    },
+    {
+      "length": 100,
+      "withEdge": true,
+      "offset": 101,
+      "ingest": {
+        "read": 600,
+        "written": 704,
+        "result": {
+          "accepted": 100
+        }
+      },
+      "publish": {
+        "read": 2407,
+        "written": 2,
+        "result": {
+          "ns": "test.example/cost",
+          "branch": "main",
+          "written": 2,
+          "bytes": 162455,
+          "headBytes": 617
+        }
+      },
+      "reverse": {
+        "heads": 2,
+        "ranges": 13,
+        "puts": 3,
+        "result": {
+          "written": 2,
+          "bytes": 7555,
+          "headBytes": 486,
+          "scopes": 1
+        }
+      }
+    }
+  ]
+}

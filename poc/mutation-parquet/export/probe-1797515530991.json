@@ -1,0 +1,14 @@
+{
+  "start": "2026-12-17T13:51:20.676Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 3,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "probes": [],
+  "trials": [],
+  "ok": false,
+  "reason": "Worker invocation HTTP 500",
+  "finish": "2026-12-17T13:52:10.991Z"
+}

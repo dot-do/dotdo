@@ -1,0 +1,71 @@
+{
+  "start": "2026-12-17T14:03:07.487Z",
+  "settle": true,
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 7,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "calls": [
+    {
+      "label": "bookmarkA",
+      "ageMs": 78030,
+      "status": 200,
+      "bytes": 17166,
+      "ms": 1056,
+      "sameBookmark": true,
+      "sameContent": true,
+      "walBytes": 12392
+    },
+    {
+      "label": "bookmarkB",
+      "ageMs": 75028,
+      "status": 200,
+      "bytes": 21286,
+      "ms": 888,
+      "sameBookmark": true,
+      "sameContent": true,
+      "walBytes": 16512
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 164449,
+      "status": 200,
+      "bytes": 17166,
+      "ms": 1821,
+      "sameBookmark": true,
+      "sameContent": true,
+      "walBytes": 12392
+    }
+  ],
+  "verified": {
+    "bookmarkA": {
+      "rows": 3,
+      "sha256": "57c9ebca6d53077cc8c7e8a3e5cd7c064bc3443edfd54f2ca9a2dbea5faf1e4c"
+    },
+    "bookmarkB": {
+      "rows": 3,
+      "sha256": "df5ab0044cd6c950020ce5903d6656d489136284b5dcc19b0ef9feea6ee11041"
+    },
+    "timestamp": {
+      "rows": 3,
+      "sha256": "57c9ebca6d53077cc8c7e8a3e5cd7c064bc3443edfd54f2ca9a2dbea5faf1e4c"
+    }
+  },
+  "cuts": {
+    "a": 1797516236243,
+    "timestamp": "2026-12-17T14:05:20.000Z",
+    "b": 1797516324706
+  },
+  "branch": {
+    "from": "bookmarkA",
+    "separateObject": true,
+    "sourceUnchanged": true,
+    "before": "57c9ebca6d53077cc8c7e8a3e5cd7c064bc3443edfd54f2ca9a2dbea5faf1e4c",
+    "after": "b9006f263cfa6966855a4593f192661dcf6e4631a8b25bc3d5a2a49a9ae71852",
+    "source": "df5ab0044cd6c950020ce5903d6656d489136284b5dcc19b0ef9feea6ee11041"
+  },
+  "ok": true,
+  "end": "2026-12-17T14:06:46.409Z"
+}

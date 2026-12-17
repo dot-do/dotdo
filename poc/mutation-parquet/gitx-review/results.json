@@ -1,0 +1,256 @@
+{
+  "version": {
+    "submodule": "dff82232161baef14de6984ae9fc66952f4cc389",
+    "sibling": "daad28e6eb69be234020f557e0b67afd251f64de",
+    "bundleSha256": "48e702f612973c92c78c2245237988390f8bf5f06986106b19130e1f916b131a"
+  },
+  "node": "v22.23.3",
+  "git": "git version 2.54.0 (Apple Git-157)",
+  "cases": [
+    {
+      "count": 4,
+      "bytes": 65536,
+      "objects": 6,
+      "inputBytes": 262535,
+      "ingestMs": 13.833,
+      "sizes": {
+        "raw": 262456,
+        "compressed": 262487,
+        "maxCompressed": 65562
+      },
+      "stats": {
+        "submodule": {
+          "bytes": 262535,
+          "digest": "6a45856a254814cdb11d29fe09711a130042fa43567bd5ebc3cc457704fcab3a",
+          "verified": 6,
+          "runs": [
+            16.164,
+            17.488,
+            9.537,
+            9.437,
+            9.443,
+            8.37,
+            9.379
+          ],
+          "medianMs": 9.443,
+          "firstPayloadMs": 9.333
+        },
+        "sibling": {
+          "bytes": 262535,
+          "digest": "9a31abecbd92e1b7e0ea93c7591d48996ef657259b340d1870a2da69462d953a",
+          "verified": 6,
+          "runs": [
+            12.093,
+            9.73,
+            10.015,
+            9.646,
+            9.246,
+            8.482,
+            10.367
+          ],
+          "medianMs": 9.73,
+          "firstPayloadMs": 9.625
+        },
+        "siblingStreaming": {
+          "bytes": 262535,
+          "digest": "6a45856a254814cdb11d29fe09711a130042fa43567bd5ebc3cc457704fcab3a",
+          "verified": 6,
+          "runs": [
+            9.969,
+            10.011,
+            9.573,
+            9.951,
+            9.009,
+            9.247,
+            9.783
+          ],
+          "medianMs": 9.783,
+          "firstPayloadMs": 9.652
+        },
+        "reuse": {
+          "bytes": 262535,
+          "digest": "6a45856a254814cdb11d29fe09711a130042fa43567bd5ebc3cc457704fcab3a",
+          "verified": 6,
+          "runs": [
+            3.802,
+            3.382,
+            3.209,
+            3.301,
+            2.986,
+            3.06,
+            3.333
+          ],
+          "medianMs": 3.301,
+          "firstPayloadMs": 0.829
+        },
+        "nativeRecompress": {
+          "bytes": 262535,
+          "digest": "6a45856a254814cdb11d29fe09711a130042fa43567bd5ebc3cc457704fcab3a",
+          "verified": 6,
+          "runs": [
+            10.906,
+            8.919,
+            8.149,
+            7.976,
+            7.553,
+            9.355,
+            8.35
+          ],
+          "medianMs": 8.35,
+          "firstPayloadMs": 2.09
+        },
+        "nativeReuse": {
+          "bytes": 262535,
+          "digest": "6a45856a254814cdb11d29fe09711a130042fa43567bd5ebc3cc457704fcab3a",
+          "verified": 6,
+          "runs": [
+            0.317,
+            0.368,
+            0.281,
+            0.279,
+            0.399,
+            0.267,
+            0.292
+          ],
+          "medianMs": 0.292,
+          "firstPayloadMs": 0.062
+        }
+      }
+    },
+    {
+      "count": 64,
+      "bytes": 65536,
+      "objects": 66,
+      "inputBytes": 4197882,
+      "ingestMs": 106.288,
+      "sizes": {
+        "raw": 4196890,
+        "compressed": 4197653,
+        "maxCompressed": 65562
+      },
+      "stats": {
+        "submodule": {
+          "bytes": 4197882,
+          "digest": "d67bc95cb917c4a5299f60241e1e1246a768a81dd2819d98ab727a5baa433d64",
+          "verified": 66,
+          "runs": [
+            136.645,
+            134.465,
+            135.122,
+            135.7,
+            135.255,
+            136.137,
+            135.643
+          ],
+          "medianMs": 135.643,
+          "firstPayloadMs": 134.124
+        },
+        "sibling": {
+          "bytes": 4197882,
+          "digest": "4623afa845e514eb803e58771f7de88bea2862eadd42e0463a95118d309181cd",
+          "verified": 66,
+          "runs": [
+            136.338,
+            136.288,
+            135.554,
+            134.469,
+            136.227,
+            135.436,
+            135.592
+          ],
+          "medianMs": 135.592,
+          "firstPayloadMs": 134.067
+        },
+        "siblingStreaming": {
+          "bytes": 4197882,
+          "digest": "d67bc95cb917c4a5299f60241e1e1246a768a81dd2819d98ab727a5baa433d64",
+          "verified": 66,
+          "runs": [
+            140.402,
+            138.739,
+            138.138,
+            137.556,
+            137.921,
+            137.679,
+            135.87
+          ],
+          "medianMs": 137.921,
+          "firstPayloadMs": 136.179
+        },
+        "reuse": {
+          "bytes": 4197882,
+          "digest": "d67bc95cb917c4a5299f60241e1e1246a768a81dd2819d98ab727a5baa433d64",
+          "verified": 66,
+          "runs": [
+            47.883,
+            48.356,
+            47.517,
+            47.367,
+            47.976,
+            48.79,
+            48.023
+          ],
+          "medianMs": 47.976,
+          "firstPayloadMs": 0.785
+        },
+        "nativeRecompress": {
+          "bytes": 4197882,
+          "digest": "d67bc95cb917c4a5299f60241e1e1246a768a81dd2819d98ab727a5baa433d64",
+          "verified": 66,
+          "runs": [
+            117.882,
+            131.288,
+            122.912,
+            118.576,
+            117.971,
+            119.223,
+            118.49
+          ],
+          "medianMs": 118.576,
+          "firstPayloadMs": 1.934
+        },
+        "nativeReuse": {
+          "bytes": 4197882,
+          "digest": "d67bc95cb917c4a5299f60241e1e1246a768a81dd2819d98ab727a5baa433d64",
+          "verified": 66,
+          "runs": [
+            10.152,
+            4.973,
+            4.205,
+            4.005,
+            3.987,
+            3.789,
+            3.872
+          ],
+          "medianMs": 4.005,
+          "firstPayloadMs": 0.1
+        }
+      }
+    }
+  ],
+  "parser": {
+    "verifiedObjects": 4,
+    "bytes": 380,
+    "unpacked": 4,
+    "observed": [
+      {
+        "width": 1,
+        "streamCallbacks": 4,
+        "streamExact": true,
+        "staged": 4
+      },
+      {
+        "width": 17,
+        "streamCallbacks": 0,
+        "streamExact": false,
+        "staged": 4
+      },
+      {
+        "width": 380,
+        "streamCallbacks": 0,
+        "streamExact": false,
+        "staged": 4
+      }
+    ]
+  }
+}

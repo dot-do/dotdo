@@ -1,0 +1,45 @@
+{
+  "runtime": "local persistent Miniflare",
+  "node": "v22.23.3",
+  "base": {
+    "docs": 4096,
+    "outgoingRels": 4096,
+    "buckets": 4,
+    "files": 8,
+    "docsBytes": 1283070,
+    "relsBytes": 61177,
+    "parquetBytes": 1344247
+  },
+  "trials": 50,
+  "forks": {
+    "gets": 50,
+    "readBytes": 6000,
+    "puts": 50,
+    "writtenBytes": 7300,
+    "parquetPuts": 0,
+    "ms": {
+      "total": 600.77,
+      "p50": 11.91,
+      "p95": 13.46
+    }
+  },
+  "physicalCopies": {
+    "gets": 400,
+    "readBytes": 67212350,
+    "puts": 400,
+    "writtenBytes": 67212350,
+    "parquetPuts": 400,
+    "ms": {
+      "total": 7763.9,
+      "p50": 152.05,
+      "p95": 183.34
+    }
+  },
+  "writeByteRatio": 9207.17,
+  "verified": [
+    "zero fork data copies",
+    "byte-identical controls by ETag",
+    "base pin and all refs after restart",
+    "divergent document and edge edits, original point and fallback points after restart"
+  ]
+}

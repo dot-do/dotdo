@@ -1,0 +1,319 @@
+{
+  "asOf": "2026-12-17",
+  "bytes": 700,
+  "seconds": 2592000,
+  "billing": {
+    "k2Produced": 0.04,
+    "k2Consumed": 0.04,
+    "k2Retained": 0.02,
+    "sql": 0.04,
+    "json": 0.03,
+    "parquet": 0.06,
+    "allowanceGB": 50
+  },
+  "caps": {
+    "k2AccountGB": 10,
+    "k2StreamMBps": 30,
+    "k2Streams": 20,
+    "pipelineStreamMBps": 1000
+  },
+  "capacity": [
+    {
+      "streams": 1,
+      "burstRecordsPerSec": 42857,
+      "maxSecondsAtFullRateBefore10GB": 333.333333
+    },
+    {
+      "streams": 4,
+      "burstRecordsPerSec": 171428,
+      "maxSecondsAtFullRateBefore10GB": 83.333333
+    },
+    {
+      "streams": 20,
+      "burstRecordsPerSec": 857142,
+      "maxSecondsAtFullRateBefore10GB": 16.666667
+    }
+  ],
+  "retention": [
+    {
+      "hours": 1,
+      "maxSustainedRecordsPerSec": 3968
+    },
+    {
+      "hours": 24,
+      "maxSustainedRecordsPerSec": 165
+    },
+    {
+      "hours": 168,
+      "maxSustainedRecordsPerSec": 23
+    }
+  ],
+  "cases": [
+    {
+      "rate": 1,
+      "MBps": 0.0007,
+      "GBperMonth": 1.8144,
+      "k2StreamsAtPeak": 1,
+      "overStreamCount": false,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 0,
+      "pipelineParquet": 0,
+      "marginalJSON": 0.127008,
+      "marginalParquet": 0.18144,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 0.00252,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 0.145202,
+          "projectedFourReadsUSD": 0.36293
+        },
+        {
+          "hours": 24,
+          "retainedGB": 0.06048,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 0.146362,
+          "projectedFourReadsUSD": 0.36409
+        },
+        {
+          "hours": 168,
+          "retainedGB": 0.42336,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 0.153619,
+          "projectedFourReadsUSD": 0.371347
+        }
+      ]
+    },
+    {
+      "rate": 10,
+      "MBps": 0.007,
+      "GBperMonth": 18.144,
+      "k2StreamsAtPeak": 1,
+      "overStreamCount": false,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 0,
+      "pipelineParquet": 0,
+      "marginalJSON": 1.27008,
+      "marginalParquet": 1.8144,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 0.0252,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 1.452024,
+          "projectedFourReadsUSD": 3.629304
+        },
+        {
+          "hours": 24,
+          "retainedGB": 0.6048,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 1.463616,
+          "projectedFourReadsUSD": 3.640896
+        },
+        {
+          "hours": 168,
+          "retainedGB": 4.2336,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 1.536192,
+          "projectedFourReadsUSD": 3.713472
+        }
+      ]
+    },
+    {
+      "rate": 100,
+      "MBps": 0.07,
+      "GBperMonth": 181.44,
+      "k2StreamsAtPeak": 1,
+      "overStreamCount": false,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 9.2008,
+      "pipelineParquet": 13.144,
+      "marginalJSON": 12.7008,
+      "marginalParquet": 18.144,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 0.252,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 14.52024,
+          "projectedFourReadsUSD": 36.29304
+        },
+        {
+          "hours": 24,
+          "retainedGB": 6.048,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 14.63616,
+          "projectedFourReadsUSD": 36.40896
+        },
+        {
+          "hours": 168,
+          "retainedGB": 42.336,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 15.36192,
+          "projectedFourReadsUSD": 37.13472
+        }
+      ]
+    },
+    {
+      "rate": 1000,
+      "MBps": 0.7,
+      "GBperMonth": 1814.4,
+      "k2StreamsAtPeak": 1,
+      "overStreamCount": false,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 123.508,
+      "pipelineParquet": 176.44,
+      "marginalJSON": 127.008,
+      "marginalParquet": 181.44,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 2.52,
+          "overBetaStorage": false,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 145.2024,
+          "projectedFourReadsUSD": 362.9304
+        },
+        {
+          "hours": 24,
+          "retainedGB": 60.48,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 146.3616,
+          "projectedFourReadsUSD": 364.0896
+        },
+        {
+          "hours": 168,
+          "retainedGB": 423.36,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 153.6192,
+          "projectedFourReadsUSD": 371.3472
+        }
+      ]
+    },
+    {
+      "rate": 10000,
+      "MBps": 7,
+      "GBperMonth": 18144,
+      "k2StreamsAtPeak": 1,
+      "overStreamCount": false,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 1266.58,
+      "pipelineParquet": 1809.4,
+      "marginalJSON": 1270.08,
+      "marginalParquet": 1814.4,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 25.2,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 1452.024,
+          "projectedFourReadsUSD": 3629.304
+        },
+        {
+          "hours": 24,
+          "retainedGB": 604.8,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 1463.616,
+          "projectedFourReadsUSD": 3640.896
+        },
+        {
+          "hours": 168,
+          "retainedGB": 4233.6,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 1536.192,
+          "projectedFourReadsUSD": 3713.472
+        }
+      ]
+    },
+    {
+      "rate": 100000,
+      "MBps": 70,
+      "GBperMonth": 181440,
+      "k2StreamsAtPeak": 3,
+      "overStreamCount": false,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 12697.3,
+      "pipelineParquet": 18139,
+      "marginalJSON": 12700.8,
+      "marginalParquet": 18144,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 252,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 14520.24,
+          "projectedFourReadsUSD": 36293.04
+        },
+        {
+          "hours": 24,
+          "retainedGB": 6048,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 14636.16,
+          "projectedFourReadsUSD": 36408.96
+        },
+        {
+          "hours": 168,
+          "retainedGB": 42336,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 15361.92,
+          "projectedFourReadsUSD": 37134.72
+        }
+      ]
+    },
+    {
+      "rate": 1000000,
+      "MBps": 700,
+      "GBperMonth": 1814400,
+      "k2StreamsAtPeak": 24,
+      "overStreamCount": true,
+      "pipelineStreamsAtPeak": 1,
+      "pipelineJSON": 127004.5,
+      "pipelineParquet": 181435,
+      "marginalJSON": 127008,
+      "marginalParquet": 181440,
+      "K2": [
+        {
+          "hours": 1,
+          "retainedGB": 2520,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 145202.4,
+          "projectedFourReadsUSD": 362930.4
+        },
+        {
+          "hours": 24,
+          "retainedGB": 60480,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 146361.6,
+          "projectedFourReadsUSD": 364089.6
+        },
+        {
+          "hours": 168,
+          "retainedGB": 423360,
+          "overBetaStorage": true,
+          "betaUSD": 0,
+          "projectedOneReadUSD": 153619.2,
+          "projectedFourReadsUSD": 371347.2
+        }
+      ]
+    }
+  ]
+}

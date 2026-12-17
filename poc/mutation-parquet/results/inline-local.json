@@ -1,0 +1,1406 @@
+{
+  "node": "v26.9.0",
+  "runs": [
+    {
+      "id": "G0",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 234.89804099999998,
+      "intakePerSecond": 63857.49296223378,
+      "wallMs": 628.1899580000002,
+      "throughIndexPerSecond": 23878.127641129846,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            3,
+            3
+          ],
+          "groupMs": 32
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 22,
+          "timings": [
+            156,
+            156,
+            157,
+            157,
+            158,
+            158,
+            159,
+            159,
+            42,
+            42
+          ],
+          "groupMs": 198
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            155,
+            155,
+            156,
+            156,
+            156,
+            156,
+            156,
+            156,
+            42,
+            42
+          ],
+          "groupMs": 197
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            161,
+            161,
+            161,
+            161,
+            162,
+            162,
+            163,
+            163,
+            37,
+            37
+          ],
+          "groupMs": 198
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            157,
+            157,
+            157,
+            158,
+            158,
+            159,
+            159,
+            159,
+            41,
+            41
+          ],
+          "groupMs": 198
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            162,
+            162,
+            162,
+            162,
+            164,
+            164,
+            166,
+            166,
+            35,
+            35
+          ],
+          "groupMs": 197
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            158,
+            158,
+            159,
+            159,
+            160,
+            160,
+            160,
+            160,
+            39,
+            39
+          ],
+          "groupMs": 197
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            167,
+            167,
+            168,
+            168,
+            170,
+            170,
+            171,
+            171,
+            31,
+            31
+          ],
+          "groupMs": 198
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            159,
+            159,
+            160,
+            160,
+            161,
+            161,
+            161,
+            161,
+            37,
+            37
+          ],
+          "groupMs": 196
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            159,
+            159,
+            160,
+            160,
+            166,
+            167,
+            168,
+            168,
+            26,
+            26
+          ],
+          "groupMs": 185
+        }
+      ],
+      "commit": {
+        "colo": "DFW",
+        "publishMs": 281,
+        "indexMs": 110,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183746,
+          "inlineBytes": 0
+        }
+      },
+      "verification": {
+        "colo": "DFW",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 56,
+        "ranges": 60,
+        "parquetBytes": 183062
+      }
+    },
+    {
+      "id": "H0",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "inline": true,
+      "count": 15000,
+      "intakeMs": 247.007875,
+      "intakePerSecond": 60726.808811257535,
+      "wallMs": 619.8004169999999,
+      "throughIndexPerSecond": 24201.338993290807,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            29,
+            10,
+            10
+          ],
+          "groupMs": 39
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 22,
+          "timings": [
+            160,
+            160,
+            160,
+            160,
+            162,
+            162,
+            163,
+            163,
+            42,
+            42
+          ],
+          "groupMs": 202
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            159,
+            159,
+            159,
+            159,
+            159,
+            159,
+            159,
+            159,
+            42,
+            42
+          ],
+          "groupMs": 201
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            163,
+            163,
+            163,
+            163,
+            164,
+            164,
+            170,
+            170,
+            39,
+            39
+          ],
+          "groupMs": 202
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            159,
+            160,
+            160,
+            160,
+            160,
+            160,
+            160,
+            160,
+            42,
+            43
+          ],
+          "groupMs": 202
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            170,
+            170,
+            170,
+            171,
+            172,
+            173,
+            174,
+            174,
+            32,
+            32
+          ],
+          "groupMs": 202
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            160,
+            160,
+            161,
+            162,
+            163,
+            163,
+            163,
+            163,
+            42,
+            42
+          ],
+          "groupMs": 202
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            174,
+            174,
+            175,
+            175,
+            176,
+            177,
+            178,
+            178,
+            28,
+            28
+          ],
+          "groupMs": 202
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            162,
+            162,
+            163,
+            163,
+            168,
+            169,
+            169,
+            169,
+            39,
+            39
+          ],
+          "groupMs": 201
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            178,
+            178,
+            179,
+            180,
+            180,
+            180,
+            181,
+            181,
+            23,
+            23
+          ],
+          "groupMs": 201
+        }
+      ],
+      "commit": {
+        "colo": "DFW",
+        "publishMs": 283,
+        "indexMs": 88,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 1,
+          "rangeGets": 0,
+          "responseBytes": 0,
+          "puts": 2,
+          "putBytes": 183746,
+          "inlineBytes": 242330
+        }
+      },
+      "verification": {
+        "colo": "DFW",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 42,
+        "ranges": 1,
+        "parquetBytes": 183066
+      }
+    },
+    {
+      "id": "H1",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "inline": true,
+      "count": 15000,
+      "intakeMs": 225.88554099999988,
+      "intakePerSecond": 66405.31276855835,
+      "wallMs": 518.3394580000001,
+      "throughIndexPerSecond": 28938.564812096545,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            117,
+            117,
+            117,
+            117,
+            118,
+            118,
+            118,
+            118,
+            19,
+            20
+          ],
+          "groupMs": 137
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 22,
+          "timings": [
+            115,
+            115,
+            115,
+            115,
+            115,
+            115,
+            115,
+            115,
+            20,
+            20
+          ],
+          "groupMs": 135
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            117,
+            117,
+            118,
+            118,
+            119,
+            119,
+            119,
+            119,
+            19,
+            19
+          ],
+          "groupMs": 136
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            115,
+            115,
+            115,
+            115,
+            116,
+            116,
+            116,
+            116,
+            20,
+            20
+          ],
+          "groupMs": 135
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            119,
+            119,
+            120,
+            120,
+            120,
+            121,
+            121,
+            121,
+            17,
+            17
+          ],
+          "groupMs": 136
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            68,
+            68,
+            68,
+            68,
+            69,
+            69,
+            69,
+            69,
+            18,
+            18
+          ],
+          "groupMs": 86
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            67,
+            67,
+            66,
+            66,
+            66,
+            66,
+            66,
+            66,
+            19,
+            19
+          ],
+          "groupMs": 86
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            68,
+            68,
+            68,
+            68,
+            69,
+            69,
+            70,
+            70,
+            17,
+            17
+          ],
+          "groupMs": 85
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            66,
+            66,
+            66,
+            66,
+            66,
+            66,
+            67,
+            67,
+            19,
+            19
+          ],
+          "groupMs": 85
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            70,
+            70,
+            71,
+            71,
+            72,
+            72,
+            72,
+            72,
+            15,
+            15
+          ],
+          "groupMs": 85
+        }
+      ],
+      "commit": {
+        "colo": "DFW",
+        "publishMs": 212,
+        "indexMs": 79,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 1,
+          "rangeGets": 0,
+          "responseBytes": 0,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 242330
+        }
+      },
+      "verification": {
+        "colo": "DFW",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 41,
+        "ranges": 1,
+        "parquetBytes": 183065
+      }
+    },
+    {
+      "id": "G1",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 183.21529099999998,
+      "intakePerSecond": 81870.89580858184,
+      "wallMs": 489.8795829999999,
+      "throughIndexPerSecond": 30619.769675112184,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            3,
+            3
+          ],
+          "groupMs": 16
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 22,
+          "timings": [
+            129,
+            129,
+            130,
+            130,
+            131,
+            131,
+            132,
+            132,
+            34,
+            34
+          ],
+          "groupMs": 163
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            129,
+            129,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            33,
+            33
+          ],
+          "groupMs": 162
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            135,
+            135,
+            135,
+            135,
+            136,
+            136,
+            136,
+            137,
+            27,
+            27
+          ],
+          "groupMs": 162
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            129,
+            129,
+            129,
+            130,
+            130,
+            131,
+            131,
+            131,
+            33,
+            33
+          ],
+          "groupMs": 162
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            137,
+            137,
+            137,
+            137,
+            138,
+            138,
+            139,
+            139,
+            26,
+            26
+          ],
+          "groupMs": 163
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            131,
+            131,
+            133,
+            133,
+            134,
+            134,
+            135,
+            135,
+            31,
+            31
+          ],
+          "groupMs": 162
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            139,
+            139,
+            140,
+            141,
+            142,
+            142,
+            144,
+            144,
+            23,
+            23
+          ],
+          "groupMs": 162
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            134,
+            134,
+            134,
+            135,
+            135,
+            135,
+            136,
+            136,
+            27,
+            27
+          ],
+          "groupMs": 161
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            134,
+            134,
+            134,
+            135,
+            136,
+            136,
+            136,
+            136,
+            17,
+            17
+          ],
+          "groupMs": 151
+        }
+      ],
+      "commit": {
+        "colo": "DFW",
+        "publishMs": 222,
+        "indexMs": 83,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 0
+        }
+      },
+      "verification": {
+        "colo": "DFW",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 61,
+        "ranges": 60,
+        "parquetBytes": 183061
+      }
+    },
+    {
+      "id": "G2",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 187.04437499999995,
+      "intakePerSecond": 80194.87354270881,
+      "wallMs": 478.40133300000025,
+      "throughIndexPerSecond": 31354.427685091738,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            61,
+            61,
+            62,
+            62,
+            62,
+            62,
+            62,
+            62,
+            17,
+            17
+          ],
+          "groupMs": 78
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 22,
+          "timings": [
+            61,
+            62,
+            62,
+            62,
+            62,
+            62,
+            62,
+            62,
+            16,
+            17
+          ],
+          "groupMs": 78
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            61,
+            61,
+            61,
+            61,
+            61,
+            61,
+            61,
+            61,
+            16,
+            16
+          ],
+          "groupMs": 77
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            61,
+            61,
+            61,
+            61,
+            61,
+            61,
+            61,
+            61,
+            16,
+            16
+          ],
+          "groupMs": 77
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            84,
+            84,
+            83,
+            83,
+            83,
+            83,
+            83,
+            83,
+            22,
+            22
+          ],
+          "groupMs": 106
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            83,
+            83,
+            83,
+            83,
+            83,
+            83,
+            83,
+            83,
+            22,
+            22
+          ],
+          "groupMs": 105
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            82,
+            82,
+            82,
+            82,
+            82,
+            82,
+            82,
+            82,
+            22,
+            22
+          ],
+          "groupMs": 104
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            82,
+            82,
+            82,
+            82,
+            82,
+            82,
+            82,
+            82,
+            22,
+            22
+          ],
+          "groupMs": 104
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            81,
+            81,
+            82,
+            82,
+            84,
+            84,
+            85,
+            85,
+            22,
+            22
+          ],
+          "groupMs": 103
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            81,
+            81,
+            83,
+            83,
+            84,
+            84,
+            85,
+            85,
+            22,
+            22
+          ],
+          "groupMs": 103
+        }
+      ],
+      "commit": {
+        "colo": "DFW",
+        "publishMs": 213,
+        "indexMs": 77,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 0
+        }
+      },
+      "verification": {
+        "colo": "DFW",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 54,
+        "ranges": 60,
+        "parquetBytes": 183061
+      }
+    },
+    {
+      "id": "H2",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "inline": true,
+      "count": 15000,
+      "intakeMs": 188.63558399999965,
+      "intakePerSecond": 79518.40093966591,
+      "wallMs": 486.39275,
+      "throughIndexPerSecond": 30839.275462062295,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            14,
+            3,
+            3
+          ],
+          "groupMs": 17
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 22,
+          "timings": [
+            129,
+            129,
+            130,
+            130,
+            130,
+            130,
+            131,
+            131,
+            37,
+            37
+          ],
+          "groupMs": 166
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            128,
+            128,
+            129,
+            128,
+            129,
+            129,
+            129,
+            129,
+            37,
+            37
+          ],
+          "groupMs": 165
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            135,
+            135,
+            135,
+            135,
+            135,
+            135,
+            136,
+            136,
+            30,
+            30
+          ],
+          "groupMs": 165
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            129,
+            129,
+            130,
+            130,
+            131,
+            131,
+            132,
+            132,
+            36,
+            36
+          ],
+          "groupMs": 165
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            137,
+            137,
+            137,
+            137,
+            137,
+            137,
+            139,
+            139,
+            28,
+            28
+          ],
+          "groupMs": 165
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            134,
+            134,
+            135,
+            135,
+            135,
+            134,
+            134,
+            134,
+            31,
+            31
+          ],
+          "groupMs": 165
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            138,
+            138,
+            140,
+            140,
+            141,
+            141,
+            143,
+            143,
+            27,
+            27
+          ],
+          "groupMs": 165
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            128,
+            128,
+            129,
+            129,
+            130,
+            130,
+            130,
+            130,
+            30,
+            30
+          ],
+          "groupMs": 158
+        },
+        {
+          "colo": "DFW",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            138,
+            138,
+            139,
+            139,
+            140,
+            141,
+            141,
+            141,
+            20,
+            20
+          ],
+          "groupMs": 158
+        }
+      ],
+      "commit": {
+        "colo": "DFW",
+        "publishMs": 202,
+        "indexMs": 94,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 1,
+          "rangeGets": 0,
+          "responseBytes": 0,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 242330
+        }
+      },
+      "verification": {
+        "colo": "DFW",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 43,
+        "ranges": 1,
+        "parquetBytes": 183065
+      }
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "inputs": [
+    "tune-1797513939500.json",
+    "inline-1797514145419.json"
+  ],
+  "measurement": "Median, client invocation through reverse commit. Correctness and cleanup required.",
+  "partial": "Projection SQL writes + R2 read and write operations only, marginal USD per million mutations.",
+  "scores": [
+    {
+      "code": "A",
+      "observations": 3,
+      "colos": [
+        "CMH"
+      ],
+      "sources": 100,
+      "width": 50,
+      "callers": 1,
+      "count": 5000,
+      "throughIndexPerSec": 1174,
+      "range": [
+        1153,
+        1310
+      ],
+      "clientIntakeMs": 1264,
+      "intakePerSec": 3957,
+      "publishMs": 1018,
+      "reverseMs": 1834,
+      "wallMs": 4258,
+      "projectorWrites": 208,
+      "gets": 33,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 659,
+      "hotLookupRanges": 21,
+      "partialUSDPerMillion": 0.056576
+    },
+    {
+      "code": "B",
+      "observations": 3,
+      "colos": [
+        "CMH"
+      ],
+      "sources": 100,
+      "width": 50,
+      "callers": 10,
+      "count": 5000,
+      "throughIndexPerSec": 1630,
+      "range": [
+        1561,
+        1708
+      ],
+      "clientIntakeMs": 334,
+      "intakePerSec": 14977,
+      "publishMs": 878,
+      "reverseMs": 1702,
+      "wallMs": 3067,
+      "projectorWrites": 208,
+      "gets": 33,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 641,
+      "hotLookupRanges": 21,
+      "partialUSDPerMillion": 0.056576
+    },
+    {
+      "code": "C",
+      "observations": 3,
+      "colos": [
+        "CMH"
+      ],
+      "sources": 100,
+      "width": 50,
+      "callers": 10,
+      "count": 5000,
+      "throughIndexPerSec": 2564,
+      "range": [
+        2477,
+        2636
+      ],
+      "clientIntakeMs": 311,
+      "intakePerSec": 16063,
+      "publishMs": 765,
+      "reverseMs": 659,
+      "wallMs": 1950,
+      "projectorWrites": 208,
+      "gets": 13,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 483,
+      "hotLookupRanges": 1,
+      "partialUSDPerMillion": 0.055136
+    },
+    {
+      "code": "D",
+      "observations": 3,
+      "colos": [
+        "CMH"
+      ],
+      "sources": 100,
+      "width": 50,
+      "callers": 10,
+      "count": 5000,
+      "throughIndexPerSec": 2405,
+      "range": [
+        2339,
+        2702
+      ],
+      "clientIntakeMs": 300,
+      "intakePerSec": 16648,
+      "publishMs": 768,
+      "reverseMs": 926,
+      "wallMs": 2079,
+      "projectorWrites": 208,
+      "gets": 13,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 523,
+      "hotLookupRanges": 1,
+      "partialUSDPerMillion": 0.055136
+    },
+    {
+      "code": "E",
+      "observations": 3,
+      "colos": [
+        "CMH"
+      ],
+      "sources": 10,
+      "width": 500,
+      "callers": 10,
+      "count": 5000,
+      "throughIndexPerSec": 2720,
+      "range": [
+        2622,
+        2826
+      ],
+      "clientIntakeMs": 321,
+      "intakePerSec": 15587,
+      "publishMs": 668,
+      "reverseMs": 781,
+      "wallMs": 1839,
+      "projectorWrites": 28,
+      "gets": 13,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 692,
+      "hotLookupRanges": 21,
+      "partialUSDPerMillion": 0.019136
+    },
+    {
+      "code": "F",
+      "observations": 1,
+      "colos": [
+        "CMH"
+      ],
+      "sources": 100,
+      "width": 150,
+      "callers": 10,
+      "count": 15000,
+      "throughIndexPerSec": 7056,
+      "range": [
+        7056,
+        7056
+      ],
+      "clientIntakeMs": 361,
+      "intakePerSec": 41584,
+      "publishMs": 872,
+      "reverseMs": 844,
+      "wallMs": 2126,
+      "projectorWrites": 208,
+      "gets": 13,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 1043,
+      "hotLookupRanges": 60,
+      "partialUSDPerMillion": 0.018379
+    },
+    {
+      "code": "G",
+      "observations": 3,
+      "colos": [
+        "ORD"
+      ],
+      "sources": 100,
+      "width": 150,
+      "callers": 10,
+      "count": 15000,
+      "throughIndexPerSec": 5924,
+      "range": [
+        4404,
+        6750
+      ],
+      "clientIntakeMs": 332,
+      "intakePerSec": 45114,
+      "publishMs": 1092,
+      "reverseMs": 1065,
+      "wallMs": 2532,
+      "projectorWrites": 208,
+      "gets": 13,
+      "puts": 14,
+      "inlineBytesPerHop": 0,
+      "hotLookupMs": 1418,
+      "hotLookupRanges": 60,
+      "partialUSDPerMillion": 0.018379
+    },
+    {
+      "code": "H",
+      "observations": 3,
+      "colos": [
+        "ORD"
+      ],
+      "sources": 100,
+      "width": 150,
+      "callers": 10,
+      "count": 15000,
+      "throughIndexPerSec": 6393,
+      "range": [
+        6291,
+        7768
+      ],
+      "clientIntakeMs": 306,
+      "intakePerSec": 48951,
+      "publishMs": 952,
+      "reverseMs": 1032,
+      "wallMs": 2346,
+      "projectorWrites": 208,
+      "gets": 5,
+      "puts": 14,
+      "inlineBytesPerHop": 242330,
+      "hotLookupMs": 627,
+      "hotLookupRanges": 1,
+      "partialUSDPerMillion": 0.018187
+    }
+  ]
+}

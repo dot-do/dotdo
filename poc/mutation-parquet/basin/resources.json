@@ -1,0 +1,25 @@
+{
+  "account": "Semantics.dev",
+  "seed": "c504b2db65aa",
+  "created": "2026-12-17T14:59:45.888Z",
+  "resources": {
+    "streams": {
+      "name": "dotdo_c504b2db65aa_versions",
+      "idHash": "d20c70759edc50c40eff47fbd98d4c8bd609c8f34ace135eb02225b893c9b163"
+    },
+    "sinks": {
+      "name": "dotdo_c504b2db65aa_iceberg",
+      "idHash": "63cc357e768cdb8ddf59200a850dc96cafc6cf93161349cd5f21ed2a3984abba"
+    },
+    "pipelines": {
+      "name": "dotdo_c504b2db65aa_analytics",
+      "idHash": "ddf276c80371da83ec4d69301227ab3020b0bb434dac78b2b1d6711cf3c17429"
+    }
+  },
+  "bucket": "dotdo-iceberg-c504b2db65aa",
+  "catalog": true,
+  "namespace": "dotdo",
+  "table": "mutations_v1",
+  "rollSeconds": 60,
+  "schemaHash": "2125614e0d35821ace053fa6393c5ee6875b8016d555debde0fa23550c6e13a2"
+}

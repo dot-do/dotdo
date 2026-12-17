@@ -1,0 +1,724 @@
+{
+  "started": "2026-12-17T12:50:41.165Z",
+  "projectorSha256": "d48770d6b2d1405ecb4c5edb55f3eb38294fab55d8bc183a509aecbe571fdfd1",
+  "countsAllRows": false,
+  "bundleSha256": "25321dac585676c4ccd289ff5a7aeee54b62ef4e5ab0d0d34f87ff871530a9fd",
+  "policy": {
+    "defaults": {
+      "maxDeltas": 4,
+      "compactRatio": 0.25,
+      "reverseEdges": "local",
+      "reverseMinRows": 1
+    },
+    "namespaces": {},
+    "reverse": {
+      "buckets": 4,
+      "maxDeltas": 4,
+      "compactRatio": 0.25
+    }
+  },
+  "runs": [
+    {
+      "sources": 1,
+      "writers": 1,
+      "initial": {
+        "colo": "ORD",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2647808,
+        "intakeMs": 8787,
+        "publicationMs": 2706,
+        "totalMs": 11493,
+        "publishedPerSec": 435,
+        "parquetPuts": 8,
+        "parquetBytes": 1648121,
+        "headPuts": 1,
+        "headBytes": 1718,
+        "verified": [
+          {
+            "sourcesChecked": 1,
+            "docs": 5000,
+            "in": 5000,
+            "out": 5000,
+            "headBytes": 1718,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 14157,
+              "footerBytes": 6189
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 10,
+              "selected": 2,
+              "ranges": 3,
+              "bytes": 13000,
+              "footerBytes": 7433
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 13224
+      },
+      "edit": {
+        "colo": "ORD",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 524,
+        "intakeMs": 60,
+        "publicationMs": 892,
+        "totalMs": 952,
+        "publishedPerSec": 1,
+        "parquetPuts": 3,
+        "parquetBytes": 4247,
+        "headPuts": 1,
+        "headBytes": 2331,
+        "verified": [
+          {
+            "sourcesChecked": 1,
+            "headBytes": 2331,
+            "point": {
+              "files": 2,
+              "groups": 6,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 16829,
+              "footerBytes": 7469
+            },
+            "incoming": {
+              "files": 2,
+              "groups": 11,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 11368,
+              "footerBytes": 8209
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 2050
+      }
+    },
+    {
+      "sources": 1,
+      "writers": 4,
+      "initial": {
+        "colo": "ORD",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2644487,
+        "intakeMs": 9224,
+        "publicationMs": 2243,
+        "totalMs": 11467,
+        "publishedPerSec": 436,
+        "parquetPuts": 32,
+        "parquetBytes": 1692599,
+        "headPuts": 4,
+        "headBytes": 6820,
+        "verified": [
+          {
+            "sourcesChecked": 1,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1705,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5037,
+              "footerBytes": 2578
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 2,
+              "ranges": 3,
+              "bytes": 6548,
+              "footerBytes": 2301
+            }
+          },
+          {
+            "sourcesChecked": 1,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1705,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5024,
+              "footerBytes": 2580
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5263,
+              "footerBytes": 2301
+            }
+          },
+          {
+            "sourcesChecked": 1,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1705,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5058,
+              "footerBytes": 2587
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5301,
+              "footerBytes": 2302
+            }
+          },
+          {
+            "sourcesChecked": 1,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1705,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5046,
+              "footerBytes": 2590
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5248,
+              "footerBytes": 2304
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 16811
+      },
+      "edit": {
+        "colo": "ORD",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 524,
+        "intakeMs": 67,
+        "publicationMs": 787,
+        "totalMs": 854,
+        "publishedPerSec": 1,
+        "parquetPuts": 3,
+        "parquetBytes": 4247,
+        "headPuts": 1,
+        "headBytes": 2315,
+        "verified": [
+          {
+            "sourcesChecked": 1,
+            "headBytes": 2315,
+            "point": {
+              "files": 2,
+              "groups": 3,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 13338,
+              "footerBytes": 3867
+            },
+            "incoming": {
+              "files": 2,
+              "groups": 4,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 6336,
+              "footerBytes": 3079
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 1674
+      }
+    },
+    {
+      "sources": 10,
+      "writers": 1,
+      "initial": {
+        "colo": "ORD",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2647835,
+        "intakeMs": 2263,
+        "publicationMs": 2026,
+        "totalMs": 4289,
+        "publishedPerSec": 1166,
+        "parquetPuts": 8,
+        "parquetBytes": 1656651,
+        "headPuts": 1,
+        "headBytes": 2140,
+        "verified": [
+          {
+            "sourcesChecked": 10,
+            "docs": 5000,
+            "in": 5000,
+            "out": 5000,
+            "headBytes": 2140,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 14358,
+              "footerBytes": 6182
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 10,
+              "selected": 2,
+              "ranges": 3,
+              "bytes": 13424,
+              "footerBytes": 7453
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 5672
+      },
+      "edit": {
+        "colo": "ORD",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 524,
+        "intakeMs": 59,
+        "publicationMs": 780,
+        "totalMs": 839,
+        "publishedPerSec": 1,
+        "parquetPuts": 3,
+        "parquetBytes": 4256,
+        "headPuts": 1,
+        "headBytes": 2753,
+        "verified": [
+          {
+            "sourcesChecked": 10,
+            "headBytes": 2753,
+            "point": {
+              "files": 2,
+              "groups": 6,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 17009,
+              "footerBytes": 7479
+            },
+            "incoming": {
+              "files": 2,
+              "groups": 11,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 11432,
+              "footerBytes": 8231
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 1781
+      }
+    },
+    {
+      "sources": 10,
+      "writers": 4,
+      "initial": {
+        "colo": "ORD",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2646755,
+        "intakeMs": 2054,
+        "publicationMs": 2758,
+        "totalMs": 4812,
+        "publishedPerSec": 1039,
+        "parquetPuts": 32,
+        "parquetBytes": 1678991,
+        "headPuts": 4,
+        "headBytes": 7556,
+        "verified": [
+          {
+            "sourcesChecked": 5,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1889,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5097,
+              "footerBytes": 2586
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 3938,
+              "footerBytes": 2306
+            }
+          },
+          {
+            "sourcesChecked": 5,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1889,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5132,
+              "footerBytes": 2593
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5150,
+              "footerBytes": 2310
+            }
+          },
+          {
+            "sourcesChecked": 5,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1889,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5140,
+              "footerBytes": 2593
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5157,
+              "footerBytes": 2310
+            }
+          },
+          {
+            "sourcesChecked": 5,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 1889,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5107,
+              "footerBytes": 2595
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5125,
+              "footerBytes": 2310
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 10279
+      },
+      "edit": {
+        "colo": "ORD",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 524,
+        "intakeMs": 67,
+        "publicationMs": 967,
+        "totalMs": 1034,
+        "publishedPerSec": 1,
+        "parquetPuts": 3,
+        "parquetBytes": 4256,
+        "headPuts": 1,
+        "headBytes": 2499,
+        "verified": [
+          {
+            "sourcesChecked": 5,
+            "headBytes": 2499,
+            "point": {
+              "files": 2,
+              "groups": 3,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 13004,
+              "footerBytes": 3877
+            },
+            "incoming": {
+              "files": 2,
+              "groups": 4,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 6185,
+              "footerBytes": 3088
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 1829
+      }
+    },
+    {
+      "sources": 100,
+      "writers": 1,
+      "initial": {
+        "colo": "ORD",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2657015,
+        "intakeMs": 3359,
+        "publicationMs": 2663,
+        "totalMs": 6022,
+        "publishedPerSec": 830,
+        "parquetPuts": 8,
+        "parquetBytes": 1625602,
+        "headPuts": 1,
+        "headBytes": 6261,
+        "verified": [
+          {
+            "sourcesChecked": 100,
+            "docs": 5000,
+            "in": 5000,
+            "out": 5000,
+            "headBytes": 6261,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 13995,
+              "footerBytes": 6281
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 10,
+              "selected": 2,
+              "ranges": 3,
+              "bytes": 12489,
+              "footerBytes": 7588
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 7767
+      },
+      "edit": {
+        "colo": "ORD",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 524,
+        "intakeMs": 61,
+        "publicationMs": 877,
+        "totalMs": 938,
+        "publishedPerSec": 1,
+        "parquetPuts": 3,
+        "parquetBytes": 4265,
+        "headPuts": 1,
+        "headBytes": 6874,
+        "verified": [
+          {
+            "sourcesChecked": 100,
+            "headBytes": 6874,
+            "point": {
+              "files": 2,
+              "groups": 6,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 16689,
+              "footerBytes": 7574
+            },
+            "incoming": {
+              "files": 2,
+              "groups": 11,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 10963,
+              "footerBytes": 8357
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 1783
+      }
+    },
+    {
+      "sources": 100,
+      "writers": 4,
+      "initial": {
+        "colo": "ORD",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2657015,
+        "intakeMs": 2995,
+        "publicationMs": 1960,
+        "totalMs": 4955,
+        "publishedPerSec": 1009,
+        "parquetPuts": 32,
+        "parquetBytes": 1662628,
+        "headPuts": 4,
+        "headBytes": 11210,
+        "verified": [
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 2802,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5068,
+              "footerBytes": 2612
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 2,
+              "ranges": 3,
+              "bytes": 5925,
+              "footerBytes": 2338
+            }
+          },
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 2802,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5118,
+              "footerBytes": 2616
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 4724,
+              "footerBytes": 2354
+            }
+          },
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 2803,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5082,
+              "footerBytes": 2621
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 4723,
+              "footerBytes": 2345
+            }
+          },
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 1250,
+            "out": 1250,
+            "headBytes": 2803,
+            "point": {
+              "files": 1,
+              "groups": 2,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5124,
+              "footerBytes": 2621
+            },
+            "incoming": {
+              "files": 1,
+              "groups": 3,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 4716,
+              "footerBytes": 2356
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 10236
+      },
+      "edit": {
+        "colo": "ORD",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 524,
+        "intakeMs": 69,
+        "publicationMs": 878,
+        "totalMs": 947,
+        "publishedPerSec": 1,
+        "parquetPuts": 3,
+        "parquetBytes": 4265,
+        "headPuts": 1,
+        "headBytes": 3412,
+        "verified": [
+          {
+            "sourcesChecked": 25,
+            "headBytes": 3412,
+            "point": {
+              "files": 2,
+              "groups": 3,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 12862,
+              "footerBytes": 3903
+            },
+            "incoming": {
+              "files": 2,
+              "groups": 4,
+              "selected": 2,
+              "ranges": 4,
+              "bytes": 5766,
+              "footerBytes": 3120
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 1894
+      }
+    }
+  ],
+  "cleanup": {
+    "deletedObjects": 153,
+    "workerAbsent": true,
+    "bucketAbsent": true,
+    "classesAbsent": true
+  },
+  "unauthenticatedStatus": 403,
+  "requests": 19,
+  "finished": "2026-12-17T12:52:25.668Z"
+}

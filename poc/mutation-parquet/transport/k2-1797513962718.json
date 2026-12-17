@@ -1,0 +1,67 @@
+{
+  "started": "2026-12-17T13:25:13.944Z",
+  "checkProduce": false,
+  "binding": true,
+  "rows": 5000,
+  "width": 100,
+  "rowBytes": 700,
+  "http": {
+    "list 200": 2,
+    "create 200": 4,
+    "delete 200": 4
+  },
+  "failures": [],
+  "runs": [
+    {
+      "streams": 4,
+      "accepted": 10000,
+      "verified": 0,
+      "acked": 0,
+      "cleanup": {
+        "absent": true,
+        "created": 4,
+        "deleted": 4,
+        "unauthorizedStatus": 403,
+        "requests": 6,
+        "workerAbsent": true
+      },
+      "sends": [
+        {
+          "colo": "CMH",
+          "streams": 1,
+          "lanes": 1,
+          "accepted": 5000,
+          "elapsedMs": 26969,
+          "acceptedPerSec": 185,
+          "sendMs": {
+            "samples": 50,
+            "p50": 503,
+            "p95": 749,
+            "p99": 1698,
+            "max": 1698
+          },
+          "clientMs": 27105
+        },
+        {
+          "colo": "CMH",
+          "streams": 1,
+          "lanes": 4,
+          "accepted": 5000,
+          "elapsedMs": 7388,
+          "acceptedPerSec": 677,
+          "sendMs": {
+            "samples": 50,
+            "p50": 497,
+            "p95": 1023,
+            "p99": 1024,
+            "max": 1024
+          },
+          "clientMs": 7552
+        }
+      ]
+    }
+  ],
+  "ok": false,
+  "failed": "Worker invocation HTTP 404",
+  "finished": "2026-12-17T13:26:02.718Z"
+}

@@ -1,0 +1,3398 @@
+{
+  "started": "2026-12-17T13:23:23.803Z",
+  "writer": "Packed",
+  "buckets": 1,
+  "projectorSha256": "28cfba2e9bca344d13b62ba5b77b379fd8f3c16826a5ee6a063b0e0becd4797f",
+  "countsAllRows": false,
+  "bundleSha256": "2d54fd4af4a7b8b3324e3d24e2ee89394cd05d7e7b7d7812ec7aa369e29edeb6",
+  "policy": {
+    "defaults": {
+      "maxDeltas": 4,
+      "compactRatio": 0.25,
+      "reverseEdges": "global",
+      "reverseMinRows": 1
+    },
+    "namespaces": {},
+    "reverse": {
+      "buckets": 4,
+      "maxDeltas": 4,
+      "compactRatio": 0.25
+    }
+  },
+  "mode": "tune",
+  "runs": [
+    {
+      "id": "A0",
+      "callers": 1,
+      "sources": 100,
+      "width": 50,
+      "parallel": false,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 1263.6493750000009,
+      "intakePerSecond": 3956.793790207823,
+      "wallMs": 4257.869500000001,
+      "throughIndexPerSecond": 1174.296206119046,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 5000,
+          "bytes": 2743634,
+          "writes": 204,
+          "timings": [
+            93,
+            94,
+            113,
+            115,
+            124,
+            124,
+            126,
+            138,
+            75,
+            97,
+            104,
+            74,
+            97,
+            92,
+            94,
+            98,
+            86,
+            83,
+            95,
+            93,
+            81,
+            87,
+            82,
+            137,
+            95,
+            80,
+            88,
+            111,
+            84,
+            96,
+            82,
+            123,
+            96,
+            93,
+            100,
+            92,
+            85,
+            100,
+            75,
+            90,
+            79,
+            89,
+            99,
+            87,
+            94,
+            101,
+            89,
+            86,
+            71,
+            92,
+            94,
+            97,
+            97,
+            74,
+            114,
+            92,
+            92,
+            90,
+            86,
+            93,
+            73,
+            73,
+            94,
+            100,
+            97,
+            90,
+            88,
+            73,
+            95,
+            96,
+            90,
+            98,
+            88,
+            87,
+            85,
+            108,
+            89,
+            88,
+            92,
+            83,
+            95,
+            91,
+            81,
+            87,
+            83,
+            85,
+            87,
+            94,
+            75,
+            80,
+            91,
+            81,
+            86,
+            85,
+            89,
+            101,
+            82,
+            80,
+            99,
+            95
+          ],
+          "groupMs": 1193,
+          "clientMsIncludingVerification": 1263
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 1018,
+        "indexMs": 1834,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 29,
+          "rangeGets": 24,
+          "responseBytes": 57160,
+          "puts": 2,
+          "putBytes": 53957
+        },
+        "clientMsIncludingVerification": 2994
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 594,
+        "ranges": 21,
+        "parquetBytes": 53275,
+        "clientMsIncludingVerification": 2323
+      }
+    },
+    {
+      "id": "B0",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": false,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 333.8412090000056,
+      "intakePerSecond": 14977.180363613876,
+      "wallMs": 2927.428209000005,
+      "throughIndexPerSecond": 1707.9838148133358,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 20,
+          "timings": [
+            97,
+            116,
+            128,
+            130,
+            131,
+            139,
+            63,
+            163,
+            181,
+            74
+          ],
+          "groupMs": 190,
+          "clientMsIncludingVerification": 281
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            87,
+            91,
+            102,
+            131,
+            131,
+            139,
+            140,
+            89,
+            88,
+            187
+          ],
+          "groupMs": 187,
+          "clientMsIncludingVerification": 299
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            80,
+            81,
+            114,
+            133,
+            134,
+            155,
+            89,
+            171,
+            181,
+            107
+          ],
+          "groupMs": 187,
+          "clientMsIncludingVerification": 280
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 22,
+          "timings": [
+            74,
+            86,
+            93,
+            133,
+            140,
+            142,
+            149,
+            66,
+            169,
+            99
+          ],
+          "groupMs": 173,
+          "clientMsIncludingVerification": 266
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            76,
+            78,
+            97,
+            99,
+            108,
+            114,
+            123,
+            125,
+            98,
+            106
+          ],
+          "groupMs": 182,
+          "clientMsIncludingVerification": 333
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            61,
+            64,
+            89,
+            91,
+            92,
+            97,
+            103,
+            108,
+            67,
+            101
+          ],
+          "groupMs": 162,
+          "clientMsIncludingVerification": 317
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            100,
+            121,
+            125,
+            127,
+            142,
+            142,
+            145,
+            157,
+            82,
+            105
+          ],
+          "groupMs": 226,
+          "clientMsIncludingVerification": 333
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            91,
+            121,
+            124,
+            127,
+            132,
+            134,
+            134,
+            142,
+            60,
+            90
+          ],
+          "groupMs": 211,
+          "clientMsIncludingVerification": 306
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 21,
+          "timings": [
+            93,
+            97,
+            102,
+            102,
+            118,
+            136,
+            150,
+            82,
+            177,
+            89
+          ],
+          "groupMs": 186,
+          "clientMsIncludingVerification": 287
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 20,
+          "timings": [
+            58,
+            74,
+            77,
+            92,
+            104,
+            105,
+            108,
+            124,
+            98,
+            94
+          ],
+          "groupMs": 168,
+          "clientMsIncludingVerification": 333
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 814,
+        "indexMs": 1635,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 29,
+          "rangeGets": 24,
+          "responseBytes": 57160,
+          "puts": 2,
+          "putBytes": 53961
+        },
+        "clientMsIncludingVerification": 2594
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 596,
+        "ranges": 21,
+        "parquetBytes": 53279,
+        "clientMsIncludingVerification": 1739
+      }
+    },
+    {
+      "id": "C0",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": true,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 412.09166600000754,
+      "intakePerSecond": 12133.22280582085,
+      "wallMs": 2018.761916000003,
+      "throughIndexPerSecond": 2476.7655662471852,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 21,
+          "timings": [
+            133,
+            165,
+            172,
+            188,
+            195,
+            198,
+            214,
+            219,
+            92,
+            75
+          ],
+          "groupMs": 240,
+          "clientMsIncludingVerification": 359
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            103,
+            109,
+            117,
+            119,
+            124,
+            125,
+            128,
+            135,
+            82,
+            77
+          ],
+          "groupMs": 186,
+          "clientMsIncludingVerification": 378
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            135,
+            146,
+            146,
+            148,
+            151,
+            175,
+            199,
+            80,
+            223,
+            85
+          ],
+          "groupMs": 231,
+          "clientMsIncludingVerification": 349
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 20,
+          "timings": [
+            115,
+            116,
+            116,
+            118,
+            121,
+            126,
+            146,
+            155,
+            81,
+            120
+          ],
+          "groupMs": 236,
+          "clientMsIncludingVerification": 412
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            138,
+            153,
+            172,
+            174,
+            179,
+            188,
+            194,
+            206,
+            77,
+            105
+          ],
+          "groupMs": 258,
+          "clientMsIncludingVerification": 384
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            112,
+            119,
+            133,
+            138,
+            138,
+            157,
+            174,
+            178,
+            92,
+            87
+          ],
+          "groupMs": 206,
+          "clientMsIncludingVerification": 335
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            85,
+            107,
+            110,
+            112,
+            135,
+            155,
+            162,
+            164,
+            82,
+            84
+          ],
+          "groupMs": 191,
+          "clientMsIncludingVerification": 370
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            119,
+            129,
+            139,
+            140,
+            152,
+            160,
+            175,
+            191,
+            89,
+            89
+          ],
+          "groupMs": 218,
+          "clientMsIncludingVerification": 349
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 20,
+          "timings": [
+            164,
+            168,
+            174,
+            184,
+            186,
+            201,
+            205,
+            214,
+            81,
+            92
+          ],
+          "groupMs": 260,
+          "clientMsIncludingVerification": 378
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 22,
+          "timings": [
+            111,
+            116,
+            134,
+            137,
+            149,
+            157,
+            160,
+            168,
+            80,
+            81
+          ],
+          "groupMs": 197,
+          "clientMsIncludingVerification": 329
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 765,
+        "indexMs": 659,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 57176,
+          "puts": 2,
+          "putBytes": 53957
+        },
+        "clientMsIncludingVerification": 1606
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 356,
+        "ranges": 1,
+        "parquetBytes": 53279,
+        "clientMsIncludingVerification": 1485
+      }
+    },
+    {
+      "id": "D0",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": true,
+      "reducer": true,
+      "count": 5000,
+      "intakeMs": 344.9850000000006,
+      "intakePerSecond": 14493.38377030883,
+      "wallMs": 2137.526500000007,
+      "throughIndexPerSecond": 2339.152286533048,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 21,
+          "timings": [
+            93,
+            104,
+            120,
+            123,
+            129,
+            151,
+            154,
+            63,
+            158,
+            72
+          ],
+          "groupMs": 176,
+          "clientMsIncludingVerification": 280
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            67,
+            114,
+            124,
+            132,
+            160,
+            166,
+            103,
+            184,
+            185,
+            91
+          ],
+          "groupMs": 205,
+          "clientMsIncludingVerification": 314
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 20,
+          "timings": [
+            98,
+            105,
+            116,
+            118,
+            125,
+            135,
+            136,
+            139,
+            75,
+            90
+          ],
+          "groupMs": 195,
+          "clientMsIncludingVerification": 324
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 21,
+          "timings": [
+            84,
+            85,
+            109,
+            129,
+            142,
+            60,
+            161,
+            168,
+            180,
+            109
+          ],
+          "groupMs": 193,
+          "clientMsIncludingVerification": 304
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            95,
+            118,
+            127,
+            130,
+            140,
+            151,
+            156,
+            175,
+            99,
+            95
+          ],
+          "groupMs": 213,
+          "clientMsIncludingVerification": 323
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            97,
+            113,
+            121,
+            124,
+            144,
+            176,
+            177,
+            181,
+            68,
+            113
+          ],
+          "groupMs": 210,
+          "clientMsIncludingVerification": 323
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            110,
+            119,
+            123,
+            132,
+            137,
+            139,
+            145,
+            145,
+            89,
+            99
+          ],
+          "groupMs": 218,
+          "clientMsIncludingVerification": 344
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            77,
+            84,
+            101,
+            125,
+            154,
+            164,
+            92,
+            87,
+            175,
+            181
+          ],
+          "groupMs": 181,
+          "clientMsIncludingVerification": 295
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 21,
+          "timings": [
+            88,
+            112,
+            112,
+            138,
+            140,
+            144,
+            150,
+            156,
+            95,
+            81
+          ],
+          "groupMs": 193,
+          "clientMsIncludingVerification": 303
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 21,
+          "timings": [
+            60,
+            121,
+            122,
+            135,
+            95,
+            161,
+            178,
+            181,
+            181,
+            93
+          ],
+          "groupMs": 214,
+          "clientMsIncludingVerification": 323
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 728,
+        "indexMs": 956,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 57176,
+          "puts": 2,
+          "putBytes": 53957
+        },
+        "clientMsIncludingVerification": 1793
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 523,
+        "ranges": 1,
+        "parquetBytes": 53279,
+        "clientMsIncludingVerification": 1943
+      }
+    },
+    {
+      "id": "E0",
+      "callers": 10,
+      "sources": 10,
+      "width": 500,
+      "parallel": true,
+      "reducer": true,
+      "count": 5000,
+      "intakeMs": 320.7901659999916,
+      "intakePerSecond": 15586.512711241065,
+      "wallMs": 1838.5682909999887,
+      "throughIndexPerSecond": 2719.5073604149475,
+      "bytes": 2739364,
+      "intakeWrites": 24,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 272470,
+          "writes": 3,
+          "timings": [
+            222
+          ],
+          "groupMs": 222,
+          "clientMsIncludingVerification": 282
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 272825,
+          "writes": 2,
+          "timings": [
+            223
+          ],
+          "groupMs": 223,
+          "clientMsIncludingVerification": 281
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274247,
+          "writes": 2,
+          "timings": [
+            263
+          ],
+          "groupMs": 263,
+          "clientMsIncludingVerification": 320
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274312,
+          "writes": 3,
+          "timings": [
+            175
+          ],
+          "groupMs": 175,
+          "clientMsIncludingVerification": 230
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274263,
+          "writes": 2,
+          "timings": [
+            232
+          ],
+          "groupMs": 232,
+          "clientMsIncludingVerification": 286
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274273,
+          "writes": 2,
+          "timings": [
+            195
+          ],
+          "groupMs": 195,
+          "clientMsIncludingVerification": 266
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274211,
+          "writes": 3,
+          "timings": [
+            249
+          ],
+          "groupMs": 249,
+          "clientMsIncludingVerification": 305
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274270,
+          "writes": 2,
+          "timings": [
+            167
+          ],
+          "groupMs": 167,
+          "clientMsIncludingVerification": 241
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274255,
+          "writes": 2,
+          "timings": [
+            223
+          ],
+          "groupMs": 223,
+          "clientMsIncludingVerification": 279
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274238,
+          "writes": 3,
+          "timings": [
+            105
+          ],
+          "groupMs": 105,
+          "clientMsIncludingVerification": 161
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 668,
+        "indexMs": 781,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1571291,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 68549,
+          "puts": 2,
+          "putBytes": 68974
+        },
+        "clientMsIncludingVerification": 1518
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 692,
+        "ranges": 21,
+        "parquetBytes": 68292,
+        "clientMsIncludingVerification": 2179
+      }
+    },
+    {
+      "id": "D1",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": true,
+      "reducer": true,
+      "count": 5000,
+      "intakeMs": 298.9453749999957,
+      "intakePerSecond": 16725.463640305767,
+      "wallMs": 1850.2426669999986,
+      "throughIndexPerSecond": 2702.348232033287,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 20,
+          "timings": [
+            77,
+            112,
+            126,
+            132,
+            60,
+            166,
+            171,
+            171,
+            177,
+            82
+          ],
+          "groupMs": 194,
+          "clientMsIncludingVerification": 238
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            149,
+            155,
+            163,
+            164,
+            173,
+            183,
+            186,
+            190,
+            69,
+            78
+          ],
+          "groupMs": 227,
+          "clientMsIncludingVerification": 275
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            76,
+            96,
+            110,
+            124,
+            136,
+            137,
+            171,
+            176,
+            88,
+            109
+          ],
+          "groupMs": 185,
+          "clientMsIncludingVerification": 228
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 20,
+          "timings": [
+            134,
+            146,
+            155,
+            159,
+            163,
+            188,
+            196,
+            199,
+            73,
+            85
+          ],
+          "groupMs": 231,
+          "clientMsIncludingVerification": 298
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            94,
+            105,
+            125,
+            127,
+            135,
+            156,
+            157,
+            174,
+            104,
+            103
+          ],
+          "groupMs": 208,
+          "clientMsIncludingVerification": 253
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 21,
+          "timings": [
+            125,
+            134,
+            139,
+            156,
+            160,
+            160,
+            177,
+            201,
+            86,
+            85
+          ],
+          "groupMs": 219,
+          "clientMsIncludingVerification": 270
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            112,
+            125,
+            136,
+            145,
+            145,
+            149,
+            162,
+            164,
+            80,
+            99
+          ],
+          "groupMs": 224,
+          "clientMsIncludingVerification": 270
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 21,
+          "timings": [
+            114,
+            115,
+            130,
+            163,
+            181,
+            191,
+            86,
+            205,
+            95,
+            219
+          ],
+          "groupMs": 219,
+          "clientMsIncludingVerification": 270
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 21,
+          "timings": [
+            93,
+            99,
+            107,
+            118,
+            119,
+            140,
+            163,
+            175,
+            85,
+            101
+          ],
+          "groupMs": 194,
+          "clientMsIncludingVerification": 242
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 20,
+          "timings": [
+            120,
+            132,
+            138,
+            167,
+            172,
+            178,
+            188,
+            196,
+            77,
+            85
+          ],
+          "groupMs": 217,
+          "clientMsIncludingVerification": 278
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 768,
+        "indexMs": 735,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 57176,
+          "puts": 2,
+          "putBytes": 53956
+        },
+        "clientMsIncludingVerification": 1551
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 573,
+        "ranges": 1,
+        "parquetBytes": 53278,
+        "clientMsIncludingVerification": 1917
+      }
+    },
+    {
+      "id": "E1",
+      "callers": 10,
+      "sources": 10,
+      "width": 500,
+      "parallel": true,
+      "reducer": true,
+      "count": 5000,
+      "intakeMs": 291.4764579999901,
+      "intakePerSecond": 17154.044049760512,
+      "wallMs": 1906.8307910000003,
+      "throughIndexPerSecond": 2622.151909649963,
+      "bytes": 2739364,
+      "intakeWrites": 24,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 272470,
+          "writes": 3,
+          "timings": [
+            104
+          ],
+          "groupMs": 104,
+          "clientMsIncludingVerification": 151
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 272825,
+          "writes": 3,
+          "timings": [
+            170
+          ],
+          "groupMs": 170,
+          "clientMsIncludingVerification": 217
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274247,
+          "writes": 2,
+          "timings": [
+            243
+          ],
+          "groupMs": 243,
+          "clientMsIncludingVerification": 291
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274312,
+          "writes": 2,
+          "timings": [
+            221
+          ],
+          "groupMs": 221,
+          "clientMsIncludingVerification": 268
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274263,
+          "writes": 2,
+          "timings": [
+            172
+          ],
+          "groupMs": 172,
+          "clientMsIncludingVerification": 222
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274273,
+          "writes": 2,
+          "timings": [
+            187
+          ],
+          "groupMs": 187,
+          "clientMsIncludingVerification": 235
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274211,
+          "writes": 3,
+          "timings": [
+            225
+          ],
+          "groupMs": 225,
+          "clientMsIncludingVerification": 274
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274270,
+          "writes": 3,
+          "timings": [
+            171
+          ],
+          "groupMs": 171,
+          "clientMsIncludingVerification": 222
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274255,
+          "writes": 2,
+          "timings": [
+            134
+          ],
+          "groupMs": 134,
+          "clientMsIncludingVerification": 205
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274238,
+          "writes": 2,
+          "timings": [
+            203
+          ],
+          "groupMs": 203,
+          "clientMsIncludingVerification": 252
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 791,
+        "indexMs": 781,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1571291,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 68549,
+          "puts": 2,
+          "putBytes": 68972
+        },
+        "clientMsIncludingVerification": 1615
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 618,
+        "ranges": 21,
+        "parquetBytes": 68290,
+        "clientMsIncludingVerification": 2049
+      }
+    },
+    {
+      "id": "C1",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": true,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 311.28275000001304,
+      "intakePerSecond": 16062.566910629614,
+      "wallMs": 1897.1103330000042,
+      "throughIndexPerSecond": 2635.587352525368,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 21,
+          "timings": [
+            101,
+            113,
+            143,
+            149,
+            161,
+            181,
+            89,
+            202,
+            93,
+            206
+          ],
+          "groupMs": 206,
+          "clientMsIncludingVerification": 257
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            104,
+            107,
+            107,
+            118,
+            122,
+            140,
+            152,
+            165,
+            65,
+            80
+          ],
+          "groupMs": 184,
+          "clientMsIncludingVerification": 232
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            111,
+            121,
+            133,
+            141,
+            152,
+            175,
+            180,
+            192,
+            72,
+            101
+          ],
+          "groupMs": 212,
+          "clientMsIncludingVerification": 261
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 20,
+          "timings": [
+            123,
+            137,
+            137,
+            139,
+            142,
+            143,
+            147,
+            147,
+            87,
+            89
+          ],
+          "groupMs": 226,
+          "clientMsIncludingVerification": 276
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            111,
+            132,
+            134,
+            149,
+            162,
+            167,
+            75,
+            188,
+            194,
+            83
+          ],
+          "groupMs": 215,
+          "clientMsIncludingVerification": 265
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 21,
+          "timings": [
+            95,
+            128,
+            129,
+            134,
+            136,
+            155,
+            162,
+            93,
+            192,
+            89
+          ],
+          "groupMs": 217,
+          "clientMsIncludingVerification": 267
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            96,
+            135,
+            138,
+            147,
+            151,
+            171,
+            177,
+            110,
+            208,
+            88
+          ],
+          "groupMs": 223,
+          "clientMsIncludingVerification": 276
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            110,
+            118,
+            142,
+            150,
+            152,
+            159,
+            160,
+            165,
+            81,
+            82
+          ],
+          "groupMs": 200,
+          "clientMsIncludingVerification": 257
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 20,
+          "timings": [
+            135,
+            161,
+            162,
+            171,
+            177,
+            189,
+            191,
+            201,
+            72,
+            99
+          ],
+          "groupMs": 260,
+          "clientMsIncludingVerification": 311
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 21,
+          "timings": [
+            101,
+            115,
+            131,
+            132,
+            142,
+            145,
+            149,
+            154,
+            75,
+            81
+          ],
+          "groupMs": 196,
+          "clientMsIncludingVerification": 250
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 695,
+        "indexMs": 720,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 57176,
+          "puts": 2,
+          "putBytes": 53956
+        },
+        "clientMsIncludingVerification": 1586
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 512,
+        "ranges": 1,
+        "parquetBytes": 53278,
+        "clientMsIncludingVerification": 2175
+      }
+    },
+    {
+      "id": "A1",
+      "callers": 1,
+      "sources": 100,
+      "width": 50,
+      "parallel": false,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 1240.596000000005,
+      "intakePerSecond": 4030.3209102721435,
+      "wallMs": 3816.7003340000083,
+      "throughIndexPerSecond": 1310.032112151666,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 5000,
+          "bytes": 2743634,
+          "writes": 204,
+          "timings": [
+            85,
+            113,
+            131,
+            137,
+            150,
+            155,
+            157,
+            170,
+            101,
+            87,
+            70,
+            93,
+            123,
+            88,
+            103,
+            89,
+            91,
+            73,
+            100,
+            93,
+            84,
+            92,
+            84,
+            88,
+            76,
+            72,
+            78,
+            80,
+            59,
+            103,
+            104,
+            92,
+            80,
+            86,
+            100,
+            154,
+            80,
+            102,
+            86,
+            75,
+            151,
+            100,
+            102,
+            98,
+            80,
+            118,
+            106,
+            81,
+            54,
+            94,
+            72,
+            92,
+            75,
+            112,
+            56,
+            104,
+            71,
+            78,
+            89,
+            76,
+            90,
+            73,
+            63,
+            77,
+            64,
+            97,
+            80,
+            69,
+            89,
+            66,
+            83,
+            74,
+            97,
+            91,
+            81,
+            111,
+            83,
+            108,
+            72,
+            84,
+            88,
+            92,
+            80,
+            77,
+            82,
+            89,
+            105,
+            94,
+            106,
+            75,
+            106,
+            77,
+            58,
+            95,
+            88,
+            87,
+            98,
+            100,
+            92,
+            99
+          ],
+          "groupMs": 1189,
+          "clientMsIncludingVerification": 1241
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 823,
+        "indexMs": 1618,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 29,
+          "rangeGets": 24,
+          "responseBytes": 57160,
+          "puts": 2,
+          "putBytes": 53957
+        },
+        "clientMsIncludingVerification": 2576
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 659,
+        "ranges": 21,
+        "parquetBytes": 53275,
+        "clientMsIncludingVerification": 1740
+      }
+    },
+    {
+      "id": "B1",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": false,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 314.8709579999995,
+      "intakePerSecond": 15879.521032231902,
+      "wallMs": 3202.7622499999998,
+      "throughIndexPerSecond": 1561.1524083625004,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 20,
+          "timings": [
+            128,
+            136,
+            140,
+            144,
+            145,
+            149,
+            151,
+            181,
+            54,
+            85
+          ],
+          "groupMs": 221,
+          "clientMsIncludingVerification": 297
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            112,
+            115,
+            130,
+            137,
+            148,
+            153,
+            169,
+            193,
+            82,
+            86
+          ],
+          "groupMs": 198,
+          "clientMsIncludingVerification": 262
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            115,
+            124,
+            132,
+            135,
+            147,
+            156,
+            164,
+            182,
+            77,
+            91
+          ],
+          "groupMs": 215,
+          "clientMsIncludingVerification": 286
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 22,
+          "timings": [
+            97,
+            110,
+            113,
+            119,
+            132,
+            165,
+            87,
+            193,
+            194,
+            93
+          ],
+          "groupMs": 203,
+          "clientMsIncludingVerification": 268
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            139,
+            141,
+            144,
+            147,
+            151,
+            156,
+            179,
+            180,
+            88,
+            108
+          ],
+          "groupMs": 249,
+          "clientMsIncludingVerification": 314
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            107,
+            116,
+            128,
+            129,
+            133,
+            151,
+            166,
+            67,
+            87,
+            196
+          ],
+          "groupMs": 196,
+          "clientMsIncludingVerification": 256
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            123,
+            142,
+            146,
+            159,
+            161,
+            163,
+            172,
+            176,
+            81,
+            96
+          ],
+          "groupMs": 238,
+          "clientMsIncludingVerification": 301
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            107,
+            108,
+            108,
+            109,
+            148,
+            177,
+            71,
+            82,
+            194,
+            195
+          ],
+          "groupMs": 195,
+          "clientMsIncludingVerification": 256
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 21,
+          "timings": [
+            113,
+            139,
+            141,
+            145,
+            158,
+            172,
+            174,
+            178,
+            74,
+            82
+          ],
+          "groupMs": 221,
+          "clientMsIncludingVerification": 295
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 20,
+          "timings": [
+            111,
+            128,
+            136,
+            140,
+            166,
+            167,
+            178,
+            184,
+            83,
+            97
+          ],
+          "groupMs": 225,
+          "clientMsIncludingVerification": 295
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 1003,
+        "indexMs": 1722,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 29,
+          "rangeGets": 24,
+          "responseBytes": 57160,
+          "puts": 2,
+          "putBytes": 53964
+        },
+        "clientMsIncludingVerification": 2888
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 641,
+        "ranges": 21,
+        "parquetBytes": 53282,
+        "clientMsIncludingVerification": 1790
+      }
+    },
+    {
+      "id": "B2",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": false,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 344.890625,
+      "intakePerSecond": 14497.349703257374,
+      "wallMs": 3067.357250000001,
+      "throughIndexPerSecond": 1630.067707307324,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 21,
+          "timings": [
+            109,
+            150,
+            171,
+            181,
+            195,
+            200,
+            91,
+            200,
+            203,
+            91
+          ],
+          "groupMs": 241,
+          "clientMsIncludingVerification": 324
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            131,
+            135,
+            140,
+            141,
+            141,
+            144,
+            158,
+            181,
+            82,
+            100
+          ],
+          "groupMs": 231,
+          "clientMsIncludingVerification": 317
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 20,
+          "timings": [
+            146,
+            153,
+            165,
+            178,
+            196,
+            197,
+            198,
+            53,
+            200,
+            74
+          ],
+          "groupMs": 227,
+          "clientMsIncludingVerification": 317
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 22,
+          "timings": [
+            123,
+            126,
+            128,
+            131,
+            139,
+            145,
+            154,
+            158,
+            61,
+            71
+          ],
+          "groupMs": 194,
+          "clientMsIncludingVerification": 281
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            130,
+            133,
+            152,
+            170,
+            188,
+            199,
+            66,
+            200,
+            200,
+            84
+          ],
+          "groupMs": 214,
+          "clientMsIncludingVerification": 301
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            130,
+            139,
+            143,
+            151,
+            152,
+            152,
+            171,
+            172,
+            94,
+            123
+          ],
+          "groupMs": 253,
+          "clientMsIncludingVerification": 344
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            120,
+            121,
+            145,
+            168,
+            185,
+            68,
+            195,
+            197,
+            198,
+            81
+          ],
+          "groupMs": 202,
+          "clientMsIncludingVerification": 291
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            107,
+            122,
+            123,
+            136,
+            139,
+            147,
+            161,
+            174,
+            88,
+            89
+          ],
+          "groupMs": 211,
+          "clientMsIncludingVerification": 306
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 21,
+          "timings": [
+            146,
+            156,
+            159,
+            164,
+            181,
+            184,
+            193,
+            198,
+            57,
+            67
+          ],
+          "groupMs": 213,
+          "clientMsIncludingVerification": 306
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 20,
+          "timings": [
+            118,
+            140,
+            142,
+            143,
+            147,
+            147,
+            155,
+            165,
+            87,
+            109
+          ],
+          "groupMs": 227,
+          "clientMsIncludingVerification": 324
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 878,
+        "indexMs": 1702,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 29,
+          "rangeGets": 24,
+          "responseBytes": 57160,
+          "puts": 2,
+          "putBytes": 53968
+        },
+        "clientMsIncludingVerification": 2723
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 757,
+        "ranges": 21,
+        "parquetBytes": 53286,
+        "clientMsIncludingVerification": 2103
+      }
+    },
+    {
+      "id": "D2",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": true,
+      "reducer": true,
+      "count": 5000,
+      "intakeMs": 300.343458000003,
+      "intakePerSecond": 16647.607486759207,
+      "wallMs": 2078.8524159999943,
+      "throughIndexPerSecond": 2405.1731433733553,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 21,
+          "timings": [
+            61,
+            97,
+            119,
+            62,
+            128,
+            150,
+            150,
+            156,
+            169,
+            80
+          ],
+          "groupMs": 177,
+          "clientMsIncludingVerification": 229
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 22,
+          "timings": [
+            123,
+            137,
+            139,
+            153,
+            161,
+            181,
+            183,
+            192,
+            74,
+            78
+          ],
+          "groupMs": 215,
+          "clientMsIncludingVerification": 263
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            66,
+            76,
+            99,
+            119,
+            152,
+            159,
+            164,
+            88,
+            196,
+            155
+          ],
+          "groupMs": 221,
+          "clientMsIncludingVerification": 271
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 20,
+          "timings": [
+            115,
+            131,
+            136,
+            155,
+            159,
+            175,
+            178,
+            179,
+            83,
+            99
+          ],
+          "groupMs": 230,
+          "clientMsIncludingVerification": 283
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            84,
+            92,
+            126,
+            127,
+            153,
+            153,
+            154,
+            69,
+            97,
+            224
+          ],
+          "groupMs": 224,
+          "clientMsIncludingVerification": 272
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            126,
+            135,
+            138,
+            154,
+            162,
+            169,
+            180,
+            189,
+            90,
+            101
+          ],
+          "groupMs": 236,
+          "clientMsIncludingVerification": 300
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 20,
+          "timings": [
+            76,
+            117,
+            127,
+            141,
+            154,
+            156,
+            156,
+            201,
+            99,
+            150
+          ],
+          "groupMs": 226,
+          "clientMsIncludingVerification": 274
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            128,
+            134,
+            174,
+            180,
+            182,
+            186,
+            192,
+            192,
+            74,
+            88
+          ],
+          "groupMs": 216,
+          "clientMsIncludingVerification": 271
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 20,
+          "timings": [
+            89,
+            92,
+            96,
+            129,
+            140,
+            152,
+            66,
+            164,
+            170,
+            104
+          ],
+          "groupMs": 193,
+          "clientMsIncludingVerification": 244
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 20,
+          "timings": [
+            134,
+            140,
+            148,
+            153,
+            159,
+            165,
+            172,
+            185,
+            77,
+            90
+          ],
+          "groupMs": 230,
+          "clientMsIncludingVerification": 280
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 806,
+        "indexMs": 926,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 57176,
+          "puts": 2,
+          "putBytes": 53956
+        },
+        "clientMsIncludingVerification": 1778
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 500,
+        "ranges": 1,
+        "parquetBytes": 53278,
+        "clientMsIncludingVerification": 1894
+      }
+    },
+    {
+      "id": "A2",
+      "callers": 1,
+      "sources": 100,
+      "width": 50,
+      "parallel": false,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 1273.4082499999931,
+      "intakePerSecond": 3926.4705564770975,
+      "wallMs": 4334.836958,
+      "throughIndexPerSecond": 1153.4459192917125,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 5000,
+          "bytes": 2743634,
+          "writes": 204,
+          "timings": [
+            103,
+            109,
+            119,
+            120,
+            121,
+            140,
+            164,
+            193,
+            92,
+            89,
+            89,
+            88,
+            76,
+            106,
+            83,
+            80,
+            89,
+            89,
+            89,
+            121,
+            114,
+            105,
+            88,
+            83,
+            84,
+            91,
+            93,
+            86,
+            95,
+            100,
+            79,
+            102,
+            137,
+            94,
+            63,
+            83,
+            99,
+            90,
+            150,
+            86,
+            85,
+            93,
+            70,
+            87,
+            88,
+            91,
+            89,
+            101,
+            91,
+            89,
+            87,
+            80,
+            100,
+            67,
+            53,
+            114,
+            77,
+            88,
+            92,
+            94,
+            94,
+            89,
+            81,
+            63,
+            89,
+            89,
+            99,
+            89,
+            100,
+            102,
+            104,
+            102,
+            96,
+            105,
+            99,
+            94,
+            58,
+            89,
+            93,
+            80,
+            88,
+            92,
+            106,
+            91,
+            64,
+            76,
+            94,
+            90,
+            85,
+            92,
+            100,
+            76,
+            89,
+            64,
+            84,
+            90,
+            87,
+            82,
+            77,
+            89
+          ],
+          "groupMs": 1209,
+          "clientMsIncludingVerification": 1273
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 1039,
+        "indexMs": 1891,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 29,
+          "rangeGets": 24,
+          "responseBytes": 57160,
+          "puts": 2,
+          "putBytes": 53958
+        },
+        "clientMsIncludingVerification": 3062
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 821,
+        "ranges": 21,
+        "parquetBytes": 53276,
+        "clientMsIncludingVerification": 2176
+      }
+    },
+    {
+      "id": "E2",
+      "callers": 10,
+      "sources": 10,
+      "width": 500,
+      "parallel": true,
+      "reducer": true,
+      "count": 5000,
+      "intakeMs": 335.27150000000256,
+      "intakePerSecond": 14913.28669451463,
+      "wallMs": 1769.0525000000052,
+      "throughIndexPerSecond": 2826.3717441963904,
+      "bytes": 2739364,
+      "intakeWrites": 24,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 272470,
+          "writes": 3,
+          "timings": [
+            185
+          ],
+          "groupMs": 185,
+          "clientMsIncludingVerification": 244
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 272825,
+          "writes": 2,
+          "timings": [
+            275
+          ],
+          "groupMs": 275,
+          "clientMsIncludingVerification": 335
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274247,
+          "writes": 3,
+          "timings": [
+            191
+          ],
+          "groupMs": 191,
+          "clientMsIncludingVerification": 250
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274312,
+          "writes": 2,
+          "timings": [
+            183
+          ],
+          "groupMs": 183,
+          "clientMsIncludingVerification": 243
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274263,
+          "writes": 2,
+          "timings": [
+            222
+          ],
+          "groupMs": 222,
+          "clientMsIncludingVerification": 283
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274273,
+          "writes": 2,
+          "timings": [
+            217
+          ],
+          "groupMs": 217,
+          "clientMsIncludingVerification": 279
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274211,
+          "writes": 2,
+          "timings": [
+            191
+          ],
+          "groupMs": 191,
+          "clientMsIncludingVerification": 268
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274270,
+          "writes": 3,
+          "timings": [
+            139
+          ],
+          "groupMs": 139,
+          "clientMsIncludingVerification": 201
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274255,
+          "writes": 2,
+          "timings": [
+            210
+          ],
+          "groupMs": 210,
+          "clientMsIncludingVerification": 271
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274238,
+          "writes": 3,
+          "timings": [
+            158
+          ],
+          "groupMs": 158,
+          "clientMsIncludingVerification": 218
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 653,
+        "indexMs": 727,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1571291,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 68549,
+          "puts": 2,
+          "putBytes": 68972
+        },
+        "clientMsIncludingVerification": 1434
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 961,
+        "ranges": 21,
+        "parquetBytes": 68290,
+        "clientMsIncludingVerification": 2398
+      }
+    },
+    {
+      "id": "C2",
+      "callers": 10,
+      "sources": 100,
+      "width": 50,
+      "parallel": true,
+      "reducer": false,
+      "count": 5000,
+      "intakeMs": 310.61875000000873,
+      "intakePerSecond": 16096.90335821601,
+      "wallMs": 1950.4226659999986,
+      "throughIndexPerSecond": 2563.546910708432,
+      "bytes": 2743634,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274256,
+          "writes": 20,
+          "timings": [
+            127,
+            132,
+            154,
+            157,
+            167,
+            181,
+            203,
+            209,
+            84,
+            93
+          ],
+          "groupMs": 220,
+          "clientMsIncludingVerification": 282
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274286,
+          "writes": 20,
+          "timings": [
+            110,
+            121,
+            133,
+            137,
+            176,
+            73,
+            205,
+            206,
+            107,
+            237
+          ],
+          "groupMs": 237,
+          "clientMsIncludingVerification": 293
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274389,
+          "writes": 21,
+          "timings": [
+            113,
+            133,
+            150,
+            153,
+            155,
+            171,
+            175,
+            197,
+            75,
+            95
+          ],
+          "groupMs": 208,
+          "clientMsIncludingVerification": 265
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274431,
+          "writes": 21,
+          "timings": [
+            97,
+            107,
+            125,
+            134,
+            170,
+            208,
+            208,
+            102,
+            212,
+            124
+          ],
+          "groupMs": 221,
+          "clientMsIncludingVerification": 289
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274329,
+          "writes": 20,
+          "timings": [
+            144,
+            144,
+            154,
+            155,
+            176,
+            177,
+            197,
+            207,
+            74,
+            96
+          ],
+          "groupMs": 240,
+          "clientMsIncludingVerification": 297
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274418,
+          "writes": 20,
+          "timings": [
+            114,
+            119,
+            121,
+            130,
+            188,
+            87,
+            212,
+            226,
+            234,
+            117
+          ],
+          "groupMs": 236,
+          "clientMsIncludingVerification": 297
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274332,
+          "writes": 21,
+          "timings": [
+            112,
+            126,
+            149,
+            153,
+            173,
+            176,
+            188,
+            199,
+            88,
+            105
+          ],
+          "groupMs": 217,
+          "clientMsIncludingVerification": 282
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274435,
+          "writes": 20,
+          "timings": [
+            102,
+            105,
+            133,
+            141,
+            166,
+            173,
+            82,
+            219,
+            229,
+            131
+          ],
+          "groupMs": 233,
+          "clientMsIncludingVerification": 293
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274337,
+          "writes": 20,
+          "timings": [
+            156,
+            158,
+            164,
+            175,
+            176,
+            181,
+            183,
+            199,
+            88,
+            93
+          ],
+          "groupMs": 251,
+          "clientMsIncludingVerification": 310
+        },
+        {
+          "colo": "CMH",
+          "accepted": 500,
+          "bytes": 274421,
+          "writes": 21,
+          "timings": [
+            82,
+            114,
+            115,
+            134,
+            72,
+            174,
+            176,
+            204,
+            114,
+            229
+          ],
+          "groupMs": 229,
+          "clientMsIncludingVerification": 286
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 860,
+        "indexMs": 619,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 1544052,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 57176,
+          "puts": 2,
+          "putBytes": 53956
+        },
+        "clientMsIncludingVerification": 1640
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 5000,
+        "edges": 5000,
+        "inverse": 5000,
+        "lookupMs": 483,
+        "ranges": 1,
+        "parquetBytes": 53278,
+        "clientMsIncludingVerification": 1862
+      }
+    },
+    {
+      "id": "F3",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 360.71224999999686,
+      "intakePerSecond": 41584.39310004063,
+      "wallMs": 2125.7958750000107,
+      "throughIndexPerSecond": 7056.180782174076,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 21,
+          "timings": [
+            92,
+            151,
+            151,
+            169,
+            205,
+            121,
+            217,
+            225,
+            92,
+            248
+          ],
+          "groupMs": 248,
+          "clientMsIncludingVerification": 302
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 20,
+          "timings": [
+            151,
+            151,
+            155,
+            156,
+            163,
+            176,
+            195,
+            210,
+            137,
+            145
+          ],
+          "groupMs": 296,
+          "clientMsIncludingVerification": 348
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            170,
+            171,
+            176,
+            196,
+            199,
+            202,
+            208,
+            213,
+            100,
+            109
+          ],
+          "groupMs": 280,
+          "clientMsIncludingVerification": 332
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 21,
+          "timings": [
+            149,
+            150,
+            153,
+            172,
+            177,
+            191,
+            191,
+            211,
+            75,
+            107
+          ],
+          "groupMs": 256,
+          "clientMsIncludingVerification": 309
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 21,
+          "timings": [
+            116,
+            141,
+            147,
+            201,
+            201,
+            87,
+            207,
+            236,
+            251,
+            114
+          ],
+          "groupMs": 255,
+          "clientMsIncludingVerification": 307
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 21,
+          "timings": [
+            150,
+            151,
+            151,
+            152,
+            185,
+            190,
+            206,
+            213,
+            69,
+            132
+          ],
+          "groupMs": 282,
+          "clientMsIncludingVerification": 338
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            113,
+            121,
+            151,
+            172,
+            177,
+            193,
+            217,
+            229,
+            123,
+            136
+          ],
+          "groupMs": 249,
+          "clientMsIncludingVerification": 302
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            151,
+            170,
+            173,
+            173,
+            176,
+            178,
+            184,
+            184,
+            83,
+            109
+          ],
+          "groupMs": 279,
+          "clientMsIncludingVerification": 338
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            164,
+            182,
+            187,
+            204,
+            230,
+            232,
+            234,
+            235,
+            76,
+            124
+          ],
+          "groupMs": 306,
+          "clientMsIncludingVerification": 359
+        },
+        {
+          "colo": "CMH",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            148,
+            149,
+            153,
+            175,
+            176,
+            178,
+            197,
+            210,
+            107,
+            137
+          ],
+          "groupMs": 286,
+          "clientMsIncludingVerification": 339
+        }
+      ],
+      "commit": {
+        "colo": "CMH",
+        "publishMs": 872,
+        "indexMs": 844,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183749
+        },
+        "clientMsIncludingVerification": 1765
+      },
+      "verification": {
+        "colo": "CMH",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 1043,
+        "ranges": 60,
+        "parquetBytes": 183065,
+        "clientMsIncludingVerification": 2569
+      }
+    }
+  ],
+  "cleanup": {
+    "deletedObjects": 224,
+    "workerAbsent": true,
+    "bucketAbsent": true,
+    "classesAbsent": true
+  },
+  "unauthenticatedStatus": 403,
+  "requests": 194,
+  "finished": "2026-12-17T13:25:39.500Z"
+}

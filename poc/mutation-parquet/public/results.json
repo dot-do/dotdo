@@ -1,0 +1,54 @@
+{
+  "sourceRows": 4096,
+  "currentRows": 4094,
+  "hotKeys": 62,
+  "pages": 256,
+  "filesBothReleases": 323,
+  "newFiles": 2,
+  "manifestBytes": 22153,
+  "largestPage": 1229,
+  "results": [
+    {
+      "route": "worker",
+      "cache": false,
+      "queries": 2048,
+      "hits": 1580,
+      "misses": 468,
+      "requests": 2048,
+      "invocations": 2048,
+      "bytes": 58556
+    },
+    {
+      "route": "assets",
+      "cache": false,
+      "queries": 2048,
+      "hits": 1580,
+      "misses": 468,
+      "hot": 748,
+      "requests": 2049,
+      "invocations": 0,
+      "bytes": 846001
+    },
+    {
+      "route": "worker",
+      "cache": true,
+      "queries": 2048,
+      "hits": 1580,
+      "misses": 468,
+      "requests": 910,
+      "invocations": 910,
+      "bytes": 27161
+    },
+    {
+      "route": "assets",
+      "cache": true,
+      "queries": 2048,
+      "hits": 1580,
+      "misses": 468,
+      "hot": 748,
+      "requests": 311,
+      "invocations": 0,
+      "bytes": 180607
+    }
+  ]
+}

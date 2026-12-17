@@ -240,3 +240,4 @@ export function analyticsQuery(): AnalyticsQueryBuilder {
 // ============================================================================
 
 export type { AnalyticsQuery, AnalyticsResult, MaterializedView, Period } from '@dotdo/types'
+export { R2SqlEngine, type R2SqlOptions, type R2SqlResult } from './r2-sql.js'

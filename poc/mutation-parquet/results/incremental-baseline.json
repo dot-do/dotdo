@@ -1,0 +1,603 @@
+{
+  "node": "v26.9.0",
+  "concurrency": 8,
+  "width": 256,
+  "buckets": 1,
+  "timing": "Round 0 inserts and warms. Updates aggregate rounds 1–3 on the same keys. Validation excluded.",
+  "scenarios": [
+    {
+      "batch": 1,
+      "writers": 1,
+      "skew": false,
+      "counts": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "mutationsPerWriter": [
+        800
+      ],
+      "docs": 800,
+      "directedRels": 1600,
+      "updates": {
+        "intakePerSec": 1972,
+        "publishedPerSec": 1672
+      },
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 800,
+          "requests": 800,
+          "mutationBytes": 523127,
+          "sqliteBytes": [
+            794624
+          ],
+          "parquetBytes": 284101,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 445.7,
+          "flushMs": 75.65,
+          "totalMs": 521.35,
+          "intakePerSec": 1795,
+          "publishedPerSec": 1534
+        },
+        {
+          "round": 1,
+          "accepted": 800,
+          "requests": 800,
+          "mutationBytes": 524854,
+          "sqliteBytes": [
+            962560
+          ],
+          "parquetBytes": 284273,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 380.7,
+          "flushMs": 66.96,
+          "totalMs": 447.67,
+          "intakePerSec": 2101,
+          "publishedPerSec": 1787
+        },
+        {
+          "round": 2,
+          "accepted": 800,
+          "requests": 800,
+          "mutationBytes": 524848,
+          "sqliteBytes": [
+            1093632
+          ],
+          "parquetBytes": 284333,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 417,
+          "flushMs": 70.44,
+          "totalMs": 487.44,
+          "intakePerSec": 1918,
+          "publishedPerSec": 1641
+        },
+        {
+          "round": 3,
+          "accepted": 800,
+          "requests": 800,
+          "mutationBytes": 524835,
+          "sqliteBytes": [
+            1208320
+          ],
+          "parquetBytes": 284276,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 419.54,
+          "flushMs": 80.86,
+          "totalMs": 500.41,
+          "intakePerSec": 1907,
+          "publishedPerSec": 1599
+        }
+      ]
+    },
+    {
+      "batch": 100,
+      "writers": 1,
+      "skew": false,
+      "counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+      ],
+      "mutationsPerWriter": [
+        8000
+      ],
+      "docs": 8000,
+      "directedRels": 16000,
+      "updates": {
+        "intakePerSec": 12022,
+        "publishedPerSec": 8860
+      },
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5258730,
+          "sqliteBytes": [
+            7700480
+          ],
+          "parquetBytes": 2700889,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 521.96,
+          "flushMs": 261.37,
+          "totalMs": 783.33,
+          "intakePerSec": 15327,
+          "publishedPerSec": 10213
+        },
+        {
+          "round": 1,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5276483,
+          "sqliteBytes": [
+            9019392
+          ],
+          "parquetBytes": 2701838,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 511.21,
+          "flushMs": 227.38,
+          "totalMs": 738.58,
+          "intakePerSec": 15649,
+          "publishedPerSec": 10832
+        },
+        {
+          "round": 2,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5276479,
+          "sqliteBytes": [
+            10264576
+          ],
+          "parquetBytes": 2701924,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 920.16,
+          "flushMs": 249.17,
+          "totalMs": 1169.33,
+          "intakePerSec": 8694,
+          "publishedPerSec": 6842
+        },
+        {
+          "round": 3,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5276526,
+          "sqliteBytes": [
+            11440128
+          ],
+          "parquetBytes": 2702044,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 564.93,
+          "flushMs": 235.99,
+          "totalMs": 800.92,
+          "intakePerSec": 14161,
+          "publishedPerSec": 9988
+        }
+      ]
+    },
+    {
+      "batch": 500,
+      "writers": 1,
+      "skew": false,
+      "counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+      ],
+      "mutationsPerWriter": [
+        8000
+      ],
+      "docs": 8000,
+      "directedRels": 16000,
+      "updates": {
+        "intakePerSec": 20478,
+        "publishedPerSec": 13319
+      },
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 8000,
+          "requests": 16,
+          "mutationBytes": 5258666,
+          "sqliteBytes": [
+            7696384
+          ],
+          "parquetBytes": 2700889,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 396.58,
+          "flushMs": 248.18,
+          "totalMs": 644.76,
+          "intakePerSec": 20173,
+          "publishedPerSec": 12408
+        },
+        {
+          "round": 1,
+          "accepted": 8000,
+          "requests": 16,
+          "mutationBytes": 5276419,
+          "sqliteBytes": [
+            9019392
+          ],
+          "parquetBytes": 2701838,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 388.57,
+          "flushMs": 210.68,
+          "totalMs": 599.24,
+          "intakePerSec": 20588,
+          "publishedPerSec": 13350
+        },
+        {
+          "round": 2,
+          "accepted": 8000,
+          "requests": 16,
+          "mutationBytes": 5276415,
+          "sqliteBytes": [
+            10235904
+          ],
+          "parquetBytes": 2701924,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 385.24,
+          "flushMs": 207.91,
+          "totalMs": 593.15,
+          "intakePerSec": 20766,
+          "publishedPerSec": 13487
+        },
+        {
+          "round": 3,
+          "accepted": 8000,
+          "requests": 16,
+          "mutationBytes": 5276462,
+          "sqliteBytes": [
+            11436032
+          ],
+          "parquetBytes": 2702044,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 398.19,
+          "flushMs": 211.39,
+          "totalMs": 609.58,
+          "intakePerSec": 20091,
+          "publishedPerSec": 13124
+        }
+      ]
+    },
+    {
+      "batch": 100,
+      "writers": 4,
+      "skew": false,
+      "counts": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000
+      ],
+      "mutationsPerWriter": [
+        2000,
+        2000,
+        2000,
+        2000
+      ],
+      "docs": 8000,
+      "directedRels": 16000,
+      "updates": {
+        "intakePerSec": 40786,
+        "publishedPerSec": 30682
+      },
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5258730,
+          "sqliteBytes": [
+            1961984,
+            1961984,
+            1961984,
+            1961984
+          ],
+          "parquetBytes": 2700889,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 142.44,
+          "flushMs": 81.15,
+          "totalMs": 223.59,
+          "intakePerSec": 56163,
+          "publishedPerSec": 35780
+        },
+        {
+          "round": 1,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5276483,
+          "sqliteBytes": [
+            2289664,
+            2289664,
+            2289664,
+            2289664
+          ],
+          "parquetBytes": 2701838,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 128.11,
+          "flushMs": 61.26,
+          "totalMs": 189.36,
+          "intakePerSec": 62447,
+          "publishedPerSec": 42247
+        },
+        {
+          "round": 2,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5276479,
+          "sqliteBytes": [
+            2596864,
+            2596864,
+            2596864,
+            2596864
+          ],
+          "parquetBytes": 2701924,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 182.37,
+          "flushMs": 68.77,
+          "totalMs": 251.14,
+          "intakePerSec": 43868,
+          "publishedPerSec": 31855
+        },
+        {
+          "round": 3,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5276526,
+          "sqliteBytes": [
+            2887680,
+            2887680,
+            2887680,
+            2887680
+          ],
+          "parquetBytes": 2702044,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 277.96,
+          "flushMs": 63.76,
+          "totalMs": 341.72,
+          "intakePerSec": 28781,
+          "publishedPerSec": 23411
+        }
+      ]
+    },
+    {
+      "batch": 100,
+      "writers": 1,
+      "skew": true,
+      "counts": [
+        6400,
+        400,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "mutationsPerWriter": [
+        8000
+      ],
+      "docs": 8000,
+      "directedRels": 16000,
+      "updates": {
+        "intakePerSec": 16515,
+        "publishedPerSec": 11182
+      },
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5272616,
+          "sqliteBytes": [
+            7667712
+          ],
+          "parquetBytes": 2707601,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 481.7,
+          "flushMs": 258.33,
+          "totalMs": 740.03,
+          "intakePerSec": 16608,
+          "publishedPerSec": 10810
+        },
+        {
+          "round": 1,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5281889,
+          "sqliteBytes": [
+            8998912
+          ],
+          "parquetBytes": 2703227,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 510.12,
+          "flushMs": 244.29,
+          "totalMs": 754.41,
+          "intakePerSec": 15683,
+          "publishedPerSec": 10604
+        },
+        {
+          "round": 2,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5289554,
+          "sqliteBytes": [
+            10219520
+          ],
+          "parquetBytes": 2702888,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 479.99,
+          "flushMs": 218.06,
+          "totalMs": 698.06,
+          "intakePerSec": 16667,
+          "publishedPerSec": 11460
+        },
+        {
+          "round": 3,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5289997,
+          "sqliteBytes": [
+            11448320
+          ],
+          "parquetBytes": 2704913,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 463.14,
+          "flushMs": 230.73,
+          "totalMs": 693.87,
+          "intakePerSec": 17273,
+          "publishedPerSec": 11530
+        }
+      ]
+    },
+    {
+      "batch": 100,
+      "writers": 4,
+      "skew": true,
+      "counts": [
+        6400,
+        400,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "mutationsPerWriter": [
+        6600,
+        400,
+        400,
+        600
+      ],
+      "docs": 8000,
+      "directedRels": 16000,
+      "updates": {
+        "intakePerSec": 19499,
+        "publishedPerSec": 13479
+      },
+      "rounds": [
+        {
+          "round": 0,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5272616,
+          "sqliteBytes": [
+            6352896,
+            442368,
+            442368,
+            638976
+          ],
+          "parquetBytes": 2707601,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 376.79,
+          "flushMs": 191.85,
+          "totalMs": 568.64,
+          "intakePerSec": 21232,
+          "publishedPerSec": 14069
+        },
+        {
+          "round": 1,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5281889,
+          "sqliteBytes": [
+            7335936,
+            516096,
+            516096,
+            745472
+          ],
+          "parquetBytes": 2703227,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 379.36,
+          "flushMs": 176.7,
+          "totalMs": 556.07,
+          "intakePerSec": 21088,
+          "publishedPerSec": 14387
+        },
+        {
+          "round": 2,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5289554,
+          "sqliteBytes": [
+            8323072,
+            577536,
+            577536,
+            839680
+          ],
+          "parquetBytes": 2702888,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 429.99,
+          "flushMs": 178.19,
+          "totalMs": 608.19,
+          "intakePerSec": 18605,
+          "publishedPerSec": 13154
+        },
+        {
+          "round": 3,
+          "accepted": 8000,
+          "requests": 80,
+          "mutationBytes": 5289997,
+          "sqliteBytes": [
+            9310208,
+            634880,
+            634880,
+            933888
+          ],
+          "parquetBytes": 2704913,
+          "parquetPuts": 16,
+          "headPuts": 8,
+          "intakeMs": 421.45,
+          "flushMs": 194.87,
+          "totalMs": 616.32,
+          "intakePerSec": 18982,
+          "publishedPerSec": 12980
+        }
+      ]
+    }
+  ]
+}

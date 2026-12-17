@@ -1,0 +1,61 @@
+[
+  {
+    "runtime": [
+      "workerd 2026-12-11",
+      "v8 16.0.141.12"
+    ],
+    "zipSha256": "a5923ea2d65188bd81ff4005fc04f5536f83c86af3e9cade7458117dd4d3e424",
+    "audit": {
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872
+    },
+    "layout": "state/restore-test/<local-name>.sqlite",
+    "withoutWal": 400,
+    "physical": {
+      "count": 2000,
+      "hash": "c600b769072a7c0217e499f759b18246e349296a4905b32161586efb35761f9d"
+    },
+    "append": {
+      "count": 2001,
+      "hash": "a0fd5525c2d38e9d39c4cb2f693e995ab592e347e989a55496091bc11d16e0ff"
+    },
+    "afterRestart": {
+      "count": 2001,
+      "hash": "a0fd5525c2d38e9d39c4cb2f693e995ab592e347e989a55496091bc11d16e0ff"
+    },
+    "logicalAfterRestart": {
+      "count": 2000,
+      "hash": "c600b769072a7c0217e499f759b18246e349296a4905b32161586efb35761f9d"
+    }
+  },
+  {
+    "runtime": [
+      "workerd 2026-07-14"
+    ],
+    "zipSha256": "a5923ea2d65188bd81ff4005fc04f5536f83c86af3e9cade7458117dd4d3e424",
+    "audit": {
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872
+    },
+    "layout": "state/restore-test/<local-name>.sqlite",
+    "withoutWal": 400,
+    "physical": {
+      "count": 2000,
+      "hash": "c600b769072a7c0217e499f759b18246e349296a4905b32161586efb35761f9d"
+    },
+    "append": {
+      "count": 2001,
+      "hash": "a0fd5525c2d38e9d39c4cb2f693e995ab592e347e989a55496091bc11d16e0ff"
+    },
+    "afterRestart": {
+      "count": 2001,
+      "hash": "a0fd5525c2d38e9d39c4cb2f693e995ab592e347e989a55496091bc11d16e0ff"
+    },
+    "logicalAfterRestart": {
+      "count": 2000,
+      "hash": "c600b769072a7c0217e499f759b18246e349296a4905b32161586efb35761f9d"
+    }
+  }
+]

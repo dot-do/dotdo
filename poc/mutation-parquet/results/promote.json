@@ -1,0 +1,22 @@
+{
+  "dir": ".local/assets",
+  "release": "places-8001e0abbe5035562bb0f1acd38eedb0364ddb2f0f31bf261d16505cb6ee9287",
+  "sha256": "dd96de0fb7e2a359e5694c57b6d1948c8a53e92f465bc8a66de8f44fe7e26b15",
+  "rows": 4096,
+  "directoryBytes": 8338,
+  "parquetBytes": 69800,
+  "hit": {
+    "requests": 2,
+    "bytes": 78138
+  },
+  "miss": {
+    "requests": 1,
+    "bytes": 8338
+  },
+  "vemiBundleBytes": 31090,
+  "vemiStatuses": [
+    200,
+    404,
+    503
+  ]
+}

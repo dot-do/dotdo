@@ -1,0 +1,85 @@
+{
+  "start": "2026-12-17T13:52:40.266Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 3,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "probes": [
+    {
+      "sample": "sample-1",
+      "pin": true,
+      "ageMs": 710,
+      "headersMs": 542,
+      "status": 400,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    }
+  ],
+  "trials": [],
+  "seed": [
+    {
+      "name": "sample-0",
+      "count": 200,
+      "reads": 201,
+      "commits": 202,
+      "at": 1797515608632
+    },
+    {
+      "name": "sample-1",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515608670
+    },
+    {
+      "name": "sample-2",
+      "count": 10000,
+      "reads": 10001,
+      "commits": 10002,
+      "at": 1797515609186
+    },
+    {
+      "name": "sample-3",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515608754
+    },
+    {
+      "name": "sample-4",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515608785
+    },
+    {
+      "name": "sample-5",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515608687
+    },
+    {
+      "name": "sample-6",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515608827
+    },
+    {
+      "name": "sample-7",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515608809
+    }
+  ],
+  "seedMs": 1045,
+  "ok": false,
+  "reason": "export 400 code ",
+  "finish": "2026-12-17T13:53:31.273Z"
+}

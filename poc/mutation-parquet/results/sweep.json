@@ -1,0 +1,2405 @@
+{
+  "description": "Model only. Even loads, 100% active, 30 days. No hosted capacity inference.",
+  "trials": [
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 125.60044,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 125.60044,
+        "perMillion": 0.48457,
+        "sqlWrites": 18144000,
+        "r2Gets": 97459200,
+        "r2Puts": 15552000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 68.34436,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 67.99252,
+        "perMillion": 0.26232,
+        "sqlWrites": 9072000,
+        "r2Gets": 48729600,
+        "r2Puts": 7776000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 38.28695,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 37.60401,
+        "perMillion": 0.14508,
+        "sqlWrites": 3628800,
+        "r2Gets": 20736000,
+        "r2Puts": 3110400,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 26.76782,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 26.125,
+        "perMillion": 0.10079,
+        "sqlWrites": 3369600,
+        "r2Gets": 15897600,
+        "r2Puts": 1555200,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 4,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 123.80044,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 123.80044,
+        "perMillion": 0.47763,
+        "sqlWrites": 18144000,
+        "r2Gets": 97459200,
+        "r2Puts": 15552000,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 4,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 66.54436,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 66.19252,
+        "perMillion": 0.25537,
+        "sqlWrites": 9072000,
+        "r2Gets": 48729600,
+        "r2Puts": 7776000,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 4,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 36.48695,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 35.80401,
+        "perMillion": 0.13813,
+        "sqlWrites": 3628800,
+        "r2Gets": 20736000,
+        "r2Puts": 3110400,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 1,
+      "hours": 4,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 24.96782,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 24.325,
+        "perMillion": 0.09385,
+        "sqlWrites": 3369600,
+        "r2Gets": 15897600,
+        "r2Puts": 1555200,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 287.08196,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 287.08196,
+        "perMillion": 1.10757,
+        "sqlWrites": 158112000,
+        "r2Gets": 97459200,
+        "r2Puts": 15552000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 141.46348,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 141.46348,
+        "perMillion": 0.54577,
+        "sqlWrites": 79056000,
+        "r2Gets": 48729600,
+        "r2Puts": 7776000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 76.64063,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 76.64063,
+        "perMillion": 0.29568,
+        "sqlWrites": 31622400,
+        "r2Gets": 20736000,
+        "r2Puts": 3110400,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 64.26782,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 64.26782,
+        "perMillion": 0.24795,
+        "sqlWrites": 15811200,
+        "r2Gets": 15897600,
+        "r2Puts": 1555200,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 4,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 285.28196,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 285.28196,
+        "perMillion": 1.10062,
+        "sqlWrites": 158112000,
+        "r2Gets": 97459200,
+        "r2Puts": 15552000,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 4,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 139.66348,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 139.66348,
+        "perMillion": 0.53883,
+        "sqlWrites": 79056000,
+        "r2Gets": 48729600,
+        "r2Puts": 7776000,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 4,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 74.84063,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 74.84063,
+        "perMillion": 0.28874,
+        "sqlWrites": 31622400,
+        "r2Gets": 20736000,
+        "r2Puts": 3110400,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 10,
+      "hours": 4,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 62.46782,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 62.46782,
+        "perMillion": 0.241,
+        "sqlWrites": 15811200,
+        "r2Gets": 15897600,
+        "r2Puts": 1555200,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 2210.29716,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 2210.29716,
+        "perMillion": 8.52738,
+        "sqlWrites": 1557792000,
+        "r2Gets": 97459200,
+        "r2Puts": 15552000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 1290.07108,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 1290.07108,
+        "perMillion": 4.97713,
+        "sqlWrites": 778896000,
+        "r2Gets": 48729600,
+        "r2Puts": 7776000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 742.47543,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 742.47543,
+        "perMillion": 2.86449,
+        "sqlWrites": 311558400,
+        "r2Gets": 20736000,
+        "r2Puts": 3110400,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 558.26022,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 558.26022,
+        "perMillion": 2.15378,
+        "sqlWrites": 155779200,
+        "r2Gets": 15897600,
+        "r2Puts": 1555200,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 4,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 2208.49716,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 2208.49716,
+        "perMillion": 8.52044,
+        "sqlWrites": 1557792000,
+        "r2Gets": 97459200,
+        "r2Puts": 15552000,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 4,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 1288.27108,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 1288.27108,
+        "perMillion": 4.97018,
+        "sqlWrites": 778896000,
+        "r2Gets": 48729600,
+        "r2Puts": 7776000,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 4,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 740.67543,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 740.67543,
+        "perMillion": 2.85754,
+        "sqlWrites": 311558400,
+        "r2Gets": 20736000,
+        "r2Puts": 3110400,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 100,
+      "owners": 100,
+      "hours": 4,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 556.46022,
+      "best": {
+        "perWriter": 100,
+        "writers": 1,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 556.46022,
+        "perMillion": 2.14684,
+        "sqlWrites": 155779200,
+        "r2Gets": 15897600,
+        "r2Puts": 1555200,
+        "inboxGB": 1.152
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 1174.6664,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 1174.6664,
+        "perMillion": 0.45319,
+        "sqlWrites": 181440000,
+        "r2Gets": 914976000,
+        "r2Puts": 116640000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 704.8996,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 618.5932,
+        "perMillion": 0.23865,
+        "sqlWrites": 90720000,
+        "r2Gets": 457488000,
+        "r2Puts": 58320000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 427.86452,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 303.51428,
+        "perMillion": 0.1171,
+        "sqlWrites": 36288000,
+        "r2Gets": 199584000,
+        "r2Puts": 23328000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 350.21616,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 227.86592,
+        "perMillion": 0.08791,
+        "sqlWrites": 33696000,
+        "r2Gets": 155088000,
+        "r2Puts": 11664000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 1151.6664,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 367.36452,
+        "perMillion": 0.14173,
+        "sqlWrites": 160704000,
+        "r2Gets": 199584000,
+        "r2Puts": 23328000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 681.8996,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 203.40976,
+        "perMillion": 0.07848,
+        "sqlWrites": 80352000,
+        "r2Gets": 155088000,
+        "r2Puts": 11664000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 404.86452,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 127.4321,
+        "perMillion": 0.04916,
+        "sqlWrites": 32140800,
+        "r2Gets": 139449600,
+        "r2Puts": 4665600,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 10,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 327.21616,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 91.80223,
+        "perMillion": 0.03542,
+        "sqlWrites": 31622400,
+        "r2Gets": 69724800,
+        "r2Puts": 2332800,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 3099.0316,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 3099.0316,
+        "perMillion": 1.19561,
+        "sqlWrites": 1581120000,
+        "r2Gets": 914976000,
+        "r2Puts": 116640000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 1768.3508,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 1768.3508,
+        "perMillion": 0.68223,
+        "sqlWrites": 790560000,
+        "r2Gets": 457488000,
+        "r2Puts": 58320000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 975.47732,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 975.47732,
+        "perMillion": 0.37634,
+        "sqlWrites": 316224000,
+        "r2Gets": 199584000,
+        "r2Puts": 23328000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 725.21616,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 725.21616,
+        "perMillion": 0.27979,
+        "sqlWrites": 158112000,
+        "r2Gets": 155088000,
+        "r2Puts": 11664000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 3076.0316,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 2291.57972,
+        "perMillion": 0.8841,
+        "sqlWrites": 1560384000,
+        "r2Gets": 199584000,
+        "r2Puts": 23328000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 1745.3508,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 1353.01736,
+        "perMillion": 0.522,
+        "sqlWrites": 780192000,
+        "r2Gets": 155088000,
+        "r2Puts": 11664000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 952.47732,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 794.57794,
+        "perMillion": 0.30655,
+        "sqlWrites": 312076800,
+        "r2Gets": 139449600,
+        "r2Puts": 4665600,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 100,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 702.21616,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 585.94647,
+        "perMillion": 0.22606,
+        "sqlWrites": 156038400,
+        "r2Gets": 69724800,
+        "r2Puts": 2332800,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 22312.9336,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 22312.9336,
+        "perMillion": 8.60838,
+        "sqlWrites": 15577920000,
+        "r2Gets": 914976000,
+        "r2Puts": 116640000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 13237.7268,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 13237.7268,
+        "perMillion": 5.10715,
+        "sqlWrites": 7788960000,
+        "r2Gets": 457488000,
+        "r2Puts": 58320000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 7798.05772,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 7798.05772,
+        "perMillion": 3.00851,
+        "sqlWrites": 3115584000,
+        "r2Gets": 199584000,
+        "r2Puts": 23328000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 5998.43136,
+      "best": {
+        "perWriter": 100,
+        "writers": 10,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 5998.43136,
+        "perMillion": 2.31421,
+        "sqlWrites": 1557792000,
+        "r2Gets": 155088000,
+        "r2Puts": 11664000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 22289.9336,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 21519.13172,
+        "perMillion": 8.30213,
+        "sqlWrites": 15557184000,
+        "r2Gets": 199584000,
+        "r2Puts": 23328000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 13214.7268,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 12835.04336,
+        "perMillion": 4.95179,
+        "sqlWrites": 7778592000,
+        "r2Gets": 155088000,
+        "r2Puts": 11664000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 7775.05772,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 7629.65834,
+        "perMillion": 2.94354,
+        "sqlWrites": 3111436800,
+        "r2Gets": 139449600,
+        "r2Puts": 4665600,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 5975.43136,
+      "best": {
+        "perWriter": 500,
+        "writers": 2,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 5871.81167,
+        "perMillion": 2.26536,
+        "sqlWrites": 1555718400,
+        "r2Gets": 69724800,
+        "r2Puts": 2332800,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 12201.751,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 12201.751,
+        "perMillion": 0.47075,
+        "sqlWrites": 1814400000,
+        "r2Gets": 9149760000,
+        "r2Puts": 1166400000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 7488.545,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 6627.723,
+        "perMillion": 0.2557,
+        "sqlWrites": 907200000,
+        "r2Gets": 4574880000,
+        "r2Puts": 583200000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 4720.5552,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 3341.3518,
+        "perMillion": 0.12891,
+        "sqlWrites": 362880000,
+        "r2Gets": 1995840000,
+        "r2Puts": 233280000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 3949.4846,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 2570.2802,
+        "perMillion": 0.09916,
+        "sqlWrites": 336960000,
+        "r2Gets": 1550880000,
+        "r2Puts": 116640000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 11971.351,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 4165.1402,
+        "perMillion": 0.16069,
+        "sqlWrites": 1607040000,
+        "r2Gets": 1995840000,
+        "r2Puts": 233280000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 7258.145,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 2532.2626,
+        "perMillion": 0.0977,
+        "sqlWrites": 803520000,
+        "r2Gets": 1550880000,
+        "r2Puts": 116640000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 4490.1552,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 1594.99304,
+        "perMillion": 0.06154,
+        "sqlWrites": 321408000,
+        "r2Gets": 1394496000,
+        "r2Puts": 46656000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 100,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 3719.0846,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 1217.35632,
+        "perMillion": 0.04697,
+        "sqlWrites": 316224000,
+        "r2Gets": 697248000,
+        "r2Puts": 23328000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 31445.633,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 31445.633,
+        "perMillion": 1.21318,
+        "sqlWrites": 15811200000,
+        "r2Gets": 9149760000,
+        "r2Puts": 1166400000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 18117.914,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 18117.914,
+        "perMillion": 0.69899,
+        "sqlWrites": 7905600000,
+        "r2Gets": 4574880000,
+        "r2Puts": 583200000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 10180.6982,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 10180.6982,
+        "perMillion": 0.39277,
+        "sqlWrites": 3162240000,
+        "r2Gets": 1995840000,
+        "r2Puts": 233280000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 7686.9846,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 7686.9846,
+        "perMillion": 0.29657,
+        "sqlWrites": 1581120000,
+        "r2Gets": 1550880000,
+        "r2Puts": 116640000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 31215.233,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 23407.8722,
+        "perMillion": 0.90308,
+        "sqlWrites": 15603840000,
+        "r2Gets": 1995840000,
+        "r2Puts": 233280000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 17887.514,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 14022.3036,
+        "perMillion": 0.54098,
+        "sqlWrites": 7801920000,
+        "r2Gets": 1550880000,
+        "r2Puts": 116640000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 9950.2982,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 8433.33944,
+        "perMillion": 0.32536,
+        "sqlWrites": 3120768000,
+        "r2Gets": 1394496000,
+        "r2Puts": 46656000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 7456.5846,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 6332.90972,
+        "perMillion": 0.24433,
+        "sqlWrites": 1560384000,
+        "r2Gets": 697248000,
+        "r2Puts": 23328000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 223831.849,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 223831.849,
+        "perMillion": 8.63549,
+        "sqlWrites": 155779200000,
+        "r2Gets": 9149760000,
+        "r2Puts": 1166400000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 132973.522,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 132973.522,
+        "perMillion": 5.13015,
+        "sqlWrites": 77889600000,
+        "r2Gets": 4574880000,
+        "r2Puts": 583200000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 78517.3112,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 78517.3112,
+        "perMillion": 3.02922,
+        "sqlWrites": 31155840000,
+        "r2Gets": 1995840000,
+        "r2Puts": 233280000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 60517.2156,
+      "best": {
+        "perWriter": 100,
+        "writers": 100,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 60517.2156,
+        "perMillion": 2.33477,
+        "sqlWrites": 15577920000,
+        "r2Gets": 1550880000,
+        "r2Puts": 116640000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 223601.449,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 215781.5882,
+        "perMillion": 8.32491,
+        "sqlWrites": 155571840000,
+        "r2Gets": 1995840000,
+        "r2Puts": 233280000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 132743.122,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 128865.4116,
+        "perMillion": 4.97166,
+        "sqlWrites": 77785920000,
+        "r2Gets": 1550880000,
+        "r2Puts": 116640000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 78286.9112,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 76758.45344,
+        "perMillion": 2.96136,
+        "sqlWrites": 31114368000,
+        "r2Gets": 1394496000,
+        "r2Puts": 46656000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 10000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 60286.8156,
+      "best": {
+        "perWriter": 500,
+        "writers": 20,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 59151.79172,
+        "perMillion": 2.28209,
+        "sqlWrites": 15557184000,
+        "r2Gets": 697248000,
+        "r2Puts": 23328000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 122779.275,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 122779.275,
+        "perMillion": 0.47369,
+        "sqlWrites": 18144000000,
+        "r2Gets": 91497600000,
+        "r2Puts": 11664000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 75642.282,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 67027.77,
+        "perMillion": 0.25859,
+        "sqlWrites": 9072000000,
+        "r2Gets": 45748800000,
+        "r2Puts": 5832000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 47959.007,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 34175.417,
+        "perMillion": 0.13185,
+        "sqlWrites": 3628800000,
+        "r2Gets": 19958400000,
+        "r2Puts": 2332800000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 40267.728,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 26484.139,
+        "perMillion": 0.10218,
+        "sqlWrites": 3369600000,
+        "r2Gets": 15508800000,
+        "r2Puts": 1166400000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 120475.275,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 42329.962,
+        "perMillion": 0.16331,
+        "sqlWrites": 16070400000,
+        "r2Gets": 19958400000,
+        "r2Puts": 2332800000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 73338.282,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 26024.171,
+        "perMillion": 0.1004,
+        "sqlWrites": 8035200000,
+        "r2Gets": 15508800000,
+        "r2Puts": 1166400000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 45655.007,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 16649.6354,
+        "perMillion": 0.06423,
+        "sqlWrites": 3214080000,
+        "r2Gets": 13944960000,
+        "r2Puts": 466560000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 1000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 37963.728,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 12856.4732,
+        "perMillion": 0.0496,
+        "sqlWrites": 3162240000,
+        "r2Gets": 6972480000,
+        "r2Puts": 233280000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 315165.491,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 315165.491,
+        "perMillion": 1.21592,
+        "sqlWrites": 158112000000,
+        "r2Gets": 91497600000,
+        "r2Puts": 11664000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 181883.378,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 181883.378,
+        "perMillion": 0.70171,
+        "sqlWrites": 79056000000,
+        "r2Gets": 45748800000,
+        "r2Puts": 5832000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 102513.031,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 102513.031,
+        "perMillion": 0.3955,
+        "sqlWrites": 31622400000,
+        "r2Gets": 19958400000,
+        "r2Puts": 2332800000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 77592.728,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 77592.728,
+        "perMillion": 0.29935,
+        "sqlWrites": 15811200000,
+        "r2Gets": 15508800000,
+        "r2Puts": 1166400000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 312861.491,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 234716.178,
+        "perMillion": 0.90554,
+        "sqlWrites": 156038400000,
+        "r2Gets": 19958400000,
+        "r2Puts": 2332800000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 179579.378,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 140879.779,
+        "perMillion": 0.54352,
+        "sqlWrites": 78019200000,
+        "r2Gets": 15508800000,
+        "r2Puts": 1166400000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 100209.031,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 84986.2494,
+        "perMillion": 0.32788,
+        "sqlWrites": 31207680000,
+        "r2Gets": 13944960000,
+        "r2Puts": 466560000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 75288.728,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 63964.0622,
+        "perMillion": 0.24677,
+        "sqlWrites": 15603840000,
+        "r2Gets": 6972480000,
+        "r2Puts": 233280000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 2239015.151,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 2239015.151,
+        "perMillion": 8.63818,
+        "sqlWrites": 1557792000000,
+        "r2Gets": 91497600000,
+        "r2Puts": 11664000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 1330426.958,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 1330426.958,
+        "perMillion": 5.13282,
+        "sqlWrites": 778896000000,
+        "r2Gets": 45748800000,
+        "r2Puts": 5832000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 785872.963,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 785872.963,
+        "perMillion": 3.03192,
+        "sqlWrites": 311558400000,
+        "r2Gets": 19958400000,
+        "r2Puts": 2332800000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 605891.444,
+      "best": {
+        "perWriter": 100,
+        "writers": 1000,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 605891.444,
+        "perMillion": 2.33754,
+        "sqlWrites": 155779200000,
+        "r2Gets": 15508800000,
+        "r2Puts": 1166400000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 2236711.151,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 2158578.338,
+        "perMillion": 8.32785,
+        "sqlWrites": 1555718400000,
+        "r2Gets": 19958400000,
+        "r2Puts": 2332800000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 1328122.958,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 1289435.859,
+        "perMillion": 4.97468,
+        "sqlWrites": 777859200000,
+        "r2Gets": 15508800000,
+        "r2Puts": 1166400000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 783568.963,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 768358.6814,
+        "perMillion": 2.96435,
+        "sqlWrites": 311143680000,
+        "r2Gets": 13944960000,
+        "r2Puts": 466560000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 100000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 603587.444,
+      "best": {
+        "perWriter": 500,
+        "writers": 200,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 592275.2782,
+        "perMillion": 2.28501,
+        "sqlWrites": 155571840000,
+        "r2Gets": 6972480000,
+        "r2Puts": 233280000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 1228488.19,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 1228488.19,
+        "perMillion": 0.47395,
+        "sqlWrites": 181440000000,
+        "r2Gets": 914976000000,
+        "r2Puts": 116640000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 757119.055,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 670973.935,
+        "perMillion": 0.25886,
+        "sqlWrites": 90720000000,
+        "r2Gets": 457488000000,
+        "r2Puts": 58320000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 480269.542,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 342437.35,
+        "perMillion": 0.13211,
+        "sqlWrites": 36288000000,
+        "r2Gets": 199584000000,
+        "r2Puts": 23328000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 403337.596,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 265505.404,
+        "perMillion": 0.10243,
+        "sqlWrites": 33696000000,
+        "r2Gets": 155088000000,
+        "r2Puts": 11664000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 1205448.19,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 424041.622,
+        "perMillion": 0.1636,
+        "sqlWrites": 160704000000,
+        "r2Gets": 199584000000,
+        "r2Puts": 23328000000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 734079.055,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 500,
+        "effectiveBatch": 200,
+        "monthly": 260964.556,
+        "perMillion": 0.10068,
+        "sqlWrites": 80352000000,
+        "r2Gets": 155088000000,
+        "r2Puts": 11664000000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 457229.542,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 167227.593,
+        "perMillion": 0.06452,
+        "sqlWrites": 32140800000,
+        "r2Gets": 139449600000,
+        "r2Puts": 4665600000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 10000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 380297.596,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 500,
+        "effectiveBatch": 500,
+        "monthly": 129283.131,
+        "perMillion": 0.04988,
+        "sqlWrites": 31622400000,
+        "r2Gets": 69724800000,
+        "r2Puts": 2332800000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 3152337.85,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 3152337.85,
+        "perMillion": 1.21618,
+        "sqlWrites": 1581120000000,
+        "r2Gets": 914976000000,
+        "r2Puts": 116640000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 1819517.515,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 1819517.515,
+        "perMillion": 0.70197,
+        "sqlWrites": 790560000000,
+        "r2Gets": 457488000000,
+        "r2Puts": 58320000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 1025797.282,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 1025797.282,
+        "perMillion": 0.39576,
+        "sqlWrites": 316224000000,
+        "r2Gets": 199584000000,
+        "r2Puts": 23328000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 776575.096,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 776575.096,
+        "perMillion": 0.2996,
+        "sqlWrites": 158112000000,
+        "r2Gets": 155088000000,
+        "r2Puts": 11664000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 3129297.85,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 2347903.782,
+        "perMillion": 0.90583,
+        "sqlWrites": 1560384000000,
+        "r2Gets": 199584000000,
+        "r2Puts": 23328000000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 1796477.515,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 20,
+        "monthly": 1409520.636,
+        "perMillion": 0.5438,
+        "sqlWrites": 780192000000,
+        "r2Gets": 155088000000,
+        "r2Puts": 11664000000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 1002757.282,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 50,
+        "monthly": 850600.025,
+        "perMillion": 0.32816,
+        "sqlWrites": 312076800000,
+        "r2Gets": 139449600000,
+        "r2Puts": 4665600000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 100000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 753535.096,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 100,
+        "effectiveBatch": 100,
+        "monthly": 640365.323,
+        "perMillion": 0.24705,
+        "sqlWrites": 156038400000,
+        "r2Gets": 69724800000,
+        "r2Puts": 2332800000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 24,
+      "period": 1,
+      "feasible": 3,
+      "referenceUSD": 22390946.95,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 22390946.95,
+        "perMillion": 8.63848,
+        "sqlWrites": 15577920000000,
+        "r2Gets": 914976000000,
+        "r2Puts": 116640000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 24,
+      "period": 2,
+      "feasible": 3,
+      "referenceUSD": 13305065.815,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 13305065.815,
+        "perMillion": 5.13313,
+        "sqlWrites": 7788960000000,
+        "r2Gets": 457488000000,
+        "r2Puts": 58320000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 24,
+      "period": 5,
+      "feasible": 3,
+      "referenceUSD": 7859509.102,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 7859509.102,
+        "perMillion": 3.03222,
+        "sqlWrites": 3115584000000,
+        "r2Gets": 199584000000,
+        "r2Puts": 23328000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 24,
+      "period": 10,
+      "feasible": 3,
+      "referenceUSD": 6059674.756,
+      "best": {
+        "perWriter": 100,
+        "writers": 10000,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 6059674.756,
+        "perMillion": 2.33784,
+        "sqlWrites": 1557792000000,
+        "r2Gets": 155088000000,
+        "r2Puts": 11664000000,
+        "inboxGB": 6.912
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 4,
+      "period": 1,
+      "feasible": 9,
+      "referenceUSD": 22367906.95,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 1,
+        "monthly": 21586512.882,
+        "perMillion": 8.32813,
+        "sqlWrites": 15557184000000,
+        "r2Gets": 199584000000,
+        "r2Puts": 23328000000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 4,
+      "period": 2,
+      "feasible": 9,
+      "referenceUSD": 13282025.815,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 2,
+        "monthly": 12895068.936,
+        "perMillion": 4.97495,
+        "sqlWrites": 7778592000000,
+        "r2Gets": 155088000000,
+        "r2Puts": 11664000000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 4,
+      "period": 5,
+      "feasible": 9,
+      "referenceUSD": 7836469.102,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 5,
+        "monthly": 7684311.845,
+        "perMillion": 2.96463,
+        "sqlWrites": 3111436800000,
+        "r2Gets": 139449600000,
+        "r2Puts": 4665600000,
+        "inboxGB": 5.76
+      }
+    },
+    {
+      "rate": 1000000,
+      "owners": 1000000,
+      "hours": 4,
+      "period": 10,
+      "feasible": 9,
+      "referenceUSD": 6036634.756,
+      "best": {
+        "perWriter": 500,
+        "writers": 2000,
+        "batch": 50,
+        "effectiveBatch": 10,
+        "monthly": 5923464.983,
+        "perMillion": 2.28529,
+        "sqlWrites": 1555718400000,
+        "r2Gets": 69724800000,
+        "r2Puts": 2332800000,
+        "inboxGB": 5.76
+      }
+    }
+  ]
+}
