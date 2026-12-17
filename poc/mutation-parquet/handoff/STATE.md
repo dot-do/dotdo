@@ -2,7 +2,7 @@
 
 17 December 2026 · Start with [the execution guide](EXECUTION.md). Update this file after each verified checkpoint. Pin results to both code revisions. Keep large or sensitive artifacts out of Git.
 
-**Next action** — Check optional Basin parity against P6, run the hosted branch and recovery exercise, then meter and screen the candidate paths. Use Node 22.23.3 and allow loopback for workerd.
+**Next action** — Verify the hosted branch and recovery exercise and one-owner hosted admission. Advance only contiguous audited positions under continuous writes. Validate storage limits before longer trials. Use Node 22.23.3 and allow loopback for workerd.
 
 | Gate | Owner | Depends on | State | Evidence required to close |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@
 | 2 · SQLite owner | Primitives | 1 | Local launch, restart and reviewed restore verified | Restart and concurrent retry, forced rollback, link removal, immutable history, backlog cap, alarm recovery, external generation and owner fencing. |
 | 3 · Global index and local intake | Projection | 1 | Local verified | One complete scoped cut from multiple owners, exact incoming reads under lag, gap and suffix repair, empty-bucket rebuild and compaction. |
 | 4 · Public runtime | Integration | 2, 3 | Local verified with packed consumers | Clean `dotdo dev`, `DB(schema, {provider})` and CLI in the same test, fresh and pinned reads, process restart, two tenants, no local ClickHouse dependency. |
-| 5 · Cloud path | Transport | 2, 3 | Hosted faults and cleanup verified in P6, separate analytics in progress | Public command through managed DO, private stream, actual R2 sink, automatic replay and published read. Independent sink audit, fault injection, optional Basin parity and cleanup receipt. |
+| 5 · Cloud path | Transport | 2, 3 | Hosted faults and cleanup verified in P6, optional analytics verified in A1 | Public command through managed DO, private stream, actual R2 sink, automatic replay and published read. Independent sink audit, fault injection, optional Basin parity and cleanup receipt. |
 | 6 · Branches and experiments | History | 2, 3 | Local verified | Fork, variant, conflict, explicit promotion through authoritative writes, resume interrupted merge, isolated reverse reads, old pin and undo. |
 | 7 · Release rehearsal | Independent verifier | 4, 5, 6 | P6 shadow + read rollback verified, sustained gate open | Shadow preview and rollback with no unauthorized answers or lost mutations. Installation, build, typecheck, tests, recovery instructions and release evidence. |
 | Optimization | Performance | 4, 5 for matched control | Short local screens only | Control, experiment log, raw meter evidence, sustained verification, independent comparison and residual bottlenecks. |
@@ -40,6 +40,10 @@
 - eaa48b68 and a71b7527 add timed interleaving via `node bench/matrix.ts --local`. 28a8d678 / 26dc488 proof review reduced lookup of the first position through cut 301 from 901 reads (rejected) to 9 reads. A 1,023-cut test took 10 reads. Old proof format still requires bounded linear work for pre-upgrade history.
 - No rate from the six pilot deployments is a sustained capacity estimate. At full envelope the six correctness pilots together model $2.33238 before allowances. Published counters and cleanup receipts are the observations. Basin runs separately, limited to 24 SQL calls, 14 sender requests and 400 control requests including removal.
 
+- 19304595, efa5c420, 483d15a1 and 65800cf7 / 7f00e13. Grant expiry and UTF-8 byte budget checks, owner SQL cursor counters, separate per-epoch placement/egress samples, and private registry aggregation. The observer records wake discontinuities. SQL counters are not equivalent to billed CPU or total cost. [Telemetry](../../../packages/runtime/TELEMETRY.md).
+- [A1](evidence/analytics-69b2b658b3b793842a63d81d.json) at f8e9208d uses the exact P6 receipt by hash. After the SQLite dry run, the separate Iceberg catalog produced matching hashes for 16 raw rows, eight selected including one retry and four latest including a delete. At 153.745 seconds the first full SQL response arrived after earlier empty results. Teardown verified 15:57:32 UTC. No changes to the research catalog. Reproduce using `node preview/analytics.ts --local <pilot>` then `node preview/analytics.ts --semantics <pilot>`. The private stream replay is independent of the serving path.
+- Use `node poc/mutation-parquet/handoff/witness.ts matrix <timestamp>` or `... witness.ts analytics <seed> <pilot timestamp>` to recompute and archive comparisons, raw file fingerprints and verified disposable catalog receipts. Local short trials used real SQLite, Miniflare and disk, no per-operation cloud billing estimates. The control driver changed between topology pairs in M2. Every within-topology pair matches the same driver and the pinned Worker bundle. Exactness includes every published cut, retries, sink and end shadow. No hour or capacity claims.
+
 ## Campaign log
 
 Add one row per trial, including rejections. Link the exact input, output and meter evidence.
@@ -52,4 +56,7 @@ Add one row per trial, including rejections. Link the exact input, output and me
 | [P4, 5db888e0](evidence/pilot-1797522077593.json) | Retry transient HTML errors | P3 | Platform internal error after reservation. 57 control, 12 client. Cleanup verified | — | Reject. Retry identical ambiguous request |
 | [P5, bf20d0e2](evidence/pilot-1797522191748.json) | Handle ambiguous transport errors | P4 | Two owners, raw compressed sink, crash before publish, two readers and DB verified. Stop failed at consumer identity. 141 control, 38 client, 22 objects / 37606 bytes removed. Cleanup verified after resume | — | Reject. Validate returned script name and ID, then exercise missing tail |
 | [P6, 1ac49b9a](evidence/pilot-1797522537434.json) | Check consumer script identity on stop | P5 | Verified sink, rollback, denial, two readers, missing tail replay, duplicate, compaction and shadow. 182 control, 111 client, teardown verified | — | Accept hosted correctness slice. Test optional analytics and branch restore separately |
+| [A1](evidence/analytics-69b2b658b3b793842a63d81d.json) | Historical SQL over separate private Iceberg table | P6 | 19 SQL, 5 sender, 51 controller plus one manual inventory GET, 21,162 bytes removed. SQL and Pipelines only $0.000477 modeled | — | Accept optional parity |
+| [M1](evidence/matrix-1797522798352.json) | Cache previously audited file identities | Interleaved scan | Six pairs exact. Last pair rejected when bundle changed mid-run | — | Pin one bundle for every run |
+| [M2](evidence/matrix-1797522924144.json) | Same as M1 on pinned bundle | 50/s, 6 seconds per arm | 5,400/5,400 verified, 9 matched pairs. Mixed p99, e.g. 10 owners / 4 projectors 1189→732 ms and 100 / 16 906→1250 ms | — | Tradeoff, keep optional. Check starvation, file growth and higher rates |
 | Pending | First measured single-namespace sustained control | No prior comparable campaign | Await integrated preview | — | Freeze workload before timing |
