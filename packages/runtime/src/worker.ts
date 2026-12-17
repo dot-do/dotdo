@@ -5,7 +5,7 @@ import type {ProjectionMeter} from './projection/model.ts'
 import {querySession} from './projection/session.ts'
 import {Projection} from './projection/index.ts'
 import {sha256, type Head, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
-import {allowed, writer, type Definition} from './definition.ts'
+import {allowed, validPrincipal, writer, type Definition} from './definition.ts'
 import {sampleTelemetry,probeEgress} from './telemetry.ts'
 import {restore} from './restore.ts'
 import {Registry,registry,resolveOwner,assertWritable} from './registry.ts'
@@ -79,7 +79,7 @@ async function serve(req: Request, env:Env) {
   const def = env.DEFINITION
   const hash = match && sha256(match[1])
   const who = def.principals.find(p=>p.hash===hash)
-  if (!who || !(Date.now()<def.expires)) throw Error('forbidden')
+  if (!who || !validPrincipal(who) || !Number.isSafeInteger(def.expires) || !(Date.now()<def.expires)) throw Error('forbidden')
   const op = new URL(req.url).pathname
   const checkExpiry=()=>{ if (!(Date.now()<def.expires)) throw Error('forbidden') }
   const reader=req.body?.getReader()

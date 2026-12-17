@@ -35,6 +35,17 @@ export function identity(s: Scope): Scope {
   const {tenant,env,ns,branch,variant} = s
   return {tenant,env,ns,branch,variant}
 }
+function label(value:unknown) {
+  return typeof value==='string' && value.length>0 && value.length<=4096 && !/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(value)
+}
+
+// Definitions arrive via JSON and Worker bindings, without TypeScript checks.
+export function validPrincipal(p:Principal) {
+  return !!p && typeof p.hash==='string' && /^[a-f0-9]{64}$/.test(p.hash) &&
+    label(p.actor) && label(p.session) && typeof p.write==='boolean' &&
+    typeof p.operate==='boolean' && Array.isArray(p.scopes) && p.scopes.length>0
+}
+
 export function validateDefinition(d: Definition) {
   if (d.shards!==undefined && (![1,16].includes(d.shards) || (d.shards===1 && d.projectors!==1)))
     throw Error('invalid_shards')
@@ -50,8 +61,8 @@ export function validateDefinition(d: Definition) {
     validateScope(space)
     if (space.placement !== undefined && !placementHints.includes(space.placement)) throw Error('invalid_placement')
     if (spaces.has(scopeKey(space)) || !['strict','vector'].includes(space.order) ||
-        !space.owners.length || space.owners.length > 100 ||
-        space.owners.some(o => typeof o !== 'string' || !o || o.length>128) ||
+        !Array.isArray(space.owners) || !space.owners.length || space.owners.length > 100 ||
+        space.owners.some(o => !label(o) || o.length>128) ||
         new Set(space.owners).size !== space.owners.length ||
         (space.order === 'strict' && space.owners.length !== 1)) throw Error('invalid_roster')
     spaces.add(scopeKey(space))
@@ -59,7 +70,7 @@ export function validateDefinition(d: Definition) {
   if (!d.principals.length || new Set(d.principals.map(p=>p.hash)).size !== d.principals.length ||
       !Number.isSafeInteger(d.expires)) throw Error('invalid_definition')
   for (const p of d.principals) {
-    if (!/^[a-f0-9]{64}$/.test(p.hash) || !p.actor || !p.session || !p.scopes.length ||
+    if (!validPrincipal(p) ||
         p.scopes.some(s => !spaces.has(scopeKey(s)))) throw Error('invalid_grant')
   }
   return d

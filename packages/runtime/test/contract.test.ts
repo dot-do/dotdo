@@ -2,12 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { canonical, frozenV1, sealVersion, verifyVersion, ZERO, type Version } from 'digital-objects/durable-contract'
 
+import { validateDefinition } from '../src/definition.ts'
+
 const scope = {tenant:'shop',env:'dev',ns:'prints.example/gallery',branch:'main',variant:'control'}
 const data = '{ "remaining" : 0, "next" : 41, "external":18446744073709551615 }'
 const fields = {...scope,gen:1,epoch:1,owner:'poster',obj:'a'.repeat(64),seq:'1',prev:ZERO,
   ts:1797519000000,actor:'clerk',session:'checkout',act:'web-8',step:1,source:'shop',
   type:'Edition',id:'last-ferry',event:'reserve',deleted:0 as const,data,content:'日本語 🖼',
   rels:[{verb:'reservedBy',ref:'order:web-8',deleted:0 as const}]}
+test('deserialized principals require explicit boolean permissions and valid identities',()=>{
+  const principal={hash:'0'.repeat(64),write:false,operate:false,actor:'reader',session:'one',scopes:[scope]}
+  const space={...scope,order:'strict' as const,owners:['owner']}
+  const definition={expires:Date.now()+10000,spaces:[space],principals:[principal]}
+  assert.equal(validateDefinition(definition),definition)
+  for (const key of ['write','operate','actor','session','hash']) {
+    const badValues:unknown[]=[undefined,{},null,[],1]
+    if (key==='write'||key==='operate') badValues.push('true','false',0)
+    else badValues.push('',true,'\ud800','a\nb')
+    for (const value of badValues) {
+      const p={...principal,[key]:value}
+      assert.throws(()=>validateDefinition(JSON.parse(JSON.stringify({...definition,principals:[p]}))),/invalid_grant/,key)
+    }
+  }
+})
+
 test('lossless v1 reservation, update, unlink, deletion and frozen view', () => {
   let row = sealVersion(fields)
   for (const [i,event] of ['reserve','update','unlink','delete'].entries()) {
