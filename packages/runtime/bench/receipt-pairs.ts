@@ -93,7 +93,8 @@ if(import.meta.main) {
     assert.equal(result.variant,candidate?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')
     const {id,meters:m,sql,http}=result
     const stats={pair:i+1,candidate,id,accepted:audit.accepted,verified:audit.verified,pass:audit.pass,
-      failures:audit.failures,backlog:audit.backlogStable,p99Ms:audit.p99Ms,oldestPendingMs:audit.oldestPendingMs,
+      failures:audit.failures,backlog:audit.backlogStable,p50Ms:audit.timings.commitToQuery.p50,
+      p95Ms:audit.timings.commitToQuery.p95,p99Ms:audit.p99Ms,oldestPendingMs:audit.oldestPendingMs,
       elapsedMs:audit.elapsedMs,verifiedPerSecond:audit.observedVerifiedPerSecond,recovered:audit.resumedUnderLoad,
       cuts:audit.cuts,sessionCuts:audit.sessionCuts,compactions:audit.maintenance,attempts:audit.attempts,
       queryReads:m.queryReads,queryBytes:m.queryBytes,httpAttempts:http.requests,maxAuditDelayMs:m.maxAuditDelayMs,
@@ -101,7 +102,7 @@ if(import.meta.main) {
       publication:publications(dir),dbSha256:audit.evidenceSha256,resultSha256:audit.resultSha256,workload}
     runs.push(stats)
     save('w')
-    console.log({id,p99Ms:audit.p99Ms,pass:audit.pass,reads:m.queryReads})
+    console.log({id,p50Ms:stats.p50Ms,p95Ms:stats.p95Ms,p99Ms:stats.p99Ms,pass:audit.pass,reads:m.queryReads})
     assert.equal(child.status,audit.pass?0:1)
   }
 }

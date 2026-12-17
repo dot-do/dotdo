@@ -14,4 +14,6 @@ The probe reserves `$TMPDIR/dotdo-live-usage-<scriptSHA256>/` atomically before 
 
 Budget one additional GraphQL read separately from the controller and the retrospective reads. Session acquisition is separate. The request uses an exact script filter, a 15-second timeout, a 64 KiB response limit and no redirects or retries. Only an exact single returned script with valid totals produces `observed`. Missing data and errors exit nonzero with no totals. A reported total can be sampled, delayed or partial. Do not extrapolate it to the full window, add it to overlapping settled counts, or substitute it for a missing billing category.
 
+Following verified cleanup and the ordinary pilot capture, run `node poc/mutation-parquet/handoff/live.ts "$pilot_start" "$seed"` from the dotdo root to bind an observed or empty result to the same script, original inventory and final receipt. Check `node poc/mutation-parquet/handoff/release-audit.ts`. Count the additional query once. Preserve failed attempts in the operator log. A separate observation of CPU during a partial period leaves the full window unpriced.
+
 Run `node --test preview/live-usage.test.ts` for offline checks with synthetic receipts, mocked authentication and mocked HTTP responses.

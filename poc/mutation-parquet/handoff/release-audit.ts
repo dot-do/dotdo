@@ -210,6 +210,27 @@ for (const file of names.filter(s=>s.startsWith('overlap-'))) {
     o.resultSha256===w.independent.resultSha256 && o.workerSha256===w.independent.bundleSha256 &&
     o.independentPass===w.independent.pass && !o.scored && o.measurement.overlap)
 }
+// A live sample may overlap a later billing window. Check provenance and
+// count the observation request, without pricing it as full-run coverage.
+const live=names.filter(s=>s.startsWith('live-')).map(file=>{
+  const id=/^live-(\d{13})\.json$/.exec(file)![1]
+  const m=load(file),name='pilot-'+id+'.json',p=load(name)
+  assert(pilots.has(id) && m.schema===1 && m.partial===true && m.scoreEligible===false &&
+    m.requests===1 && m.started===p.started && m.receiptSHA256===checksums.get(name))
+  assert(p.limits.offerSeconds===3600 && p.inventory.created.find((r:{kind:string})=>r.kind==='worker').nameHash===m.worker)
+  assert([m.worker,m.rawSHA256,m.claimSHA256,m.querySHA256,m.responseSHA256,m.dispatchInventorySHA256].every(hex))
+  const ready=p.events.find((e:{stage:string})=>e.stage==='preview ready')
+  const times=[p.started,ready.time,m.since,m.until,m.claimedAt,m.sent,m.readAt,p.inventory.verified]
+  assert(times.every((s,i)=>new Date(s).toISOString()===s && (i===0 || times[i-1]<=s)))
+  assert(m.since<m.until && m.until<m.claimedAt && Date.parse(m.sent)<Date.parse(ready.time)+3600000)
+  if(m.status==='observed') {
+    assert.deepEqual(Object.keys(m.sums).sort(),['cpuTimeUs','errors','requests'])
+    assert(Object.values(m.sums).every(n=>typeof n==='number' && Number.isFinite(n) && n>=0 && n<=Number.MAX_SAFE_INTEGER))
+    assert(m.sums.requests>0 && m.sums.errors<=m.sums.requests)
+  } else assert(m.status==='no-data' && m.sums===null)
+  totals.graphQLRequests+=count(m.requests)
+  return {file,status:m.status,partial:true,scoreEligible:false}
+})
 for (const file of names.filter(s=>s.startsWith('usage-'))) {
   const id=/^usage-(\d{13})-\d{13}\.json$/.exec(file)![1]
   const p=pilots.get(id)!,m=load(file)
@@ -310,7 +331,43 @@ const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
   return {file,seconds:plan.seconds,arms:runs.length,passed:runs.filter((r:{pass:boolean})=>r.pass).length,
     verified:expected*runs.length,diagnostics:!!plan.diagnostics,scored:false}
 })
-const summary={topology,paired,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
+// Bind every percentile observation to a unique, settled pair. Recompute
+// both summaries from ordered per-arm records and retain failed trials.
+const latencyFiles=names.filter(s=>s.startsWith('latency-'))
+assert.deepEqual(latencyFiles,paired.map(p=>p.file.replace('receipt-','latency-')))
+const latency=latencyFiles.map(file=>{
+  const name=file.replace('latency-','receipt-')
+  const {plan,runs}=load(name),m=load(file)
+  assert(m.receiptSHA256===checksums.get(name) && m.campaign===plan.campaign &&
+    m.rate===plan.rate && m.seconds===plan.seconds && m.scored===false &&
+    m.allPassed===runs.every((r:{pass:boolean})=>r.pass) &&
+    [1,3].includes(plan.pairs) && m.measured.length===runs.length)
+  type Sample={pair:number,candidate:boolean,p50:number,p95:number,p99:number}
+  const samples:Sample[]=m.measured
+  for(const [i,r] of runs.entries()) {
+    const s=m.measured[i]
+    for(const key of ['id','dbSha256','resultSha256','verified','pass','candidate','pair'])assert.equal(s[key],r[key])
+    assert(s.clock===m.measured[0].clock && [2,3].includes(s.clock) && s.n===s.verified &&
+      s.p99===r.p99Ms && (s.n>=100 || s.p99===s.max))
+    const q=[s.p50,s.upperMiddle,s.p95,s.p99,s.max]
+    assert(q.every((n,i)=>Number.isFinite(n) && n>0 && (i===0 || q[i-1]<=n)))
+    if('p50Ms' in r || 'p95Ms' in r)assert(s.p50===r.p50Ms && s.p95===r.p95Ms)
+    if(plan.seconds===3600) {
+      const w=names.filter(n=>/^window-w\d+\.json$/.test(n)).map(load).find(w=>w.id===r.id)
+      assert.deepEqual(w.independent.timings.commitToQuery,{n:s.n,p50:s.p50,p95:s.p95,p99:s.p99,max:s.max})
+    }
+  }
+  const description=Object.fromEntries((['p50','p95','p99'] as const).map(key=>{
+    const byPair=(arm:boolean)=>samples.filter(s=>s.candidate===arm).map(s=>s[key])
+    const a=byPair(false),b=byPair(true)
+    const median=(values:number[])=>[...values].sort((x,y)=>x-y)[(values.length-1)/2]
+    const control=median(a),candidate=median(b)
+    return [key,{control,candidate,ratio:control/candidate,perPair:a.map((v,i)=>v/b[i])}]
+  }))
+  assert.deepEqual(m.description,description)
+  return {file,description,allPassed:m.allPassed,scored:false}
+})
+const summary={topology,paired,latency,live,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
   servingPilots:pilots.size,servingWorkloads:counts,observations:totals,servingEnvelopeUSD:micro/1e6,
   firstPilotEstimate:'Retrospective from the same acceptance profile',analytics,windows,
   scope:'Only archived trials. Excludes operator authentication, standalone inventories, local resources, private observer cost and unmetered activity. Envelope uses marginal pricing assumptions and excludes account-wide rounding. A cleanup pass confirms the recorded trial only.',

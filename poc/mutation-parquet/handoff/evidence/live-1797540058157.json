@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "worker": "68533665907f2b96213dcfd6894b606ad0215a8d685a6cb0f172412aeab21dba",
+  "started": "2026-12-17T20:40:58.157Z",
+  "since": "2026-12-17T20:42:00.000Z",
+  "until": "2026-12-17T21:26:00.000Z",
+  "claimedAt": "2026-12-17T21:26:59.527Z",
+  "sent": "2026-12-17T21:27:03.467Z",
+  "readAt": "2026-12-17T21:27:04.302Z",
+  "status": "observed",
+  "sums": {
+    "requests": 3531,
+    "errors": 0,
+    "cpuTimeUs": 17952440
+  },
+  "requests": 1,
+  "partial": true,
+  "scoreEligible": false,
+  "querySHA256": "25a98ded287c7f02cf950a79a190ba647b115366ee4f0e533d7483f6070efcd2",
+  "responseSHA256": "558c1131fb819f737e3262f6213f3de9a766c95e332523720a531b3fba1801d2",
+  "dispatchInventorySHA256": "4bdc2d73c1b1164a9d9f1c0a1b253825aeae0286c5b55a7d38e9d0fbc2fbbd9d",
+  "claimSHA256": "42d5f5e1de2fba82189e35dcf5f1609f332dc708ad7cce5c8cef042d699a5579",
+  "rawSHA256": "db4232106fa272f6b6bacb42b788f486d0c596541630139c7a283701fda6803c",
+  "receiptSHA256": "b521e7dabe9e5ce71e92a2e67e0406125d91920d2c75819abef3a51da6f7dac1"
+}

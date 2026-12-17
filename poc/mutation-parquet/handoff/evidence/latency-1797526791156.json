@@ -1,0 +1,138 @@
+{
+  "campaign": "receipt-1797526791156",
+  "receiptSHA256": "01138419761898bc611a707af5903a26e35e1b9a63dae00f9987ed8fc3fca65b",
+  "seconds": 30,
+  "rate": 2,
+  "scored": false,
+  "allPassed": true,
+  "measured": [
+    {
+      "id": "checkpoint-1-1-2-30-1797526791560",
+      "pair": 1,
+      "candidate": false,
+      "pass": true,
+      "clock": 2,
+      "verified": 60,
+      "dbSha256": "4ddc789acdd814f99ac794b75264f822097fe26092a4b2a9bad8aa13b4b787eb",
+      "resultSha256": "65a1cf4fb299e98b57e076df8aafff17b57cdf012ebff2dd67744389795ace9a",
+      "n": 60,
+      "p50": 1044.747314453125,
+      "p95": 1090.121337890625,
+      "p99": 2063.67724609375,
+      "max": 2063.67724609375,
+      "upperMiddle": 1046.01513671875
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-30-1797526822930",
+      "pair": 1,
+      "candidate": true,
+      "pass": true,
+      "clock": 2,
+      "verified": 60,
+      "dbSha256": "b495b0351e062f547ba9b9d0e3c4b86bff115d9822992fffc6e5bd639b1b9408",
+      "resultSha256": "54ff2f2aa2101789b9b17fabbb94ff5b65728020c874520b4aa412b5194c7069",
+      "n": 60,
+      "p50": 31.5673828125,
+      "p95": 54.986572265625,
+      "p99": 548.582275390625,
+      "max": 548.582275390625,
+      "upperMiddle": 32.20556640625
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-30-1797526854193",
+      "pair": 2,
+      "candidate": true,
+      "pass": true,
+      "clock": 2,
+      "verified": 60,
+      "dbSha256": "49f1db853ce1bb51be1825e58745368a5486d530a08e48edd273c0f687570ada",
+      "resultSha256": "4b4f0ebd3a3de120ccc9a4b0a70a3520a5f97c0fadc6c7a61e66b7ad1c4a4730",
+      "n": 60,
+      "p50": 34.076904296875,
+      "p95": 71.45703125,
+      "p99": 572.9560546875,
+      "max": 572.9560546875,
+      "upperMiddle": 34.345947265625
+    },
+    {
+      "id": "checkpoint-1-1-2-30-1797526885417",
+      "pair": 2,
+      "candidate": false,
+      "pass": true,
+      "clock": 2,
+      "verified": 60,
+      "dbSha256": "fbc82ed0b34cd2bb6bc6838d72a60279912dfffe876a9f4bc134788b7de32207",
+      "resultSha256": "a376e7c85f9890281455466fa16edb93058b0b4fef59bc9b463be447bfc498a0",
+      "n": 60,
+      "p50": 1038.5126953125,
+      "p95": 1096.68017578125,
+      "p99": 2096.68017578125,
+      "max": 2096.68017578125,
+      "upperMiddle": 1044.0849609375
+    },
+    {
+      "id": "checkpoint-1-1-2-30-1797526916746",
+      "pair": 3,
+      "candidate": false,
+      "pass": true,
+      "clock": 2,
+      "verified": 60,
+      "dbSha256": "2f49c00c4a773378c4a0dbf0536d2d724ad7d7cecfbfbdcd475d9ce735e3b379",
+      "resultSha256": "23b98b954b077d6c3327767af02bbf8b404b548dc8f900be582d7863ff13d83f",
+      "n": 60,
+      "p50": 583.4697265625,
+      "p95": 1079.401611328125,
+      "p99": 2076.251220703125,
+      "max": 2076.251220703125,
+      "upperMiddle": 1044.999755859375
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-30-1797526948087",
+      "pair": 3,
+      "candidate": true,
+      "pass": true,
+      "clock": 2,
+      "verified": 60,
+      "dbSha256": "433cfcc7a22a5e0e3b94eb5a1c8b1b9e2685ac70bfe8f4bd5abac821819436b4",
+      "resultSha256": "1d2b55b3c84eb69434f3d2af04c3628b7b8b5fad7e6ded93d154087ebe2abb04",
+      "n": 60,
+      "p50": 31.035888671875,
+      "p95": 58.175048828125,
+      "p99": 545.72900390625,
+      "max": 545.72900390625,
+      "upperMiddle": 31.134521484375
+    }
+  ],
+  "description": {
+    "p50": {
+      "control": 1038.5126953125,
+      "candidate": 31.5673828125,
+      "ratio": 32.898283062645014,
+      "perPair": [
+        33.09578499613303,
+        30.475558644208657,
+        18.799839525498925
+      ]
+    },
+    "p95": {
+      "control": 1090.121337890625,
+      "candidate": 58.175048828125,
+      "ratio": 18.738640703359422,
+      "perPair": [
+        19.825228105228106,
+        15.347407478270377,
+        18.55437396395073
+      ]
+    },
+    "p99": {
+      "control": 2076.251220703125,
+      "candidate": 548.582275390625,
+      "ratio": 3.784758118961652,
+      "perPair": [
+        3.761837264290543,
+        3.6594083588571467,
+        3.8045462232016556
+      ]
+    }
+  }
+}
