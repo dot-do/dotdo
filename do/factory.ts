@@ -288,7 +288,9 @@ export interface ColoInfo {
 // ============================================================================
 
 /**
- * Extended DO class with move/clone/fork capabilities
+ * Reports the request colo. The base class has no state transfer protocol.
+ * Keep the public mobility methods for subclasses, but never issue receipts,
+ * handles, or migration events without a confirmed transfer.
  */
 export class DOWithMobility extends DOClass {
   /** Current colo information */
@@ -309,291 +311,27 @@ export class DOWithMobility extends DOClass {
     return this._colo?.region ?? null
   }
 
-  /**
-   * Clone this DO to a target namespace
-   *
-   * @param target - Target namespace URL
-   * @param options - Clone options
-   * @returns Clone result based on mode
-   *
-   * @example
-   * ```typescript
-   * // Atomic clone (default)
-   * const result = await this.clone('https://target.do')
-   *
-   * // Staged clone with two-phase commit
-   * const prepared = await this.clone('https://target.do', { mode: 'staged' })
-   * await this.commitClone(prepared.token)
-   *
-   * // Eventual clone with async reconciliation
-   * const handle = await this.clone('https://target.do', { mode: 'eventual' })
-   * await handle.sync()
-   *
-   * // Resumable clone with checkpoints
-   * const handle = await this.clone('https://target.do', { mode: 'resumable' })
-   * ```
-   */
   async clone(
-    target: string,
-    options?: CloneOptions
+    _target: string,
+    _options?: CloneOptions
   ): Promise<CloneResult | StagedCloneResult | EventualCloneHandle | ResumableCloneHandle> {
-    const mode = options?.mode ?? 'atomic'
-
-    // Validate target URL
-    if (!target.startsWith('https://') && !target.startsWith('http://')) {
-      throw new Error(`Invalid target URL: ${target}. Must be a valid https:// URL.`)
-    }
-
-    // Get all things to clone
-    const allThings = await this.things.list()
-    if (allThings.length === 0) {
-      throw new Error('No state to clone - source is empty')
-    }
-
-    // Get relationships if not excluded
-    const relationships = options?.excludeRelationships ? [] : await this.relationships.find({})
-
-    switch (mode) {
-      case 'atomic':
-        return this._cloneAtomic(target, allThings, relationships)
-      case 'staged':
-        return this._cloneStaged(target, allThings, relationships, options)
-      case 'eventual':
-        return this._cloneEventual(target, allThings, relationships, options)
-      case 'resumable':
-        return this._cloneResumable(target, allThings, relationships, options)
-      default:
-        throw new Error(`Unknown clone mode: ${mode}`)
-    }
+    throw new Error('Cloning is not supported by this Durable Object')
   }
 
-  /**
-   * Fork this DO to a new independent copy
-   *
-   * @param options - Fork options
-   * @returns Fork result with new namespace and DO ID
-   */
-  async fork(options: ForkOptions): Promise<ForkResult> {
-    const { to, branch } = options
-
-    // Validate target URL
-    if (!to.startsWith('https://') && !to.startsWith('http://')) {
-      throw new Error(`Invalid target URL: ${to}. Must be a valid https:// URL.`)
-    }
-
-    // Get all things to fork
-    const allThings = await this.things.list()
-    if (allThings.length === 0) {
-      throw new Error('No state to fork - source is empty')
-    }
-
-    // Clone atomically to target
-    const cloneResult = await this._cloneAtomic(to, allThings, await this.relationships.find({}))
-
-    return {
-      ns: to,
-      doId: cloneResult.targetNs,
-    }
+  async fork(_options: ForkOptions): Promise<ForkResult> {
+    throw new Error('Forking is not supported by this Durable Object')
   }
 
-  /**
-   * Move this DO to a new location
-   *
-   * @param targetId - Target location (colo code, region hint, or namespace URL)
-   * @param options - Move options
-   * @returns Move result
-   */
-  async move(targetId: string, options?: MoveOptions): Promise<MoveResult> {
-    const startTime = Date.now()
-    const merge = options?.merge ?? false
-    const deleteSource = options?.deleteSource ?? true
-
-    // Validate target
-    const location = this._normalizeLocation(targetId)
-
-    // Get all things to move
-    const allThings = await this.things.list()
-    if (allThings.length === 0) {
-      throw new Error('No state to move - nothing to migrate')
-    }
-
-    // Emit move.started event
-    await this.events.emit({
-      type: 'move.started',
-      payload: { targetLocation: location },
-    })
-
-    try {
-      // For URL targets, clone to the target
-      if (targetId.startsWith('https://') || targetId.startsWith('http://')) {
-        await this._cloneAtomic(targetId, allThings, await this.relationships.find({}))
-      }
-
-      const durationMs = Date.now() - startTime
-
-      // Emit move.completed event
-      await this.events.emit({
-        type: 'move.completed',
-        payload: {
-          location,
-          thingsMigrated: allThings.length,
-          merged: merge,
-          sourceDeleted: deleteSource,
-          durationMs,
-        },
-      })
-
-      return {
-        newDoId: targetId,
-        location,
-        merged: merge,
-        sourceDeleted: deleteSource,
-        thingsMigrated: allThings.length,
-        durationMs,
-      }
-    } catch (error) {
-      // Emit move.failed event
-      await this.events.emit({
-        type: 'move.failed',
-        payload: {
-          error: error instanceof Error ? error.message : String(error),
-        },
-      })
-      throw error
-    }
+  async move(_targetId: string, _options?: MoveOptions): Promise<MoveResult> {
+    throw new Error('Moving is not supported by this Durable Object')
   }
 
-  /**
-   * Commit a staged clone operation
-   */
-  async commitClone(token: string): Promise<{ targetNs: string; thingsCloned: number }> {
-    // Implementation would commit the staged clone
-    throw new Error('Staged clone commit not implemented')
+  async commitClone(_token: string): Promise<{ targetNs: string; thingsCloned: number }> {
+    throw new Error('Staged clone commit is not supported by this Durable Object')
   }
 
-  /**
-   * Abort a staged clone operation
-   */
-  async abortClone(token: string, reason?: string): Promise<void> {
-    // Implementation would abort the staged clone
-    throw new Error('Staged clone abort not implemented')
-  }
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // PRIVATE HELPER METHODS
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  /**
-   * Normalize target location to a valid colo/region
-   */
-  private _normalizeLocation(targetId: string): string {
-    if (targetId.startsWith('https://') || targetId.startsWith('http://')) {
-      return targetId
-    }
-    return targetId.toLowerCase()
-  }
-
-  /**
-   * Atomic clone implementation
-   */
-  private async _cloneAtomic(
-    target: string,
-    things: unknown[],
-    relationships: unknown[]
-  ): Promise<CloneResult> {
-    // In real implementation, this would:
-    // 1. Serialize all state
-    // 2. Send to target DO via RPC
-    // 3. Target DO imports the state atomically
-
-    return {
-      targetNs: target,
-      clonedThings: things.length,
-      clonedRelationships: relationships.length,
-    }
-  }
-
-  /**
-   * Staged clone implementation (two-phase commit)
-   */
-  private async _cloneStaged(
-    target: string,
-    things: unknown[],
-    relationships: unknown[],
-    options?: CloneOptions
-  ): Promise<StagedCloneResult> {
-    const token = crypto.randomUUID()
-    const tokenTimeout = options?.tokenTimeout ?? 300000 // 5 minutes default
-
-    return {
-      phase: 'prepared',
-      token,
-      expiresAt: new Date(Date.now() + tokenTimeout),
-      stagingNs: `${target}/_staging/${token}`,
-      metadata: {
-        thingsCount: things.length,
-        sizeBytes: JSON.stringify({ things, relationships }).length,
-        branch: options?.branch ?? 'main',
-        version: 1,
-      },
-    }
-  }
-
-  /**
-   * Eventual clone implementation (async reconciliation)
-   */
-  private async _cloneEventual(
-    target: string,
-    things: unknown[],
-    relationships: unknown[],
-    options?: CloneOptions
-  ): Promise<EventualCloneHandle> {
-    const id = crypto.randomUUID()
-    const syncInterval = options?.syncInterval ?? 60000
-    const maxDivergence = options?.maxDivergence ?? 100
-
-    return {
-      id,
-      status: 'pending',
-      getProgress: async () => 0,
-      getSyncStatus: async () => ({
-        phase: 'initializing',
-        itemsSynced: 0,
-        totalItems: things.length,
-        lastSyncAt: null,
-        divergence: 0,
-        maxDivergence,
-        syncInterval,
-        errorCount: 0,
-        lastError: null,
-      }),
-      pause: async () => {},
-      resume: async () => {},
-      sync: async () => ({ itemsSynced: 0, conflicts: [] }),
-      cancel: async () => {},
-    }
-  }
-
-  /**
-   * Resumable clone implementation (checkpoint-based)
-   */
-  private async _cloneResumable(
-    target: string,
-    things: unknown[],
-    relationships: unknown[],
-    options?: CloneOptions
-  ): Promise<ResumableCloneHandle> {
-    const id = crypto.randomUUID()
-
-    return {
-      id,
-      status: 'initializing',
-      checkpoints: [],
-      pause: async () => {},
-      resume: async () => {},
-      cancel: async () => {},
-      getProgress: async () => 0,
-    }
+  async abortClone(_token: string, _reason?: string): Promise<void> {
+    throw new Error('Staged clone abort is not supported by this Durable Object')
   }
 
   /**
@@ -720,13 +458,11 @@ export const DO = new Proxy(DOWithMobility, {
 /**
  * Business DO - Foundation for Business-as-Code
  *
- * Includes built-in analytics, finance tracking, experiments, and OKRs.
+ * Subclasses supply their analytics. Use BusinessDO for the configured analytics client.
  */
 export class Business extends DOWithMobility {
-  // Analytics aggregations on events
   async getMRR(): Promise<number> {
-    // Implementation would aggregate from events
-    return 0
+    throw new Error('Business analytics unavailable for MRR')
   }
 
   async getARR(): Promise<number> {
@@ -734,13 +470,11 @@ export class Business extends DOWithMobility {
   }
 
   async getChurn(): Promise<number> {
-    // Implementation would calculate churn from events
-    return 0
+    throw new Error('Business analytics unavailable for churn')
   }
 
   async getNRR(): Promise<number> {
-    // Net Revenue Retention
-    return 100
+    throw new Error('Business analytics unavailable for NRR')
   }
 }
 

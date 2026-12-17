@@ -78,8 +78,8 @@ import type {
   IntegrationWebhookHandler,
   IntegrationEvent,
 } from '../types'
-import { successResult, errorResult } from '../registry'
-import { verifyStripeSignature } from '../webhook-verify'
+import { successResult, errorResult } from '../registry.js'
+import { verifyStripeSignature } from '../webhook-verify.js'
 
 /**
  * Stripe-specific configuration

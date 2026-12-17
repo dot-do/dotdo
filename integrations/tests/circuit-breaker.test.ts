@@ -20,7 +20,7 @@ interface MockConfig extends IntegrationConfig {
   apiKey: string
 }
 
-interface MockMethods {
+type MockMethods = {
   doSomething: (input: string) => Promise<IntegrationResult<string>>
   doSomethingElse: (value: number) => Promise<IntegrationResult<number>>
 }
@@ -128,6 +128,32 @@ describe('CircuitBreakerIntegration', () => {
       const stats = wrapped.getCircuitStats()
       expect(stats.successCount).toBe(2)
       expect(stats.totalRequests).toBe(2)
+    })
+
+    it('counts retryable error results and preserves their service details', async () => {
+      const integration = createMockIntegration()
+      const failure = {
+        ...errorResult<string>('UPSTREAM', 'temporarily unavailable', undefined, true),
+        requestId: 'request-1',
+      }
+      const call = vi.fn(async () => failure)
+      integration.methods.doSomething = call
+      const wrapped = createCircuitBreakerIntegration(integration, { failureThreshold: 1 })
+
+      expect(await wrapped.methods.doSomething('first')).toBe(failure)
+      expect(wrapped.getCircuitStats()).toMatchObject({ state: 'open', failureCount: 1, successCount: 0 })
+      expect(await wrapped.methods.doSomething('second')).toMatchObject({ error: { code: 'CIRCUIT_OPEN' } })
+      expect(call).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not open the shared circuit for an invalid request', async () => {
+      const integration = createMockIntegration()
+      const failure = errorResult<string>('INVALID_REQUEST', 'invalid recipient')
+      integration.methods.doSomething = async () => failure
+      const wrapped = createCircuitBreakerIntegration(integration, { failureThreshold: 1 })
+      expect(await wrapped.methods.doSomething('')).toBe(failure)
+      expect((await wrapped.methods.doSomethingElse(2)).success).toBe(true)
+      expect(wrapped.getCircuitState()).toBe('closed')
     })
 
     it('should track failed calls', async () => {
@@ -400,8 +426,7 @@ describe('IntegrationCircuitBreakerRegistry', () => {
   describe('circuit state queries', () => {
     it('should get integrations by circuit state', async () => {
       const healthy = createMockIntegration()
-      const unhealthy = createMockIntegration({ shouldFail: true })
-      unhealthy.name = 'unhealthy-integration'
+      const unhealthy = { ...createMockIntegration({ shouldFail: true }), name: 'unhealthy-integration' }
 
       const wrappedHealthy = registry.wrap(healthy)
       const wrappedUnhealthy = registry.wrap(unhealthy, { failureThreshold: 1 })

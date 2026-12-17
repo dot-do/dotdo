@@ -56,6 +56,9 @@
     "prepublishOnly": "npm run build",
     "clean": "rm -rf dist"
   },
+  "dependencies": {
+    "@dotdo/utils": "workspace:^"
+  },
   "devDependencies": {
     "typescript": "^5.7.3"
   }

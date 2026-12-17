@@ -10,8 +10,8 @@ import type {
   IntegrationWebhookHandler,
   IntegrationEvent,
 } from '../types'
-import { successResult, errorResult } from '../registry'
-import { verifySendGridSignature } from '../webhook-verify'
+import { successResult, errorResult } from '../registry.js'
+import { verifySendGridSignature } from '../webhook-verify.js'
 
 /**
  * SendGrid-specific configuration

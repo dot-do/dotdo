@@ -177,7 +177,7 @@ export type IntegrationFactory<
  * Options for registering an integration
  */
 export interface RegisterIntegrationOptions {
-  /** Whether to auto-initialize when config is available */
+  /** Set to false to skip initAll and require an explicit init call */
   autoInit?: boolean
   /** Priority for initialization order (lower = earlier) */
   priority?: number
