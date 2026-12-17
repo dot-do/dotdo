@@ -2,19 +2,19 @@
 
 17 December 2026 · Start with [the execution guide](EXECUTION.md). Update this file after each verified checkpoint. Pin results to both code revisions. Keep large or sensitive artifacts out of Git.
 
-**Next action** — Finish preview replay, shadow comparison and teardown. Run the optional analytics witness against its verified cut, then screen paired arms. Use Node 22.23.3 and allow loopback for workerd.
+**Next action** — Check optional Basin parity against P6, run the hosted branch and recovery exercise, then meter and screen the candidate paths. Use Node 22.23.3 and allow loopback for workerd.
 
 | Gate | Owner | Depends on | State | Evidence required to close |
 |---|---|---|---|---|
 | 0 · Research checkpoint | Orchestrator | — | Verified locally | dotdo `3eb5d156` plus the handoff runner and native launcher fix, primitives `ff3be3b`. Node 22.23.3 and bundled workerd 2026-07-14. All 95 POC tests, five analytics tests, three scorer tests, 5,000-change parity, replay repair, Git fsck and offline Basin comparison passed. These cover the prototypes. |
 | 1 · Contracts and failing consumer | Integration | 0 | Local verified | Executable receipt/retry test with a recorded initial failure. Shared wire, query, authority and ordering contracts, lossless fixtures and compatibility matrix. |
-| 2 · SQLite owner | Primitives | 1 | Public restart and fenced restore verified locally, adversarial review in progress | Restart and concurrent retry, forced rollback, link removal, immutable history, backlog cap, alarm recovery, external generation and owner fencing. |
+| 2 · SQLite owner | Primitives | 1 | Local launch, restart and reviewed restore verified | Restart and concurrent retry, forced rollback, link removal, immutable history, backlog cap, alarm recovery, external generation and owner fencing. |
 | 3 · Global index and local intake | Projection | 1 | Local verified | One complete scoped cut from multiple owners, exact incoming reads under lag, gap and suffix repair, empty-bucket rebuild and compaction. |
 | 4 · Public runtime | Integration | 2, 3 | Local verified with packed consumers | Clean `dotdo dev`, `DB(schema, {provider})` and CLI in the same test, fresh and pinned reads, process restart, two tenants, no local ClickHouse dependency. |
-| 5 · Cloud path | Transport | 2, 3 | Hosted verification through first audited read | Public command through managed DO, private stream, actual R2 sink, automatic replay and published read. Independent sink audit, fault injection, optional Basin parity and cleanup receipt. |
+| 5 · Cloud path | Transport | 2, 3 | Hosted faults and cleanup verified in P6, separate analytics in progress | Public command through managed DO, private stream, actual R2 sink, automatic replay and published read. Independent sink audit, fault injection, optional Basin parity and cleanup receipt. |
 | 6 · Branches and experiments | History | 2, 3 | Local verified | Fork, variant, conflict, explicit promotion through authoritative writes, resume interrupted merge, isolated reverse reads, old pin and undo. |
-| 7 · Release rehearsal | Independent verifier | 4, 5, 6 | Local rollback verified, hosted pending | Shadow preview and rollback with no unauthorized answers or lost mutations. Installation, build, typecheck, tests, recovery instructions and release evidence. |
-| Optimization | Performance | 4, 5 for matched control | Unmeasured | Control, experiment log, raw meter evidence, sustained verification, independent comparison and residual bottlenecks. |
+| 7 · Release rehearsal | Independent verifier | 4, 5, 6 | P6 shadow + read rollback verified, sustained gate open | Shadow preview and rollback with no unauthorized answers or lost mutations. Installation, build, typecheck, tests, recovery instructions and release evidence. |
+| Optimization | Performance | 4, 5 for matched control | Short local screens only | Control, experiment log, raw meter evidence, sustained verification, independent comparison and residual bottlenecks. |
 
 ## Resume record
 
@@ -35,6 +35,11 @@
 - 9e82528a / 6dd4317. `node --test test/projection/*.test.ts` passed 12 tests, including a real private 1/4/16-way partitioned write, parity with serial manifests, lost replies, second publication and restart. Source checks and reverse publication run centrally. No remote cost or latency inference.
 - Early local trial discovery only with the in-progress open-loop driver. 5 s each, 1 owner at 10/s then 1/10/100 at 100/s. 50/500/500/500 exact, observed first-read p99 372/335/800/2130 ms respectively. Driver admission and backlog checks changed during these runs. Rerun after integration for comparisons.
 
+- 36bafb28 + e7981495 / 6dd4317. Reproduced and closed two recovery gaps. Every read rechecks the external route fence, including explicit asOf. Activation re-verifies both immutable recovery sources after interruption. 045ef95b / 26dc488 verifies caller-supplied generations for DB retries after replacement.
+- P6 is the first full hosted acceptance. The [receipt](evidence/pilot-1797522537434.json) identifies the uploaded bundle and code pair during integration. Reproduce via `cd packages/runtime && node preview/pilot.ts --semantics` with the documented account helpers. Eight unique positions across six owners including two idle, two duplicate deliveries, and no missing rows. Four granted owners checked over two namespaces, four documents and seven edges, including one tombstoned document and three removed edges. All 15 shadow queries matched. Tail absence was independently detected and repaired before any new write. During rollback the owner retained the later delete and a stale incoming read refused its atLeast receipt. Forty objects, 68,178 bytes removed. All new resources verified absent on 2026-12-17 at 15:53:59 UTC. No production reads.
+- eaa48b68 and a71b7527 add timed interleaving via `node bench/matrix.ts --local`. 28a8d678 / 26dc488 proof review reduced lookup of the first position through cut 301 from 901 reads (rejected) to 9 reads. A 1,023-cut test took 10 reads. Old proof format still requires bounded linear work for pre-upgrade history.
+- No rate from the six pilot deployments is a sustained capacity estimate. At full envelope the six correctness pilots together model $2.33238 before allowances. Published counters and cleanup receipts are the observations. Basin runs separately, limited to 24 SQL calls, 14 sender requests and 400 control requests including removal.
+
 ## Campaign log
 
 Add one row per trial, including rejections. Link the exact input, output and meter evidence.
@@ -46,4 +51,5 @@ Add one row per trial, including rejections. Link the exact input, output and me
 | [P3, 2d676269](evidence/pilot-1797521933187.json) | Verify owner first | P2 | Reservation retry and rollback passed. Later concurrent status hit workers.dev HTML 404. 57 control calls, 19 client requests. Verified absent. Registry edits in progress, identified by bundle hash | — | Reject. Bounded retry of identical request on transient HTML errors |
 | [P4, 5db888e0](evidence/pilot-1797522077593.json) | Retry transient HTML errors | P3 | Platform internal error after reservation. 57 control, 12 client. Cleanup verified | — | Reject. Retry identical ambiguous request |
 | [P5, bf20d0e2](evidence/pilot-1797522191748.json) | Handle ambiguous transport errors | P4 | Two owners, raw compressed sink, crash before publish, two readers and DB verified. Stop failed at consumer identity. 141 control, 38 client, 22 objects / 37606 bytes removed. Cleanup verified after resume | — | Reject. Validate returned script name and ID, then exercise missing tail |
+| [P6, 1ac49b9a](evidence/pilot-1797522537434.json) | Check consumer script identity on stop | P5 | Verified sink, rollback, denial, two readers, missing tail replay, duplicate, compaction and shadow. 182 control, 111 client, teardown verified | — | Accept hosted correctness slice. Test optional analytics and branch restore separately |
 | Pending | First measured single-namespace sustained control | No prior comparable campaign | Await integrated preview | — | Freeze workload before timing |
