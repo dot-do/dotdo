@@ -1,8 +1,10 @@
 # Rewrite ledger
 
+**[Current release checks, cleanup status and campaign continuation](RELEASE.md)** — Follow this record for results after P9. At 16:44 UTC P9 was rejected and its entire temporary inventory was verified absent. The strict consumer regression passed at 91c342f7 / b2a2f49.
+
 17 December 2026 · Start with [the execution guide](EXECUTION.md). Update this file after each verified checkpoint. Pin results to both code revisions. Keep large or sensitive artifacts out of Git.
 
-**Next action** — Track the three fixed-load local windows (W1 16:03 UTC, W2 and W3 16:24 UTC), ongoing hosted rehearsal and journal comparisons. W1 exceeded the oldest-pending admission bound during other local checks. Check all SQLite evidence after closure. Preserve separate cost and latency results. Check availability of usage for every disposable resource before concluding. Use Node 22.23.3 and allow loopback for workerd.
+**At the start of P9** — Track the three fixed-load local windows (W1 16:03 UTC, W2 and W3 16:24 UTC), ongoing hosted rehearsal and journal comparisons. W1 exceeded the oldest-pending admission bound during other local checks. Check all SQLite evidence after closure. Preserve separate cost and latency results. Check availability of usage for every disposable resource before concluding. Use Node 22.23.3 and allow loopback for workerd.
 
 | Gate | Owner | Depends on | State | Evidence required to close |
 |---|---|---|---|---|
