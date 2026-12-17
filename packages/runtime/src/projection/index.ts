@@ -130,7 +130,7 @@ export class Projection {
           : await project(files,scope,buckets,old,accepted,reset,!!options.compact)
         finishPhase()
         phase = 'commitMs'
-        const proof = await writeProof(files,accepted)
+        const proof = await writeProof(files,accepted,old)
         check(!options.failBeforeHead,'injected failure before publication')
         manifest = await commit(files,prior,{schema:1,scope:identity(scope),heads,proof,buckets,docs,rels,parent:old?.commit ?? null})
         meter.headCommitted = true
