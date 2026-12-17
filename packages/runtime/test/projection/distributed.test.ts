@@ -19,13 +19,13 @@ import {Projector,projectors} from '../../src/projection/distributed.ts'
 export {Projector}
 export default {
   async fetch(request:Request, env:any) {
-    const {count,scope,heads,rows,options,fault} = await request.json()
+    const {count,scope,heads,rows,options,fault,buckets,overlap} = await request.json()
     const pool = projectors(env.PROJECTORS,count)
     const run = pool.run
     pool.run = async job => {
       const product = await run(job)
       if (fault && job.lane===0) {
-        if (fault==='race') await new Projection(env.INDEX,{buckets:16}).publish(scope,heads,rows,{reverse:false})
+        if (fault==='race') await new Projection(env.INDEX,{buckets}).publish(scope,heads,rows,{reverse:false})
         if (fault==='lost') throw Error('lost projection reply')
         if (fault==='checksum') product.docs[0].size++
         if (fault==='job') product.job = '0'.repeat(64)
@@ -42,7 +42,7 @@ export default {
       return product
     }
     let meter
-    const index = new Projection(env.INDEX,{projectors:pool,onProjection:(value)=>meter=value})
+    const index = new Projection(env.INDEX,{buckets,overlap,projectors:pool,onProjection:(value)=>meter=value})
     try {
       const pin = await index.publish(scope,heads,rows,options)
       return Response.json({pin,meter})
@@ -51,20 +51,20 @@ export default {
 }
 `
 
-async function instance(dir:string) {
+async function instance(dir:string,overlap=false,buckets=16) {
   const bundle = await build({stdin:{contents:worker,resolveDir:import.meta.dirname,loader:'ts'},bundle:true,
     external:['cloudflare:*','node:*'],write:false,format:'esm',platform:'neutral',conditions:['browser'],mainFields:['module','main']})
   const mf = new Miniflare({script:bundle.outputFiles[0].text,modules:true,host:'127.0.0.1',port:0,cf:false,
     compatibilityDate:'2026-07-14',compatibilityFlags:['nodejs_compat'],r2Buckets:['INDEX','CONTROL'],r2Persist:dir,
     durableObjects:{PROJECTORS:{className:'Projector',useSQLite:true}}})
   const remote = async (count:ProjectorCount,heads:Head[],rows:Version[],options:PublishOptions={},fault?:string) => {
-    const response = await mf.dispatchFetch('http://local/',{method:'POST',body:JSON.stringify({count,scope,heads,rows,options,fault})})
+    const response = await mf.dispatchFetch('http://local/',{method:'POST',body:JSON.stringify({count,scope,heads,rows,options,fault,buckets,overlap})})
     assert.equal(response.status,200)
     return await response.json() as {pin?:Pin,error?:string,meter:ProjectionMeter}
   }
   try {
     return {close:()=>mf.dispose(),remote,read:new Projection(await mf.getR2Bucket('INDEX')),
-      control:new Projection(await mf.getR2Bucket('CONTROL'),{buckets:16})}
+      control:new Projection(await mf.getR2Bucket('CONTROL'),{buckets})}
   } catch(e) { await mf.dispose(); throw e }
 }
 
@@ -198,4 +198,48 @@ test('one ordered writer stripes across workers without relaxing ownership, CAS 
   const stale = await app.remote(4,[change,idle],[change])
   assert.match(stale.error!,/route regression/)
   assert.equal(stale.meter.dispatches,0)
+})
+
+test('overlap preserves untouched keys, exact prefixes and historical pins across the real DO barrier',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'overlap-'))
+  const app=await instance(dir,true,1)
+  t.after(async()=>{await app.close();await rm(dir,{recursive:true,force:true})})
+  const untouched=next(source('ordered'),{id:'keep',rels:[link(dataset)]})
+  const first=next(untouched,{id:'edit',rels:[link(repo)]})
+  const initial=await app.remote(1,[first],[untouched,first])
+  assert.equal(initial.error,undefined)
+  assert.deepEqual(initial.pin,await app.control.publish(scope,[first],[untouched,first]))
+  let previous=first
+  // Five additional deltas trigger the automatic fold. One unrelated
+  // document and relationship must survive even when id pruning is possible.
+  for (let i=0;i<5;i++) {
+    const row=next(previous,{id:'edit',data:JSON.stringify({price:i}),rels:[link(repo)]})
+    const opts={reverse:i===4}
+    const written=await app.remote(1,[row],[row],opts)
+    assert.equal(written.error,undefined)
+    checkMeter(written.meter,1,1,1)
+    assert.deepEqual(written.pin,await app.control.publish(scope,[row],[row],opts))
+    previous=row
+  }
+  const target={kind:'incoming' as const,target:dataset}
+  assert.deepEqual((await app.read.query([scope],target,{atLeast:[untouched]})).rows.map(r=>r.id),['keep'])
+  assert.deepEqual((await app.read.query([scope],{kind:'where',where:{}})).rows.map(r=>r.id),['edit','keep'])
+  const broken=next(previous,{id:'edit',deleted:1})
+  const invalid=await app.remote(1,[broken],[broken],{compact:true})
+  assert.match(invalid.error!,/delete left live edges/)
+  assert.equal(invalid.meter.headCommitted,false)
+  const last=next(previous,{id:'edit',deleted:1,rels:[link(repo,1)]})
+  const status=await app.remote(1,[last],[last],{compact:true},'etag')
+  assert.match(status.error!,/missing projection upload/)
+  assert.equal(status.meter.headCommitted,false)
+  await assert.rejects(app.read.query([scope],target,{atLeast:[last]}),/not covered/)
+  const race=await app.remote(1,[last],[last],{compact:true},'race')
+  assert.match(race.error!,/concurrent publication/)
+  assert.equal(race.meter.headCommitted,false)
+  const incoming={kind:'incoming' as const}
+  assert.deepEqual((await app.read.query([scope],incoming,{atLeast:[last]})).rows.map(r=>r.id),['keep'])
+  const repaired=await app.remote(1,[last],[last])
+  assert.equal(repaired.error,undefined)
+  assert.equal((await app.read.query([scope],incoming)).stats.pendingFiles,0)
+  assert.equal((await app.read.query([scope],incoming,{asOf:[initial.pin!.commit]})).rows.length,2)
 })

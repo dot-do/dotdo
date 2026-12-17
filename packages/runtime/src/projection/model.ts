@@ -70,6 +70,7 @@ export type ProjectorCount = 1 | 4 | 16
 
 export interface PartitionJob {
   schema: 1
+  overlap?: true
   scope: Scope
   heads: Head[]
   prior: Pick<Manifest,'commit'|'docs'|'rels'> | null
@@ -139,6 +140,16 @@ export interface Answer { pins:Pin[], rows:(Doc|Edge)[], stats:Stats }
 
 export function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
+}
+
+// Wait for every dispatched operation, even if one fails. Otherwise a
+// publication can continue writing after its caller has observed failure.
+export async function join<const T extends readonly unknown[]>(tasks:T) {
+  const done=await Promise.allSettled(tasks)
+  return done.map(result=>{
+    if (result.status==='rejected') throw result.reason
+    return result.value
+  }) as {-readonly [K in keyof T]: Awaited<T[K]>}
 }
 
 export function compare(a: string,b: string) { return a < b ? -1 : a > b ? 1 : 0 }

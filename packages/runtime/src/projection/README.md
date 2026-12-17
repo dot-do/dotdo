@@ -11,6 +11,8 @@ Use the [authenticated client](../../README.md) and [operations runbook](../../R
 5. `commits/` archives the prior visible root. `audit/` holds digest proofs and optional intake checkpoints. Proofs use a skew binary tree to skip unrelated history, with a linear fallback for older pages. One conditional write to `heads/<scope-hash>.json` exposes docs, edges and source heads together. An abandoned upload cannot be selected as a commit. There is no automatic deletion.
 6. Reverse indexing runs after the head switch. Intake records the published vector in the registry, then acknowledges owners. An interruption here can leave a valid root ahead of the registry or acknowledgements. Retry sync, check the returned vector and verify owner progress. The Worker checks current default reads against the registry's published positions unless a rollback flag selects an explicit cut.
 
+The opt-in [overlapping publication path](OVERLAP.md) parallelizes independent immutable work and keeps both head switches ordered. See its separate Worker measurements and failure cases.
+
 ## Read semantics
 
 The reader pins each unique scope before selecting rows. A vector records independent per-owner positions. For multiple scopes supply `asOf` commits in exactly the same order as the request. `atLeast` checks that the selected cuts cover the supplied receipts, including their hashes and physical routes. An unknown commit, unavailable proof or unserved generation fails the request. Use fresh owner reads and guarded commands for transactional decisions.

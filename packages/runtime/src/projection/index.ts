@@ -1,10 +1,10 @@
 import { scopeKey, type Head, type Scope, type Version } from 'digital-objects/durable-contract'
-import { audit, commit, covered, identity, latest, pinOf, writeProof } from './audit.ts'
+import { audit, commit, prepareCommit, covered, identity, latest, pinOf, writeProof } from './audit.ts'
 import { Files, type Bucket } from './files.ts'
-import { check, compare, docKey, edgeKey, shard, type Answer, type Doc, type Edge, type Manifest,
+import { check, compare, join, docKey, edgeKey, shard, type Answer, type Doc, type Edge, type Manifest,
   type Pin, type PublishOptions, type Query, type ReadOptions } from './model.ts'
 import type { ParallelReads, ProjectionMeter, ProjectorPool } from './model.ts'
-import { distribute, fold, indexReverse, project, prune, PublicationFiles, reverseTail, summarize } from './parts.ts'
+import { distribute, fold, indexReverse, prepareReverse, project, prune, PublicationFiles, reverseState, reverseTail, summarize } from './parts.ts'
 import { matchTarget } from './targets.ts'
 
 export type { Bucket } from './files.ts'
@@ -84,9 +84,11 @@ export class Projection {
   readonly buckets:number
   readonly reverseBuckets:number
   readonly parallelReads:ParallelReads
+  readonly overlap:boolean
   readonly projectors?:ProjectorPool
   readonly onProjection?:(meter:ProjectionMeter)=>void
-  constructor(bucket:Bucket, {projectors,buckets = projectors ? 16 : 1,reverseBuckets = 4,onProjection,parallelReads=1}:{
+  constructor(bucket:Bucket, {projectors,buckets = projectors ? 16 : 1,reverseBuckets = 4,onProjection,parallelReads=1,overlap=false}:{
+    overlap?:boolean
     buckets?:number,reverseBuckets?:number,parallelReads?:ParallelReads,projectors?:ProjectorPool,onProjection?:(meter:ProjectionMeter)=>void
   } = {}) {
     check([buckets,reverseBuckets].every(n => Number.isInteger(n) && n >= 1 && n <= 128), 'invalid partition count')
@@ -95,12 +97,13 @@ export class Projection {
     this.reverseBuckets = reverseBuckets
     check([1,4,8].includes(parallelReads),'invalid read concurrency')
     this.parallelReads = parallelReads
+    this.overlap = overlap
     this.projectors = projectors
     this.onProjection = onProjection
   }
 
   async publish(scope:Scope, expected:Head[], rows:Version[], options:PublishOptions = {}):Promise<Pin> {
-    const files = new PublicationFiles(this.bucket)
+    const files = new PublicationFiles(this.bucket,undefined,this.overlap?4:1)
     const start = Date.now()
     const meter:ProjectionMeter = {
       scope:identity(scope), source:{owners:expected.length,offered:rows.length,accepted:0,auditMs:0,reads:0,bytes:0},
@@ -125,27 +128,46 @@ export class Projection {
       finishPhase()
       meter.source.accepted = accepted.length
       let manifest:Manifest
+      let reverse:Awaited<ReturnType<typeof prepareReverse>>
       if (old && !accepted.length && !options.compact && JSON.stringify(heads) === JSON.stringify(old.heads)) {
         manifest = old
       } else {
         const buckets = old?.buckets ?? this.buckets
         phase = 'barrierMs'
-        const {docs,rels} = this.projectors
-          ? await distribute(files,scope,buckets,old,accepted,heads,reset,!!options.compact,this.projectors,meter)
-          : await project(files,scope,buckets,old,accepted,reset,!!options.compact)
+        const fragments = this.projectors
+          ? distribute(files,scope,buckets,old,accepted,heads,reset,!!options.compact,this.projectors,meter)
+          : project(files,scope,buckets,old,accepted,reset,!!options.compact)
+        // The archive stores only the previous visible root. The proof and
+        // parts are content-addressed. No head can advance on partial success.
+        const [{docs,rels},readyProof,prepared,snapshot]=this.overlap
+          ? await join([fragments,writeProof(files,accepted,old),prepareCommit(files,prior),
+            options.reverse===false?undefined:reverseState(files,scope)])
+          : [await fragments,undefined,undefined,undefined]
         if (this.parallelReads>1) summarize({docs,rels},old,buckets,accepted)
         finishPhase()
         phase = 'commitMs'
-        const proof = await writeProof(files,accepted,old)
+        const proof = readyProof===undefined ? await writeProof(files,accepted,old) : readyProof
         check(!options.failBeforeHead,'injected failure before publication')
-        manifest = await commit(files,prior,{schema:1,scope:identity(scope),heads,proof,buckets,docs,rels,parent:old?.commit ?? null})
-        meter.headCommitted = true
+        const payload={schema:1 as const,scope:identity(scope),heads,proof,buckets,docs,rels,parent:old?.commit ?? null}
+        const publish=async()=>{
+          const result=prepared ? await prepared(payload) : await commit(files,prior,payload)
+          meter.headCommitted=true
+          return result
+        }
+        if (this.overlap && options.reverse!==false) {
+          // Only immutable work may run alongside the main CAS. The reverse
+          // CAS is retained until the scoped source head is durable.
+          const result=await join([publish(),prepareReverse(files,payload,this.reverseBuckets,false,snapshot)])
+          manifest=result[0]
+          reverse=result[1]
+        } else manifest=await publish()
         finishPhase()
       }
       // One central reverse builder preserves the exact fallback over the flat
       // outgoing manifest regardless of projector count or interrupted indexing.
       phase = 'reverseMs'
-      if (options.reverse !== false) await indexReverse(files,manifest,this.reverseBuckets,false)
+      if (this.overlap && meter.headCommitted) await reverse?.()
+      else if (options.reverse !== false) await indexReverse(files,manifest,this.reverseBuckets,false)
       meter.complete = true
       return pinOf(manifest)
     } finally {

@@ -37,16 +37,23 @@ function validateManifest(value:Manifest, scope:Scope) {
     'unavailable: invalid manifest or scope')
 }
 
-export async function commit(files:Files, prior:{value:Manifest,etag:string}|null, payload:Omit<Manifest,'commit'>) {
-  const manifest = {...payload,commit:hash(payload)}
+export async function prepareCommit(files:Files, prior:{value:Manifest,etag:string}|null) {
   // Archive only a root that was previously visible. Speculative fragments
   // from a lost publication race cannot be addressed via asOf.
   if (prior) {
     const data = JSON.stringify(prior.value)
     await files.immutable(archived(prior.value.commit),data,sha256(data))
   }
-  await files.cas('heads/'+root(payload.scope)+'.json',manifest,prior?.etag)
-  return manifest
+  // The returned CAS is bound to exactly the version whose bytes we archived.
+  return async (payload:Omit<Manifest,'commit'>)=>{
+    const manifest = {...payload,commit:hash(payload)}
+    await files.cas('heads/'+root(payload.scope)+'.json',manifest,prior?.etag)
+    return manifest
+  }
+}
+
+export async function commit(files:Files, prior:{value:Manifest,etag:string}|null, payload:Omit<Manifest,'commit'>) {
+  return (await prepareCommit(files,prior))(payload)
 }
 
 type Interval = {owner:string,gen:number,first:string,digests:string[],

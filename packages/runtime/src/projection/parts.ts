@@ -3,7 +3,7 @@ import type { ParquetQueryFilter } from 'hyparquet'
 import { head, identity, root } from './audit.ts'
 import { Files, type Bucket } from './files.ts'
 import type { PartitionJob, PartitionProduct, ProjectorPool, ProjectionMeter, Query } from './model.ts'
-import { check, compare, docKey, edgeKey, shard, type Doc, type Edge, type Manifest, type Part, type Reverse } from './model.ts'
+import { check, compare, join, docKey, edgeKey, shard, type Doc, type Edge, type Manifest, type Part, type Reverse } from './model.ts'
 import { urlTarget } from './targets.ts'
 
 const keyOf = (row:Doc|Edge) => 'verb' in row ? edgeKey(row) : docKey(row)
@@ -123,11 +123,11 @@ function groups<T>(values:T[], group:(v:T) => number) {
 }
 
 async function append<T extends Doc|Edge>(files:Files, scope:Scope, kind:'docs'|'rels'|'reverse',
-  partition:number, parts:Part[], delta:Map<string,T>, compact:boolean, reset?:Set<string>) {
+  partition:number, parts:Part[], delta:Map<string,T>, compact:boolean, reset?:Set<string>, base?:Map<string,T>) {
   if (!delta.size && !compact) return parts
   let winners = delta
   if (parts.length && (compact || parts.length > maxDeltas)) {
-    winners = await fold<T>(files,scope,parts)
+    winners = base ?? await fold<T>(files,scope,parts)
     if (reset?.size) for (const [key,row] of winners) if (reset.has(row.owner)) winners.delete(key)
     for (const [key,row] of delta) winners.set(key,row)
     parts = []
@@ -160,16 +160,29 @@ export async function project(files:Files, scope:Scope, buckets:number, prior:Pi
       continue
     }
     const writers = new Map<string,string>()
-    // Changes in one shard cannot hide ownership violations in older runs.
-    if (batch.length && oldDocs.length) {
-      const ids = [...new Set(batch.map(row => row.id))]
-      const filter = ids.length <= 64 ? {id:{$in:ids}} : undefined
-      for (const [key,doc] of await fold<Doc>(files,scope,oldDocs,filter)) writers.set(key,doc.owner)
-    }
     const deletes = new Set(batch.filter(row => row.deleted).map(docKey))
+    // Keep two decoded bases live only for small rewrites. Wide or large
+    // shards retain serial fold/append ordering and the usual read budget.
+    const priorParts=[...oldDocs,...oldEdges]
+    const overlap=files.parallelReads>1 && batch.length<=1024 &&
+      priorParts.reduce((n,p)=>n+p.rows,0)<=8192 && priorParts.reduce((n,p)=>n+p.size,0)<=2<<20 &&
+      batch.reduce((n,row)=>n+row.rels.length,0)<=4096 && bytesOf(JSON.stringify(batch))<=2<<20
+    const reuseDocs=overlap && (rewrite || (batch.length>0 && oldDocs.length>maxDeltas))
+    const reuseEdges=overlap && (rewrite || (oldEdges.length>maxDeltas && batch.some(row=>row.rels.length)))
+    const readDocs=()=>{
+      if ((!batch.length && !reuseDocs) || !oldDocs.length) return
+      const ids = [...new Set(batch.map(row => row.id))]
+      // A filtered read is never a safe compaction base.
+      const filter = !reuseDocs && ids.length <= 64 ? {id:{$in:ids}} : undefined
+      return fold<Doc>(files,scope,oldDocs,filter)
+    }
+    const readEdges=()=>deletes.size || reuseEdges ? fold<Edge>(files,scope,oldEdges) : undefined
+    const [baseDocs,baseEdges]=overlap ? await join([readDocs(),readEdges()]) : [await readDocs(),await readEdges()]
+    // Changes in one shard cannot hide ownership violations in older runs.
+    if (baseDocs && batch.length) for (const [key,doc] of baseDocs) writers.set(key,doc.owner)
     const live = new Map<string,Set<string>>()
-    if (deletes.size) {
-      for (const [key,edge] of await fold<Edge>(files,scope,oldEdges)) {
+    if (deletes.size && baseEdges) {
+      for (const [key,edge] of baseEdges) {
         if (edge.deleted || reset.has(edge.owner) || !deletes.has(docKey(edge))) continue
         const links = live.get(docKey(edge)) ?? new Set<string>()
         links.add(key)
@@ -197,19 +210,28 @@ export async function project(files:Files, scope:Scope, buckets:number, prior:Pi
       }
       check(!deleted || !live.get(key)?.size,'delete left live edges')
     }
-    docs.push(...await append(files,scope,'docs',i,oldDocs,changedDocs,rewrite,reset))
-    rels.push(...await append(files,scope,'rels',i,oldEdges,changedEdges,rewrite,reset))
+    const writeDocs=()=>append(files,scope,'docs',i,oldDocs,changedDocs,rewrite,reset,reuseDocs?baseDocs:undefined)
+    const writeEdges=()=>append(files,scope,'rels',i,oldEdges,changedEdges,rewrite,reset,reuseEdges?baseEdges:undefined)
+    const [docParts,edgeParts]=overlap ? await join([writeDocs(),writeEdges()]) : [await writeDocs(),await writeEdges()]
+    docs.push(...docParts)
+    rels.push(...edgeParts)
   }
   return {docs,rels}
 }
 
 const reverseKey = (scope:Scope) => 'reverse/heads/'+root(scope)+'.json'
 
+export function reverseState(files:Files,scope:Scope) {
+  return files.metadata<Reverse>(reverseKey(scope))
+}
+
+type ReverseState = Awaited<ReturnType<typeof reverseState>>
+
 // An exact prefix per shard is a proof that only the suffix needs reconciling.
 // If any covered file was folded away (or a pin predates the reverse root),
 // ignore that root entirely. Never overlay an incompatible old generation.
-export async function reverseTail(files:Files, pin:Manifest) {
-  const reverse = await files.metadata<Reverse>(reverseKey(pin.scope))
+export async function reverseTail(files:Files, pin:Pick<Manifest,'scope'|'rels'>, prior?:ReverseState) {
+  const reverse = prior===undefined ? await reverseState(files,pin.scope) : prior
   const index = reverse?.value
   if (!index) return {pending:pin.rels}
   const {digest,...payload} = index
@@ -232,22 +254,43 @@ export async function reverseTail(files:Files, pin:Manifest) {
   return {etag:reverse.etag,index,pending}
 }
 
-export async function indexReverse(files:Files, pin:Manifest, buckets:number, compact:boolean) {
+export async function prepareReverse(files:Files, pin:Pick<Manifest,'scope'|'rels'>, buckets:number, compact:boolean,
+  snapshot?:ReverseState) {
   const {scope} = pin
-  const {etag,index,pending} = await reverseTail(files,pin)
+  const {etag,index,pending} = await reverseTail(files,pin,snapshot)
   const rebuild = compact || !index || index.buckets !== buckets
   if (!rebuild && !pending.length) return
   const updates = await fold<Edge>(files,scope,rebuild ? pin.rels : pending)
   const work = groups([...updates.values()],edge => shard(host(edge.ref),buckets))
   const parts:Part[] = []
-  for (let i = 0; i < buckets; i++) {
-    const prior = rebuild ? [] : index.parts.filter(part => part.shard === i)
+  const byShard = groups(rebuild ? [] : index.parts,part=>part.shard)
+  const write=(i:number)=>{
+    const prior = byShard.get(i)??[]
     const delta = new Map((work.get(i) ?? []).map(edge => [edgeKey(edge),edge]))
-    parts.push(...await append(files,scope,'reverse',i,prior,delta,false))
+    return append(files,scope,'reverse',i,prior,delta,false)
+  }
+  // Overlap small independent uploads only. A single large fold already
+  // uses the whole read width, so always run reverse compactions alone.
+  const parallel = files.parallelReads>1 && updates.size<=4096 &&
+    [...byShard.values()].every(run=>run.length<=maxDeltas) &&
+    [...updates.values()].reduce((n,row)=>n+row.ref.length+row.id.length+row.verb.length,0)<=(1<<18)
+  for (let i=0;i<buckets;) {
+    if (!parallel) parts.push(...await write(i++))
+    else {
+      const n=Math.min(files.parallelReads,buckets-i)
+      const wave=await join(Array.from({length:n},(_,j)=>write(i+j)))
+      for (const run of wave) parts.push(...run)
+      i+=n
+    }
   }
   const payload = {schema:1 as const,scope,buckets,coverage:pin.rels.map(p => p.name),parts}
   const next:Reverse = {...payload,digest:sha256(JSON.stringify(payload))}
-  await files.cas(reverseKey(scope),next,etag)
+  return ()=>files.cas(reverseKey(scope),next,etag)
+}
+
+export async function indexReverse(files:Files, pin:Manifest, buckets:number, compact:boolean) {
+  const switchHead=await prepareReverse(files,pin,buckets,compact)
+  await switchHead?.()
 }
 
 const bytesOf = (value:string) => new TextEncoder().encode(value).byteLength
@@ -308,7 +351,7 @@ export async function runPartition(bucket:Bucket, job:PartitionJob, worker:strin
     seen.set(row.owner,seq)
   }
   if (prior) check([...prior.docs,...prior.rels].every(p=>shards.includes(p.shard)), 'wrong projection base')
-  const files = new PublicationFiles(bucket)
+  const files = new PublicationFiles(bucket,undefined,job.overlap?4:1)
   const result = await project(files,scope,buckets,prior??undefined,rows,new Set(reset),compact,shards)
   const descriptor = {job:id,lane,shards,...result}
   return {...descriptor,digest:hash(descriptor),meter:{worker,...files.io(),elapsedMs:Date.now()-started}}
@@ -383,7 +426,8 @@ export async function distribute(files:Files, scope:Scope, buckets:number, prior
   const jobs:PartitionJob[] = Array.from({length:count},(_,lane)=>{
     const mine = (p:Part)=>p.shard%count===lane
     const partial = prior ? {commit:prior.commit,docs:prior.docs.filter(mine),rels:prior.rels.filter(mine)} : null
-    const input = {schema:1 as const,scope:identity(scope),buckets,count,lane,prior:partial,
+    const input = {schema:1 as const,...(files.parallelReads>1 && {overlap:true as const}),
+      scope:identity(scope),buckets,count,lane,prior:partial,
       rows:byLane.get(lane)??[],heads,reset:[...reset].sort(),compact}
     return {...input,id:jobId(input)}
   })
@@ -395,7 +439,11 @@ export async function distribute(files:Files, scope:Scope, buckets:number, prior
     meter.partitions.push({...product.meter,lane:job.lane,changes:job.rows.length,
       requestBytes,replyBytes:bytesOf(JSON.stringify(product))})
     const uploads = inspectProduct(job,product)
-    for (const part of uploads) await validateUpload(files,part)
+    const width=count===1 ? files.parallelReads : 1
+    for (let i=0;i<uploads.length;i+=width) {
+      if (width===1) await validateUpload(files,uploads[i])
+      else await join(uploads.slice(i,i+width).map(part=>validateUpload(files,part)))
+    }
     return product
   }))
   meter.partitions.sort((a,b)=>a.lane-b.lane)
