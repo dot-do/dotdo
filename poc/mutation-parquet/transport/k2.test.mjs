@@ -5,7 +5,7 @@ import { event } from './k2-fixture.mjs'
 import bindingWorker from './k2-binding.mjs'
 
 const auth = { account: 'mock', token: 'secret' }
-function fake(fault, width = 100) {
+function fake(fault, width = 100, deletes = []) {
   const existing = { name: 'untouched', id: 'f'.repeat(32) }
   const streams = new Map([[existing.id, existing]])
   const leases = new Map()
@@ -17,6 +17,7 @@ function fake(fault, width = 100) {
     assert.equal(redirect, 'error')
     const ok = result => Response.json({ success: true, result })
     const { pathname, hostname } = new URL(url)
+    if (method === 'DELETE') deletes.push(pathname)
     const input = body && JSON.parse(body)
     if (hostname === 'api.cloudflare.com') {
       if (method === 'GET') return ok([...streams.values()])
@@ -33,13 +34,21 @@ function fake(fault, width = 100) {
       streams.set(key, stream)
       records.set(key, [])
       if (fault === 'lost') throw Error('lost response')
+      if (fault === 'negative') return Response.json({ success: false })
+      if (fault === 'wrong name') return ok({ ...stream, name: 'other' })
+      if (fault === 'wrong id') return ok({ ...stream, id: existing.id })
       if (fault === 'redirect') stream.endpoint = 'https://unexpected.invalid'
       return ok(stream)
     }
     const key = hostname.split('.')[0], queue = records.get(key)
-    if (method === 'DELETE') return ok({})
+    if (method === 'DELETE') {
+      if (fault === 'changed after unsubscribe') streams.get(key).name = 'other'
+      return ok({})
+    }
     if (pathname === '/subscriptions') return ok({ id: id(9) })
     if (pathname === '/produce') {
+      if (fault === 'changed before unsubscribe') streams.get(key).name = 'other'
+      if (fault?.startsWith('changed')) throw Error('Stop trial')
       assert.equal(input.records.length, width)
       queue.push(...input.records.map(r => ({ ...r, timestamp_ms: Date.now() })))
       return ok()
@@ -89,6 +98,24 @@ for (const fault of ['denied', 'lost', 'redirect', 'order']) test('fail closed o
   assert(result.runs[0].cleanup.absent)
   if (fault === 'denied') assert.deepEqual(result.failures, [{ label: 'create', status: 403, codes: [10000] }])
   if (fault === 'redirect') assert.equal(result.http['subscribe 200'], undefined)
+})
+
+test('a rejected or mismatched create reply never authorizes deletion by name', async () => {
+  for (const fault of ['negative', 'wrong name', 'wrong id', 'lost']) {
+    const deletes = []
+    const result = await compare(auth, fake(fault, 100, deletes))
+    assert(!result.ok)
+    assert.deepEqual(deletes, fault === 'lost' ? ['/client/v4/accounts/mock/k2/streams/' + '1'.padStart(32, '0')] : [], fault)
+  }
+})
+
+test('cleanup rechecks the stream identity before each subscription and stream delete', async () => {
+  for (const fault of ['changed before unsubscribe', 'changed after unsubscribe']) {
+    const deletes = []
+    const result = await compare(auth, fake(fault, 100, deletes))
+    assert(!result.ok && !result.runs[0].cleanup.absent)
+    assert.deepEqual(deletes, fault === 'changed after unsubscribe' ? ['/subscriptions/' + '9'.padStart(32, '0')] : [], fault)
+  }
 })
 
 for (const width of [100, 500]) test('binding-only trials match ' + width + ' rows per send over fixed lanes', async () => {

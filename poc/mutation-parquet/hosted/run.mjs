@@ -1,5 +1,6 @@
 // Run only with explicit authorization. Nothing is deployed by npm test.
 import assert from 'node:assert/strict'
+import { retry, temporaryWorker } from './temporary-worker.mjs'
 import { session } from '../transport/pipeline-session.mjs'
 import { randomBytes } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -17,9 +18,9 @@ const buckets = packed ? 1 : 4
 assert.deepEqual(process.argv.slice(2), globalIndex ? ['--semantics', process.argv[3]] : ['--semantics'], 'Expected --semantics [--global|--packed|--tune|--inline]')
 const { account, token } = await session()
 const name = 'pq-cdc-' + randomBytes(10).toString('hex')
-const path = '/workers/scripts/' + name
 const bucket = '/r2/buckets/' + name
-const bearer = 'Bearer ' + randomBytes(32).toString('hex')
+const worker = await temporaryWorker({ account, token, name })
+const { bearer, origin, marker, namespaces } = worker
 const policy = normalizePolicy({ defaults: { reverseEdges: globalIndex ? 'global' : 'local' } })
 const entry = tune ? 'tune.mjs' : packed ? 'packed-worker.mjs' : 'worker.mjs'
 const script = await buildWorker(import.meta.dirname, entry, { minify: true })
@@ -31,7 +32,7 @@ const results = { started: new Date().toISOString(), writer: packed ? 'Packed' :
 async function api(route, method = 'GET', data, absentCode) {
   const headers = { authorization: 'Bearer ' + token }
   let body = data
-  if (data && !(data instanceof FormData)) {
+  if (data) {
     headers['content-type'] = 'application/json'
     body = JSON.stringify(data)
   }
@@ -43,21 +44,8 @@ async function api(route, method = 'GET', data, absentCode) {
   if (!r.ok || reply.success === false) throw Error(method + ' ' + route + ' status ' + r.status + ' code ' + code)
   return reply
 }
-async function classes() {
-  const found = []
-  for (let page = 1; page <= 10; page++) {
-    const { result, result_info: info } = await api('/workers/durable_objects/namespaces?per_page=1000&page=' + page)
-    found.push(...result.filter(x => x.script === name))
-    if (page * info.per_page >= info.total_count) return found
-  }
-  throw Error('Incomplete namespace inventory')
-}
-const { subdomain } = (await api('/workers/subdomain')).result
-assert.match(subdomain, /^[a-z0-9-]+$/)
-const origin = 'https://' + name + '.' + subdomain + '.workers.dev'
-const noScript = async () => await api(path + '/settings', 'GET', null, 10007) === null
 const noBucket = async () => await api(bucket, 'GET', null, 10006) === null
-assert(await noScript() && await noBucket() && !(await classes()).length, 'name collision')
+assert(await noBucket() && !(await namespaces()).length, 'name collision')
 const upload = new FormData()
 const json = (name, value) => ({ name, type: 'json', json: value })
 upload.set('metadata', JSON.stringify({
@@ -68,7 +56,7 @@ upload.set('metadata', JSON.stringify({
     { name: 'FILES', type: 'r2_bucket', bucket_name: name },
     { name: 'WRITERS', type: 'durable_object_namespace', class_name: 'Projector' },
     { name: 'SOURCES', type: 'durable_object_namespace', class_name: 'Source' },
-    { name: 'AUTH_HASH', type: 'plain_text', text: await digest(bearer) },
+    marker,
     json('BUCKETS', buckets), json('POLICY', policy), json('EXPIRES', Date.now() + 900000),
     json('INLINE', inline),
   ],
@@ -85,24 +73,14 @@ async function invoke(route, anonymous = false) {
   if (!response.ok || !Object.keys(data).length) throw Error(route + ' HTTP ' + response.status + ' ' + (data.error || ''))
   return { ...data, clientMsIncludingVerification: Date.now() - start }
 }
-async function retry(fn, attempts = 5) {
-  for (let i = 1; ; i++) {
-    try { return await fn() }
-    catch (e) {
-      if (i >= attempts) throw e
-      await pause(Math.min(5000, 750 * 2 ** (i - 1)))
-    }
-  }
-}
 const cleanup = results.cleanup
-let bucketCreated = false, scriptAttempted = false, ready = false
+let bucketCreated = false, ready = false
 console.log('Temporary Semantics.dev names:', name)
 try {
-  await api('/r2/buckets', 'POST', { name, storage_class: 'Standard' })
+  const created = await api('/r2/buckets', 'POST', { name, storage_class: 'Standard' })
+  assert(created?.success === true && created.result?.name === name, 'Bucket creation unconfirmed')
   bucketCreated = true
-  scriptAttempted = true
-  await api(path, 'PUT', upload)
-  await api(path + '/subdomain', 'POST', { enabled: true, previews_enabled: false })
+  await worker.deploy(upload)
   // A probe pair may be reachable before cold source placements have propagated.
   // The global-only run begins with 100 sources and has no earlier test cases.
   if (globalIndex) await pause(45000)
@@ -110,7 +88,7 @@ try {
   ready = true
   results.unauthenticatedStatus = await invoke('/ready', true)
   assert.equal(results.unauthenticatedStatus, 403)
-  const active = await classes()
+  const active = await namespaces()
   assert(active.length === 2 && active.every(x => x.use_sqlite), 'expected two SQLite classes')
   if (tune) {
     await campaign(invoke, results.runs, console.log, inline ? followup : undefined)
@@ -125,17 +103,11 @@ try {
   }
 } finally {
   try {
-    if (ready) {
+    if (ready && await worker.owned().catch(() => false)) {
       const clear = await retry(() => invoke('/clear'), 2).catch(() => null)
       if (clear) cleanup.deletedObjects = clear.deleted
     }
-    if (scriptAttempted) {
-      await retry(async () => {
-        if (!await noScript()) await api(path, 'DELETE', null, 10007)
-        assert(await noScript())
-      })
-      cleanup.workerAbsent = true
-    }
+    await worker.remove(cleanup)
   } finally {
     if (bucketCreated) await retry(async () => {
       if (await noBucket()) return
@@ -147,7 +119,7 @@ try {
       assert(await noBucket())
     })
     cleanup.bucketAbsent = await noBucket()
-    await retry(async () => assert.equal((await classes()).length, 0))
+    await retry(async () => assert.equal((await namespaces()).length, 0))
     cleanup.classesAbsent = true
     console.log('Cleanup:', cleanup)
     results.requests = requests

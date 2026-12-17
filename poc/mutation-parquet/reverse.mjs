@@ -136,12 +136,15 @@ export async function syncReverse(files, policy, { scopes, force = false, failBe
 
 // A public target grants no access to its sources. The caller supplies the
 // allowlist from its own authorization context, never from URL query parameters.
-export async function pinSources(files, sources) {
+export async function pinSources(files, sources, snapshot) {
   check(Array.isArray(sources) && sources.length > 0, 'explicit source scopes required')
   const stats = { sourceHeads: 0, sourceHeadBytes: 0 }
+  if (snapshot) check(snapshot.length === sources.length, 'wrong snapshot scope')
   const pins = []
-  for (const source of sources) {
-    pins.push(await openHead(files, typeof source === 'string' ? { ns: source } : source, stats))
+  for (const [i, source] of sources.entries()) {
+    const { ns, branch = 'main' } = typeof source === 'string' ? { ns: source } : source
+    if (snapshot) check(snapshot[i]?.ns === ns && snapshot[i].branch === branch, 'wrong snapshot scope')
+    pins.push(snapshot ? snapshot[i] : await openHead(files, { ns, branch }, stats))
   }
   check(new Set(pins.map(scope)).size === pins.length, 'duplicate source scope')
   return { pins, stats }
@@ -150,14 +153,7 @@ export async function pinSources(files, sources) {
 export async function backlinks(files, query, snapshot) {
   const { target, match = 'exact', sources, verb, maxBytes, coalesce, maxCoalescedBytes = 64 * 1024 } = query
   check(Number.isSafeInteger(maxCoalescedBytes) && maxCoalescedBytes > 0 && maxCoalescedBytes <= 256 * 1024, 'invalid coalescing limit')
-  check(Array.isArray(sources) && sources.length > 0, 'explicit source scopes required')
-  const { pins, stats } = snapshot
-    ? { pins: snapshot, stats: { sourceHeads: 0, sourceHeadBytes: 0 } }
-    : await pinSources(files, sources)
-  if (snapshot) check(pins.length === sources.length && pins.every((pin, i) => {
-    const source = sources[i]
-    return pin.ns === (typeof source === 'string' ? source : source.ns) && pin.branch === (source.branch ?? 'main')
-  }), 'wrong snapshot scope')
+  const { pins, stats } = await pinSources(files, sources, snapshot)
   const where = { dir: 'in' }
   if (verb !== undefined) where.verb = verb
   const result = await incoming(files, pins, ranges(files), { where, maxBytes, coalesce, maxCoalescedBytes }, matchTarget(target, match))

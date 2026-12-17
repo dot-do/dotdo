@@ -32,6 +32,25 @@ test('strict intake rejects gaps, overlapping or rebatched retries and conflicti
   assert.deepEqual(await app.flush(), [])
 })
 
+for (const packed of [false, true]) {
+  test((packed ? 'packed' : 'general') + ' rejects malformed Unicode before consuming a position', async t => {
+    const app = await start({ ...options, packed })
+    t.after(() => app.close())
+    const write = packed ? app.produce : app.ingest
+    const bad = 'a\ud800b'
+    for (const fields of [
+      { content: bad }, { act: bad }, { data: '{"name":"' + bad + '"}' },
+      { data: JSON.stringify({ status: bad }) },
+    ]) await assert.rejects(write([{ ...row(1), ...fields }]), /invalid mutation/)
+    const text = 'a\0🌍e\u0301b'
+    const fields = { data: JSON.stringify({ status: text }), act: text, content: text }
+    await write([{ ...row(1), ...fields }])
+    await app.flush()
+    const { rows } = await app.read({ ns, columns: ['data', 'act', 'content', 'status'] })
+    assert.deepEqual(rows, [{ ...fields, status: text }])
+  })
+}
+
 test('an oversized batch leaves the source position available for a smaller retry', async t => {
   const app = await start(options)
   t.after(() => app.close())
@@ -39,6 +58,35 @@ test('an oversized batch leaves the source position available for a smaller retr
   const oversized = { ...row(1), content: 'é'.repeat(512 * 1024) }
   await assert.rejects(app.produce([oversized]), /batch budget/)
   assert.equal((await app.produce([row(1)])).accepted, 1)
+})
+
+test('a packed checkpoint can recover only from the published inbox prefix', async t => {
+  const persist = await mkdtemp(join(tmpdir(), 'packed-recovery-'))
+  let app = await start({ persist, ...options })
+  t.after(async () => { await app.close(); await rm(persist, { recursive: true }) })
+  await app.produce([row(1)])
+  await app.produce([row(2)])
+  await app.flush()
+  const head = await app.pin(ns)
+
+  // Keep the committed R2 state and replay the source batches into fresh SQLite.
+  async function restart() {
+    await app.close()
+    await rm(join(persist, 'do'), { recursive: true })
+    app = await start({ persist, ...options })
+  }
+  await restart()
+  await app.produce([row(1)])
+  await assert.rejects(app.flush(), /published prefix/)
+  await app.produce([{ ...row(1), obj: 'other', id: 'other:0' }])
+  await assert.rejects(app.flush(), /published prefix/)
+  await restart()
+  await app.produce([row(1)])
+  await app.produce([row(2)])
+  const [recovered] = await app.flush()
+  assert.equal(recovered.written, 0)
+  assert.deepEqual(await app.pin(ns), head)
+  assert.deepEqual(await app.flush(), [])
 })
 
 test('packed restart, duplicate delivery, compaction and pinned inverse reads keep the same rows', async t => {

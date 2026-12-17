@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { setTimeout as wait } from 'node:timers/promises'
 import { event } from './k2-fixture.mjs'
-import { retry } from './pipeline-worker.mjs'
+import { retry } from '../hosted/temporary-worker.mjs'
 
 const validId = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
 export const eventFields = Object.entries(event(0, 0)).map(([name, value]) =>

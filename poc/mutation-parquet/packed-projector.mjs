@@ -50,11 +50,18 @@ export class Packed {
     check(head.writer === writer && head.ns === ns && head.branch === branch &&
       head.packedThrough >= state.published, 'wrong or missing packed head')
     const streams = new Map(head.streams.map(s => [s.obj, s.high]))
+    // A lost checkpoint can follow a successful R2 commit. Row numbers alone
+    // cannot identify its prefix if the inbox was rebuilt from source batches.
+    if (head.packedThrough > state.published) {
+      const prefix = this.sql.exec('SELECT obj,max(last) AS high,count(*) AS batches FROM inbox WHERE row<=? GROUP BY obj',
+        head.packedThrough).toArray()
+      check(prefix.length === streams.size && prefix.every(({ obj, high }) => streams.get(obj) === high) &&
+        prefix.reduce((n, p) => n + p.batches, 0) === head.packedThrough, 'packed inbox does not match published prefix')
+    }
     const docs = new Map(), rels = new Map()
     const docKey = r => r.id
     const edgeKey = r => JSON.stringify([r.id, r.verb, r.ref])
-    // Capture a bounded contiguous prefix. A retry after a successful R2 CAS
-    // starts from the published prefix even if the SQL checkpoint was lost.
+    // Capture a bounded contiguous prefix.
     let chars = 0
     for (const batch of this.sql.exec('SELECT row,obj,first,last,payload FROM inbox WHERE row>? ORDER BY row', head.packedThrough)) {
       if (chars + batch.payload.length > 8 << 20) break
