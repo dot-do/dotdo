@@ -14,22 +14,33 @@ import {identity,writer,type Space} from '../src/definition.ts'
 import {openFileAudit} from '../test/oracle/archive.ts'
 import {auditHistory} from '../test/oracle/history.ts'
 import {verifyShadow} from '../test/oracle/shadow.ts'
+import {branchSpaces,rehearseBranches} from './branches.ts'
+import {summarizeTrial} from '../src/telemetry-model.ts'
+import {runTrial} from '../bench/driver.ts'
+import type {ProjectionMeter} from '../src/projection/model.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import type {Query} from '../src/projection/model.ts'
 
-assert.deepEqual(process.argv.slice(2),['--semantics'])
+const scenario=process.argv[3]??'acceptance'
+assert(process.argv[2]==='--semantics' && process.argv.length<=4 &&
+  ['acceptance','branches','control','checkpoint'].includes(scenario))
+const branches=scenario==='branches'
+const screen=['control','checkpoint'].includes(scenario)
 const at=()=>new Date().toISOString()
 const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
 const live:Space={tenant:'synthetic',env:'preview',ns:'prints.invalid/catalog',branch:'main',variant:'control',
   owners:['east','west'],order:'vector'}
 const hidden:Space={...live,tenant:'unauthorized'}
 const sample:Space={...live,ns:'research.invalid/items'}
-const spaces=[live,sample,hidden]
-const grants=[live,sample]
+const reviews=branchSpaces()
+const benchmark:Space={...live,ns:'bench.invalid/durable',owners:['writer-0'],order:'strict'}
+const spaces=branches?reviews:screen?[benchmark]:[live,sample,hidden]
+const grants=branches?[reviews[0]]:screen?[benchmark]:[live,sample]
 const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('hex')
 const expires=Date.now()+15*60*1000
-const definition={spaces,expires,principals:[
-  {actor:'clerk',session:'pilot',hash:sha256(primary),scopes:grants,write:true,operate:true},
+const definition={spaces,expires,...(screen && {projectors:1 as const}),
+  ...(scenario==='checkpoint' && {intake:'checkpoint' as const}),principals:[
+  {actor:'clerk',session:'pilot',hash:sha256(primary),scopes:grants,write:!branches,operate:!branches},
   {actor:'fixture',session:'pilot',hash:sha256(admin),scopes:spaces,write:true,operate:true}]}
 const dataset='https://schema.org.ai/Dataset',repo='https://github.com/vercel/next.js'
 const incoming:Query={kind:'incoming',target:dataset}
@@ -38,13 +49,13 @@ const limits={clientRequests:300,attemptedMutations:50,requestBytes:10*1024*1024
   marginalEstimateCeilingUSD:1}
 // Conservative pilot envelope at marginal list rates. Limits cover the small fixed
 // fixture, including stopped-consumer retries, replay, warmup and teardown.
-const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + 7*limits.seconds*.128*12.50 +
+const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + (branches?8:7)*limits.seconds*.128*12.50 +
   50000*1 + 500000*.001 + 30000*4.50 + 180000*.36 + 3000*.40)/1e6 +
   .02*(.04+.03) + .1*(.20+.0185)
 assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
 const stats={retries:0,requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
-const report={started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
+const report={scenario,started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
 let receipt=''
 async function record(stage:string,details:unknown={}) {
@@ -101,6 +112,29 @@ async function run(ctx:Preview) {
   const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
   await record('preview ready',{name:ctx.name})
   await delay(15000)
+  if (branches) {
+    await rehearseBranches(fixture,reviews,record,{reader:app,inbox:ctx})
+    return
+  }
+  if (screen) {
+    const snapshot=async()=>fixture.telemetry(benchmark,benchmark.owners[0])
+    const first=await snapshot()
+    const publications:ProjectionMeter[]=[]
+    const result=await runTrial({id:scenario+'-'+earliest,space:benchmark,client:app,rate:2,seconds:10,
+      format:'pipeline',intervalMs:2000,projectors:1,maxOffered:20,
+      archive:async()=>Promise.all((await ctx.list()).map(async file=>({key:file.key,bytes:await ctx.read(file.key)}))),
+      sync:async options=>{
+        const {pin,meter}=await fixture.measureSync(benchmark,{...options,repair:false})
+        publications.push(meter)
+        assert(meter.complete && meter.dispatches===meter.partitions.length)
+        return pin
+      }})
+    const last=await snapshot()
+    await record('bounded screen',{first,last,sql:summarizeTrial([first],[last]),publications,result})
+    assert(result.exact && result.verified===20,'incomplete hosted screen')
+    assert(publications.some(m=>m.dispatches===1),'no partition worker measured')
+    return
+  }
   for(let n=0;n<5;n++) {
     try {
       assert.equal((await owner.status()).committed.seq,'0')
