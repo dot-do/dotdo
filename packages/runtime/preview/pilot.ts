@@ -19,6 +19,7 @@ import {branchSpaces,rehearseBranches} from './branches.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import {runTrial} from '../bench/driver.ts'
 import type {ProjectionMeter} from '../src/projection/model.ts'
+import {transient} from './limits.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import type {Query} from '../src/projection/model.ts'
 
@@ -94,9 +95,7 @@ const send:typeof fetch=async (url,init)=>{
     // A new workers.dev hostname can be missing in one colo after another answers.
     // Retry the identical serialized body. Never retry an application rejection.
     const html=res.headers.get('content-type')?.startsWith('text/html')
-    const upstream = html && [404,500,502,503,504].includes(res.status)
-    const internal = !res.ok && !html && /^preview: (?:internal error|Network connection lost|Durable Object is overloaded)/i.test(await res.clone().text())
-    if ((!upstream && !internal) || i===4) {
+    if (i===4 || !await transient(res)) {
       if (html && !res.ok) events.push({time:at(),stage:'upstream HTTP failure',
         details:{op:new URL(String(url)).pathname,status:res.status,attempt:i+1}})
       return res

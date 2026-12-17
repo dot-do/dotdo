@@ -4,8 +4,12 @@ import assert from 'node:assert/strict'
 // key. Never turn overload, a business rejection or a denial into a retry.
 export async function transient(response:Response) {
   const html=response.headers.get('content-type')?.startsWith('text/html')
-  if (html) return [404,500,502,503,504].includes(response.status)
-  return response.status>=500 && /^preview: (?:internal error|Network connection lost)(?:;|$)/i.test(await response.clone().text())
+  if (!(html?[404,500,502,503,504].includes(response.status):
+        response.status===409 || response.status>=500)) return false
+  const text=await response.clone().text()
+  if (/overload|rate[ -]?limit|too many requests|exceeded.*limit|quota/i.test(text)) return false
+  // Operator-only Worker diagnostics use 409 even for platform errors.
+  return html || /^preview: (?:internal error|Network connection lost)(?:;|$)/i.test(text)
 }
 
 export const horizon = 4380

@@ -61,6 +61,27 @@ function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
   assert(audit.schema===1 && !audit.scored && hex(audit.frontiersSha256) &&
     audit.resultSha256===proof.resultSha256 && audit.evidenceSha256===proof.evidenceSha256 &&
     audit.requests===p.stats.requests && audit.bytes===p.stats.bytes && audit.benchmarkPass===proof.pass)
+  if (result.revision.cadence!==undefined) {
+    const {cadence,cadenceSha256,runner,frontiers,bundle,wire,checker}=result.revision
+    assert(cadence==='every-eligible-v1' && [runner,frontiers,bundle,wire,checker].every(hex))
+    assert.equal(cadenceSha256,hash(JSON.stringify([cadence,runner,frontiers,bundle,wire,checker])))
+    assert.equal(proof.cadenceSha256,cadenceSha256)
+    const events=p.events.filter((e:{stage:string})=>e.stage==='transport observations')
+    assert.equal(events.length,1)
+    const {statuses,timeouts,terminalGets,initialGets}=events[0].details
+    if (proof.exact) {
+      assert.equal(Object.keys(timeouts).length,0)
+      const groups=Object.entries(statuses) as [string,number][]
+      assert.equal(groups.reduce((n,[,v])=>n+count(v),0),p.stats.requests)
+      assert.equal(count(terminalGets)+count(initialGets),result.meters.archiveReads)
+      if (audit.pass) {
+        assert.equal(audit.cadenceSha256,cadenceSha256)
+        assert.equal(audit.polls.managedPolls,p.stats.managedPolls)
+        assert.equal(audit.polls.polls,result.meters.polls)
+        assert.equal(audit.polls.attempts,groups.reduce((n,[k,v])=>n+(/^(advance|sync)-\d{3}$/.test(k)?v:0),0))
+      }
+    }
+  }
   const pass=!!(proof.pass && audit.pass && !audit.failedSamples && audit.samples>0)
   if(p.events.at(-1).stage==='verified teardown')assert.equal(p.events.at(-1).details.passed,pass)
   return pass

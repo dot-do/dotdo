@@ -13,6 +13,7 @@ import {connect} from '../src/client.ts'
 import {identity,type Space} from '../src/definition.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import {auditFrontiers,emptyHttp,environment,windowHttp,type Sample} from './frontiers.ts'
+import {PollWitness,cadenceBinding} from './wire.ts'
 import {runTrial} from '../bench/sustained.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import {admission,controllerPlan,guard,transient} from './limits.ts'
@@ -41,6 +42,9 @@ const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org
   driver:sha256(await readFile(join(import.meta.dirname,'../bench/driver.ts'),'utf8')),
   sustained:sha256(await readFile(join(import.meta.dirname,'../bench/sustained.ts'),'utf8')),
   frontiers:sha256(await readFile(join(import.meta.dirname,'frontiers.ts'),'utf8')),
+  cadence:'every-eligible-v1',cadenceSha256:'',
+  wire:sha256(await readFile(join(import.meta.dirname,'wire.ts'),'utf8')),
+  checker:sha256(await readFile(join(import.meta.dirname,'cadence.ts'),'utf8')),
   runner:sha256(await readFile(import.meta.filename,'utf8')),bundle:''}
 const stats={requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0,retries:0,mutationRetries:0,denials:0,
   applicationErrors:0,transportErrors:0,managedPolls:0}
@@ -56,19 +60,31 @@ const budget=()=>guard(limits,{requests:stats.requests,mutations:stats.mutations
   queryReads:stats.queryReads},expires)
 let limited=false
 const probes=emptyHttp()
+let witness:PollWitness
+const diagnostics={timeouts:{} as Record<string,number>,statuses:{} as Record<string,number>,
+  terminalGets:0,terminalGetMs:0,initialGets:0,initialGetMs:0}
+function increment(group:Record<string,number>,key:string) {group[key]=(group[key]??0)+1}
 const transport=(probe:boolean):typeof fetch=>async (url,init)=>{
   function count(key:keyof typeof probes,n=1) {
     stats[key]+=n
     if(probe) probes[key]+=n
   }
   const pathname=new URL(String(url)).pathname
+  const poll=witness.begin(pathname,init?.body)
   for (let i=0;;i++) {
     assert(!limited,'account limited')
     count('requests')
     count('bytes',Buffer.byteLength(String(init?.body??'')))
     if (pathname==='/v1/mutate') stats.mutations++
     budget()
-    const response=await fetch(url,init)
+    if (poll) poll.attempts++
+    const op=pathname.replace('/v1/','')
+    assert(/^[a-z-]+$/.test(op),'unexpected application route')
+    const response=await fetch(url,init).catch(error=>{
+      if (error?.name==='TimeoutError') increment(diagnostics.timeouts,op)
+      throw error
+    })
+    increment(diagnostics.statuses,op+'-'+response.status)
     if (response.status===429) { limited=true; await response.body?.cancel(); throw Error('account limited') }
     if (await transient(response)) {
       count('transportErrors')
@@ -88,6 +104,7 @@ const transport=(probe:boolean):typeof fetch=>async (url,init)=>{
       stats.queryBytes+=body.stats.bytes
       budget()
     }
+    if(poll) await witness.finish(poll,response)
     return response
   }
 }
@@ -98,8 +115,10 @@ async function execute(ctx:Preview) {
   const upload=state.events.find((e:string)=>e.includes('bundle '))?.split(' ').at(-1)
   assert(typeof upload==='string' && /^[0-9a-f]{64}$/.test(upload))
   revision.bundle=upload
+  revision.cadenceSha256=cadenceBinding(revision)
   await record('preview ready',{name:ctx.name,revision})
   await sleep(15000)
+  witness=new PollWitness()
   const app=connect(ctx.url,key,transport(false))
   const observer=connect(ctx.url,key,transport(true)).owner(identity(space),space.owners[0])
   const before=await app.telemetry(space,space.owners[0])
@@ -109,8 +128,7 @@ async function execute(ctx:Preview) {
   // Keep calls inline so status round trips consume both the actual request
   // allowance and the clock used by the authorized-read endpoint.
   const samples:Sample[]=[]
-  const mono=performance.now(),wall=Date.now()
-  const now=()=>wall+(performance.now()-mono)
+  const now=witness.now
   async function observe(kind:Sample['kind'],reply:Awaited<ReturnType<typeof app.advance>>) {
     const before={...probes}
     const sent=now(),sentUTC=Date.now()
@@ -125,18 +143,15 @@ async function execute(ctx:Preview) {
     }
     return reply
   }
-  let managedDue=false
   const client={...app,
     measureSync:async(...args:Parameters<typeof app.measureSync>)=>observe('sync',await app.measureSync(...args)),
     advance:async(...args:Parameters<typeof app.advance>)=>{
       const [scope,options]=args
-      // Retain one publication per timed poll. Following new managed bytes,
-      // re-audit that delivered prefix against the published journal before
-      // returning to direct publication. Never bypass the injected interruption.
-      if (optimized && managedDue && !options?.failBeforeHead) {
+      // Verify every available managed prefix on the same pass as the
+      // journal suffix, even before the independent observer sees a roll.
+      if (optimized && !options?.failBeforeHead) {
         stats.managedPolls++
         const reply=await app.advance(scope,{...options,managed:true})
-        managedDue=false
         return observe('advance',reply)
       }
       return observe('advance',await app.advance(...args))
@@ -146,15 +161,16 @@ async function execute(ctx:Preview) {
     list:async()=>{
       const files=await ctx.list()
       assert(files.length<=rolls,'sink roll limit')
-      for (const {key} of files) if (!keys.has(key)) {
-        managedDue=true
-        keys.add(key)
-      }
+      for (const {key} of files) keys.add(key)
       return files.map(f=>f.key)
     },
     read:async(name:string)=>{
       assert(keys.has(name) && /^inbox\/[a-z0-9-]+\.json(?:\.gz)?$/i.test(name))
+      const started=performance.now()
       const bytes=await ctx.read(name)
+      const stage=stored.has(name)?'terminal':'initial'
+      diagnostics[stage==='terminal'?'terminalGets':'initialGets']++
+      diagnostics[stage==='terminal'?'terminalGetMs':'initialGetMs']+=performance.now()-started
       if (!stored.has(name)) {
         await writeFile(join(dir,name),bytes,{flag:'wx',mode:0o600,flush:true})
         stored.add(name)
@@ -180,8 +196,9 @@ async function execute(ctx:Preview) {
   const hash=createHash('sha256')
   for await(const chunk of createReadStream(evidencePath)) hash.update(chunk)
   const evidenceSha256=hash.digest('hex')
-  const sidecar=JSON.stringify({schema:1,evidenceSha256,samples})+'\n'
+  const sidecar=JSON.stringify({schema:2,evidenceSha256,samples,calls:witness.calls})+'\n'
   await writeFile(join(dir,'frontiers.json'),sidecar,{flag:'wx',mode:0o600,flush:true})
+  await record('transport observations',diagnostics)
   if(!after) {
     await record('incomplete observation',{reason:'closing_telemetry',frontiersSha256:sha256(sidecar),evidenceSha256,
       samples:samples.length,failedSamples:samples.filter(s=>!s.status).length,frontierRequests:probes.requests})
@@ -206,6 +223,7 @@ try {
   await record('verified teardown',{passed})
   if (!passed) process.exitCode=1
 } catch (error) {
+  if(!events.some(e=>e.stage==='transport observations')) await record('transport observations',diagnostics)
   await record('rejected',{message:'incomplete endurance trial'})
   throw error
 }

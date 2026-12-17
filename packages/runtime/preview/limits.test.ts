@@ -27,7 +27,11 @@ test('retry only ambiguous platform failures while preserving the original respo
   for (const [status,text,expected] of [[500,'preview: internal error; reference = redacted',true],
     [503,'preview: Network connection lost',true],[500,'preview: Durable Object is overloaded',false],
     [500,'preview: internal error in a user command',false],[403,'preview: internal error',false],
-    [429,'preview: internal error',false],[409,'preview: conflict',false]] as const) {
+    [429,'preview: internal error',false],[409,'preview: conflict',false],
+    [409,'preview: internal error; reference = redacted',true],
+    [409,'preview: Network connection lost',true],
+    [409,'preview: Durable Object is overloaded',false],
+    [503,'preview: internal error; object overloaded',false]] as const) {
     const res=new Response(text,{status})
     assert.equal(await transient(res),expected)
     assert.equal(await res.text(),text)
@@ -35,6 +39,8 @@ test('retry only ambiguous platform failures while preserving the original respo
   const html=(status:number)=>new Response('',{status,headers:{'content-type':'text/html'}})
   assert(await transient(html(502)))
   assert(!await transient(html(429)))
+  for (const text of ['overloaded','rate limited','Too Many Requests','exceeded CPU limit','quota'])
+    assert(!await transient(new Response(text,{status:503,headers:{'content-type':'text/html'}})))
 })
 
 test('single-roster admission and streaming guard enforce the predeclared limits',()=>{

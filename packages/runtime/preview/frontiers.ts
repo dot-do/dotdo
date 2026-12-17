@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
 import {isDeepStrictEqual as equal} from 'node:util'
+import {auditCadence,type WireCall} from './cadence.ts'
 import type {Head} from 'digital-objects/durable-contract'
 import type {OwnerStatus} from '../src/client.ts'
 import type {Pin} from '../src/projection/model.ts'
@@ -117,6 +118,21 @@ export function stablePending(seconds:number,early:number|null,late:number|null)
   return seconds<3600 || (early!==null && late!==null && late<=early+15)
 }
 
+// The independently retained object bytes are a lower bound on what was
+// visible before the call. Files may arrive during it. Only credit a prefix.
+export function matchPolls(samples:Sample[],calls:WireCall[],seen:number[]) {
+  const ok=calls.filter(c=>c.kind==='ok')
+  check(samples.length===ok.length,'poll_count')
+  let prefix=0
+  for(const [i,s] of samples.entries()) {
+    const call=ok[i]
+    check(call.op===s.kind && call.received<=s.sent && call.receivedUTC<=s.sentUTC &&
+      call.pinSha256===sha(JSON.stringify(s.pin)),'poll_sample')
+    while(prefix<seen.length && seen[prefix]<call.sent-3) prefix++
+    check(s.status && Number(s.status.audited.seq)>=prefix,'stale_audit')
+  }
+}
+
 function retained(db:DatabaseSync,report:Record<string,any>) {
   function one(kind:string) {
     const rows=db.prepare('SELECT value FROM events WHERE kind=?').all(kind)
@@ -194,7 +210,13 @@ export async function auditFrontiers(dir:string) {
   try {
     const result=read(join(dir,'result.json')),sidecar=read(join(dir,'frontiers.json'))
     const r=result.data,h=r.http,samples:Sample[]=sidecar.data.samples
-    check(r.environment===environment+sidecar.hash && sidecar.data.schema===1 &&
+    const current=r.revision?.cadence!==undefined
+    if(current) {
+      const {cadence,cadenceSha256,runner,frontiers,bundle,wire,checker}=r.revision
+      check(cadence==='every-eligible-v1' && [runner,frontiers,bundle,wire,checker].every(x=>hex.test(x)) &&
+        cadenceSha256===sha(JSON.stringify([cadence,runner,frontiers,bundle,wire,checker])),'protocol')
+    }
+    check(r.environment===environment+sidecar.hash && sidecar.data.schema===(current?2:1) &&
       sidecar.data.evidenceSha256===r.sha256 && hex.test(r.sha256) && Array.isArray(samples) &&
       typeof r.pass==='boolean' && r.evidencePath==='evidence.sqlite','binding')
     check([h.totalRequests,h.totalBytes,h.frontierRequests,h.frontierRetries,h.frontierBytes].every(natural),'counters')
@@ -213,6 +235,15 @@ export async function auditFrontiers(dir:string) {
       db.exec('PRAGMA trusted_schema=OFF;PRAGMA query_only=ON;PRAGMA temp_store=MEMORY')
       check(!summary.failedSamples,'status_failed')
       metrics=verifySamples(samples,retained(db,r))
+      if (current) {
+        let polls
+        try { polls=auditCadence(db,r,sidecar.data.calls) }
+        catch { throw new Invalid('poll_cadence') }
+        const seen=db.prepare('SELECT seen FROM journal ORDER BY seq').all().map(e=>e.seen)
+        check(seen.every(n=>typeof n==='number' && Number.isFinite(n)),'observation')
+        matchPolls(samples,sidecar.data.calls,seen as number[])
+        Object.assign(summary,{cadenceSha256:r.revision.cadenceSha256,polls})
+      }
     } finally { db.close() }
     await checkDatabase(file,r.sha256,r.evidenceBytes)
     check(read(join(dir,'result.json')).hash===result.hash && read(join(dir,'frontiers.json')).hash===sidecar.hash,'changed')
