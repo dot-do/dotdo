@@ -1,0 +1,150 @@
+import { scopeKey, type Head, type Scope, type Version } from 'digital-objects/durable-contract'
+import { audit, commit, covered, identity, latest, pinOf, writeProof } from './audit.ts'
+import { Files, type Bucket } from './files.ts'
+import { check, compare, docKey, edgeKey, shard, type Answer, type Doc, type Edge, type Manifest,
+  type Pin, type PublishOptions, type Query, type ReadOptions } from './model.ts'
+import { fold, indexReverse, project, reverseTail } from './parts.ts'
+import { matchTarget } from './targets.ts'
+
+export type { Bucket } from './files.ts'
+export type { Answer, Doc, Edge, Pin, PublishOptions, Query, ReadOptions, Stats } from './model.ts'
+export { GapError, type Missing } from './audit.ts'
+
+function validate(query:Query) {
+  const fields = ['type','includeDeleted','kind']
+  switch (query.kind) {
+    case 'point':
+      fields.push('id')
+      check(!!query.id,'invalid point selector')
+      break
+    case 'where':
+      fields.push('where')
+      check(query.where && typeof query.where === 'object' && !Array.isArray(query.where) &&
+        Object.values(query.where).every(v => v === null || typeof v === 'boolean' ||
+          typeof v === 'string' || (Number.isFinite(v) && (!Number.isInteger(v) || Number.isSafeInteger(v)))),
+        'invalid equality selector')
+      break
+    case 'outgoing':
+      fields.push('id','verb')
+      break
+    case 'incoming':
+      fields.push('target','verb','match')
+      if (query.target !== undefined) matchTarget(query.target,query.match)
+      else check(query.match === undefined,'URL match requires target')
+      break
+    default: throw Error('invalid query kind')
+  }
+  for (const [name,value] of Object.entries(query)) {
+    check(fields.includes(name) && (name === 'where' || (name === 'includeDeleted' ?
+      typeof value === 'boolean' : typeof value === 'string' && value.length > 0)), 'invalid query field '+name)
+  }
+}
+
+async function select(files:Files, pin:Manifest, query:Query):Promise<(Doc|Edge)[]> {
+  const {scope} = pin
+  const accept = (r:Doc|Edge) => (!query.type || query.type === r.type) && (query.includeDeleted || !r.deleted)
+  if (query.kind === 'point' || query.kind === 'where') {
+    const id = query.kind === 'point' ? query.id : undefined
+    const parts = id ? pin.docs.filter(p => p.shard === shard(id,pin.buckets)) : pin.docs
+    const docs = await fold<Doc>(files,scope,parts,id ? {id:{$eq:id}} : undefined)
+    const predicates = query.kind === 'where' ? Object.entries(query.where) : []
+    // A non-key predicate can change on update. Apply it only after selecting
+    // the latest row, or a stale match can reappear from an earlier fragment.
+    return [...docs.values()].filter(row => {
+      if (!accept(row) || (id && id !== row.id)) return false
+      if (!predicates.length) return true
+      const data = row.data ? JSON.parse(row.data) : {}
+      return predicates.every(([k,v]) => Object.hasOwn(data,k) && data[k] === v)
+    }).sort((a,b) => compare(docKey(a),docKey(b)))
+  }
+  const target = query.kind === 'incoming' && query.target ? matchTarget(query.target,query.match) : undefined
+  let parts = pin.rels
+  if (query.kind === 'incoming') {
+    const {index,pending} = await reverseTail(files,pin)
+    files.stats.pendingFiles += pending.length
+    if (index) files.stats.indexedScopes++
+    const indexed = index?.parts.filter(p => !target || p.shard === shard(target.host,index.buckets)) ?? []
+    parts = [...indexed,...pending]
+  }
+  const id = query.kind === 'outgoing' ? query.id : undefined
+  if (id) parts = parts.filter(p => p.shard === shard(id,pin.buckets))
+  const filter = { ...(id && {id:{$eq:id}}), ...(query.verb && {verb:{$eq:query.verb}}) }
+  const edges = await fold<Edge>(files,scope,parts,filter)
+  return [...edges.values()].filter(r => accept(r) && (!id || id === r.id) &&
+    (!query.verb || query.verb === r.verb) && (!target || target.test(r.ref)))
+    .sort((a,b) => compare(edgeKey(a),edgeKey(b)))
+}
+
+export class Projection {
+  readonly bucket:Bucket
+  readonly buckets:number
+  readonly reverseBuckets:number
+  constructor(bucket:Bucket, {buckets = 1,reverseBuckets = 4} = {}) {
+    check([buckets,reverseBuckets].every(n => Number.isInteger(n) && n >= 1 && n <= 128), 'invalid partition count')
+    this.bucket = bucket
+    this.buckets = buckets
+    this.reverseBuckets = reverseBuckets
+  }
+
+  async publish(scope:Scope, expected:Head[], rows:Version[], options:PublishOptions = {}):Promise<Pin> {
+    const files = new Files(this.bucket)
+    const prior = await latest(files,scope)
+    const old = prior?.value
+    const {heads,accepted,reset} = await audit(files,scope,expected,rows,old)
+    let manifest:Manifest
+    if (old && !accepted.length && !options.compact && JSON.stringify(heads) === JSON.stringify(old.heads)) {
+      manifest = old
+    } else {
+      const buckets = old?.buckets ?? this.buckets
+      const {docs,rels} = await project(files,scope,buckets,old,accepted,reset,!!options.compact)
+      const proof = await writeProof(files,accepted)
+      check(!options.failBeforeHead,'injected failure before publication')
+      manifest = await commit(files,prior,{schema:1,scope:identity(scope),heads,proof,buckets,docs,rels,parent:old?.commit ?? null})
+    }
+    // This separate CAS is optional. Even after a crash at this exact point
+    // the reader reconciles against the authoritative outgoing fragments.
+    if (options.reverse !== false) await indexReverse(files,manifest,this.reverseBuckets,false)
+    return pinOf(manifest)
+  }
+
+  async pin(scope:Scope, commit?:string):Promise<Pin> {
+    const pin = await latest(new Files(this.bucket),scope,commit)
+    check(pin,'unavailable: unpublished scope')
+    return pinOf(pin.value)
+  }
+
+  async compactReverse(scope:Scope):Promise<void> {
+    const files = new Files(this.bucket)
+    const pin = await latest(files,scope)
+    check(pin,'unavailable: unpublished scope')
+    await indexReverse(files,pin.value,this.reverseBuckets,true)
+  }
+
+  // allowed is the complete server-authorized set, never inferred from a
+  // public target, requested source subset or an asOf token.
+  async query(allowed:Scope[], query:Query, options:ReadOptions = {}):Promise<Answer> {
+    validate(query)
+    check(Array.isArray(allowed) && allowed.length &&
+      new Set(allowed.map(scopeKey)).size === allowed.length, 'complete unique scopes required')
+    const {asOf,atLeast} = options
+    check(asOf === undefined || (Array.isArray(asOf) && asOf.length === allowed.length &&
+      Array.from(asOf).every(hash => typeof hash === 'string')), 'incomplete asOf vector')
+    const scopes = new Set(allowed.map(scopeKey))
+    check(atLeast === undefined || (Array.isArray(atLeast) && atLeast.length &&
+      atLeast.every(h => scopes.has(scopeKey(h)))), 'wrong receipt scope')
+    const files = new Files(this.bucket,options.maxBytes)
+    const pins:Manifest[] = []
+    for (const [i,scope] of allowed.entries()) {
+      const pin = await latest(files,scope,asOf?.[i])
+      check(pin,'unavailable: unpublished scope')
+      if (atLeast) await covered(files,pin.value,atLeast.filter(r => scopeKey(r) === scopeKey(scope)))
+      pins.push(pin.value)
+    }
+    const rows:(Doc|Edge)[] = []
+    for (const pin of pins) {
+      rows.push(...await select(files,pin,query))
+      check(rows.length <= 32768,'unavailable: combined row budget exceeded')
+    }
+    return {pins:pins.map(pinOf),rows,stats:files.stats}
+  }
+}
