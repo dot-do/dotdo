@@ -4,7 +4,7 @@ Run `node --test preview/branches.test.ts test/branches/workflow.test.ts test/re
 
 ## Isolated preview
 
-The opt-in pilot command is `node preview/pilot.ts --semantics branches`. Use a fresh synthetic preview with a dedicated inbox. Leave its queue consumer and scheduled reconciliation stopped. The rehearsal invokes the same public sync endpoint as other operators. Its first call sweeps the outbox. If the sink still lacks an interval, it waits 60 seconds and retries, with at most two more 15-second waits. Routine sync calls disable repair to avoid repeated sends during normal rolling. Restore uses the runtime's own repair path, which can produce duplicate versions.
+The opt-in pilot command is `node preview/pilot.ts --semantics branches`. To check the compact three-class deployment used for the hosted hour, run `node preview/pilot.ts --semantics branches-compact` in a separate trial. The compact trial uses a one-shard journal with checkpoints, one projector per space, four concurrent reads and overlapping publication. Its three projector allowances increase the marginal estimate to $0.39449. Cold release validation waits 60 seconds before the first read. Use a fresh synthetic preview with a dedicated inbox. Leave its queue consumer and scheduled reconciliation stopped. The rehearsal invokes the same public sync endpoint as other operators. Its first call sweeps the outbox. If the sink still lacks an interval, it waits 60 seconds and retries, with at most two more 15-second waits. Routine sync calls disable repair to avoid repeated sends during normal rolling. Restore uses the runtime's own repair path, which can produce duplicate versions.
 
 ```ts
 const spaces = branchSpaces()

@@ -3,11 +3,14 @@ import {mkdtemp,readdir,readFile,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
+import type {Receipt} from 'digital-objects/durable-contract'
+import type {Pin} from '../src/projection/model.ts'
 import {connect} from '../src/client.ts'
 import {writer,type Space} from '../src/definition.ts'
 import {openFileAudit} from '../test/oracle/archive.ts'
 import {auditHistory} from '../test/oracle/history.ts'
 import {posters,start} from '../test/start.ts'
+import {confirmManaged} from './managed.ts'
 import {rehearseRollback} from './rollback.ts'
 
 for(const profile of ['scan','compact'] as const)
@@ -26,7 +29,7 @@ test(profile+' shadow checks bind the override and replacement to independent au
     await owner(id).mutate({type:'Post',event:'create',id,act:'post'+id,key:'post'+id,step:0,
       data:'{"price":1}',rels:[{verb:'about',ref:target,deleted:0}]})
   }
-  async function auditedCurrent(){
+  async function auditedCurrent(deletion?:Receipt,pin?:Pin){
     const owners=live.owners.map(o=>operator.owner(live,o))
     const heads=await Promise.all(owners.map(async o=>(await o.status()).committed))
     const truth=auditHistory(heads,(await Promise.all(owners.map(o=>o.history()))).flat())
@@ -35,7 +38,9 @@ test(profile+' shadow checks bind the override and replacement to independent au
     for (const file of await readdir(archive)) {
       if (file.endsWith('.ndjson')) audit.accept(file,await readFile(join(archive,file)))
     }
-    assert(audit.finish().complete)
+    const proof=audit.finish()
+    assert(proof.complete)
+    if(pin && deletion)await confirmManaged(truth,live,async()=>proof,operator,undefined,undefined,{pin,digest:deletion.digest})
     return truth
   }
   const old=await operator.sync(live)

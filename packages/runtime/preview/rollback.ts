@@ -12,7 +12,7 @@ type Rehearsal={
   live:Space, sample:Space, hidden:Space,
   old:Pin, prior:Model, tail:Receipt, target:string, second:string,
   waitForPoint:(deletion:Receipt)=>Promise<Answer>,
-  auditedCurrent:()=>Promise<Model>,
+  auditedCurrent:(deletion:Receipt,pin:Pin)=>Promise<Model>,
   record:(stage:string,details:unknown)=>Promise<void>
 }
 
@@ -65,7 +65,7 @@ export async function rehearseRollback(plan:Rehearsal) {
   const active=await verifyShadow(prior,allowed,
     q=>reader.query([live],q,q.kind==='incoming'?{}:{asOf:[old.commit]}),probes)
   assert.deepEqual(active,before)
-  const truth=await plan.auditedCurrent()
+  const truth=await plan.auditedCurrent(deletion,point.pins[0])
   const atLeast=[tail,deletion]
   const candidate=await verifyShadow(truth,allowed,
     q=>reader.query([live],q,{asOf:[current],atLeast}),probes)

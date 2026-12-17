@@ -60,6 +60,7 @@ Each grant covers tenant, environment, namespace, branch and variant. Readers ca
 
 ## Operations
 
+- See [the release evidence](../../poc/mutation-parquet/handoff/RELEASE.md), [latency distributions](bench/LATENCY.md) and [local archive comparison](bench/ARCHIVE-LANES.md).
 - Follow the [runbook](RUNBOOK.md) for replay, audit, rollback, restore, backup boundaries and verified preview teardown.
 - See [projection behavior and budgets](src/projection/README.md), [branch rehearsal](preview/BRANCHES.md) and [operator telemetry](TELEMETRY.md).
 - Check the [trial protocol](bench/PROTOCOL.md) and [evidence ledger](../../poc/mutation-parquet/handoff/STATE.md) before interpreting a measured result.

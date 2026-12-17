@@ -152,6 +152,55 @@ function verifyRollback(p:ReturnType<typeof load>) {
   stage('owner restarted after discarded response')
   stage('operator receipt and history exported before retry')
   stage('lost response and rollback verified')
+  if(p.managedSchema || p.serving) {
+    assert.equal(p.managedSchema,1)
+    const confirmed=(name:string,unique:number)=>{
+      const {pin,proof,owners,polls,elapsedMs,absent}=stage(name)
+      assert(proof.complete && proof.unique===unique && proof.missing.length===0 && proof.files.length>0)
+      assert(pin.heads.length===2 && owners.length===2 && hex(pin.commit) && count(polls)>0 && polls<=18 && elapsedMs>=0)
+      for(const h of pin.heads) {
+        const owner=owners.find((o:{committed:{owner:string}})=>o.committed.owner===h.owner)
+        assert(owner && !owner.pending)
+        for(const key of ['committed','delivered','audited','published'])assert.deepEqual(owner[key],h)
+      }
+      return {pin,proof,absent}
+    }
+    const baseline=confirmed('initial managed cut confirmed',6)
+    const before=stage('two readers and DB snapshot at audited cut')
+    assert.deepEqual(baseline.pin,before.pins[0])
+    const missing=stage('absent final interval detected without a later write')
+    const {gap,absent}=missing
+    assert(!missing.complete && missing.unique===6 && gap.pending===1)
+    assert.deepEqual(gap.delivered,gap.committed)
+    assert.deepEqual(gap.audited,gap.published)
+    assert(baseline.pin.heads.some((h:{owner:string})=>h.owner===gap.audited.owner))
+    assert.deepEqual(baseline.pin.heads.find((h:{owner:string})=>h.owner===gap.audited.owner),gap.audited)
+    assert.deepEqual(gap.committed,{...gap.audited,seq:String(BigInt(gap.audited.seq)+1n),digest:gap.committed.digest})
+    assert.deepEqual(missing.missing,[{head:gap.committed,from:gap.committed.seq,to:gap.committed.seq}])
+    const repaired=confirmed('managed copy confirmed while original withheld',7)
+    const shown=stage('history replay reached sink and published')
+    assert.deepEqual(repaired.pin,shown.pins[0])
+    assert(repaired.absent===absent && absent && repaired.proof.files.every((f:{key:string})=>f.key!==absent))
+    assert(repaired.proof.files.some((f:{key:string})=>!missing.files.some((g:{key:string})=>g.key===f.key)))
+    const stamp=(stage:string)=>p.events.find((e:{stage:string})=>e.stage===stage).time
+    const restored=p.inventory.events.filter((e:string)=>e.endsWith(' restored '+absent))
+    assert(restored.length===1 && restored[0].split(' ')[0]>=stamp('history replay reached sink and published'))
+    assert(restored[0].split(' ')[0]<=stamp('previous cut checked before rollback'))
+    stage('previous cut checked before rollback')
+    const advanced=confirmed('managed deletion confirmed before clearing rollback',8)
+    const details=stage('owner balance and sink checked with rollback active')
+    const decision=stage('replacement cut checked with rollback active')
+    assert(details.filesSHA256===hash(JSON.stringify(advanced.proof.files)))
+    assert(decision.tailDigest===gap.committed.digest && advanced.pin.commit===decision.candidate.commits[0])
+    for(const h of baseline.pin.heads) {
+      const after=repaired.pin.heads.find((a:{owner:string})=>a.owner===h.owner)
+      const deleted=advanced.pin.heads.find((a:{owner:string})=>a.owner===h.owner)
+      assert.deepEqual(after,h.owner===gap.committed.owner?gap.committed:h)
+      assert.deepEqual(deleted,h.owner===gap.committed.owner?after:
+        {...after,seq:String(BigInt(after.seq)+1n),digest:decision.deletionDigest})
+    }
+    offset=-1
+  }
   const old=stage('two readers and DB snapshot at audited cut')
   stage('absent final interval detected without a later write')
   stage('history replay reached sink and published')

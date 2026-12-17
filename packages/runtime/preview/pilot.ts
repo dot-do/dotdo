@@ -24,6 +24,7 @@ import {transient} from './limits.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import type {Query} from '../src/projection/model.ts'
 
+import {confirmManaged} from './managed.ts'
 import {compactServing} from './compact.ts'
 const requested=process.argv[3]??'acceptance'
 const partitioned=requested==='acceptance-compact' || requested==='branches-compact'
@@ -72,7 +73,7 @@ const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + ((branches?8:7)+(par
 assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
 const stats={retries:0,requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
-const report={scenario,campaign,...(partitioned && {serving:compactServing}),...(viewer && {rollbackSchema:1}),started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
+const report={scenario,campaign,...(partitioned && {serving:compactServing}),...(viewer && {rollbackSchema:1,managedSchema:1}),started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
 let receipt=''
 async function record(stage:string,details:unknown={}) {
@@ -236,6 +237,23 @@ async function run(ctx:Preview) {
     for (const f of await ctx.list()) audit.accept(f.key,await ctx.read(f.key))
     return audit.finish()
   }
+  // On a pending roll, only reread payloads after a change to the listing.
+  // Prior observed files may neither disappear nor change while waiting.
+  const rawReader=(truth:ReturnType<typeof auditHistory>)=>{
+    const seen=new Map<string,string>()
+    let prior:Awaited<ReturnType<typeof files>>|undefined
+    return async()=>{
+      const list=await ctx.list()
+      const entries=new Map(list.map(f=>[f.key,JSON.stringify([f.etag,f.size,f.last_modified])]))
+      assert.equal(entries.size,list.length)
+      for(const [key,stamp] of seen)assert.equal(entries.get(key),stamp,'managed file changed')
+      if(prior && entries.size===seen.size)return prior
+      const audit=openFileAudit(truth,'pipeline')
+      for(const f of list) audit.accept(f.key,await ctx.read(f.key))
+      for(const [key,stamp] of entries)seen.set(key,stamp)
+      return prior=audit.finish()
+    }
+  }
   const initial=await model()
   const raw=await waitFor(async()=>{
     const result=await files(initial.truth)
@@ -257,6 +275,8 @@ async function run(ctx:Preview) {
   const first=await waitFor(()=>visible(live,incoming,sale))
   assert.equal(first.rows.length,2)
   assert.equal((await provider.snapshot({atLeast:[sale]}).list('Edition',{where:{remaining:0}})).length,1)
+  const baseline=await confirmManaged(initial.truth,live,rawReader(initial.truth),fixture,undefined,undefined,{pin:first.pins[0]})
+  await record('initial managed cut confirmed',baseline)
   const old=first.pins[0].commit
   assert.equal((await fixture.query([live],incoming)).pins[0].commit,old)
   await record('two readers and DB snapshot at audited cut',first)
@@ -276,24 +296,42 @@ async function run(ctx:Preview) {
   const restore=await ctx.quarantine(newFile.key)
   try {
     const incomplete=await files(after.truth)
-    assert(!incomplete.complete && incomplete.missing.some(m=>m.to===tail.seq && m.head.obj===tail.obj))
+    const expected=after.truth.heads.find(h=>h.obj===tail.obj && h.digest===tail.digest)!
+    assert(expected && expected.seq===tail.seq)
+    assert(!incomplete.complete && incomplete.unique===full.unique-1)
+    assert.deepEqual(incomplete.missing,[{head:expected,from:tail.seq,to:tail.seq}])
     await assert.rejects(app.sync(live,{repair:false}),/missing sink intervals/)
-    await record('absent final interval detected without a later write',incomplete)
+    const prior=baseline.pin.heads.find(h=>h.owner===tail.owner)!
+    assert.deepEqual(expected,{...prior,seq:String(BigInt(prior.seq)+1n),digest:tail.digest})
+    const gap=await fixture.owner(live,tail.owner).status()
+    assert.deepEqual(gap.committed,expected)
+    assert.deepEqual(gap.delivered,expected)
+    assert.deepEqual(gap.audited,prior)
+    assert.deepEqual(gap.published,prior)
+    assert.equal(gap.pending,1)
+    await record('absent final interval detected without a later write',{...incomplete,gap,absent:newFile.key})
     await ctx.start()
     await assert.rejects(app.sync(live),/missing sink intervals/)
     const fixed=await waitFor(()=>visible(live,incoming,tail),44)
     assert.equal(fixed.rows.length,1)
+    const recovery=await confirmManaged(after.truth,live,rawReader(after.truth),fixture,newFile.key,undefined,
+      {pin:fixed.pins[0],digest:tail.digest})
+    assert(recovery.proof.files.some(f=>!incomplete.files.some(old=>old.key===f.key)))
+    await record('managed copy confirmed while original withheld',recovery)
     await record('history replay reached sink and published',fixed)
   } finally {await restore()}
   assert(viewer)
   await rehearseRollback({operator:fixture,reader:connect(ctx.url,viewer,send),
     live,sample,hidden,old:first.pins[0],prior:initial.truth,tail,target:dataset,second,record,
     waitForPoint:deletion=>waitFor(()=>visible(live,{kind:'point',type:'Post',id:second,includeDeleted:true},deletion)),
-    async auditedCurrent(){
+    async auditedCurrent(deletion,pin){
       assert.equal((await provider.get('Edition',id))?.remaining,0)
       const {truth,history}=await model()
-      const proof=await files(truth)
-      assert(proof.complete)
+      const deletionProof=await confirmManaged(truth,live,rawReader(truth),fixture,undefined,undefined,
+        {pin,digest:deletion.digest})
+      assert(deletionProof.pin.heads.some(h=>h.owner===deletion.owner && h.digest===deletion.digest))
+      const {proof}=deletionProof
+      await record('managed deletion confirmed before clearing rollback',deletionProof)
       await record('owner balance and sink checked with rollback active',{remaining:0,unique:proof.unique,
         duplicates:proof.duplicates,filesSHA256:sha256(JSON.stringify(proof.files)),historySHA256:sha256(JSON.stringify(history))})
       return truth
