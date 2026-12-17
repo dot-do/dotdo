@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {Miniflare} from 'miniflare'
 import {verifyVersion, type Head} from 'digital-objects/durable-contract'
 import {connect, type Input} from '../src/client.ts'
 import {writer, type Space} from '../src/definition.ts'
@@ -123,4 +124,53 @@ test('an unaudited suffix cannot be discarded, restoring an empty pin retires al
   assert.equal((await c.query([posters],{kind:'incoming',target:link.ref},{asOf:[live.commit]})).rows.length,1)
   await current.mutate({...create('first'),expectedHead:restored.heads[0]})
   assert.equal((await c.sync(posters)).heads[0].seq,'1')
+})
+
+test('only one recovery acquires a scope and corrupted recovery bytes cannot reopen it', async t=>{
+  const dir = await mkdtemp(join(tmpdir(),'dotdo-recovery-content-'))
+  let dev = await start(dir)
+  t.after(async()=>{ await dev.close(); await rm(dir,{recursive:true,force:true}) })
+  let client = connect(dev.url,dev.token)
+  const owner = posters.owners[0]
+  const seed = await client.owner(posters,owner).mutate(create('first'))
+  const first = await client.sync(posters)
+  const expected = await client.owner(posters,owner).mutate(checkout)
+  const second = await client.sync(posters)
+  const requests = [first,second].map(pin=>({owner,expected,commit:pin.commit}))
+  const results = await Promise.allSettled(requests.map(r=>client.restore(posters,{...r,stopAfter:'fenced'})))
+  const winners = results.flatMap((r,i)=>r.status==='rejected' && /injected_fenced/.test(r.reason) ? [i] : [])
+  assert.equal(winners.length,1)
+  const loser = results[1-winners[0]]
+  assert.equal(loser.status,'rejected')
+  assert.match(String(loser.reason),/restore_in_progress|fenced/)
+  const winner = requests[winners[0]]
+  // Open a separate workerd process only after the app releases its R2 files.
+  async function replace(replacement:string) {
+    await dev.close()
+    const mf = new Miniflare({
+      host:'127.0.0.1',port:0,cf:false,modules:true,compatibilityDate:'2026-07-14',
+      script:'export default {}',r2Buckets:['INDEX'],r2Persist:join(dir,'r2'),
+    })
+    try {
+      const bucket = await mf.getR2Bucket('INDEX')
+      const files = await bucket.list({prefix:'recovery/'})
+      assert.equal(files.objects.length,1)
+      const key = files.objects[0].key
+      const original = await (await bucket.get(key))!.text()
+      await bucket.put(key,replacement)
+      return original
+    } finally {
+      await mf.dispose()
+      dev = await start(dir)
+      client = connect(dev.url,dev.token)
+    }
+  }
+  const archive = await replace('[]')
+  assert.equal(JSON.parse(archive)[0].digest,seed.digest)
+  await assert.rejects(client.restore(posters,winner),/changed metadata/)
+  await assert.rejects(client.owner(posters,owner).mutate(checkout,2),/restore_in_progress/)
+  assert.equal(await replace(archive),'[]')
+  const result = await client.restore(posters,winner)
+  assert.equal(result.heads[0].gen,2)
+  assert.equal(result.heads[0].seq,winners[0]===0 ? '1':'2')
 })
