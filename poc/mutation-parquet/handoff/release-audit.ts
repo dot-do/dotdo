@@ -158,9 +158,10 @@ function verifyRollback(p:ReturnType<typeof load>) {
       const {pin,proof,owners,polls,elapsedMs,absent}=stage(name)
       assert(proof.complete && proof.unique===unique && proof.missing.length===0 && proof.files.length>0)
       assert(pin.heads.length===2 && owners.length===2 && hex(pin.commit) && count(polls)>0 && polls<=18 && elapsedMs>=0)
+      assert.deepEqual(pin.heads.map((h:{owner:string})=>h.owner).sort(),['east','west'])
       for(const h of pin.heads) {
         const owner=owners.find((o:{committed:{owner:string}})=>o.committed.owner===h.owner)
-        assert(owner && !owner.pending)
+        assert(owner && owner.pending===0 && owner.receipts===Number(h.seq))
         for(const key of ['committed','delivered','audited','published'])assert.deepEqual(owner[key],h)
       }
       return {pin,proof,absent}
@@ -188,6 +189,27 @@ function verifyRollback(p:ReturnType<typeof load>) {
     assert(restored[0].split(' ')[0]<=stamp('previous cut checked before rollback'))
     stage('previous cut checked before rollback')
     const advanced=confirmed('managed deletion confirmed before clearing rollback',8)
+    const quarantine=p.inventory.events.filter((e:string)=>e.includes(' quarantine '+absent+' '))
+    assert.equal(quarantine.length,1)
+    const [removed,,,original]=quarantine[0].split(' ')
+    assert(hex(original) && removed<=stamp('absent final interval detected without a later write'))
+    const replayFiles=repaired.proof.files.filter((f:{key:string})=>!missing.files.some((g:{key:string})=>g.key===f.key))
+    const later=advanced.proof.files.find((f:{key:string})=>f.key===absent)
+    assert(later && later.sha256===original)
+    for(const f of repaired.proof.files)assert(advanced.proof.files.some((g:{key:string,sha256:string})=>
+      g.key===f.key && g.sha256===f.sha256))
+    // P20 specifically replayed one compressed row under a distinct key.
+    // Other valid rolls may have different batches or compression.
+    if(p.started==='2026-12-17T23:42:27.083Z') {
+      assert.equal(replayFiles.length,1)
+      assert(replayFiles[0].rows===1 && replayFiles[0].sha256===original && advanced.proof.duplicates>0)
+    }
+    for(const f of baseline.proof.files)assert(repaired.proof.files.some((g:{key:string,sha256:string})=>
+      g.key===f.key && g.sha256===f.sha256))
+    const final=p.events.find((e:{stage:string})=>e.stage==='independent sink and shadow parity').details
+    assert.deepEqual(final.pins[0].heads,advanced.pin.heads)
+    for(const f of advanced.proof.files)assert(final.proof.files.some((g:{key:string,sha256:string})=>
+      g.key===f.key && g.sha256===f.sha256))
     const details=stage('owner balance and sink checked with rollback active')
     const decision=stage('replacement cut checked with rollback active')
     assert(details.filesSHA256===hash(JSON.stringify(advanced.proof.files)))
@@ -513,7 +535,18 @@ const latency=latencyFiles.map(file=>{
   assert.deepEqual(m.description,description)
   return {file,description,allPassed:m.allPassed,scored:false}
 })
-const summary={topology,paired,latency,live,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
+const compactRehearsals=['1797549712849','1797550947083'].map((id,index)=>{
+  const matched=settled.find(v=>v.id===id)
+  const p=load('pilot-'+id+'.json')
+  assert(matched?.status==='passed' && matched.scenario===(index?'acceptance':'branches') && p.serving &&
+    p.stats.requests<=p.limits.clientRequests && p.stats.mutations<=p.limits.attemptedMutations &&
+    p.stats.bytes<=p.limits.requestBytes && p.stats.queryReads<=p.limits.queryReads &&
+    Date.parse(p.inventory.verified)-Date.parse(p.started)<p.limits.seconds*1000)
+  return {id,scenario:matched.scenario,worker:hour.bundleSha256,scope:'disposable preview',verified:true}
+})
+assert(settled.some(v=>v.id==='1797550453628' && v.status==='rejected'))
+assert(settled.some(v=>v.id==='1797545228064' && v.status==='passed'))
+const summary={compactRehearsals,topology,paired,latency,live,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
   servingPilots:pilots.size,servingWorkloads:counts,observations:totals,servingEnvelopeUSD:micro/1e6,
   firstPilotEstimate:'Retrospective from the same acceptance profile',analytics,windows,
   scope:'Only archived trials. Excludes operator authentication, standalone inventories, local resources, private observer cost and unmetered activity. Envelope uses marginal pricing assumptions and excludes account-wide rounding. A cleanup pass confirms the recorded trial only.',

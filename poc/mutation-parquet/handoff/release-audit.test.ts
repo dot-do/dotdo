@@ -48,6 +48,15 @@ test('release audit detects inconsistent custody, switch order, phase and pairin
   reject('window-h18',w=>{w.controllerSHA256='a'.repeat(64)})
   reject('receipt-1797549457798',r=>{r.runs[0].archiveInventory.hashBarriers--})
   reject('receipt-1797549457798',r=>{r.runs[1].childSignal='SIGTERM'})
+  reject('pilot-1797549712849',p=>{p.events.at(-2).details.shadows.pop()})
+  reject('pilot-1797550947083',p=>{
+    const m=p.events.find((e:{stage:string})=>e.stage==='managed copy confirmed while original withheld')
+    delete m.details.owners[0].pending
+  })
+  reject('pilot-1797550947083',p=>{
+    const m=p.events.find((e:{stage:string})=>e.stage==='managed copy confirmed while original withheld')
+    m.details.proof.files.at(-1).key=m.details.absent
+  })
   reject('window-h10',w=>{w.independent.verified--})
   reject('aborted-1797538728981',a=>{a.admitted=131})
   reject('pilot-1797538113596',p=>{
