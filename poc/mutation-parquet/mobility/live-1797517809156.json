@@ -1,0 +1,21 @@
+{
+  "started": "2026-12-17T14:29:07.071Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 3,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "runtime": "workerd 2026-12-11",
+  "scope": {
+    "ns": "tenant.invalid",
+    "branch": "main",
+    "object": "dataset-17",
+    "schema": 1
+  },
+  "live": true,
+  "moves": [],
+  "ok": false,
+  "failure": "Worker invocation HTTP 500",
+  "finished": "2026-12-17T14:30:09.156Z"
+}

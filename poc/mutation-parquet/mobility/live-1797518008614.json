@@ -1,0 +1,31 @@
+{
+  "started": "2026-12-17T14:30:53.621Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 7,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "runtime": "workerd 2026-12-11",
+  "scope": {
+    "ns": "tenant.invalid",
+    "branch": "main",
+    "object": "dataset-17",
+    "schema": 1
+  },
+  "live": true,
+  "moves": [],
+  "ingress": "CMH",
+  "placement": {
+    "name": "return-1",
+    "anchor": "LHR",
+    "candidates": [
+      "AMS",
+      "LHR"
+    ],
+    "colo": "LHR"
+  },
+  "ok": false,
+  "failure": "The operation was aborted due to timeout",
+  "finished": "2026-12-17T14:33:28.614Z"
+}

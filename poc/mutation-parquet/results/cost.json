@@ -1,0 +1,1486 @@
+{
+  "asOf": "2026-12-17",
+  "seconds": 2592000,
+  "knobs": {
+    "ratePerWriter": 100,
+    "sourcesPerWriter": 1,
+    "flushSeconds": 10,
+    "activeFraction": 1,
+    "maxDeltas": 4,
+    "compactRatio": 0.25,
+    "keys": 8192,
+    "baseBytes": 2770287,
+    "deltaOverhead": 3400,
+    "sqlWritesPerMutation": 9,
+    "sqlReadsPerMutation": 8,
+    "logBytes": 800,
+    "receiptBytes": 180,
+    "globalSqlWritesPerMutation": 7,
+    "globalSqlReadsPerMutation": 7,
+    "outgoingFraction": 0.96,
+    "inboxBytes": 800,
+    "inboxRetirementWrites": 2,
+    "reverseWorkerMs": 100,
+    "reverseBytesPerRow": 15,
+    "reverseDeltaOverhead": 1200,
+    "workingBytesPerWriter": 10000000,
+    "hotDays": 1,
+    "oldFileDays": 1,
+    "r2Price": 0.015,
+    "workerMs": 2,
+    "pointMs": 5,
+    "pointsPerMutation": 10,
+    "rangesPerDelta": 2,
+    "basePointBytes": 54869,
+    "pipelineBytes": 700,
+    "pipelineDays": 30,
+    "rollSeconds": 10,
+    "rollBytes": 100000000
+  },
+  "rates": {
+    "workerRequests": [
+      10000000,
+      1000000,
+      0.3
+    ],
+    "workerCpuMs": [
+      30000000,
+      1000000,
+      0.02
+    ],
+    "doRequests": [
+      1000000,
+      1000000,
+      0.15,
+      true
+    ],
+    "doGBSeconds": [
+      400000,
+      1000000,
+      12.5,
+      true
+    ],
+    "sqlReads": [
+      25000000000,
+      1000000,
+      0.001,
+      true
+    ],
+    "sqlWrites": [
+      50000000,
+      1000000,
+      1,
+      true
+    ],
+    "sqlGB": [
+      5,
+      1,
+      0.2,
+      true
+    ],
+    "r2Writes": [
+      1000000,
+      1000000,
+      4.5,
+      true
+    ],
+    "r2Reads": [
+      10000000,
+      1000000,
+      0.36,
+      true
+    ],
+    "r2GB": [
+      10,
+      1,
+      0.015,
+      true
+    ],
+    "transformGB": [
+      50,
+      1,
+      0.04
+    ],
+    "jsonSinkGB": [
+      50,
+      1,
+      0.03
+    ]
+  },
+  "smoke": {
+    "usageCeilings": {
+      "workerRequests": 10000,
+      "workerCpuMs": 100000000,
+      "doRequests": 100000,
+      "doGBSeconds": 27532.8,
+      "sqlWrites": 3000000,
+      "sqlReads": 100000000,
+      "sqlGB": 1,
+      "r2Writes": 10000,
+      "r2Reads": 10000,
+      "r2GB": 1
+    },
+    "paidOverageUSD": 1.4,
+    "proratedNoAllowances": 5.72576,
+    "allBoundariesUSD": {
+      "plan": 0,
+      "workerRequests": 0.3,
+      "workerCpuMs": 2,
+      "doRequests": 0.15,
+      "doGBSeconds": 12.5,
+      "sqlWrites": 3,
+      "sqlReads": 0.1,
+      "sqlGB": 0.2,
+      "r2Writes": 4.5,
+      "r2Reads": 0.36,
+      "r2GB": 0.015,
+      "total": 23.125
+    }
+  },
+  "cases": [
+    {
+      "rate": 1,
+      "writers": 1,
+      "sources": 1,
+      "batch": 100,
+      "effectiveBatch": 10,
+      "limit": 4,
+      "changes": 10,
+      "mutations": 2592000,
+      "publishes": 259200,
+      "batches": 259200,
+      "output": {
+        "period": 205,
+        "folds": 50,
+        "rewriteFactor": 29.86927,
+        "bytes": 104392.25942,
+        "sqlReads": 4882.1561,
+        "extraFilesPerTable": 2.4878
+      },
+      "parquetGB": 27.05847,
+      "usage": {
+        "workerRequests": 777600,
+        "workerCpuMs": 1555200,
+        "doRequests": 1036800,
+        "doGBSeconds": 663552,
+        "sqlReads": 1288523660.4878,
+        "sqlWrites": 27993600,
+        "sqlGB": 0.09467,
+        "r2Writes": 777600,
+        "r2Reads": 259200,
+        "r2GB": 0.90542
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 0,
+        "workerCpuMs": 0,
+        "doRequests": 0.15,
+        "doGBSeconds": 12.5,
+        "sqlReads": 0,
+        "sqlWrites": 0,
+        "sqlGB": 0,
+        "r2Writes": 0,
+        "r2Reads": 0,
+        "r2GB": 0,
+        "total": 17.65
+      },
+      "proratedNoAllowances": 41.62146,
+      "perMillionUSD": 6.80941,
+      "points": {
+        "points": 25920000,
+        "getsPerPoint": 7.97561,
+        "basePointGbps": 0.00439,
+        "extraUSD": 77.95238
+      },
+      "capacity": {
+        "sourceGB": 0.06912,
+        "projectorGB": 0.02555,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": false,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 1.8144,
+        "rollPuts": 259200,
+        "extraUSD": 4.5
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 18.25
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 17.65
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 10,
+          "monthly": 17.65
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 10,
+          "monthly": 17.65
+        }
+      ],
+      "global": {
+        "roots": 1,
+        "buckets": 2,
+        "runs": 259200,
+        "rebuildsPerCycle": 51,
+        "sourceParquetGB": 26.01121,
+        "reverseParquetGB": 8.42031,
+        "reverse": {
+          "workerRequests": 259200,
+          "workerCpuMs": 25920000,
+          "r2Writes": 777600,
+          "r2Reads": 6356089.7561,
+          "r2GB": 0.28084
+        },
+        "usage": {
+          "workerRequests": 1036800,
+          "workerCpuMs": 27475200,
+          "doRequests": 1036800,
+          "doGBSeconds": 663552,
+          "sqlReads": 864113373.65854,
+          "sqlWrites": 22809600,
+          "sqlGB": 0.09467,
+          "r2Writes": 1555200,
+          "r2Reads": 6615289.7561,
+          "r2GB": 1.15121
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 0,
+          "workerCpuMs": 0,
+          "doRequests": 0.15,
+          "doGBSeconds": 12.5,
+          "sqlReads": 0,
+          "sqlWrites": 0,
+          "sqlGB": 0,
+          "r2Writes": 4.5,
+          "r2Reads": 0,
+          "r2GB": 0,
+          "total": 22.15
+        },
+        "reverseR2USD": 4.5,
+        "reverseIncrementUSD": 4.5,
+        "savedVsLocalUSD": -4.5,
+        "perMillionUSD": 8.54552,
+        "proratedNoAllowances": 42.40028
+      },
+      "packed": {
+        "period": 5,
+        "compactionGets": 4250880,
+        "sourceGB": 0.06912,
+        "projectorGB": 0.06912,
+        "exceedsDO": false,
+        "roots": 1,
+        "buckets": 2,
+        "runs": 259200,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 139.24541,
+        "reverseParquetGB": 6.89887,
+        "reverse": {
+          "workerRequests": 259200,
+          "workerCpuMs": 25920000,
+          "r2Writes": 777600,
+          "r2Reads": 5235840,
+          "r2GB": 0.23012
+        },
+        "usage": {
+          "workerRequests": 1036800,
+          "workerCpuMs": 27475200,
+          "doRequests": 1036800,
+          "doGBSeconds": 663552,
+          "sqlReads": 5184000,
+          "sqlWrites": 1814400,
+          "sqlGB": 0.13824,
+          "r2Writes": 1555200,
+          "r2Reads": 9745920,
+          "r2GB": 4.87497
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 0,
+          "workerCpuMs": 0,
+          "doRequests": 0.15,
+          "doGBSeconds": 12.5,
+          "sqlReads": 0,
+          "sqlWrites": 0,
+          "sqlGB": 0,
+          "r2Writes": 4.5,
+          "r2Reads": 0,
+          "r2GB": 0,
+          "total": 22.15
+        },
+        "reverseR2USD": 4.5,
+        "reverseIncrementUSD": 4.5,
+        "savedVsLocalUSD": -4.5,
+        "perMillionUSD": 8.54552,
+        "proratedNoAllowances": 21.73775
+      },
+      "control": {
+        "monthly": 17.86,
+        "parquetGB": 718.05839,
+        "sqlReads": 12763267200,
+        "extraPointUSD": 31.87238
+      }
+    },
+    {
+      "rate": 10,
+      "writers": 1,
+      "sources": 1,
+      "batch": 100,
+      "effectiveBatch": 100,
+      "limit": 4,
+      "changes": 100,
+      "mutations": 25920000,
+      "publishes": 259200,
+      "batches": 259200,
+      "output": {
+        "period": 21,
+        "folds": 4,
+        "rewriteFactor": 6.7581,
+        "bytes": 231776.46661,
+        "sqlReads": 7354.85714,
+        "extraFilesPerTable": 2.38095
+      },
+      "parquetGB": 60.07646,
+      "usage": {
+        "workerRequests": 777600,
+        "workerCpuMs": 1555200,
+        "doRequests": 1036800,
+        "doGBSeconds": 663552,
+        "sqlReads": 2116071771.42857,
+        "sqlWrites": 261273600,
+        "sqlGB": 0.85672,
+        "r2Writes": 777600,
+        "r2Reads": 259200,
+        "r2GB": 2.00602
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 0,
+        "workerCpuMs": 0,
+        "doRequests": 0.15,
+        "doGBSeconds": 12.5,
+        "sqlReads": 0,
+        "sqlWrites": 212,
+        "sqlGB": 0,
+        "r2Writes": 0,
+        "r2Reads": 0,
+        "r2GB": 0,
+        "total": 229.65
+      },
+      "proratedNoAllowances": 275.89792,
+      "perMillionUSD": 8.85995,
+      "points": {
+        "points": 259200000,
+        "getsPerPoint": 7.7619,
+        "basePointGbps": 0.0439,
+        "extraUSD": 821.42438
+      },
+      "capacity": {
+        "sourceGB": 0.6912,
+        "projectorGB": 0.16552,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": false,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 18.144,
+        "rollPuts": 259200,
+        "extraUSD": 4.665
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 293.68906
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 234.25
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 100,
+          "monthly": 229.65
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 100,
+          "monthly": 229.65
+        }
+      ],
+      "global": {
+        "roots": 1,
+        "buckets": 2,
+        "runs": 259200,
+        "rebuildsPerCycle": 5,
+        "sourceParquetGB": 57.70697,
+        "reverseParquetGB": 8.35365,
+        "reverse": {
+          "workerRequests": 259200,
+          "workerCpuMs": 25920000,
+          "r2Writes": 777600,
+          "r2Reads": 6122057.14286,
+          "r2GB": 0.27862
+        },
+        "usage": {
+          "workerRequests": 1036800,
+          "workerCpuMs": 27475200,
+          "doRequests": 1036800,
+          "doGBSeconds": 663552,
+          "sqlReads": 1454692114.28571,
+          "sqlWrites": 209433600,
+          "sqlGB": 0.85672,
+          "r2Writes": 1555200,
+          "r2Reads": 6381257.14286,
+          "r2GB": 2.20551
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 0,
+          "workerCpuMs": 0,
+          "doRequests": 0.15,
+          "doGBSeconds": 12.5,
+          "sqlReads": 0,
+          "sqlWrites": 160,
+          "sqlGB": 0,
+          "r2Writes": 4.5,
+          "r2Reads": 0,
+          "r2GB": 0,
+          "total": 182.15
+        },
+        "reverseR2USD": 4.5,
+        "reverseIncrementUSD": 4.5,
+        "savedVsLocalUSD": 47.5,
+        "perMillionUSD": 7.02739,
+        "proratedNoAllowances": 229.69884
+      },
+      "packed": {
+        "period": 5,
+        "compactionGets": 4250880,
+        "sourceGB": 0.6912,
+        "projectorGB": 0.6912,
+        "exceedsDO": false,
+        "roots": 1,
+        "buckets": 2,
+        "runs": 259200,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 145.30403,
+        "reverseParquetGB": 7.1788,
+        "reverse": {
+          "workerRequests": 259200,
+          "workerCpuMs": 25920000,
+          "r2Writes": 777600,
+          "r2Reads": 5235840,
+          "r2GB": 0.23946
+        },
+        "usage": {
+          "workerRequests": 1036800,
+          "workerCpuMs": 27475200,
+          "doRequests": 1036800,
+          "doGBSeconds": 663552,
+          "sqlReads": 28512000,
+          "sqlWrites": 1814400,
+          "sqlGB": 1.3824,
+          "r2Writes": 1555200,
+          "r2Reads": 9745920,
+          "r2GB": 5.08625
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 0,
+          "workerCpuMs": 0,
+          "doRequests": 0.15,
+          "doGBSeconds": 12.5,
+          "sqlReads": 0,
+          "sqlWrites": 0,
+          "sqlGB": 0,
+          "r2Writes": 4.5,
+          "r2Reads": 0,
+          "r2GB": 0,
+          "total": 22.15
+        },
+        "reverseR2USD": 4.5,
+        "reverseIncrementUSD": 4.5,
+        "savedVsLocalUSD": 207.5,
+        "perMillionUSD": 0.85455,
+        "proratedNoAllowances": 22.01308
+      },
+      "control": {
+        "monthly": 229.86,
+        "parquetGB": 718.05839,
+        "sqlReads": 12949891200,
+        "extraPointUSD": 376.82438
+      }
+    },
+    {
+      "rate": 100,
+      "writers": 1,
+      "sources": 1,
+      "batch": 100,
+      "effectiveBatch": 100,
+      "limit": 4,
+      "changes": 1000,
+      "mutations": 259200000,
+      "publishes": 259200,
+      "batches": 2592000,
+      "output": {
+        "period": 3,
+        "folds": 0,
+        "rewriteFactor": 3.39733,
+        "bytes": 1151142.19987,
+        "sqlReads": 26384,
+        "extraFilesPerTable": 1
+      },
+      "parquetGB": 298.37606,
+      "usage": {
+        "workerRequests": 3110400,
+        "workerCpuMs": 6220800,
+        "doRequests": 5702400,
+        "doGBSeconds": 663552,
+        "sqlReads": 8919331200,
+        "sqlWrites": 2598739200,
+        "sqlGB": 8.4772,
+        "r2Writes": 777600,
+        "r2Reads": 259200,
+        "r2GB": 9.94934
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 0,
+        "workerCpuMs": 0,
+        "doRequests": 0.75,
+        "doGBSeconds": 12.5,
+        "sqlReads": 0,
+        "sqlWrites": 2549,
+        "sqlGB": 0.8,
+        "r2Writes": 0,
+        "r2Reads": 0,
+        "r2GB": 0,
+        "total": 2568.05
+      },
+      "proratedNoAllowances": 2623.30302,
+      "perMillionUSD": 9.9076,
+      "points": {
+        "points": 2592000000,
+        "getsPerPoint": 5,
+        "basePointGbps": 0.43895,
+        "extraUSD": 5696.61754
+      },
+      "capacity": {
+        "sourceGB": 6.912,
+        "projectorGB": 1.5652,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": false,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 181.44,
+        "rollPuts": 259200,
+        "extraUSD": 16.4308
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 3242.70426
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 2627.48906
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 100,
+          "monthly": 2568.05
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 500,
+          "monthly": 2563.45
+        }
+      ],
+      "global": {
+        "roots": 1,
+        "buckets": 2,
+        "runs": 259200,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 286.46452,
+        "reverseParquetGB": 13.62355,
+        "reverse": {
+          "workerRequests": 259200,
+          "workerCpuMs": 25920000,
+          "r2Writes": 777600,
+          "r2Reads": 8208000,
+          "r2GB": 0.45428
+        },
+        "usage": {
+          "workerRequests": 3369600,
+          "workerCpuMs": 32140800,
+          "doRequests": 5702400,
+          "doGBSeconds": 663552,
+          "sqlReads": 6380553600,
+          "sqlWrites": 2080339200,
+          "sqlGB": 8.4772,
+          "r2Writes": 1555200,
+          "r2Reads": 8467200,
+          "r2GB": 10.00643
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 0,
+          "workerCpuMs": 0.04282,
+          "doRequests": 0.75,
+          "doGBSeconds": 12.5,
+          "sqlReads": 0,
+          "sqlWrites": 2031,
+          "sqlGB": 0.8,
+          "r2Writes": 4.5,
+          "r2Reads": 0,
+          "r2GB": 0.015,
+          "total": 2054.60782
+        },
+        "reverseR2USD": 4.515,
+        "reverseIncrementUSD": 4.55782,
+        "savedVsLocalUSD": 513.44218,
+        "perMillionUSD": 7.92673,
+        "proratedNoAllowances": 2109.41534
+      },
+      "packed": {
+        "period": 3,
+        "compactionGets": 7430400,
+        "sourceGB": 6.912,
+        "projectorGB": 6.912,
+        "exceedsDO": false,
+        "roots": 1,
+        "buckets": 2,
+        "runs": 259200,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 286.46452,
+        "reverseParquetGB": 13.62355,
+        "reverse": {
+          "workerRequests": 259200,
+          "workerCpuMs": 25920000,
+          "r2Writes": 777600,
+          "r2Reads": 8208000,
+          "r2GB": 0.45428
+        },
+        "usage": {
+          "workerRequests": 3369600,
+          "workerCpuMs": 32140800,
+          "doRequests": 5702400,
+          "doGBSeconds": 663552,
+          "sqlReads": 278121600,
+          "sqlWrites": 15811200,
+          "sqlGB": 13.824,
+          "r2Writes": 1555200,
+          "r2Reads": 15897600,
+          "r2GB": 10.00643
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 0,
+          "workerCpuMs": 0.04282,
+          "doRequests": 0.75,
+          "doGBSeconds": 12.5,
+          "sqlReads": 0,
+          "sqlWrites": 0,
+          "sqlGB": 1.8,
+          "r2Writes": 4.5,
+          "r2Reads": 2.16,
+          "r2GB": 0.015,
+          "total": 26.76782
+        },
+        "reverseR2USD": 6.675,
+        "reverseIncrementUSD": 6.71782,
+        "savedVsLocalUSD": 2541.28218,
+        "perMillionUSD": 0.10327,
+        "proratedNoAllowances": 42.52921
+      },
+      "control": {
+        "monthly": 2568.26,
+        "parquetGB": 718.05839,
+        "sqlReads": 14820796800,
+        "extraPointUSD": 3830.37754
+      }
+    },
+    {
+      "rate": 1000,
+      "writers": 10,
+      "sources": 10,
+      "batch": 100,
+      "effectiveBatch": 100,
+      "limit": 4,
+      "changes": 1000,
+      "mutations": 2592000000,
+      "publishes": 2592000,
+      "batches": 25920000,
+      "output": {
+        "period": 3,
+        "folds": 0,
+        "rewriteFactor": 3.39733,
+        "bytes": 1151142.19987,
+        "sqlReads": 26384,
+        "extraFilesPerTable": 1
+      },
+      "parquetGB": 2983.76058,
+      "usage": {
+        "workerRequests": 31104000,
+        "workerCpuMs": 62208000,
+        "doRequests": 57024000,
+        "doGBSeconds": 6635520,
+        "sqlReads": 89193312000,
+        "sqlWrites": 25987392000,
+        "sqlGB": 84.772,
+        "r2Writes": 7776000,
+        "r2Reads": 2592000,
+        "r2GB": 99.49336
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 6.3312,
+        "workerCpuMs": 0.64416,
+        "doRequests": 8.55,
+        "doGBSeconds": 87.5,
+        "sqlReads": 64.194,
+        "sqlWrites": 25938,
+        "sqlGB": 16,
+        "r2Writes": 31.5,
+        "r2Reads": 0,
+        "r2GB": 1.35,
+        "total": 26159.06936
+      },
+      "proratedNoAllowances": 26233.03019,
+      "perMillionUSD": 10.09223,
+      "points": {
+        "points": 25920000000,
+        "getsPerPoint": 5,
+        "basePointGbps": 4.38952,
+        "extraUSD": 57021.48
+      },
+      "capacity": {
+        "sourceGB": 6.912,
+        "projectorGB": 1.5652,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": false,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 1814.4,
+        "rollPuts": 259200,
+        "extraUSD": 155.218
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 32938.46856
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 26774.75056
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 100,
+          "monthly": 26159.06936
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 500,
+          "monthly": 26103.8624
+        }
+      ],
+      "global": {
+        "roots": 5,
+        "buckets": 2,
+        "runs": 1296000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 2864.64517,
+        "reverseParquetGB": 134.16192,
+        "reverse": {
+          "workerRequests": 1296000,
+          "workerCpuMs": 129600000,
+          "r2Writes": 3888000,
+          "r2Reads": 78192000,
+          "r2GB": 4.47364
+        },
+        "usage": {
+          "workerRequests": 32400000,
+          "workerCpuMs": 191808000,
+          "doRequests": 57024000,
+          "doGBSeconds": 6635520,
+          "sqlReads": 63805536000,
+          "sqlWrites": 20803392000,
+          "sqlGB": 84.772,
+          "r2Writes": 11664000,
+          "r2Reads": 80784000,
+          "r2GB": 99.9951
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 6.72,
+          "workerCpuMs": 3.23616,
+          "doRequests": 8.55,
+          "doGBSeconds": 87.5,
+          "sqlReads": 38.806,
+          "sqlWrites": 20754,
+          "sqlGB": 16,
+          "r2Writes": 49.5,
+          "r2Reads": 25.56,
+          "r2GB": 1.35,
+          "total": 20996.22216
+        },
+        "reverseR2USD": 43.62,
+        "reverseIncrementUSD": 46.6008,
+        "savedVsLocalUSD": 5162.8472,
+        "perMillionUSD": 8.10039,
+        "proratedNoAllowances": 21072.27586
+      },
+      "packed": {
+        "period": 3,
+        "compactionGets": 74304000,
+        "sourceGB": 6.912,
+        "projectorGB": 6.912,
+        "exceedsDO": false,
+        "roots": 5,
+        "buckets": 2,
+        "runs": 1296000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 2864.64517,
+        "reverseParquetGB": 134.16192,
+        "reverse": {
+          "workerRequests": 1296000,
+          "workerCpuMs": 129600000,
+          "r2Writes": 3888000,
+          "r2Reads": 78192000,
+          "r2GB": 4.47364
+        },
+        "usage": {
+          "workerRequests": 32400000,
+          "workerCpuMs": 191808000,
+          "doRequests": 57024000,
+          "doGBSeconds": 6635520,
+          "sqlReads": 2781216000,
+          "sqlWrites": 158112000,
+          "sqlGB": 138.24,
+          "r2Writes": 11664000,
+          "r2Reads": 155088000,
+          "r2GB": 99.9951
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 6.72,
+          "workerCpuMs": 3.23616,
+          "doRequests": 8.55,
+          "doGBSeconds": 87.5,
+          "sqlReads": 0,
+          "sqlWrites": 109,
+          "sqlGB": 26.8,
+          "r2Writes": 49.5,
+          "r2Reads": 52.56,
+          "r2GB": 1.35,
+          "total": 350.21616
+        },
+        "reverseR2USD": 46.5,
+        "reverseIncrementUSD": 49.4808,
+        "savedVsLocalUSD": 25808.8532,
+        "perMillionUSD": 0.13511,
+        "proratedNoAllowances": 403.41458
+      },
+      "control": {
+        "monthly": 26220.18336,
+        "parquetGB": 7180.5839,
+        "sqlReads": 148207968000,
+        "extraPointUSD": 38359.08
+      }
+    },
+    {
+      "rate": 10000,
+      "writers": 100,
+      "sources": 100,
+      "batch": 100,
+      "effectiveBatch": 100,
+      "limit": 4,
+      "changes": 1000,
+      "mutations": 25920000000,
+      "publishes": 25920000,
+      "batches": 259200000,
+      "output": {
+        "period": 3,
+        "folds": 0,
+        "rewriteFactor": 3.39733,
+        "bytes": 1151142.19987,
+        "sqlReads": 26384,
+        "extraFilesPerTable": 1
+      },
+      "parquetGB": 29837.60582,
+      "usage": {
+        "workerRequests": 311040000,
+        "workerCpuMs": 622080000,
+        "doRequests": 570240000,
+        "doGBSeconds": 66355200,
+        "sqlReads": 891933120000,
+        "sqlWrites": 259873920000,
+        "sqlGB": 847.72,
+        "r2Writes": 77760000,
+        "r2Reads": 25920000,
+        "r2GB": 994.93356
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 90.312,
+        "workerCpuMs": 11.8416,
+        "doRequests": 85.5,
+        "doGBSeconds": 825,
+        "sqlReads": 866.934,
+        "sqlWrites": 259824,
+        "sqlGB": 168.6,
+        "r2Writes": 346.5,
+        "r2Reads": 5.76,
+        "r2GB": 14.775,
+        "total": 262244.2226
+      },
+      "proratedNoAllowances": 262330.30192,
+      "perMillionUSD": 10.11745,
+      "points": {
+        "points": 259200000000,
+        "getsPerPoint": 5,
+        "basePointGbps": 43.8952,
+        "extraUSD": 570240
+      },
+      "capacity": {
+        "sourceGB": 6.912,
+        "projectorGB": 1.5652,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": false,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 18144,
+        "rollPuts": 259200,
+        "extraUSD": 1543.24
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 330040.3656
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 268407.7896
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 100,
+          "monthly": 262244.2226
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 500,
+          "monthly": 261697.0552
+        }
+      ],
+      "global": {
+        "roots": 50,
+        "buckets": 2,
+        "runs": 12960000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 28646.45167,
+        "reverseParquetGB": 1341.6192,
+        "reverse": {
+          "workerRequests": 12960000,
+          "workerCpuMs": 1296000000,
+          "r2Writes": 38880000,
+          "r2Reads": 781920000,
+          "r2GB": 44.73641
+        },
+        "usage": {
+          "workerRequests": 324000000,
+          "workerCpuMs": 1918080000,
+          "doRequests": 570240000,
+          "doGBSeconds": 66355200,
+          "sqlReads": 638055360000,
+          "sqlWrites": 208033920000,
+          "sqlGB": 847.72,
+          "r2Writes": 116640000,
+          "r2Reads": 807840000,
+          "r2GB": 999.95098
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 94.2,
+          "workerCpuMs": 37.7616,
+          "doRequests": 85.5,
+          "doGBSeconds": 825,
+          "sqlReads": 613.056,
+          "sqlWrites": 207984,
+          "sqlGB": 168.6,
+          "r2Writes": 522,
+          "r2Reads": 287.28,
+          "r2GB": 14.85,
+          "total": 210637.2476
+        },
+        "reverseR2USD": 457.68,
+        "reverseIncrementUSD": 487.488,
+        "savedVsLocalUSD": 51606.975,
+        "perMillionUSD": 8.12644,
+        "proratedNoAllowances": 210722.75862
+      },
+      "packed": {
+        "period": 3,
+        "compactionGets": 743040000,
+        "sourceGB": 6.912,
+        "projectorGB": 6.912,
+        "exceedsDO": false,
+        "roots": 50,
+        "buckets": 2,
+        "runs": 12960000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 28646.45167,
+        "reverseParquetGB": 1341.6192,
+        "reverse": {
+          "workerRequests": 12960000,
+          "workerCpuMs": 1296000000,
+          "r2Writes": 38880000,
+          "r2Reads": 781920000,
+          "r2GB": 44.73641
+        },
+        "usage": {
+          "workerRequests": 324000000,
+          "workerCpuMs": 1918080000,
+          "doRequests": 570240000,
+          "doGBSeconds": 66355200,
+          "sqlReads": 27812160000,
+          "sqlWrites": 1581120000,
+          "sqlGB": 1382.4,
+          "r2Writes": 116640000,
+          "r2Reads": 1550880000,
+          "r2GB": 999.95098
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 94.2,
+          "workerCpuMs": 37.7616,
+          "doRequests": 85.5,
+          "doGBSeconds": 825,
+          "sqlReads": 2.813,
+          "sqlWrites": 1532,
+          "sqlGB": 275.6,
+          "r2Writes": 522,
+          "r2Reads": 554.76,
+          "r2GB": 14.85,
+          "total": 3949.4846
+        },
+        "reverseR2USD": 457.68,
+        "reverseIncrementUSD": 487.488,
+        "savedVsLocalUSD": 258294.738,
+        "perMillionUSD": 0.15237,
+        "proratedNoAllowances": 4034.14582
+      },
+      "control": {
+        "monthly": 262855.3536,
+        "parquetGB": 71805.83904,
+        "sqlReads": 1482079680000,
+        "extraPointUSD": 383616
+      }
+    },
+    {
+      "rate": 100000,
+      "writers": 1000,
+      "sources": 1000,
+      "batch": 100,
+      "effectiveBatch": 100,
+      "limit": 4,
+      "changes": 1000,
+      "mutations": 259200000000,
+      "publishes": 259200000,
+      "batches": 2592000000,
+      "output": {
+        "period": 3,
+        "folds": 0,
+        "rewriteFactor": 3.39733,
+        "bytes": 1151142.19987,
+        "sqlReads": 26384,
+        "extraFilesPerTable": 1
+      },
+      "parquetGB": 298376.05821,
+      "usage": {
+        "workerRequests": 3110400000,
+        "workerCpuMs": 6220800000,
+        "doRequests": 5702400000,
+        "doGBSeconds": 663552000,
+        "sqlReads": 8919331200000,
+        "sqlWrites": 2598739200000,
+        "sqlGB": 8477.2,
+        "r2Writes": 777600000,
+        "r2Reads": 259200000,
+        "r2GB": 9949.33556
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 930.12,
+        "workerCpuMs": 123.816,
+        "doRequests": 855.3,
+        "doGBSeconds": 8300,
+        "sqlReads": 8894.332,
+        "sqlWrites": 2598690,
+        "sqlGB": 1694.6,
+        "r2Writes": 3496.5,
+        "r2Reads": 90,
+        "r2GB": 149.1,
+        "total": 2623228.768
+      },
+      "proratedNoAllowances": 2623303.01923,
+      "perMillionUSD": 10.12048,
+      "points": {
+        "points": 2592000000000,
+        "getsPerPoint": 5,
+        "basePointGbps": 438.952,
+        "extraUSD": 5702400
+      },
+      "capacity": {
+        "sourceGB": 6.912,
+        "projectorGB": 1.5652,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": true,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 181440,
+        "rollPuts": 1814400,
+        "extraUSD": 15427.9
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 3301187.104
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 2684861.344
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 100,
+          "monthly": 2623228.768
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 500,
+          "monthly": 2617749.546
+        }
+      ],
+      "global": {
+        "roots": 500,
+        "buckets": 2,
+        "runs": 129600000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 286464.51668,
+        "reverseParquetGB": 13416.192,
+        "reverse": {
+          "workerRequests": 129600000,
+          "workerCpuMs": 12960000000,
+          "r2Writes": 388800000,
+          "r2Reads": 7819200000,
+          "r2GB": 447.3641
+        },
+        "usage": {
+          "workerRequests": 3240000000,
+          "workerCpuMs": 19180800000,
+          "doRequests": 5702400000,
+          "doGBSeconds": 663552000,
+          "sqlReads": 6380553600000,
+          "sqlWrites": 2080339200000,
+          "sqlGB": 8477.2,
+          "r2Writes": 1166400000,
+          "r2Reads": 8078400000,
+          "r2GB": 9999.50976
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 969,
+          "workerCpuMs": 383.016,
+          "doRequests": 855.3,
+          "doGBSeconds": 8300,
+          "sqlReads": 6355.554,
+          "sqlWrites": 2080290,
+          "sqlGB": 1694.6,
+          "r2Writes": 5247,
+          "r2Reads": 2904.84,
+          "r2GB": 149.85,
+          "total": 2107154.16
+        },
+        "reverseR2USD": 4572.045,
+        "reverseIncrementUSD": 4870.125,
+        "savedVsLocalUSD": 516074.608,
+        "perMillionUSD": 8.12945,
+        "proratedNoAllowances": 2107227.58625
+      },
+      "packed": {
+        "period": 3,
+        "compactionGets": 7430400000,
+        "sourceGB": 6.912,
+        "projectorGB": 6.912,
+        "exceedsDO": false,
+        "roots": 500,
+        "buckets": 2,
+        "runs": 129600000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 286464.51668,
+        "reverseParquetGB": 13416.192,
+        "reverse": {
+          "workerRequests": 129600000,
+          "workerCpuMs": 12960000000,
+          "r2Writes": 388800000,
+          "r2Reads": 7819200000,
+          "r2GB": 447.3641
+        },
+        "usage": {
+          "workerRequests": 3240000000,
+          "workerCpuMs": 19180800000,
+          "doRequests": 5702400000,
+          "doGBSeconds": 663552000,
+          "sqlReads": 278121600000,
+          "sqlWrites": 15811200000,
+          "sqlGB": 13824,
+          "r2Writes": 1166400000,
+          "r2Reads": 15508800000,
+          "r2GB": 9999.50976
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 969,
+          "workerCpuMs": 383.016,
+          "doRequests": 855.3,
+          "doGBSeconds": 8300,
+          "sqlReads": 253.122,
+          "sqlWrites": 15762,
+          "sqlGB": 2763.8,
+          "r2Writes": 5247,
+          "r2Reads": 5579.64,
+          "r2GB": 149.85,
+          "total": 40267.728
+        },
+        "reverseR2USD": 4572.045,
+        "reverseIncrementUSD": 4870.125,
+        "savedVsLocalUSD": 2582961.04,
+        "perMillionUSD": 0.15535,
+        "proratedNoAllowances": 40341.45825
+      },
+      "control": {
+        "monthly": 2629340.068,
+        "parquetGB": 718058.3904,
+        "sqlReads": 14820796800000,
+        "extraPointUSD": 3836160
+      }
+    },
+    {
+      "rate": 1000000,
+      "writers": 10000,
+      "sources": 10000,
+      "batch": 100,
+      "effectiveBatch": 100,
+      "limit": 4,
+      "changes": 1000,
+      "mutations": 2592000000000,
+      "publishes": 2592000000,
+      "batches": 25920000000,
+      "output": {
+        "period": 3,
+        "folds": 0,
+        "rewriteFactor": 3.39733,
+        "bytes": 1151142.19987,
+        "sqlReads": 26384,
+        "extraFilesPerTable": 1
+      },
+      "parquetGB": 2983760.58206,
+      "usage": {
+        "workerRequests": 31104000000,
+        "workerCpuMs": 62208000000,
+        "doRequests": 57024000000,
+        "doGBSeconds": 6635520000,
+        "sqlReads": 89193312000000,
+        "sqlWrites": 25987392000000,
+        "sqlGB": 84772,
+        "r2Writes": 7776000000,
+        "r2Reads": 2592000000,
+        "r2GB": 99493.35562
+      },
+      "paid": {
+        "plan": 5,
+        "workerRequests": 9328.2,
+        "workerCpuMs": 1243.56,
+        "doRequests": 8553.45,
+        "doGBSeconds": 82950,
+        "sqlReads": 89168.312,
+        "sqlWrites": 25987342,
+        "sqlGB": 16953.4,
+        "r2Writes": 34987.5,
+        "r2Reads": 929.52,
+        "r2GB": 1492.26,
+        "total": 26232953.202
+      },
+      "proratedNoAllowances": 26233030.19233,
+      "perMillionUSD": 10.12074,
+      "points": {
+        "points": 25920000000000,
+        "getsPerPoint": 5,
+        "basePointGbps": 4389.52,
+        "extraUSD": 57024000
+      },
+      "capacity": {
+        "sourceGB": 6.912,
+        "projectorGB": 1.5652,
+        "exceedsDO": false,
+        "exceedsR2ReadDefault": true,
+        "exceedsPipelineDefault": false
+      },
+      "archive": {
+        "archiveGB": 1814400,
+        "rollPuts": 18144000,
+        "extraUSD": 154306
+      },
+      "batchUSD": [
+        {
+          "batch": 1,
+          "effectiveBatch": 1,
+          "monthly": 33012536.562
+        },
+        {
+          "batch": 10,
+          "effectiveBatch": 10,
+          "monthly": 26849278.962
+        },
+        {
+          "batch": 100,
+          "effectiveBatch": 100,
+          "monthly": 26232953.202
+        },
+        {
+          "batch": 500,
+          "effectiveBatch": 500,
+          "monthly": 26178168.69
+        }
+      ],
+      "global": {
+        "roots": 5000,
+        "buckets": 2,
+        "runs": 1296000000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 2864645.16678,
+        "reverseParquetGB": 134161.92,
+        "reverse": {
+          "workerRequests": 1296000000,
+          "workerCpuMs": 129600000000,
+          "r2Writes": 3888000000,
+          "r2Reads": 78192000000,
+          "r2GB": 4473.64096
+        },
+        "usage": {
+          "workerRequests": 32400000000,
+          "workerCpuMs": 191808000000,
+          "doRequests": 57024000000,
+          "doGBSeconds": 6635520000,
+          "sqlReads": 63805536000000,
+          "sqlWrites": 20803392000000,
+          "sqlGB": 84772,
+          "r2Writes": 11664000000,
+          "r2Reads": 80784000000,
+          "r2GB": 99995.09759
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 9717,
+          "workerCpuMs": 3835.56,
+          "doRequests": 8553.45,
+          "doGBSeconds": 82950,
+          "sqlReads": 63780.536,
+          "sqlWrites": 20803342,
+          "sqlGB": 16953.4,
+          "r2Writes": 52483.5,
+          "r2Reads": 29078.64,
+          "r2GB": 1499.79,
+          "total": 21072198.876
+        },
+        "reverseR2USD": 45712.23,
+        "reverseIncrementUSD": 48693.03,
+        "savedVsLocalUSD": 5160754.326,
+        "perMillionUSD": 8.12971,
+        "proratedNoAllowances": 21072275.86246
+      },
+      "packed": {
+        "period": 3,
+        "compactionGets": 74304000000,
+        "sourceGB": 6.912,
+        "projectorGB": 6.912,
+        "exceedsDO": false,
+        "roots": 5000,
+        "buckets": 2,
+        "runs": 1296000000,
+        "rebuildsPerCycle": 1,
+        "sourceParquetGB": 2864645.16678,
+        "reverseParquetGB": 134161.92,
+        "reverse": {
+          "workerRequests": 1296000000,
+          "workerCpuMs": 129600000000,
+          "r2Writes": 3888000000,
+          "r2Reads": 78192000000,
+          "r2GB": 4473.64096
+        },
+        "usage": {
+          "workerRequests": 32400000000,
+          "workerCpuMs": 191808000000,
+          "doRequests": 57024000000,
+          "doGBSeconds": 6635520000,
+          "sqlReads": 2781216000000,
+          "sqlWrites": 158112000000,
+          "sqlGB": 138240,
+          "r2Writes": 11664000000,
+          "r2Reads": 155088000000,
+          "r2GB": 99995.09759
+        },
+        "paid": {
+          "plan": 5,
+          "workerRequests": 9717,
+          "workerCpuMs": 3835.56,
+          "doRequests": 8553.45,
+          "doGBSeconds": 82950,
+          "sqlReads": 2756.216,
+          "sqlWrites": 158062,
+          "sqlGB": 27647,
+          "r2Writes": 52483.5,
+          "r2Reads": 55828.08,
+          "r2GB": 1499.79,
+          "total": 403337.596
+        },
+        "reverseR2USD": 45712.23,
+        "reverseIncrementUSD": 48693.03,
+        "savedVsLocalUSD": 25829615.606,
+        "perMillionUSD": 0.15561,
+        "proratedNoAllowances": 403414.58246
+      },
+      "control": {
+        "monthly": 26294066.268,
+        "parquetGB": 7180583.904,
+        "sqlReads": 148207968000000,
+        "extraPointUSD": 38361600
+      }
+    }
+  ]
+}

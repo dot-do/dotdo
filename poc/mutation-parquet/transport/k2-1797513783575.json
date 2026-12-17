@@ -1,0 +1,38 @@
+{
+  "started": "2026-12-17T13:23:00.344Z",
+  "checkProduce": true,
+  "rows": 100,
+  "width": 100,
+  "rowBytes": 700,
+  "http": {
+    "list 200": 2,
+    "create 200": 1,
+    "produce 403": 1,
+    "delete 200": 1
+  },
+  "failures": [
+    {
+      "label": "produce",
+      "status": 403,
+      "codes": [
+        10210
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "streams": 1,
+      "accepted": 0,
+      "verified": 0,
+      "acked": 0,
+      "cleanup": {
+        "absent": true,
+        "created": 1,
+        "deleted": 1
+      }
+    }
+  ],
+  "ok": false,
+  "failed": "Request failed",
+  "finished": "2026-12-17T13:23:03.575Z"
+}

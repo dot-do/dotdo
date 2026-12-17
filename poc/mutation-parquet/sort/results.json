@@ -1,0 +1,299 @@
+{
+  "node": "v26.9.0",
+  "cpu": "Apple M3 Ultra",
+  "runtime": "Local Miniflare with one SQLite DO and one R2 partition per workerd process",
+  "timing": "Staged immutable inbox to all Snappy Parquet PUTs. One warm-up per mode, three timed runs. Excludes staging and verification.",
+  "checks": "Owner and lane rejections, identical hashes across modes and rounds, ordered full decode, winning fields, tombstones, Snappy codec.",
+  "encodeOnlyMinifiedBytes": 64603,
+  "limits": {
+    "input": 512,
+    "page": 64,
+    "fanIn": 8,
+    "segment": 1024,
+    "edgesPerId": 64
+  },
+  "trials": [
+    {
+      "count": 5000,
+      "owners": 100,
+      "mutationBytes": {
+        "min": 615,
+        "mean": 647.2,
+        "max": 685
+      },
+      "docs": 4000,
+      "rels": 4500,
+      "deletedDocs": 200,
+      "deletedRels": 600,
+      "results": [
+        {
+          "lanes": 1,
+          "merge": {
+            "mode": "merge",
+            "ms": [
+              127.42,
+              124.1,
+              112.94
+            ],
+            "medianMs": 124.1,
+            "mutationsPerSec": 40290,
+            "maxPerLane": {
+              "inputSlots": 576,
+              "rowSlots": 2061,
+              "segmentBytes": 270505,
+              "scratchBytes": 5605739,
+              "mergePasses": 2
+            },
+            "totalPeakSlotsUpperBound": 2061,
+            "io": {
+              "inboxPages": 10,
+              "inboxBytes": 3240992,
+              "spillPages": 158,
+              "spillBytes": 6482122,
+              "rereadPages": 158,
+              "rereadBytes": 6482122,
+              "spillSqlWrites": 316,
+              "parquetPuts": 9,
+              "parquetBytes": 1106069,
+              "logicalIoRatio": 3.98
+            }
+          },
+          "whole": {
+            "mode": "whole",
+            "ms": [
+              70.48,
+              66.56,
+              61.64
+            ],
+            "medianMs": 66.56,
+            "mutationsPerSec": 75120,
+            "maxPerLane": {
+              "inputSlots": 5000,
+              "rowSlots": 6933,
+              "segmentBytes": 270505,
+              "scratchBytes": 0,
+              "mergePasses": 0
+            },
+            "totalPeakSlotsUpperBound": 6933,
+            "io": {
+              "inboxPages": 10,
+              "inboxBytes": 3240992,
+              "spillPages": 0,
+              "spillBytes": 0,
+              "rereadPages": 0,
+              "rereadBytes": 0,
+              "spillSqlWrites": 0,
+              "parquetPuts": 9,
+              "parquetBytes": 1106069,
+              "logicalIoRatio": 1
+            }
+          }
+        },
+        {
+          "lanes": 4,
+          "merge": {
+            "mode": "merge",
+            "ms": [
+              40.42,
+              34.89,
+              61.57
+            ],
+            "medianMs": 40.42,
+            "mutationsPerSec": 123701,
+            "maxPerLane": {
+              "inputSlots": 576,
+              "rowSlots": 2125,
+              "segmentBytes": 264460,
+              "scratchBytes": 810282,
+              "mergePasses": 1
+            },
+            "totalPeakSlotsUpperBound": 8356,
+            "io": {
+              "inboxPages": 12,
+              "inboxBytes": 3240994,
+              "spillPages": 80,
+              "spillBytes": 3241062,
+              "rereadPages": 80,
+              "rereadBytes": 3241062,
+              "spillSqlWrites": 160,
+              "parquetPuts": 12,
+              "parquetBytes": 1109379,
+              "logicalIoRatio": 2.49
+            }
+          },
+          "whole": {
+            "mode": "whole",
+            "ms": [
+              24.2,
+              21.75,
+              22.54
+            ],
+            "medianMs": 22.54,
+            "mutationsPerSec": 221828,
+            "maxPerLane": {
+              "inputSlots": 1250,
+              "rowSlots": 3183,
+              "segmentBytes": 264460,
+              "scratchBytes": 0,
+              "mergePasses": 0
+            },
+            "totalPeakSlotsUpperBound": 12732,
+            "io": {
+              "inboxPages": 12,
+              "inboxBytes": 3240994,
+              "spillPages": 0,
+              "spillBytes": 0,
+              "rereadPages": 0,
+              "rereadBytes": 0,
+              "spillSqlWrites": 0,
+              "parquetPuts": 12,
+              "parquetBytes": 1109379,
+              "logicalIoRatio": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "count": 20000,
+      "owners": 100,
+      "mutationBytes": {
+        "min": 616,
+        "mean": 649.6,
+        "max": 690
+      },
+      "docs": 16000,
+      "rels": 18000,
+      "deletedDocs": 700,
+      "deletedRels": 2100,
+      "results": [
+        {
+          "lanes": 1,
+          "merge": {
+            "mode": "merge",
+            "ms": [
+              525.76,
+              503.77,
+              478.96
+            ],
+            "medianMs": 503.77,
+            "mutationsPerSec": 39701,
+            "maxPerLane": {
+              "inputSlots": 576,
+              "rowSlots": 2354,
+              "segmentBytes": 281159,
+              "scratchBytes": 15594194,
+              "mergePasses": 2
+            },
+            "totalPeakSlotsUpperBound": 2354,
+            "io": {
+              "inboxPages": 40,
+              "inboxBytes": 13012104,
+              "spillPages": 626,
+              "spillBytes": 26024754,
+              "rereadPages": 626,
+              "rereadBytes": 26024754,
+              "spillSqlWrites": 1252,
+              "parquetPuts": 34,
+              "parquetBytes": 4625747,
+              "logicalIoRatio": 3.95
+            }
+          },
+          "whole": {
+            "mode": "whole",
+            "ms": [
+              253.43,
+              249.37,
+              246.94
+            ],
+            "medianMs": 249.37,
+            "mutationsPerSec": 80202,
+            "maxPerLane": {
+              "inputSlots": 20000,
+              "rowSlots": 22034,
+              "segmentBytes": 281159,
+              "scratchBytes": 0,
+              "mergePasses": 0
+            },
+            "totalPeakSlotsUpperBound": 22034,
+            "io": {
+              "inboxPages": 40,
+              "inboxBytes": 13012104,
+              "spillPages": 0,
+              "spillBytes": 0,
+              "rereadPages": 0,
+              "rereadBytes": 0,
+              "spillSqlWrites": 0,
+              "parquetPuts": 34,
+              "parquetBytes": 4625747,
+              "logicalIoRatio": 1
+            }
+          }
+        },
+        {
+          "lanes": 4,
+          "merge": {
+            "mode": "merge",
+            "ms": [
+              137.58,
+              134.85,
+              130.54
+            ],
+            "medianMs": 134.85,
+            "mutationsPerSec": 148313,
+            "maxPerLane": {
+              "inputSlots": 576,
+              "rowSlots": 2056,
+              "segmentBytes": 281188,
+              "scratchBytes": 5876822,
+              "mergePasses": 2
+            },
+            "totalPeakSlotsUpperBound": 8224,
+            "io": {
+              "inboxPages": 40,
+              "inboxBytes": 13012104,
+              "spillPages": 632,
+              "spillBytes": 26024760,
+              "rereadPages": 632,
+              "rereadBytes": 26024760,
+              "spillSqlWrites": 1264,
+              "parquetPuts": 36,
+              "parquetBytes": 4632890,
+              "logicalIoRatio": 3.95
+            }
+          },
+          "whole": {
+            "mode": "whole",
+            "ms": [
+              73.65,
+              70.64,
+              75.51
+            ],
+            "medianMs": 73.65,
+            "mutationsPerSec": 271555,
+            "maxPerLane": {
+              "inputSlots": 5000,
+              "rowSlots": 6928,
+              "segmentBytes": 281188,
+              "scratchBytes": 0,
+              "mergePasses": 0
+            },
+            "totalPeakSlotsUpperBound": 27712,
+            "io": {
+              "inboxPages": 40,
+              "inboxBytes": 13012104,
+              "spillPages": 0,
+              "spillBytes": 0,
+              "rereadPages": 0,
+              "rereadBytes": 0,
+              "spillSqlWrites": 0,
+              "parquetPuts": 36,
+              "parquetBytes": 4632890,
+              "logicalIoRatio": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

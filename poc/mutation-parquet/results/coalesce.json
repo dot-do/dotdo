@@ -1,0 +1,223 @@
+{
+  "node": "v26.9.0",
+  "runtime": "Local Miniflare, synthetic 100 streams × 50 edges, four namespaces",
+  "target": "https://schema.org.ai/Dataset",
+  "accounting": "Per query. GETs and bytes include source and reverse heads. stats.ranges and stats.bytes cover Parquet only.",
+  "checks": "Full rows, independent R2 GET counts, ETags, physical bytes and one-byte-under budget rejection passed.",
+  "initial": {
+    "sync": {
+      "written": 1,
+      "bytes": 53525,
+      "headBytes": 1666,
+      "scopes": 4
+    },
+    "all": {
+      "baseline": {
+        "rows": 5000,
+        "gets": 26,
+        "bytes": 66401,
+        "wholeFiles": 0,
+        "stats": {
+          "files": 1,
+          "groups": 20,
+          "selected": 20,
+          "ranges": 21,
+          "bytes": 53521,
+          "footerBytes": 17684,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 0,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11214
+        }
+      },
+      "coalesced": {
+        "rows": 5000,
+        "gets": 6,
+        "bytes": 66405,
+        "wholeFiles": 1,
+        "stats": {
+          "files": 1,
+          "groups": 20,
+          "selected": 20,
+          "ranges": 1,
+          "bytes": 53525,
+          "footerBytes": 17684,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 0,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11214
+        }
+      }
+    },
+    "restricted": {
+      "baseline": {
+        "rows": 1250,
+        "gets": 23,
+        "bytes": 57990,
+        "wholeFiles": 0,
+        "stats": {
+          "files": 1,
+          "groups": 20,
+          "selected": 20,
+          "ranges": 21,
+          "bytes": 53521,
+          "footerBytes": 17684,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 0,
+          "indexedScopes": 1,
+          "sourceHeads": 1,
+          "sourceHeadBytes": 2803
+        }
+      },
+      "coalesced": {
+        "rows": 1250,
+        "gets": 3,
+        "bytes": 57994,
+        "wholeFiles": 1,
+        "stats": {
+          "files": 1,
+          "groups": 20,
+          "selected": 20,
+          "ranges": 1,
+          "bytes": 53525,
+          "footerBytes": 17684,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 0,
+          "indexedScopes": 1,
+          "sourceHeads": 1,
+          "sourceHeadBytes": 2803
+        }
+      }
+    },
+    "verbMiss": {
+      "baseline": {
+        "rows": 0,
+        "gets": 6,
+        "bytes": 30564,
+        "wholeFiles": 0,
+        "stats": {
+          "files": 1,
+          "groups": 20,
+          "selected": 0,
+          "ranges": 1,
+          "bytes": 17684,
+          "footerBytes": 17684,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 0,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11214
+        }
+      },
+      "coalesced": {
+        "rows": 0,
+        "gets": 6,
+        "bytes": 66405,
+        "wholeFiles": 1,
+        "stats": {
+          "files": 1,
+          "groups": 20,
+          "selected": 0,
+          "ranges": 1,
+          "bytes": 53525,
+          "footerBytes": 17684,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 0,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11214
+        }
+      }
+    }
+  },
+  "tombstone": {
+    "pending": {
+      "baseline": {
+        "rows": 4999,
+        "gets": 28,
+        "bytes": 67980,
+        "wholeFiles": 0,
+        "stats": {
+          "files": 2,
+          "groups": 21,
+          "selected": 21,
+          "ranges": 23,
+          "bytes": 54693,
+          "footerBytes": 18512,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 1,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11621
+        }
+      },
+      "coalesced": {
+        "rows": 4999,
+        "gets": 8,
+        "bytes": 67984,
+        "wholeFiles": 1,
+        "stats": {
+          "files": 2,
+          "groups": 21,
+          "selected": 21,
+          "ranges": 3,
+          "bytes": 54697,
+          "footerBytes": 18512,
+          "reverseHeadBytes": 1666,
+          "pendingFiles": 1,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11621
+        }
+      }
+    },
+    "sync": {
+      "written": 1,
+      "bytes": 1301,
+      "headBytes": 1912,
+      "scopes": 1
+    },
+    "indexed": {
+      "baseline": {
+        "rows": 4999,
+        "gets": 28,
+        "bytes": 68351,
+        "wholeFiles": 0,
+        "stats": {
+          "files": 2,
+          "groups": 21,
+          "selected": 21,
+          "ranges": 23,
+          "bytes": 54818,
+          "footerBytes": 18598,
+          "reverseHeadBytes": 1912,
+          "pendingFiles": 0,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11621
+        }
+      },
+      "coalesced": {
+        "rows": 4999,
+        "gets": 7,
+        "bytes": 68359,
+        "wholeFiles": 2,
+        "stats": {
+          "files": 2,
+          "groups": 21,
+          "selected": 21,
+          "ranges": 2,
+          "bytes": 54826,
+          "footerBytes": 18598,
+          "reverseHeadBytes": 1912,
+          "pendingFiles": 0,
+          "indexedScopes": 4,
+          "sourceHeads": 4,
+          "sourceHeadBytes": 11621
+        }
+      }
+    }
+  }
+}

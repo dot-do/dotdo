@@ -1,0 +1,747 @@
+{
+  "assumptions": {
+    "share": 0.25,
+    "headroom": 0.2,
+    "slots": 2,
+    "holdSec": 1,
+    "bytesPerSec": 10000000,
+    "accountStartsPerMinute": 10,
+    "startsPerVerifiedExport": 1,
+    "callsPerExport": 1,
+    "databaseZipBytes": 1000000,
+    "mutationBytes": 700,
+    "meanChangesPerObjectSec": 0.001,
+    "hotShare": 0.1,
+    "hotTraffic": 0.8,
+    "hotSec": 60,
+    "coldSec": 900,
+    "logHours": 24,
+    "logZipBytesPerEvent": 400,
+    "r2GBMonth": 0.015,
+    "exportUSDPerMillion": 0
+  },
+  "reservedCallsSec": 0.8,
+  "startsPerMinute": 2,
+  "startBoundSec": 0.03333333,
+  "jobsSec": 0.03333333,
+  "stateCapacity": 0.03333333,
+  "exclusive": {
+    "reservedCallsSec": 3.2,
+    "startsPerMinute": 8,
+    "startBoundSec": 0.13333333,
+    "jobsSec": 0.13333333,
+    "stateCapacity": 0.13333333
+  },
+  "cases": [
+    {
+      "objects": 10,
+      "changesSec": 0.01,
+      "logGB": 0.018144,
+      "archive30dStorageUSD": 0.00027216,
+      "fixed": [
+        {
+          "fraction": 1,
+          "dirty": 10,
+          "minCycleSec": 300,
+          "exclusiveMinCycleSec": 75,
+          "changedOwnersSecAt60s": 0.16666667
+        },
+        {
+          "fraction": 0.1,
+          "dirty": 1,
+          "minCycleSec": 30,
+          "exclusiveMinCycleSec": 7.5,
+          "changedOwnersSecAt60s": 0.01666667
+        },
+        {
+          "fraction": 0.01,
+          "dirty": 1,
+          "minCycleSec": 30,
+          "exclusiveMinCycleSec": 7.5,
+          "changedOwnersSecAt60s": 0.01666667
+        }
+      ],
+      "rates": [
+        {
+          "changesSec": 0.0001,
+          "dirtyPercent60s": 0.05988418,
+          "demandSec": 0.00009981,
+          "fits": true
+        },
+        {
+          "changesSec": 0.01,
+          "dirtyPercent60s": 5.00420152,
+          "demandSec": 0.00834034,
+          "fits": true
+        },
+        {
+          "changesSec": 1,
+          "dirtyPercent60s": 76.27625757,
+          "demandSec": 0.1271271,
+          "fits": false
+        }
+      ],
+      "pollAll": {
+        "intervals": [
+          {
+            "count": 1,
+            "rate": 0.008,
+            "cadence": 300,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 9,
+            "rate": 0.00022222,
+            "cadence": 300,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 10000000,
+        "load": 1,
+        "requestedLoad": 5,
+        "requestedExportsSec": 0.16666667,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 4761.9047619,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.38895,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyState": {
+        "intervals": [
+          {
+            "count": 1,
+            "rate": 0.008,
+            "cadence": 60,
+            "dirty": 0.38121661,
+            "zip": 1000000
+          },
+          {
+            "count": 9,
+            "rate": 0.00022222,
+            "cadence": 900,
+            "dirty": 0.18126925,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.0081663,
+        "startsPerMinute": 0.48997816,
+        "bytesSec": 8166.30260578,
+        "latestBytes": 10000000,
+        "load": 0.24498908,
+        "requestedLoad": 0.24498908,
+        "requestedExportsSec": 0.0081663,
+        "nominalLogWindowFits": null,
+        "transferredGB": 21.16705635,
+        "amplification": 1166.61465797,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.09540175,
+        "r2RetainEverySnapshot30dUSD": 0.4127576
+      },
+      "dirtyWithLog": {
+        "intervals": [
+          {
+            "count": 1,
+            "rate": 0.008,
+            "cadence": 60,
+            "dirty": 0.38121661,
+            "zip": 1276791.65066965
+          },
+          {
+            "count": 9,
+            "rate": 0.00022222,
+            "cadence": 900,
+            "dirty": 0.18126925,
+            "zip": 1008041.33244529
+          }
+        ],
+        "exportsSec": 0.0081663,
+        "startsPerMinute": 0.48997816,
+        "bytesSec": 9939.50530596,
+        "latestBytes": 10349163.64267727,
+        "load": 0.24498908,
+        "requestedLoad": 0.24498908,
+        "requestedExportsSec": 0.0081663,
+        "nominalLogWindowFits": true,
+        "transferredGB": 25.76319775,
+        "amplification": 1419.92932942,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.09540699,
+        "r2RetainEverySnapshot30dUSD": 0.48169972
+      }
+    },
+    {
+      "objects": 100,
+      "changesSec": 0.1,
+      "logGB": 0.18144,
+      "archive30dStorageUSD": 0.0027216,
+      "fixed": [
+        {
+          "fraction": 1,
+          "dirty": 100,
+          "minCycleSec": 3000,
+          "exclusiveMinCycleSec": 750,
+          "changedOwnersSecAt60s": 1.66666667
+        },
+        {
+          "fraction": 0.1,
+          "dirty": 10,
+          "minCycleSec": 300,
+          "exclusiveMinCycleSec": 75,
+          "changedOwnersSecAt60s": 0.16666667
+        },
+        {
+          "fraction": 0.01,
+          "dirty": 1,
+          "minCycleSec": 30,
+          "exclusiveMinCycleSec": 7.5,
+          "changedOwnersSecAt60s": 0.01666667
+        }
+      ],
+      "rates": [
+        {
+          "changesSec": 0.001,
+          "dirtyPercent60s": 0.05988418,
+          "demandSec": 0.00099807,
+          "fits": true
+        },
+        {
+          "changesSec": 0.1,
+          "dirtyPercent60s": 5.00420152,
+          "demandSec": 0.08340336,
+          "fits": false
+        },
+        {
+          "changesSec": 10,
+          "dirtyPercent60s": 76.27625757,
+          "demandSec": 1.27127096,
+          "fits": false
+        }
+      ],
+      "pollAll": {
+        "intervals": [
+          {
+            "count": 10,
+            "rate": 0.008,
+            "cadence": 3000,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 90,
+            "rate": 0.00022222,
+            "cadence": 3000,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 100000000,
+        "load": 1,
+        "requestedLoad": 50,
+        "requestedExportsSec": 1.66666667,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 476.19047619,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.3903,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyState": {
+        "intervals": [
+          {
+            "count": 10,
+            "rate": 0.008,
+            "cadence": 426.7207891,
+            "dirty": 0.96708301,
+            "zip": 1000000
+          },
+          {
+            "count": 90,
+            "rate": 0.00022222,
+            "cadence": 6400.81183644,
+            "dirty": 0.75886604,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 100000000,
+        "load": 1,
+        "requestedLoad": 2.44989078,
+        "requestedExportsSec": 0.08166303,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 476.19047619,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.3903,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyWithLog": {
+        "intervals": [
+          {
+            "count": 10,
+            "rate": 0.008,
+            "cadence": 426.7207891,
+            "dirty": 0.96708301,
+            "zip": 1276526.4782914
+          },
+          {
+            "count": 90,
+            "rate": 0.00022222,
+            "cadence": 6400.81183644,
+            "dirty": 0.75886604,
+            "zip": 1007860.79058462
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 39684.16595806,
+        "latestBytes": 103472735.93552938,
+        "load": 1,
+        "requestedLoad": 2.44989078,
+        "requestedExportsSec": 0.08166303,
+        "nominalLogWindowFits": true,
+        "transferredGB": 102.86135816,
+        "amplification": 566.91665654,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.39035209,
+        "r2RetainEverySnapshot30dUSD": 1.93172037
+      }
+    },
+    {
+      "objects": 1000,
+      "changesSec": 1,
+      "logGB": 1.8144,
+      "archive30dStorageUSD": 0.027216,
+      "fixed": [
+        {
+          "fraction": 1,
+          "dirty": 1000,
+          "minCycleSec": 30000,
+          "exclusiveMinCycleSec": 7500,
+          "changedOwnersSecAt60s": 16.66666667
+        },
+        {
+          "fraction": 0.1,
+          "dirty": 100,
+          "minCycleSec": 3000,
+          "exclusiveMinCycleSec": 750,
+          "changedOwnersSecAt60s": 1.66666667
+        },
+        {
+          "fraction": 0.01,
+          "dirty": 10,
+          "minCycleSec": 300,
+          "exclusiveMinCycleSec": 75,
+          "changedOwnersSecAt60s": 0.16666667
+        }
+      ],
+      "rates": [
+        {
+          "changesSec": 0.01,
+          "dirtyPercent60s": 0.05988418,
+          "demandSec": 0.0099807,
+          "fits": true
+        },
+        {
+          "changesSec": 1,
+          "dirtyPercent60s": 5.00420152,
+          "demandSec": 0.83403359,
+          "fits": false
+        },
+        {
+          "changesSec": 100,
+          "dirtyPercent60s": 76.27625757,
+          "demandSec": 12.71270959,
+          "fits": false
+        }
+      ],
+      "pollAll": {
+        "intervals": [
+          {
+            "count": 100,
+            "rate": 0.008,
+            "cadence": 30000,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 900,
+            "rate": 0.00022222,
+            "cadence": 30000,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 1000000000,
+        "load": 1,
+        "requestedLoad": 500,
+        "requestedExportsSec": 16.66666667,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 47.61904762,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.4038,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyState": {
+        "intervals": [
+          {
+            "count": 100,
+            "rate": 0.008,
+            "cadence": 4799.99979744,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 900,
+            "rate": 0.00022222,
+            "cadence": 71999.99696155,
+            "dirty": 0.99999989,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 1000000000,
+        "load": 1,
+        "requestedLoad": 24.49890782,
+        "requestedExportsSec": 0.81663026,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 47.61904762,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.4038,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyWithLog": {
+        "intervals": [
+          {
+            "count": 100,
+            "rate": 0.008,
+            "cadence": 4799.99979744,
+            "dirty": 1,
+            "zip": 1276480
+          },
+          {
+            "count": 900,
+            "rate": 0.00022222,
+            "cadence": 71999.99696155,
+            "dirty": 0.99999989,
+            "zip": 1007680.00072023
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 39189.33357866,
+        "latestBytes": 1034560000.648203,
+        "load": 1,
+        "requestedLoad": 24.49890782,
+        "requestedExportsSec": 0.81663026,
+        "nominalLogWindowFits": true,
+        "transferredGB": 101.57875264,
+        "amplification": 55.98476226,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.4043184,
+        "r2RetainEverySnapshot30dUSD": 1.91248129
+      }
+    },
+    {
+      "objects": 10000,
+      "changesSec": 10,
+      "logGB": 18.144,
+      "archive30dStorageUSD": 0.27216,
+      "fixed": [
+        {
+          "fraction": 1,
+          "dirty": 10000,
+          "minCycleSec": 300000,
+          "exclusiveMinCycleSec": 75000,
+          "changedOwnersSecAt60s": 166.66666667
+        },
+        {
+          "fraction": 0.1,
+          "dirty": 1000,
+          "minCycleSec": 30000,
+          "exclusiveMinCycleSec": 7500,
+          "changedOwnersSecAt60s": 16.66666667
+        },
+        {
+          "fraction": 0.01,
+          "dirty": 100,
+          "minCycleSec": 3000,
+          "exclusiveMinCycleSec": 750,
+          "changedOwnersSecAt60s": 1.66666667
+        }
+      ],
+      "rates": [
+        {
+          "changesSec": 0.1,
+          "dirtyPercent60s": 0.05988418,
+          "demandSec": 0.09980697,
+          "fits": false
+        },
+        {
+          "changesSec": 10,
+          "dirtyPercent60s": 5.00420152,
+          "demandSec": 8.34033587,
+          "fits": false
+        },
+        {
+          "changesSec": 1000,
+          "dirtyPercent60s": 76.27625757,
+          "demandSec": 127.12709595,
+          "fits": false
+        }
+      ],
+      "pollAll": {
+        "intervals": [
+          {
+            "count": 1000,
+            "rate": 0.008,
+            "cadence": 300000,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 9000,
+            "rate": 0.00022222,
+            "cadence": 300000,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 10000000000,
+        "load": 1,
+        "requestedLoad": 5000,
+        "requestedExportsSec": 166.66666667,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 4.76190476,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.5388,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyState": {
+        "intervals": [
+          {
+            "count": 1000,
+            "rate": 0.008,
+            "cadence": 48000,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 9000,
+            "rate": 0.00022222,
+            "cadence": 720000,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 10000000000,
+        "load": 1,
+        "requestedLoad": 244.98907817,
+        "requestedExportsSec": 8.16630261,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 4.76190476,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.5388,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyWithLog": {
+        "intervals": [
+          {
+            "count": 1000,
+            "rate": 0.008,
+            "cadence": 48000,
+            "dirty": 1,
+            "zip": 1276480
+          },
+          {
+            "count": 9000,
+            "rate": 0.00022222,
+            "cadence": 720000,
+            "dirty": 1,
+            "zip": 1007680
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 39189.33333333,
+        "latestBytes": 10345600000,
+        "load": 1,
+        "requestedLoad": 244.98907817,
+        "requestedExportsSec": 8.16630261,
+        "nominalLogWindowFits": false,
+        "transferredGB": 101.578752,
+        "amplification": 5.59847619,
+        "exportUSD": 0,
+        "r2LatestUSD": 0.543984,
+        "r2RetainEverySnapshot30dUSD": 1.91248128
+      }
+    },
+    {
+      "objects": 100000,
+      "changesSec": 100,
+      "logGB": 181.44,
+      "archive30dStorageUSD": 2.7216,
+      "fixed": [
+        {
+          "fraction": 1,
+          "dirty": 100000,
+          "minCycleSec": 3000000,
+          "exclusiveMinCycleSec": 750000,
+          "changedOwnersSecAt60s": 1666.66666667
+        },
+        {
+          "fraction": 0.1,
+          "dirty": 10000,
+          "minCycleSec": 300000,
+          "exclusiveMinCycleSec": 75000,
+          "changedOwnersSecAt60s": 166.66666667
+        },
+        {
+          "fraction": 0.01,
+          "dirty": 1000,
+          "minCycleSec": 30000,
+          "exclusiveMinCycleSec": 7500,
+          "changedOwnersSecAt60s": 16.66666667
+        }
+      ],
+      "rates": [
+        {
+          "changesSec": 1,
+          "dirtyPercent60s": 0.05988418,
+          "demandSec": 0.99806974,
+          "fits": false
+        },
+        {
+          "changesSec": 100,
+          "dirtyPercent60s": 5.00420152,
+          "demandSec": 83.40335865,
+          "fits": false
+        },
+        {
+          "changesSec": 10000,
+          "dirtyPercent60s": 76.27625757,
+          "demandSec": 1271.27095949,
+          "fits": false
+        }
+      ],
+      "pollAll": {
+        "intervals": [
+          {
+            "count": 10000,
+            "rate": 0.008,
+            "cadence": 3000000,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 90000,
+            "rate": 0.00022222,
+            "cadence": 3000000,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 100000000000,
+        "load": 1,
+        "requestedLoad": 50000,
+        "requestedExportsSec": 1666.66666667,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 0.47619048,
+        "exportUSD": 0,
+        "r2LatestUSD": 1.8888,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyState": {
+        "intervals": [
+          {
+            "count": 10000,
+            "rate": 0.008,
+            "cadence": 480000,
+            "dirty": 1,
+            "zip": 1000000
+          },
+          {
+            "count": 90000,
+            "rate": 0.00022222,
+            "cadence": 7200000,
+            "dirty": 1,
+            "zip": 1000000
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 33333.33333333,
+        "latestBytes": 100000000000,
+        "load": 1,
+        "requestedLoad": 2449.89078174,
+        "requestedExportsSec": 81.66302606,
+        "nominalLogWindowFits": null,
+        "transferredGB": 86.4,
+        "amplification": 0.47619048,
+        "exportUSD": 0,
+        "r2LatestUSD": 1.8888,
+        "r2RetainEverySnapshot30dUSD": 1.6848
+      },
+      "dirtyWithLog": {
+        "intervals": [
+          {
+            "count": 10000,
+            "rate": 0.008,
+            "cadence": 480000,
+            "dirty": 1,
+            "zip": 1276480
+          },
+          {
+            "count": 90000,
+            "rate": 0.00022222,
+            "cadence": 7200000,
+            "dirty": 1,
+            "zip": 1007680
+          }
+        ],
+        "exportsSec": 0.03333333,
+        "startsPerMinute": 2,
+        "bytesSec": 39189.33333333,
+        "latestBytes": 103456000000,
+        "load": 1,
+        "requestedLoad": 2449.89078174,
+        "requestedExportsSec": 81.66302606,
+        "nominalLogWindowFits": false,
+        "transferredGB": 101.578752,
+        "amplification": 0.55984762,
+        "exportUSD": 0,
+        "r2LatestUSD": 1.94064,
+        "r2RetainEverySnapshot30dUSD": 1.91248128
+      }
+    }
+  ]
+}

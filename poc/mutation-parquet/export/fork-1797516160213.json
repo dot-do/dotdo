@@ -1,0 +1,105 @@
+{
+  "start": "2026-12-17T13:56:40.583Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 7,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "calls": [
+    {
+      "label": "bookmarkA",
+      "ageMs": 100592,
+      "status": 200,
+      "bytes": 17166,
+      "ms": 1074,
+      "sameBookmark": true,
+      "sameContent": true,
+      "walBytes": 12392
+    },
+    {
+      "label": "bookmarkB",
+      "ageMs": 81027,
+      "status": 200,
+      "bytes": 21286,
+      "ms": 803,
+      "sameBookmark": true,
+      "sameContent": true,
+      "walBytes": 16512
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 102588,
+      "status": 400,
+      "codes": [
+        null
+      ]
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 120302,
+      "status": 400,
+      "codes": [
+        null
+      ]
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 202850,
+      "status": 400,
+      "codes": [
+        null
+      ]
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 229511,
+      "status": 400,
+      "codes": [
+        null
+      ]
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 260206,
+      "status": 400,
+      "codes": [
+        null
+      ]
+    },
+    {
+      "label": "timestamp",
+      "ageMs": 305933,
+      "status": 400,
+      "codes": [
+        null
+      ]
+    }
+  ],
+  "verified": {
+    "bookmarkA": {
+      "rows": 3,
+      "sha256": "2c3d65fc296baf6538746ff8c94757094f623cc1530ee476c4325165c92cde8d"
+    },
+    "bookmarkB": {
+      "rows": 3,
+      "sha256": "db3532eccd9cc04f400aa8fc10b8a2d486566bb8ee976b5ed672d9c48fe84752"
+    }
+  },
+  "cuts": {
+    "a": 1797515850908,
+    "timestamp": "2026-12-17T13:57:47.000Z",
+    "b": 1797515871621
+  },
+  "branch": {
+    "from": "bookmarkA",
+    "separateObject": true,
+    "sourceUnchanged": true,
+    "before": "2c3d65fc296baf6538746ff8c94757094f623cc1530ee476c4325165c92cde8d",
+    "after": "10f0c0153285c30f5aae2d22d4e9b33eed63b10e816ce4f4a0578c79ae423aac",
+    "source": "db3532eccd9cc04f400aa8fc10b8a2d486566bb8ee976b5ed672d9c48fe84752"
+  },
+  "ok": false,
+  "failure": "At least one historical export unavailable",
+  "end": "2026-12-17T14:02:40.213Z"
+}

@@ -1,0 +1,109 @@
+{
+  "node": "v26.9.0",
+  "trials": [
+    {
+      "packed": false,
+      "owners": 100,
+      "batch": 50,
+      "count": 5000,
+      "intakeMs": 460,
+      "sourcePublishMs": 113,
+      "syncMs": 58,
+      "sourcePerSec": 8718,
+      "throughReversePerSec": 7916,
+      "sourceBytes": 1547731,
+      "reverseBytes": 59131,
+      "writerSqliteBytesAfterEdit": 4431872
+    },
+    {
+      "packed": true,
+      "owners": 100,
+      "batch": 50,
+      "count": 5000,
+      "intakeMs": 205,
+      "sourcePublishMs": 84,
+      "syncMs": 59,
+      "sourcePerSec": 17290,
+      "throughReversePerSec": 14369,
+      "sourceBytes": 1547745,
+      "reverseBytes": 59131,
+      "writerSqliteBytesAfterEdit": 3407872,
+      "bulkProjectorSqlWrites": 202,
+      "edit": {
+        "mutations": 50,
+        "projectorIntakeWrites": 2,
+        "projectorPublishWrites": 1
+      }
+    },
+    {
+      "packed": false,
+      "owners": 10,
+      "batch": 100,
+      "count": 5000,
+      "intakeMs": 311,
+      "sourcePublishMs": 121,
+      "syncMs": 59,
+      "sourcePerSec": 11575,
+      "throughReversePerSec": 10187,
+      "sourceBytes": 1631924,
+      "reverseBytes": 72145,
+      "writerSqliteBytesAfterEdit": 4505600
+    },
+    {
+      "packed": true,
+      "owners": 10,
+      "batch": 100,
+      "count": 5000,
+      "intakeMs": 106,
+      "sourcePublishMs": 93,
+      "syncMs": 59,
+      "sourcePerSec": 25092,
+      "throughReversePerSec": 19389,
+      "sourceBytes": 1631942,
+      "reverseBytes": 72145,
+      "writerSqliteBytesAfterEdit": 3461120,
+      "bulkProjectorSqlWrites": 102,
+      "edit": {
+        "mutations": 100,
+        "projectorIntakeWrites": 2,
+        "projectorPublishWrites": 1
+      }
+    },
+    {
+      "packed": false,
+      "owners": 10,
+      "batch": 500,
+      "count": 5000,
+      "intakeMs": 266,
+      "sourcePublishMs": 129,
+      "syncMs": 58,
+      "sourcePerSec": 12656,
+      "throughReversePerSec": 11032,
+      "sourceBytes": 1631924,
+      "reverseBytes": 72145,
+      "writerSqliteBytesAfterEdit": 4550656
+    },
+    {
+      "packed": true,
+      "owners": 10,
+      "batch": 500,
+      "count": 5000,
+      "intakeMs": 91,
+      "sourcePublishMs": 107,
+      "syncMs": 68,
+      "sourcePerSec": 25283,
+      "throughReversePerSec": 18816,
+      "sourceBytes": 1631942,
+      "reverseBytes": 72145,
+      "writerSqliteBytesAfterEdit": 3719168,
+      "bulkProjectorSqlWrites": 22,
+      "edit": {
+        "mutations": 500,
+        "projectorIntakeWrites": 2,
+        "projectorPublishWrites": 1
+      }
+    }
+  ],
+  "timing": "One local run each. Source through R2 head, then independent reverse scan. Verification and edit outside timer.",
+  "meter": "Packed projector cursor writes only. Excludes source SQL, future log retirement and any reads."
+}

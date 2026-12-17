@@ -1,0 +1,161 @@
+{
+  "node": "v26.9.0",
+  "cpu": "Apple M3 Ultra",
+  "runtime": "Local Miniflare with one workerd process per lane",
+  "timing": "Unordered SQLite owner pages to final Snappy Parquet PUTs. Sorting timed in both paths. RPC includes source reads, sort, transport and decode. One warm-up then three runs per mode. Staging and verification excluded.",
+  "checks": "Rejected missing owner, incomplete cut, duplicate position and wrong prefix. All ordered file hashes matched both baseline paths. Final readback matched full oracle.",
+  "trials": [
+    {
+      "count": 5000,
+      "owners": 100,
+      "perOwner": 50,
+      "lanes": 1,
+      "parquetPuts": 9,
+      "parquetBytes": 1106069,
+      "rpc": {
+        "ms": [
+          71.72,
+          88.14,
+          92.68
+        ],
+        "medianMs": 88.14,
+        "peakWriterInputRows": 50,
+        "peakWriterRowSlots": 1983,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 3241082,
+        "scratchWrites": 0,
+        "sourceCalls": 100,
+        "sourceResponseBytes": 3241082
+      },
+      "local": {
+        "ms": [
+          141.5,
+          73.62,
+          67.44
+        ],
+        "medianMs": 73.62,
+        "peakWriterInputRows": 50,
+        "peakWriterRowSlots": 1983,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 3241082,
+        "scratchWrites": 0,
+        "sourceCalls": 0,
+        "sourceResponseBytes": 0
+      }
+    },
+    {
+      "count": 5000,
+      "owners": 100,
+      "perOwner": 50,
+      "lanes": 4,
+      "parquetPuts": 12,
+      "parquetBytes": 1109379,
+      "rpc": {
+        "ms": [
+          24.84,
+          23.62,
+          27.1
+        ],
+        "medianMs": 24.84,
+        "peakWriterInputRows": 50,
+        "peakWriterRowSlots": 1983,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 3241082,
+        "scratchWrites": 0,
+        "sourceCalls": 100,
+        "sourceResponseBytes": 3241082
+      },
+      "local": {
+        "ms": [
+          18.77,
+          18.71,
+          19.67
+        ],
+        "medianMs": 18.77,
+        "peakWriterInputRows": 50,
+        "peakWriterRowSlots": 1983,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 3241082,
+        "scratchWrites": 0,
+        "sourceCalls": 0,
+        "sourceResponseBytes": 0
+      }
+    },
+    {
+      "count": 20000,
+      "owners": 100,
+      "perOwner": 200,
+      "lanes": 1,
+      "parquetPuts": 34,
+      "parquetBytes": 4625747,
+      "rpc": {
+        "ms": [
+          316.43,
+          271.58,
+          269.83
+        ],
+        "medianMs": 271.58,
+        "peakWriterInputRows": 200,
+        "peakWriterRowSlots": 2234,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 13012164,
+        "scratchWrites": 0,
+        "sourceCalls": 100,
+        "sourceResponseBytes": 13012164
+      },
+      "local": {
+        "ms": [
+          232.72,
+          256.18,
+          243.79
+        ],
+        "medianMs": 243.79,
+        "peakWriterInputRows": 200,
+        "peakWriterRowSlots": 2234,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 13012164,
+        "scratchWrites": 0,
+        "sourceCalls": 0,
+        "sourceResponseBytes": 0
+      }
+    },
+    {
+      "count": 20000,
+      "owners": 100,
+      "perOwner": 200,
+      "lanes": 4,
+      "parquetPuts": 36,
+      "parquetBytes": 4632890,
+      "rpc": {
+        "ms": [
+          98.93,
+          94.85,
+          86.9
+        ],
+        "medianMs": 94.85,
+        "peakWriterInputRows": 200,
+        "peakWriterRowSlots": 2128,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 13012164,
+        "scratchWrites": 0,
+        "sourceCalls": 100,
+        "sourceResponseBytes": 13012164
+      },
+      "local": {
+        "ms": [
+          92.27,
+          73.71,
+          71.57
+        ],
+        "medianMs": 73.71,
+        "peakWriterInputRows": 200,
+        "peakWriterRowSlots": 2128,
+        "sqliteReads": 100,
+        "sqlitePayloadBytes": 13012164,
+        "scratchWrites": 0,
+        "sourceCalls": 0,
+        "sourceResponseBytes": 0
+      }
+    }
+  ]
+}

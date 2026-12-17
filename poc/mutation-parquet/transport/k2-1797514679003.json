@@ -1,0 +1,86 @@
+{
+  "started": "2026-12-17T13:36:52.867Z",
+  "checkProduce": false,
+  "binding": true,
+  "shardedOnly": false,
+  "rows": 5000,
+  "width": 500,
+  "rowBytes": 700,
+  "http": {
+    "list 200": 2,
+    "create 200": 4,
+    "delete 200": 4
+  },
+  "failures": [],
+  "runs": [
+    {
+      "streams": 4,
+      "accepted": 15000,
+      "verified": 0,
+      "acked": 0,
+      "cleanup": {
+        "absent": true,
+        "created": 4,
+        "deleted": 4,
+        "unauthorizedStatus": 403,
+        "requests": 6,
+        "workerAbsent": true
+      },
+      "sends": [
+        {
+          "colo": "CMH",
+          "streams": 1,
+          "lanes": 1,
+          "width": 500,
+          "accepted": 5000,
+          "elapsedMs": 5764,
+          "acceptedPerSec": 867,
+          "sendMs": {
+            "samples": 10,
+            "p50": 492,
+            "p95": 1208,
+            "p99": 1208,
+            "max": 1208
+          },
+          "clientMs": 6032
+        },
+        {
+          "colo": "CMH",
+          "streams": 1,
+          "lanes": 4,
+          "width": 500,
+          "accepted": 5000,
+          "elapsedMs": 1752,
+          "acceptedPerSec": 2854,
+          "sendMs": {
+            "samples": 10,
+            "p50": 532,
+            "p95": 788,
+            "p99": 788,
+            "max": 788
+          },
+          "clientMs": 1982
+        },
+        {
+          "colo": "CMH",
+          "streams": 4,
+          "lanes": 4,
+          "width": 500,
+          "accepted": 5000,
+          "elapsedMs": 2073,
+          "acceptedPerSec": 2412,
+          "sendMs": {
+            "samples": 10,
+            "p50": 508,
+            "p95": 1287,
+            "p99": 1287,
+            "max": 1287
+          },
+          "clientMs": 2265
+        }
+      ]
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-17T13:37:59.003Z"
+}

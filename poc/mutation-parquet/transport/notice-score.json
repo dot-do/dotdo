@@ -1,0 +1,180 @@
+{
+  "rates": {
+    "raw": {
+      "ndjson": 33648000,
+      "tagged": 35568000,
+      "perSec": 10681,
+      "trialRates": [
+        8721,
+        13777
+      ],
+      "sendMs": 1606,
+      "throughResponseMs": 1606,
+      "putMs": null,
+      "fileLagMs": 24876
+    },
+    "ref": {
+      "ndjson": 3420,
+      "tagged": 3900,
+      "perSec": 15233,
+      "trialRates": [
+        14423,
+        16140
+      ],
+      "sendMs": 711,
+      "throughResponseMs": 1260,
+      "putMs": 540,
+      "fileLagMs": 26366
+    }
+  },
+  "taggedRatio": 9120,
+  "byteRatio": 9838.59649123,
+  "baseline": 0.04907,
+  "compact": 0.028294,
+  "cases": [
+    {
+      "n": 100,
+      "days": 0,
+      "extraCpuMs": 0,
+      "transport": 0.0001995,
+      "operations": 0.0486,
+      "storage": 0,
+      "cpu": 0,
+      "total": 0.0487995,
+      "vsRaw": 1.00554309,
+      "vsCompact": 0.57980102
+    },
+    {
+      "n": 100,
+      "days": 1,
+      "extraCpuMs": 25,
+      "transport": 0.0001995,
+      "operations": 0.0486,
+      "storage": 0.0003505,
+      "cpu": 0.005,
+      "total": 0.05415,
+      "vsRaw": 0.90618652,
+      "vsCompact": 0.52251154
+    },
+    {
+      "n": 100,
+      "days": 30,
+      "extraCpuMs": 25,
+      "transport": 0.0001995,
+      "operations": 0.0486,
+      "storage": 0.010515,
+      "cpu": 0.005,
+      "total": 0.0643145,
+      "vsRaw": 0.76296947,
+      "vsCompact": 0.4399319
+    },
+    {
+      "n": 500,
+      "days": 0,
+      "extraCpuMs": 0,
+      "transport": 0.0000399,
+      "operations": 0.00972,
+      "storage": 0,
+      "cpu": 0,
+      "total": 0.0097599,
+      "vsRaw": 5.02771545,
+      "vsCompact": 2.89900511
+    },
+    {
+      "n": 500,
+      "days": 1,
+      "extraCpuMs": 25,
+      "transport": 0.0000399,
+      "operations": 0.00972,
+      "storage": 0.0003505,
+      "cpu": 0.001,
+      "total": 0.0111104,
+      "vsRaw": 4.41658266,
+      "vsCompact": 2.54662298
+    },
+    {
+      "n": 500,
+      "days": 30,
+      "extraCpuMs": 25,
+      "transport": 0.0000399,
+      "operations": 0.00972,
+      "storage": 0.010515,
+      "cpu": 0.001,
+      "total": 0.0212749,
+      "vsRaw": 2.30647383,
+      "vsCompact": 1.32992399
+    },
+    {
+      "n": 1500,
+      "days": 0,
+      "extraCpuMs": 0,
+      "transport": 0.0000133,
+      "operations": 0.00324,
+      "storage": 0,
+      "cpu": 0,
+      "total": 0.0032533,
+      "vsRaw": 15.08314634,
+      "vsCompact": 8.69701534
+    },
+    {
+      "n": 1500,
+      "days": 1,
+      "extraCpuMs": 25,
+      "transport": 0.0000133,
+      "operations": 0.00324,
+      "storage": 0.0003505,
+      "cpu": 0.00033333,
+      "total": 0.00393713,
+      "vsRaw": 12.46338283,
+      "vsCompact": 7.18644699
+    },
+    {
+      "n": 1500,
+      "days": 30,
+      "extraCpuMs": 25,
+      "transport": 0.0000133,
+      "operations": 0.00324,
+      "storage": 0.010515,
+      "cpu": 0.00033333,
+      "total": 0.01410163,
+      "vsRaw": 3.47973875,
+      "vsCompact": 2.00643424
+    },
+    {
+      "n": 4000,
+      "days": 0,
+      "extraCpuMs": 0,
+      "transport": 0.00000499,
+      "operations": 0.001215,
+      "storage": 0,
+      "cpu": 0,
+      "total": 0.00121999,
+      "vsRaw": 40.22172358,
+      "vsCompact": 23.1920409
+    },
+    {
+      "n": 4000,
+      "days": 1,
+      "extraCpuMs": 25,
+      "transport": 0.00000499,
+      "operations": 0.001215,
+      "storage": 0.0003505,
+      "cpu": 0.000125,
+      "total": 0.00169549,
+      "vsRaw": 28.94152862,
+      "vsCompact": 16.68782577
+    },
+    {
+      "n": 4000,
+      "days": 30,
+      "extraCpuMs": 25,
+      "transport": 0.00000499,
+      "operations": 0.001215,
+      "storage": 0.010515,
+      "cpu": 0.000125,
+      "total": 0.01185999,
+      "vsRaw": 4.13744112,
+      "vsCompact": 2.38566862
+    }
+  ]
+}

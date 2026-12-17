@@ -1,0 +1,1507 @@
+{
+  "started": "2026-12-17T13:27:38.303Z",
+  "writer": "Packed",
+  "buckets": 1,
+  "projectorSha256": "01f3fcd28bf2d75b6460a1796ece8e09ddaad77ea026534e218ad38239c756aa",
+  "countsAllRows": false,
+  "bundleSha256": "2af40beb243a2eb5441600231e0d1b1f977d2d6f988c30f2397a66be653f38b9",
+  "policy": {
+    "defaults": {
+      "maxDeltas": 4,
+      "compactRatio": 0.25,
+      "reverseEdges": "global",
+      "reverseMinRows": 1
+    },
+    "namespaces": {},
+    "reverse": {
+      "buckets": 4,
+      "maxDeltas": 4,
+      "compactRatio": 0.25
+    }
+  },
+  "mode": "inline",
+  "runs": [
+    {
+      "id": "G0",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 367.1693749999977,
+      "intakePerSecond": 40853.080407373556,
+      "wallMs": 3406.3121249999967,
+      "throughIndexPerSecond": 4403.5894097637965,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 20,
+          "timings": [
+            106,
+            107,
+            119,
+            122,
+            131,
+            134,
+            152,
+            180,
+            84,
+            97
+          ],
+          "groupMs": 203,
+          "clientMsIncludingVerification": 251
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 20,
+          "timings": [
+            79,
+            84,
+            86,
+            86,
+            88,
+            91,
+            94,
+            99,
+            77,
+            86
+          ],
+          "groupMs": 170,
+          "clientMsIncludingVerification": 307
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            85,
+            86,
+            101,
+            103,
+            107,
+            107,
+            108,
+            117,
+            77,
+            87
+          ],
+          "groupMs": 173,
+          "clientMsIncludingVerification": 307
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 22,
+          "timings": [
+            83,
+            91,
+            106,
+            109,
+            120,
+            129,
+            133,
+            164,
+            86,
+            110
+          ],
+          "groupMs": 201,
+          "clientMsIncludingVerification": 250
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 22,
+          "timings": [
+            100,
+            118,
+            122,
+            141,
+            147,
+            166,
+            170,
+            174,
+            84,
+            77
+          ],
+          "groupMs": 195,
+          "clientMsIncludingVerification": 241
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            81,
+            84,
+            85,
+            90,
+            92,
+            95,
+            98,
+            114,
+            89,
+            141
+          ],
+          "groupMs": 225,
+          "clientMsIncludingVerification": 366
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            121,
+            144,
+            145,
+            145,
+            147,
+            147,
+            168,
+            172,
+            86,
+            83
+          ],
+          "groupMs": 227,
+          "clientMsIncludingVerification": 280
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            107,
+            126,
+            128,
+            133,
+            136,
+            155,
+            156,
+            159,
+            76,
+            79
+          ],
+          "groupMs": 205,
+          "clientMsIncludingVerification": 258
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            104,
+            123,
+            126,
+            152,
+            160,
+            172,
+            177,
+            184,
+            91,
+            72
+          ],
+          "groupMs": 195,
+          "clientMsIncludingVerification": 240
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            102,
+            108,
+            128,
+            134,
+            145,
+            154,
+            156,
+            159,
+            79,
+            73
+          ],
+          "groupMs": 181,
+          "clientMsIncludingVerification": 234
+        }
+      ],
+      "commit": {
+        "colo": "ORD",
+        "publishMs": 1163,
+        "indexMs": 1747,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183746,
+          "inlineBytes": 0
+        },
+        "clientMsIncludingVerification": 3039
+      },
+      "verification": {
+        "colo": "ORD",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 1564,
+        "ranges": 60,
+        "parquetBytes": 183062,
+        "clientMsIncludingVerification": 3766
+      }
+    },
+    {
+      "id": "H0",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "inline": true,
+      "count": 15000,
+      "intakeMs": 319.616875000007,
+      "intakePerSecond": 46931.18909944812,
+      "wallMs": 1931.0120000000024,
+      "throughIndexPerSecond": 7767.947583961146,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            85,
+            112,
+            113,
+            113,
+            114,
+            118,
+            119,
+            144,
+            73,
+            122
+          ],
+          "groupMs": 207,
+          "clientMsIncludingVerification": 249
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 21,
+          "timings": [
+            80,
+            103,
+            129,
+            156,
+            158,
+            80,
+            160,
+            162,
+            169,
+            87
+          ],
+          "groupMs": 190,
+          "clientMsIncludingVerification": 239
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            103,
+            117,
+            119,
+            139,
+            149,
+            157,
+            159,
+            72,
+            175,
+            74
+          ],
+          "groupMs": 191,
+          "clientMsIncludingVerification": 259
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            81,
+            85,
+            87,
+            89,
+            92,
+            94,
+            100,
+            102,
+            68,
+            92
+          ],
+          "groupMs": 177,
+          "clientMsIncludingVerification": 315
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            99,
+            108,
+            131,
+            133,
+            137,
+            162,
+            165,
+            67,
+            182,
+            94
+          ],
+          "groupMs": 193,
+          "clientMsIncludingVerification": 248
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            73,
+            74,
+            82,
+            88,
+            88,
+            93,
+            99,
+            100,
+            80,
+            105
+          ],
+          "groupMs": 179,
+          "clientMsIncludingVerification": 319
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            101,
+            108,
+            116,
+            127,
+            130,
+            139,
+            148,
+            169,
+            74,
+            90
+          ],
+          "groupMs": 198,
+          "clientMsIncludingVerification": 247
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 21,
+          "timings": [
+            98,
+            115,
+            116,
+            118,
+            125,
+            142,
+            143,
+            163,
+            73,
+            91
+          ],
+          "groupMs": 189,
+          "clientMsIncludingVerification": 232
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            119,
+            134,
+            136,
+            141,
+            158,
+            173,
+            177,
+            180,
+            84,
+            84
+          ],
+          "groupMs": 218,
+          "clientMsIncludingVerification": 286
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            119,
+            127,
+            127,
+            146,
+            149,
+            149,
+            152,
+            160,
+            73,
+            75
+          ],
+          "groupMs": 202,
+          "clientMsIncludingVerification": 258
+        }
+      ],
+      "commit": {
+        "colo": "ORD",
+        "publishMs": 725,
+        "indexMs": 836,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 1,
+          "rangeGets": 0,
+          "responseBytes": 0,
+          "puts": 2,
+          "putBytes": 183746,
+          "inlineBytes": 242330
+        },
+        "clientMsIncludingVerification": 1611
+      },
+      "verification": {
+        "colo": "ORD",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 675,
+        "ranges": 1,
+        "parquetBytes": 183066,
+        "clientMsIncludingVerification": 2533
+      }
+    },
+    {
+      "id": "H1",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "inline": true,
+      "count": 15000,
+      "intakeMs": 306.42991600000823,
+      "intakePerSecond": 48950.83416072077,
+      "wallMs": 2346.280375000002,
+      "throughIndexPerSecond": 6393.097841088146,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 21,
+          "timings": [
+            92,
+            106,
+            106,
+            111,
+            126,
+            134,
+            139,
+            179,
+            90,
+            82
+          ],
+          "groupMs": 188,
+          "clientMsIncludingVerification": 223
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 21,
+          "timings": [
+            114,
+            130,
+            131,
+            138,
+            141,
+            159,
+            190,
+            191,
+            81,
+            79
+          ],
+          "groupMs": 209,
+          "clientMsIncludingVerification": 246
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            122,
+            130,
+            139,
+            151,
+            160,
+            164,
+            176,
+            182,
+            73,
+            72
+          ],
+          "groupMs": 202,
+          "clientMsIncludingVerification": 241
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 21,
+          "timings": [
+            87,
+            107,
+            130,
+            133,
+            145,
+            154,
+            155,
+            95,
+            197,
+            96
+          ],
+          "groupMs": 203,
+          "clientMsIncludingVerification": 240
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 21,
+          "timings": [
+            97,
+            101,
+            102,
+            148,
+            151,
+            161,
+            162,
+            162,
+            76,
+            84
+          ],
+          "groupMs": 181,
+          "clientMsIncludingVerification": 220
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            114,
+            126,
+            131,
+            141,
+            155,
+            158,
+            167,
+            173,
+            91,
+            133
+          ],
+          "groupMs": 259,
+          "clientMsIncludingVerification": 305
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            128,
+            134,
+            152,
+            159,
+            159,
+            171,
+            173,
+            174,
+            68,
+            91
+          ],
+          "groupMs": 225,
+          "clientMsIncludingVerification": 264
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            128,
+            135,
+            137,
+            142,
+            153,
+            153,
+            155,
+            156,
+            77,
+            88
+          ],
+          "groupMs": 223,
+          "clientMsIncludingVerification": 304
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            106,
+            139,
+            152,
+            156,
+            166,
+            170,
+            172,
+            177,
+            83,
+            73
+          ],
+          "groupMs": 212,
+          "clientMsIncludingVerification": 257
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            77,
+            85,
+            85,
+            88,
+            89,
+            98,
+            105,
+            106,
+            80,
+            74
+          ],
+          "groupMs": 159,
+          "clientMsIncludingVerification": 304
+        }
+      ],
+      "commit": {
+        "colo": "ORD",
+        "publishMs": 952,
+        "indexMs": 1057,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 1,
+          "rangeGets": 0,
+          "responseBytes": 0,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 242330
+        },
+        "clientMsIncludingVerification": 2040
+      },
+      "verification": {
+        "colo": "ORD",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 627,
+        "ranges": 1,
+        "parquetBytes": 183065,
+        "clientMsIncludingVerification": 2350
+      }
+    },
+    {
+      "id": "G1",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 332.4918330000073,
+      "intakePerSecond": 45113.89006057081,
+      "wallMs": 2532.0443330000126,
+      "throughIndexPerSecond": 5924.066891130506,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 22,
+          "timings": [
+            98,
+            116,
+            120,
+            120,
+            121,
+            134,
+            136,
+            141,
+            92,
+            80
+          ],
+          "groupMs": 196,
+          "clientMsIncludingVerification": 242
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 21,
+          "timings": [
+            111,
+            125,
+            146,
+            152,
+            163,
+            167,
+            172,
+            174,
+            84,
+            73
+          ],
+          "groupMs": 198,
+          "clientMsIncludingVerification": 234
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            133,
+            144,
+            145,
+            150,
+            150,
+            168,
+            170,
+            179,
+            78,
+            79
+          ],
+          "groupMs": 223,
+          "clientMsIncludingVerification": 290
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            92,
+            94,
+            94,
+            94,
+            96,
+            98,
+            98,
+            100,
+            71,
+            111
+          ],
+          "groupMs": 205,
+          "clientMsIncludingVerification": 332
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            105,
+            112,
+            113,
+            136,
+            139,
+            141,
+            145,
+            167,
+            81,
+            79
+          ],
+          "groupMs": 191,
+          "clientMsIncludingVerification": 236
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            108,
+            108,
+            108,
+            122,
+            136,
+            158,
+            165,
+            183,
+            85,
+            103
+          ],
+          "groupMs": 211,
+          "clientMsIncludingVerification": 252
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            135,
+            137,
+            138,
+            144,
+            157,
+            158,
+            158,
+            160,
+            71,
+            74
+          ],
+          "groupMs": 209,
+          "clientMsIncludingVerification": 279
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            109,
+            132,
+            141,
+            161,
+            161,
+            168,
+            168,
+            169,
+            73,
+            72
+          ],
+          "groupMs": 204,
+          "clientMsIncludingVerification": 247
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            127,
+            140,
+            146,
+            151,
+            151,
+            152,
+            158,
+            172,
+            74,
+            87
+          ],
+          "groupMs": 214,
+          "clientMsIncludingVerification": 286
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 21,
+          "timings": [
+            86,
+            107,
+            123,
+            133,
+            139,
+            156,
+            165,
+            168,
+            87,
+            75
+          ],
+          "groupMs": 182,
+          "clientMsIncludingVerification": 227
+        }
+      ],
+      "commit": {
+        "colo": "ORD",
+        "publishMs": 1092,
+        "indexMs": 1065,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 0
+        },
+        "clientMsIncludingVerification": 2200
+      },
+      "verification": {
+        "colo": "ORD",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 1418,
+        "ranges": 60,
+        "parquetBytes": 183061,
+        "clientMsIncludingVerification": 3014
+      }
+    },
+    {
+      "id": "G2",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "count": 15000,
+      "intakeMs": 283.1007079999981,
+      "intakePerSecond": 52984.67851235504,
+      "wallMs": 2222.303500000009,
+      "throughIndexPerSecond": 6749.753127779324,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 21,
+          "timings": [
+            104,
+            119,
+            122,
+            125,
+            129,
+            133,
+            153,
+            73,
+            206,
+            89
+          ],
+          "groupMs": 208,
+          "clientMsIncludingVerification": 245
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 20,
+          "timings": [
+            147,
+            159,
+            168,
+            169,
+            176,
+            179,
+            182,
+            201,
+            74,
+            72
+          ],
+          "groupMs": 231,
+          "clientMsIncludingVerification": 277
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 21,
+          "timings": [
+            89,
+            95,
+            120,
+            145,
+            149,
+            160,
+            77,
+            204,
+            116,
+            208
+          ],
+          "groupMs": 208,
+          "clientMsIncludingVerification": 244
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 20,
+          "timings": [
+            102,
+            116,
+            127,
+            129,
+            149,
+            155,
+            75,
+            178,
+            185,
+            97
+          ],
+          "groupMs": 213,
+          "clientMsIncludingVerification": 249
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 20,
+          "timings": [
+            118,
+            138,
+            143,
+            145,
+            164,
+            175,
+            69,
+            199,
+            201,
+            71
+          ],
+          "groupMs": 209,
+          "clientMsIncludingVerification": 248
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 21,
+          "timings": [
+            86,
+            101,
+            124,
+            124,
+            138,
+            153,
+            160,
+            174,
+            76,
+            120
+          ],
+          "groupMs": 206,
+          "clientMsIncludingVerification": 248
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            119,
+            137,
+            141,
+            145,
+            159,
+            170,
+            174,
+            179,
+            88,
+            75
+          ],
+          "groupMs": 212,
+          "clientMsIncludingVerification": 250
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 21,
+          "timings": [
+            89,
+            109,
+            130,
+            149,
+            150,
+            153,
+            156,
+            91,
+            199,
+            101
+          ],
+          "groupMs": 210,
+          "clientMsIncludingVerification": 248
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            96,
+            155,
+            157,
+            160,
+            163,
+            74,
+            175,
+            178,
+            181,
+            70
+          ],
+          "groupMs": 225,
+          "clientMsIncludingVerification": 268
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            138,
+            145,
+            148,
+            150,
+            165,
+            179,
+            179,
+            183,
+            74,
+            81
+          ],
+          "groupMs": 219,
+          "clientMsIncludingVerification": 280
+        }
+      ],
+      "commit": {
+        "colo": "ORD",
+        "publishMs": 870,
+        "indexMs": 1034,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 9,
+          "rangeGets": 4,
+          "responseBytes": 183486,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 0
+        },
+        "clientMsIncludingVerification": 1940
+      },
+      "verification": {
+        "colo": "ORD",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 1229,
+        "ranges": 60,
+        "parquetBytes": 183061,
+        "clientMsIncludingVerification": 3150
+      }
+    },
+    {
+      "id": "H2",
+      "callers": 10,
+      "sources": 100,
+      "width": 150,
+      "parallel": true,
+      "reducer": true,
+      "inline": true,
+      "count": 15000,
+      "intakeMs": 292.0214590000105,
+      "intakePerSecond": 51366.08813395272,
+      "wallMs": 2384.219750000004,
+      "throughIndexPerSecond": 6291.366389360702,
+      "bytes": 8259081,
+      "intakeWrites": 204,
+      "clientGroups": [
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825361,
+          "writes": 21,
+          "timings": [
+            74,
+            103,
+            116,
+            116,
+            118,
+            122,
+            133,
+            150,
+            96,
+            77
+          ],
+          "groupMs": 180,
+          "clientMsIncludingVerification": 224
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825701,
+          "writes": 20,
+          "timings": [
+            103,
+            122,
+            132,
+            146,
+            155,
+            155,
+            163,
+            172,
+            75,
+            75
+          ],
+          "groupMs": 197,
+          "clientMsIncludingVerification": 248
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825613,
+          "writes": 20,
+          "timings": [
+            115,
+            126,
+            128,
+            128,
+            138,
+            154,
+            172,
+            174,
+            74,
+            70
+          ],
+          "groupMs": 196,
+          "clientMsIncludingVerification": 241
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825670,
+          "writes": 22,
+          "timings": [
+            94,
+            100,
+            101,
+            106,
+            117,
+            133,
+            140,
+            164,
+            88,
+            86
+          ],
+          "groupMs": 186,
+          "clientMsIncludingVerification": 227
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825594,
+          "writes": 21,
+          "timings": [
+            95,
+            118,
+            121,
+            143,
+            146,
+            150,
+            151,
+            163,
+            75,
+            69
+          ],
+          "groupMs": 187,
+          "clientMsIncludingVerification": 228
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825672,
+          "writes": 20,
+          "timings": [
+            99,
+            117,
+            119,
+            141,
+            148,
+            159,
+            163,
+            175,
+            82,
+            102
+          ],
+          "groupMs": 219,
+          "clientMsIncludingVerification": 268
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 825972,
+          "writes": 20,
+          "timings": [
+            128,
+            131,
+            134,
+            138,
+            138,
+            138,
+            142,
+            142,
+            70,
+            83
+          ],
+          "groupMs": 211,
+          "clientMsIncludingVerification": 290
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826499,
+          "writes": 20,
+          "timings": [
+            133,
+            137,
+            151,
+            156,
+            156,
+            158,
+            160,
+            164,
+            69,
+            70
+          ],
+          "groupMs": 207,
+          "clientMsIncludingVerification": 270
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826417,
+          "writes": 20,
+          "timings": [
+            103,
+            124,
+            145,
+            146,
+            151,
+            152,
+            153,
+            169,
+            75,
+            99
+          ],
+          "groupMs": 202,
+          "clientMsIncludingVerification": 246
+        },
+        {
+          "colo": "ORD",
+          "accepted": 1500,
+          "bytes": 826582,
+          "writes": 20,
+          "timings": [
+            119,
+            123,
+            135,
+            142,
+            147,
+            151,
+            157,
+            162,
+            78,
+            92
+          ],
+          "groupMs": 211,
+          "clientMsIncludingVerification": 263
+        }
+      ],
+      "commit": {
+        "colo": "ORD",
+        "publishMs": 1014,
+        "indexMs": 1032,
+        "checkpointWrites": 4,
+        "sourceGets": 4,
+        "sourcePuts": 12,
+        "sourceBytes": 4665523,
+        "index": {
+          "gets": 1,
+          "rangeGets": 0,
+          "responseBytes": 0,
+          "puts": 2,
+          "putBytes": 183745,
+          "inlineBytes": 242330
+        },
+        "clientMsIncludingVerification": 2092
+      },
+      "verification": {
+        "colo": "ORD",
+        "rows": 15000,
+        "edges": 15000,
+        "inverse": 15000,
+        "lookupMs": 522,
+        "ranges": 1,
+        "parquetBytes": 183065,
+        "clientMsIncludingVerification": 2072
+      }
+    }
+  ],
+  "cleanup": {
+    "deletedObjects": 84,
+    "workerAbsent": true,
+    "bucketAbsent": true,
+    "classesAbsent": true
+  },
+  "unauthenticatedStatus": 403,
+  "requests": 91,
+  "finished": "2026-12-17T13:29:05.419Z"
+}

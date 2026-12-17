@@ -1,0 +1,7 @@
+{
+  "name": "local-gitx-reuse-proof",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test *.test.mjs", "measure": "node run.mjs" },
+  "dependencies": { "pako": "2.1.0" }
+}

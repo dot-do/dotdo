@@ -1,0 +1,82 @@
+{
+  "results": [
+    {
+      "mode": "rpc",
+      "width": 1,
+      "batches": 20,
+      "rows": 20,
+      "bytes": 14051,
+      "sockets": 0,
+      "upgrades": 0,
+      "requests": 20,
+      "pauseMs": 50,
+      "activeMs": 84.25
+    },
+    {
+      "mode": "socket",
+      "width": 1,
+      "batches": 20,
+      "rows": 20,
+      "bytes": 14051,
+      "sockets": 1,
+      "upgrades": 1,
+      "requests": 20,
+      "pauseMs": 50,
+      "activeMs": 74.14
+    },
+    {
+      "mode": "rpc",
+      "width": 100,
+      "batches": 50,
+      "rows": 5000,
+      "bytes": 3505091,
+      "sockets": 0,
+      "upgrades": 0,
+      "requests": 1,
+      "pauseMs": 0,
+      "activeMs": 84.28
+    },
+    {
+      "mode": "socket",
+      "width": 100,
+      "batches": 50,
+      "rows": 5000,
+      "bytes": 3505091,
+      "sockets": 1,
+      "upgrades": 1,
+      "requests": 1,
+      "pauseMs": 0,
+      "activeMs": 43.36
+    },
+    {
+      "mode": "rpc",
+      "width": 500,
+      "batches": 10,
+      "rows": 5000,
+      "bytes": 3505011,
+      "sockets": 0,
+      "upgrades": 0,
+      "requests": 1,
+      "pauseMs": 0,
+      "activeMs": 43.05
+    },
+    {
+      "mode": "socket",
+      "width": 500,
+      "batches": 10,
+      "rows": 5000,
+      "bytes": 3505011,
+      "sockets": 1,
+      "upgrades": 1,
+      "requests": 1,
+      "pauseMs": 0,
+      "activeMs": 38.19
+    }
+  ],
+  "probe": {
+    "idleMs": 12500,
+    "sameSocket": true,
+    "receiverReconstructed": true,
+    "rows": 2
+  }
+}
