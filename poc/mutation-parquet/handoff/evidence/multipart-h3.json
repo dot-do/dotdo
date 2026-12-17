@@ -1,0 +1,64 @@
+{
+  "trial": "H3",
+  "pilot": "1797527980781",
+  "control": 7,
+  "s3": 14,
+  "records": [
+    {
+      "receipt": "e5cc6df3868fc3abc7e15401f64463f2c273ce5e1a6c1635268117eb6b38a4b6",
+      "bucket": "6c284d5871ffafbe42d5634362655073c56b65fe6c22af76c39899d4bcd4f80f",
+      "started": "2026-12-17T17:27:25.363Z",
+      "control": 1,
+      "s3": 2,
+      "uploads": 1,
+      "manifest": "f1aff8418745ed5268733b59123939eda22693b11ee37954c878e3beee53faf5",
+      "aborted": 0,
+      "remaining": null
+    },
+    {
+      "receipt": "e5cc6df3868fc3abc7e15401f64463f2c273ce5e1a6c1635268117eb6b38a4b6",
+      "bucket": "6c284d5871ffafbe42d5634362655073c56b65fe6c22af76c39899d4bcd4f80f",
+      "started": "2026-12-17T17:27:46.166Z",
+      "control": 1,
+      "s3": 2,
+      "uploads": 1,
+      "manifest": "e64a1685aeb598d18ee95bc901305ac8fc13cea37c20487d53e8105f41a2438f",
+      "aborted": 0,
+      "remaining": null
+    },
+    {
+      "receipt": "e5cc6df3868fc3abc7e15401f64463f2c273ce5e1a6c1635268117eb6b38a4b6",
+      "bucket": "6c284d5871ffafbe42d5634362655073c56b65fe6c22af76c39899d4bcd4f80f",
+      "started": "2026-12-17T17:28:15.580Z",
+      "control": 1,
+      "s3": 2,
+      "uploads": 1,
+      "manifest": "039a695df72c70634d1d8ca9c1fd180d9105494975f00bab6e9440cb7dfbb3c2",
+      "aborted": 0,
+      "remaining": null
+    },
+    {
+      "receipt": "e5cc6df3868fc3abc7e15401f64463f2c273ce5e1a6c1635268117eb6b38a4b6",
+      "bucket": "6c284d5871ffafbe42d5634362655073c56b65fe6c22af76c39899d4bcd4f80f",
+      "started": "2026-12-17T17:28:36.249Z",
+      "control": 1,
+      "s3": 2,
+      "uploads": 1,
+      "manifest": "b21b53f9facf1eddf5b388f4823c3b2ffe8ccf58a99a0a9065e33e473337ae71",
+      "aborted": 0,
+      "remaining": null
+    },
+    {
+      "receipt": "e5cc6df3868fc3abc7e15401f64463f2c273ce5e1a6c1635268117eb6b38a4b6",
+      "bucket": "6c284d5871ffafbe42d5634362655073c56b65fe6c22af76c39899d4bcd4f80f",
+      "started": "2026-12-17T17:29:20.227Z",
+      "control": 3,
+      "s3": 6,
+      "uploads": 1,
+      "manifest": "bb908e01461cbe2302a3c9963e753ce6a585c7fd233e4c04a16a551da259e529",
+      "aborted": 1,
+      "remaining": 0
+    }
+  ],
+  "note": "Before teardown resumed. The first four digests include the opaque handle. The last digest uses key hash and initiation time. One listed part. Authentication helper operations excluded."
+}
