@@ -1,9 +1,13 @@
 import {sha256, scopeKey, validateScope, type Scope} from 'digital-objects/durable-contract'
 
+// Check compatibility at build time, while keeping consumer declarations
+// independent of Worker globals.
+const placementHints = ['wnam','enam','sam','weur','eeur','apac','apac-ne','apac-se','oc','afr','me'] as const satisfies readonly DurableObjectLocationHint[]
+
 export interface Space extends Scope {
   owners: string[]
   order: 'strict' | 'vector'
-  placement?: DurableObjectLocationHint
+  placement?: typeof placementHints[number]
 }
 export interface Principal {
   hash: string
@@ -28,6 +32,7 @@ export function validateDefinition(d: Definition) {
   const spaces = new Set<string>()
   for (const space of d.spaces) {
     validateScope(space)
+    if (space.placement !== undefined && !placementHints.includes(space.placement)) throw Error('invalid_placement')
     if (spaces.has(scopeKey(space)) || !['strict','vector'].includes(space.order) ||
         !space.owners.length || space.owners.length > 100 ||
         space.owners.some(o => typeof o !== 'string' || !o || o.length>128) ||
