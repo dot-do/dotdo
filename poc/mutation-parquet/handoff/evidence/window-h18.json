@@ -1,0 +1,381 @@
+{
+  "controllerSHA256": "767a0cb5f8ce5f302f2cb1e7aa412e78e42adb12130b4072fa442e6f75d2ebc4",
+  "id": "hosted-compact-120-1797544940292",
+  "variant": "compact",
+  "campaignId": "hosted-pair-9",
+  "startedAt": "2026-12-17T22:03:48.294Z",
+  "dotdo": "f0e5b1fc1adbf87827b302b27deea657acc41655",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "transport": "pipeline",
+  "intervalMs": 15000,
+  "independent": {
+    "http": {
+      "requests": 167,
+      "mutations": 132,
+      "bytes": 97914,
+      "queryReads": 90,
+      "queryBytes": 237515,
+      "retries": 0,
+      "mutationRetries": 0,
+      "denials": 2,
+      "applicationErrors": 1,
+      "transportErrors": 0,
+      "managedPolls": 8
+    },
+    "runnerSha256": "3c9fbb4625ac021f605e8e130b5918e66305ab81585fa484eae88f0163d1ecce",
+    "cadenceSha256": "38d0e807b9cbb47b69fcea95a087fda98bae9ed9717a53d0ffabce62e02de22d",
+    "stallWitnessSha256": "4b832697e572d2fd5b0c79d317220510a33fd7d1193b5d115b298aaf124201c7",
+    "maxDispatchQueueMs": 4.6591796875,
+    "evidenceSha256": "8073d330229f1e4c0e6d3e43b4c6fb676c6dc0d4fc333d9f91d005c57fa2bc63",
+    "resultSha256": "476adcccd3be14e8e07f3451512034941c25c07b0a294b5488373831de5dc35a",
+    "evidenceBytes": 659456,
+    "workloadHash": "9235fef2f7655a07ef70f1b25f160744b4a3a5ac3bcc71ea0adfb8a490156d01",
+    "bundleSha256": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+    "driverSha256": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+    "sustainedSha256": "de33ae652fa425d31316802279287115dd52171031b71998cd8931f6dc492ef7",
+    "owners": 1,
+    "projectors": 1,
+    "offeredRate": 1,
+    "seconds": 120,
+    "planned": 120,
+    "failures": [],
+    "scored": false,
+    "status": "verified",
+    "pass": true,
+    "exact": true,
+    "verified": 120,
+    "offered": 120,
+    "accepted": 120,
+    "attempts": 132,
+    "partial": false,
+    "p99Ms": 34381,
+    "oldestPendingMs": 46779,
+    "timings": {
+      "commitToQuery": {
+        "n": 120,
+        "p50": 13145,
+        "p95": 29350,
+        "p99": 34381,
+        "max": 35234
+      },
+      "responseToQuery": {
+        "n": 120,
+        "p50": 13021.537353515625,
+        "p95": 29246.656005859375,
+        "p99": 34256.541015625,
+        "max": 35066.0419921875
+      },
+      "dispatchToQuery": {
+        "n": 120,
+        "p50": 13316.954345703125,
+        "p95": 29559.567626953125,
+        "p99": 34558.633544921875,
+        "max": 35558.281005859375
+      },
+      "arrivalToQuery": {
+        "n": 120,
+        "p50": 13318.057861328125,
+        "p95": 29559.643798828125,
+        "p99": 34559.643798828125,
+        "max": 35559.643798828125
+      },
+      "pending": {
+        "n": 120,
+        "p50": 25384,
+        "p95": 40789,
+        "p99": 45795,
+        "max": 46779
+      },
+      "commitToSink": {
+        "n": 120,
+        "p50": 25384,
+        "p95": 40789,
+        "p99": 45795,
+        "max": 46779
+      }
+    },
+    "elapsedMs": 147976.38671875,
+    "fillMs": 18318.057861328125,
+    "drainMs": 15049.647705078125,
+    "warmupMs": 3987.2138671875,
+    "offerMs": 120000.0390625,
+    "verificationMs": 8939.47509765625,
+    "observedVerifiedPerSecond": 0.8109401956683597,
+    "backlogStable": true,
+    "maxClockSkewLowerBoundMs": 0,
+    "maxClockDriftMs": 0.996826171875,
+    "clock": "utc-endpoints-v1",
+    "clockSamples": 404,
+    "maxEpochDriftMs": 0.79296875,
+    "maxAdjacentDriftMs": 0.96875,
+    "maxSpanDriftMs": 0.996826171875,
+    "sqlComplete": true,
+    "denials": 2,
+    "sessionCuts": 9,
+    "cuts": 9,
+    "proofs": 54,
+    "reads": 84,
+    "bytes": 224261,
+    "maintenance": 3,
+    "averages": [
+      3.5,
+      4
+    ],
+    "tail": 0,
+    "resumedUnderLoad": true,
+    "interrupted": true,
+    "recoveryMs": 19536.39599609375,
+    "postFaultRows": 58,
+    "sink": {
+      "objects": 11,
+      "bytes": 22711,
+      "duplicates": 10,
+      "reads": 22,
+      "charged": 45422,
+      "hashesSha256": "9b6df710ec318f7456c8a1a35031e73716e85b40b10d5bbf4b6b5119d6e80f94"
+    },
+    "replay": {
+      "positions": 120,
+      "publications": 1,
+      "queries": 6,
+      "matchingCommit": true,
+      "writes": {
+        "reads": 3,
+        "bytes": 2938,
+        "putAttempts": 7,
+        "putBytes": 21532
+      },
+      "bytes": 27496
+    }
+  },
+  "reported": {
+    "stalls": {
+      "main": {
+        "ticks": 2930,
+        "maxGapMs": 162.00800000000163
+      },
+      "peer": {
+        "ticks": 2917,
+        "maxGapMs": 52.00641599998926
+      },
+      "mixed": {
+        "count": 0,
+        "totalMs": 0,
+        "maxMs": 0
+      },
+      "mainOnly": {
+        "count": 1,
+        "totalMs": 162.00800000000163,
+        "maxMs": 162.00800000000163
+      },
+      "complete": true,
+      "phases": {
+        "sample": {
+          "count": 404,
+          "totalMs": 9.155415999761317,
+          "maxMs": 0.8577499999955762
+        },
+        "arrival": {
+          "count": 120,
+          "totalMs": 1.0272439998952905,
+          "maxMs": 0.2157089999964228
+        },
+        "send": {
+          "count": 120,
+          "totalMs": 0.6873739998118253,
+          "maxMs": 0.05224999999336433
+        },
+        "attempt": {
+          "count": 132,
+          "totalMs": 0.8792099998099729,
+          "maxMs": 0.14145799999823794
+        },
+        "receipt": {
+          "count": 120,
+          "totalMs": 2.133748999913223,
+          "maxMs": 0.18108300000312738
+        },
+        "record": {
+          "count": 22,
+          "totalMs": 1.9245840000075987,
+          "maxMs": 0.21512500001699664
+        },
+        "source": {
+          "count": 120,
+          "totalMs": 8.496668999971007,
+          "maxMs": 1.131374999997206
+        },
+        "sink": {
+          "count": 130,
+          "totalMs": 3.456121000199346,
+          "maxMs": 1.5841670000227168
+        },
+        "object": {
+          "count": 11,
+          "totalMs": 0.5872910000325646,
+          "maxMs": 0.10866600000008475
+        },
+        "sql": {
+          "count": 371,
+          "totalMs": 80.59291700016183,
+          "maxMs": 4.490958000009414
+        },
+        "history": {
+          "count": 9,
+          "totalMs": 877.2677480000857,
+          "maxMs": 142.8537500000093
+        },
+        "capture": {
+          "count": 9,
+          "totalMs": 13361.479876000027,
+          "maxMs": 3799.72666700001
+        },
+        "retry": {
+          "count": 12,
+          "totalMs": 2742.3507500000123,
+          "maxMs": 336.4698749999952
+        },
+        "publish": {
+          "count": 10,
+          "totalMs": 28875.005459000036,
+          "maxMs": 4856.905916999996
+        },
+        "query": {
+          "count": 9,
+          "totalMs": 7432.289376000001,
+          "maxMs": 1546.7467079999915
+        }
+      }
+    },
+    "sql": {
+      "complete": true,
+      "issues": [],
+      "owner": {
+        "statements": 3331,
+        "errors": 0,
+        "rowsRead": 4549,
+        "rowsWritten": 712,
+        "databaseGrowthBytes": 581632
+      },
+      "registry": {
+        "statements": 1602,
+        "errors": 0,
+        "rowsRead": 1651,
+        "rowsWritten": 422,
+        "databaseGrowthBytes": 45056
+      },
+      "usage": {
+        "sample": 1,
+        "grants": 357,
+        "attempts": 132,
+        "failures": 0,
+        "commits": 120,
+        "replays": 12,
+        "intentBytes": 71929,
+        "versionBytes": 123575,
+        "receiptBytes": 56772,
+        "linkChanges": 144,
+        "historyReads": 108,
+        "historyRows": 392,
+        "alarms": 76,
+        "sends": 75,
+        "sendRows": 123,
+        "sendErrors": 0
+      },
+      "pendingBefore": 0,
+      "pendingAfter": 0,
+      "peakPendingPerWake": 56
+    },
+    "meters": {
+      "receiptPolls": 0,
+      "watchdogPolls": 0,
+      "hints": 0,
+      "mergedHints": 0,
+      "journalPolls": 0,
+      "jointPolls": 0,
+      "maxAuditDelayMs": 0,
+      "sessions": 9,
+      "sessionHits": 109,
+      "calls": 198,
+      "attempts": 132,
+      "retries": 12,
+      "historyPages": 7,
+      "status": 2,
+      "query": 58,
+      "queryReads": 90,
+      "queryBytes": 237515,
+      "metadataBytes": 25508,
+      "footerBytes": 121562,
+      "polls": 11,
+      "compactions": 3,
+      "repairAttempts": 2,
+      "waits": 0,
+      "missedTicks": 0,
+      "archiveLists": 11,
+      "archiveReads": 22,
+      "archiveBytes": 45422,
+      "segmentReads": 0,
+      "segmentReadBytes": 0,
+      "duplicates": 10,
+      "observerMs": 14242.426513671875,
+      "observerMisses": 0,
+      "clockSamples": 404,
+      "maxEpochDriftMs": 0.79296875,
+      "maxClockDriftMs": 0.996826171875,
+      "maxSchedulingLagMs": 2.47705078125,
+      "maxQueuedMs": 4.320556640625,
+      "maxInFlight": 1,
+      "maxOutstanding": 36,
+      "maxPending": 5,
+      "maxReverseTail": 1,
+      "lastReverseTail": 0,
+      "peakRssBytes": 173621248,
+      "maxClockSkewLowerBoundMs": 0
+    },
+    "client": {
+      "requests": 167,
+      "mutations": 132,
+      "bytes": 97914,
+      "queryReads": 90,
+      "queryBytes": 237515,
+      "retries": 0,
+      "mutationRetries": 0,
+      "denials": 2,
+      "applicationErrors": 1,
+      "transportErrors": 0,
+      "managedPolls": 8,
+      "frontierRequests": 10,
+      "totalRequests": 177,
+      "frontierRetries": 0,
+      "totalRetries": 0,
+      "frontierBytes": 1310,
+      "totalBytes": 99224,
+      "frontierTransportErrors": 0,
+      "totalTransportErrors": 0,
+      "frontierApplicationErrors": 0,
+      "totalApplicationErrors": 1,
+      "frontierDenials": 0,
+      "totalDenials": 2
+    },
+    "storageBytes": null,
+    "observerCpuMicros": {
+      "user": 1450750,
+      "system": 497179
+    },
+    "eventLoopP99Ms": 11.419647,
+    "capacityFailure": false,
+    "generatorLimited": false,
+    "observerLimited": false,
+    "clockUncertain": false
+  },
+  "ratesIncludingWarmupDrainAndReplay": {
+    "accepted": 0.8109401956683597,
+    "committed": 0.8109401956683597,
+    "audited": 0.8109401956683597,
+    "sinkVerified": 0.8109401956683597,
+    "queryable": 0.8109401956683597,
+    "verified": 0.8109401956683597
+  },
+  "allInUSD": null,
+  "capacity": null
+}
