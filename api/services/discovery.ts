@@ -1,8 +1,8 @@
 // Discovery service - business logic for API discoverability (HATEOAS)
 // Separates discovery logic from route handlers (clean architecture)
 
-import { generateAPIRoot, generateErrorLinks, type Link } from '../hateoas'
-import { getAllResources } from '../resource'
+import { generateAPIRoot, generateErrorLinks, type Link } from '../hateoas.js'
+import { getAllResources } from '../resource.js'
 
 /**
  * API root response structure

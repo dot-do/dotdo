@@ -14,7 +14,7 @@ export {
   type ReadinessResponse,
   type HealthDependency,
   type HealthServiceConfig
-} from './health'
+} from './health.js'
 
 export {
   // Discovery service
@@ -24,4 +24,4 @@ export {
   type APIRootResponse,
   type ErrorWithLinks,
   type DiscoveryServiceConfig
-} from './discovery'
+} from './discovery.js'
