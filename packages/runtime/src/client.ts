@@ -3,6 +3,12 @@ import type { Command, Head, Receipt, Scope, Version, Delta } from 'digital-obje
 import type {Answer, Pin, Query, ReadOptions, PublishOptions} from './projection/model.ts'
 
 export type Input = Omit<Command, 'actor'|'session'>
+export interface RestoreRequest {
+  owner: string
+  commit: string
+  expected: Head
+  stopAfter?: 'lost_fence'|'fenced'|'staged'|'published'
+}
 export interface OwnerStatus {
   receipts: number
   pending: number
@@ -18,10 +24,17 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000), headers: {authorization: 'Bearer ' + token, 'content-type':'application/json'},
       body: JSON.stringify(body)
     })
-    if (!response.ok) throw Error(await response.text())
+    if (!response.ok) {
+      if (response.headers.get('content-type')?.startsWith('text/html')) {
+        await response.body?.cancel()
+        throw Error('upstream HTTP '+response.status)
+      }
+      throw Error((await response.text()).slice(0,256))
+    }
     return response.json() as Promise<T>
   }
   return {
+    restore: (scope:Scope,input:RestoreRequest) => call<Pin>('restore',{scope,input}),
     sync: (scope: Scope, options: PublishOptions & {repair?:boolean} = {}) => call<Pin>('sync',{scope,options}),
     query: (scopes: Scope[], query: Query, options: ReadOptions = {}) => call<Answer>('query',{scopes,query,options}),
     setReadPin: (scope: Scope, kind: Query['kind'], commit: string|null, expected: string|null) =>
@@ -30,7 +43,7 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
     owner(scope: Scope, owner: string) {
       const run = <T>(op: string, args = {}) => call<T>(op, {scope, owner, ...args})
       return {
-        mutate: (command: Input) => run<Receipt>('mutate',{command}),
+        mutate: (command: Input,generation?:number) => run<Receipt>('mutate',{command,generation}),
         get: (type: string, id: string) => run<Version|null>('get',{type,id}),
         links: (type: string, id: string) => run<Delta[]>('links',{type,id}),
         history: (after = '0', limit = 100) => run<Version[]>('history',{after,limit}),

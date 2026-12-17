@@ -3,7 +3,8 @@ import {deliver,sync} from './intake.ts'
 import {Projection} from './projection/index.ts'
 import {sha256, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, writer, type Definition} from './definition.ts'
-import {Registry,registry,resolveOwner} from './registry.ts'
+import {restore} from './restore.ts'
+import {Registry,registry,resolveOwner,assertWritable} from './registry.ts'
 export {Registry}
 export interface Env {
   REGISTRY: DurableObjectNamespace<Registry>
@@ -44,6 +45,7 @@ async function serve(req: Request, env:Env) {
     let {asOf,atLeast} = b.options || {}
     const projection = new Projection(env.INDEX)
     if (asOf===undefined) {
+      await registry(env).checkReadable(spaces)
       const pins = await registry(env).readPins(spaces,b.query.kind)
       if (pins.some(Boolean)) asOf=await Promise.all(pins.map(async (p,i)=>p ?? (await projection.pin(spaces[i])).commit))
     }
@@ -56,6 +58,10 @@ async function serve(req: Request, env:Env) {
     return answer
   }
   const space = allowed(def,who,b.scope)
+  if (op==='/v1/restore') {
+    if (!who.write || !who.operate || (b.input?.stopAfter && env.FAULT_TEST!=='local')) throw Error('forbidden')
+    return restore(env,space,b.input)
+  }
   if (op==='/v1/read-pin') {
     if (!who.operate) throw Error('forbidden')
     if (b.commit!==null) await new Projection(env.INDEX).pin(space,b.commit)
@@ -73,6 +79,8 @@ async function serve(req: Request, env:Env) {
       if (!who.write) throw Error('forbidden')
       const cmd = {...b.command,actor:who.actor,session:who.session}
       if (writer(space,cmd.type,cmd.id)!==route.owner) throw Error('wrong_owner')
+      if ((b.generation ?? cmd.expectedHead?.gen ?? 1)!==route.gen) throw Error('stale_generation')
+      await assertWritable(env,route)
       const receipt = await stub.mutate(route,cmd)
       // This sample is the ingress colo. Do not infer physical DO placement from it.
       await registry(env).observe(route,Date.now(),'ingress:' + (req.cf?.colo || 'unknown'))

@@ -93,8 +93,8 @@ async function collect(env:Env,space:Space,heads:Head[]) {
   return {accepted,gaps}
 }
 
-export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true) {
-  const sources = await Promise.all(space.owners.map(owner=>resolveOwner(env,space,owner)))
+export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string) {
+  const sources = await Promise.all(space.owners.map(owner=>resolveOwner(env,space,owner,restoreId)))
   const heads = await Promise.all(sources.map(async ({route,stub})=>{
     await stub.sweep(route)
     return stub.head(route)
@@ -110,6 +110,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
     if (env.ARCHIVE) ({accepted,gaps}=await collect(env,space,heads))
   }
   if (gaps.length) throw Error('unavailable: missing sink intervals')
+  await registry(env).authorizePublish(space,heads,restoreId)
   const pin = await new Projection(env.INDEX).publish(identity(space),heads,accepted,options)
   for (const {stub,route} of sources) {
     const head = pin.heads.find(h=>h.owner===route.owner)!
