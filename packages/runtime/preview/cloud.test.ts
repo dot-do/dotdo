@@ -139,6 +139,10 @@ test('isolated preview handles pause, replay and callback failure with verified 
       const bytes=gzipSync('example')
       objects.set(key,bytes)
       assert.deepEqual(await ctx.read(key),bytes)
+      const oversized='inbox/oversized.json'
+      objects.set(oversized,Buffer.alloc((8<<20)+1))
+      await assert.rejects(ctx.read(oversized),/sink byte limit/)
+      objects.delete(oversized)
       await assert.rejects(ctx.read('../other'))
       await assert.rejects(ctx.removeFault(key))
       const restore=await ctx.quarantine(key)

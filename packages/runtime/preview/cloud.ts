@@ -160,9 +160,23 @@ class Trial {
     guard(inbox.test(key) || /^segments\/[a-f0-9]{64}\.ndjson$/.test(key),'invalid sink object')
     const r = await this.request(this.bucket+'/objects/'+key)
     guard(r.ok,'sink bytes unavailable')
-    const bytes = Buffer.from(await r.arrayBuffer())
-    guard(bytes.length <= 8 << 20 && (this.state.bytesRead += bytes.length) <= 64 << 20,'sink byte limit')
-    return bytes
+    const reader=r.body?.getReader()
+    guard(reader,'missing sink body')
+    const chunks:Buffer[]=[]
+    let length=0
+    try {
+      for (;;) {
+        const {done,value}=await reader.read()
+        if (done) break
+        length+=value.byteLength
+        this.state.bytesRead+=value.byteLength
+        guard(length<=8<<20 && this.state.bytesRead<=64<<20,'sink byte limit')
+        chunks.push(Buffer.from(value))
+      }
+      return Buffer.concat(chunks,length)
+    } finally {
+      await reader.cancel().catch(()=>{})
+    }
   }
   async put(key:string,bytes:Buffer) {
     guard(inbox.test(key) && bytes.length<=8<<20,'invalid fault payload')

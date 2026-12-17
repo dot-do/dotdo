@@ -54,7 +54,7 @@ const definition={spaces,expires,...(screen && {projectors:1 as const}),
 const dataset='https://schema.org.ai/Dataset',repo='https://github.com/vercel/next.js'
 const incoming:Query={kind:'incoming',target:dataset}
 const earliest=Date.now()
-const limits={clientRequests:300,attemptedMutations:50,requestBytes:10*1024*1024,seconds:900,
+const limits={clientRequests:300,queryReads:20000,attemptedMutations:50,requestBytes:10*1024*1024,seconds:900,
   marginalEstimateCeilingUSD:1}
 // Conservative pilot envelope at marginal list rates. Limits cover the small fixed
 // fixture, including stopped-consumer retries, replay, warmup and teardown.
@@ -83,6 +83,7 @@ const attempt:typeof fetch=async (url,init)=>{
     const a=await res.clone().json() as any
     stats.queryReads+=a.stats.reads
     stats.queryBytes+=a.stats.bytes
+    assert(Number.isSafeInteger(stats.queryReads) && stats.queryReads<=limits.queryReads,'pilot read budget')
   }
   return res
 }
