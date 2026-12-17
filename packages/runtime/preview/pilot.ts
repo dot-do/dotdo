@@ -90,9 +90,13 @@ const send:typeof fetch=async (url,init)=>{
     // A new workers.dev hostname can be missing in one colo after another answers.
     // Retry the identical serialized body. Never retry an application rejection.
     const html=res.headers.get('content-type')?.startsWith('text/html')
-    const upstream = html && [404,502,503,504].includes(res.status)
+    const upstream = html && [404,500,502,503,504].includes(res.status)
     const internal = !res.ok && !html && /^preview: (?:internal error|Network connection lost|Durable Object is overloaded)/i.test(await res.clone().text())
-    if ((!upstream && !internal) || i===4) return res
+    if ((!upstream && !internal) || i===4) {
+      if (html && !res.ok) events.push({time:at(),stage:'upstream HTTP failure',
+        details:{op:new URL(String(url)).pathname,status:res.status,attempt:i+1}})
+      return res
+    }
     events.push({time:at(),stage:'transport retry',details:{op:new URL(String(url)).pathname,status:res.status,attempt:i+1}})
     await res.body?.cancel()
     stats.retries++

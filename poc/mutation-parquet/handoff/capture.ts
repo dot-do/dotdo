@@ -27,7 +27,7 @@ if (last.stage==='rejected') {
   last.details.message=last.details.message.replace(/ receipt .+$/,'')
   // Interrupted or inconclusive trials retain the failed stage and counters.
   run.events=run.events.map(({time,stage,details}:{time:string,stage:string,details:unknown})=>
-    ({time,stage,...(['rejected','actual sink complete with consumer stopped','two readers and DB snapshot at audited cut','absent final interval detected without a later write','history replay reached sink and published','independent sink and shadow parity'].includes(stage) && {details})}))
+    ({time,stage,...(['rejected','bounded screen','actual sink complete with consumer stopped','two readers and DB snapshot at audited cut','absent final interval detected without a later write','history replay reached sink and published','independent sink and shadow parity'].includes(stage) && {details})}))
 }
 const evidence={...run,inventory:{account:state.account,created:names,verified:state.verified,
   counts:state.counts,controlRequests:state.requests,bytesRead:state.bytesRead,cleanup:state.cleanup,
