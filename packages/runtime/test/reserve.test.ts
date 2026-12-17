@@ -35,6 +35,10 @@ test('last print survives a lost response, workerd restart, racing buyer and rol
   assert.match(String(other.reason),/sold_out/)
   assert.deepEqual(await reopened.mutate(sale),retry.value)
   await assert.rejects(reopened.mutate({...sale,reserve:door.reserve}),/idempotency_conflict/)
+  await assert.rejects(reopened.mutate({...edition,event:'update',act:'rewind',key:'rewind',step:0,
+    data:'{"remaining":1,"next":40}'}),/reservation_conflict/)
+  await assert.rejects(reopened.mutate({...edition,event:'test-abort',act:'rollback',key:'rollback',step:0,
+    data:'{"remaining":9,"next":41}',rels:[{verb:'fault',ref:'https://schema.org.ai/Dataset',deleted:0}]}),/injected_rollback/)
   const rows = await reopened.history()
   assert.equal(rows.length,2)
   assert.equal(rows[1].digest,retry.value.digest)

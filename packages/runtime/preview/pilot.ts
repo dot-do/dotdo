@@ -187,8 +187,10 @@ async function run(ctx:Preview) {
   assert.equal(sale.digest,restartProof.committed.digest)
   assert.deepEqual(sale.result,{order:order.order,print:40})
   await assert.rejects(provider.reserve('Edition',id,{...order,order:'altered'}),/idempotency_conflict/)
+  await assert.rejects(owner.mutate({type:'Edition',id,event:'update',act:'rewind',key:'rewind',step:0,
+    data:'{"remaining":1,"next":40}'}),/reservation_conflict/)
   await assert.rejects(owner.mutate({type:'Edition',id,event:'test-abort',act:'rollback',key:'rollback',step:0,
-    data:'{"remaining":9}',rels:[{verb:'fault',ref:dataset,deleted:0}]}),/injected_rollback/)
+    data:'{"remaining":9,"next":41}',rels:[{verb:'fault',ref:dataset,deleted:0}]}),/injected_rollback/)
   const history=await owner.history()
   assert.equal(history.length,2)
   assert.equal(history[1].digest,sale.digest)
