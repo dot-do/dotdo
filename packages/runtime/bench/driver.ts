@@ -19,7 +19,7 @@ export interface Trial {
   rate:number
   seconds:number
   archive:()=>Promise<SinkFile[]>
-  sync?:(options:{compact:boolean,reverse:boolean})=>Promise<Pin>
+  sync?:(options:{compact:boolean,reverse:boolean},phase:'warmup'|'poll'|'drain')=>Promise<Pin>
   format?:'local'|'pipeline'
   intervalMs?:number
   projectors?:1|4|16
@@ -83,7 +83,7 @@ function command(index:number, ids:string[]): Input {
 function evidence(rows:Answer['rows']) {
   return digest(JSON.stringify(rows.map(row=>JSON.stringify(row,Object.keys(row).sort())).sort()))
 }
-function expected(model:Model, id:string) {
+function expected(model:Pick<Model,'documents'|'edges'>, id:string) {
   return [
     model.documents, model.edges, model.edges,
     model.edges.filter(e=>e.ref===hot && !e.deleted),
@@ -105,6 +105,29 @@ type Cut = {pin:Pin, start:number, published:number, observed:number, proof:stri
 type Issue = {stage:string, at:number, message:string}
 const reason = (e:unknown)=>(e instanceof Error ? e.message : String(e)).slice(0,200)
 
+// Shared workload generators, answer hashes and independent receipt checks.
+export {keys, command, evidence, expected, probes, reason, digest}
+export function checkReceipt(row:Version, receipt:Receipt, cmd:Input, space:Space) {
+  assert.equal(row.act,cmd.act)
+  assert.equal(row.step,cmd.step)
+  assert.equal(row.event,cmd.event)
+  assert.equal(row.owner,writer(space,cmd.type,cmd.id))
+  assert.deepEqual(identity(row),identity(space))
+  assert.equal(row.id,cmd.id)
+  assert.equal(row.type,cmd.type)
+  assert.equal(row.deleted,cmd.deleted ?? 0)
+  assert.equal(row.data,cmd.data ?? '')
+  assert.equal(row.content,cmd.content ?? '')
+  if (!row.deleted) assert.deepEqual(row.rels,cmd.rels)
+  const intent={...cmd,actor:row.actor}
+  const fields=[...new Set([...Object.keys(intent),'verb','ref','deleted'])].sort()
+  const {owner,gen,epoch,obj,seq,act,step,type,id}=row
+  assert.deepEqual(receipt,{
+    ...identity(space),owner,gen,epoch,obj,seq,digest:row.digest,act,step,key:cmd.key,
+    inputHash:digest(JSON.stringify(intent,fields)),result:{type,id},
+  },'unexpected receipt, route, input hash or position')
+}
+
 export async function runTrial(options:Trial) {
   const {space,client,id,rate,seconds,archive,maxOffered=4096} = options
   const fixed=workload(options)
@@ -119,7 +142,8 @@ export async function runTrial(options:Trial) {
   const ids=keys(space,fixed.slots)
   const scope=identity(space)
   const requests=probes(ids[0])
-  const sync=options.sync ?? (o=>client.sync(space,o))
+  const sync:NonNullable<Trial['sync']>=options.sync ?? (async (o,phase)=>
+    fixed.format==='pipeline' && phase==='poll' ? (await client.advance(space,o)).pin : client.sync(space,o))
   const meters={sync:0,compactions:0,successfulCompactions:0,ownerStatus:0,historyPages:0,
     mutationAttempts:0,retries:0,mutationInputBytes:0,receiptBytes:0,queryAttempts:0,
     queryBytes:0,metadataBytes:0,footerBytes:0,queryReads:0,ranges:0,archiveSnapshots:0,
@@ -215,7 +239,7 @@ export async function runTrial(options:Trial) {
     meters.sync++
     if (compact) meters.compactions++
     let pin:Pin
-    try { pin=await sync({compact,reverse}) }
+    try { pin=await sync({compact,reverse},final?'drain':'poll') }
     catch(e) {
       if (!reason(e).includes('missing sink intervals')) throw e
       waits.push({stage:'sink lag',at:now(),message:reason(e)})
@@ -253,7 +277,7 @@ export async function runTrial(options:Trial) {
     meters.queryAttempts++
     await assert.rejects(client.query([scope,{...scope,tenant:scope.tenant+'-denied'}],requests[3]),/forbidden/)
     meters.sync++
-    const empty=await sync({compact:false,reverse:true})
+    const empty=await sync({compact:false,reverse:true},'warmup')
     assert(empty.heads.every(h=>h.seq==='0'),'nonempty warmup')
     await query(requests[3],empty)
     stage='offer'
@@ -314,13 +338,8 @@ export async function runTrial(options:Trial) {
       const row=byAction.get(cmd.act)
       if (!row) { assert(!s.receipt,'missing acknowledged mutation'); continue }
       s.commitRowMs=row.ts
-      assert.equal(row.digest,s.receipt?.digest,'unconfirmed or mismatched receipt')
-      assert.equal(row.id,cmd.id)
-      assert.equal(row.type,cmd.type)
-      assert.equal(row.deleted,cmd.deleted ?? 0)
-      assert.equal(row.data,cmd.data ?? '')
-      assert.equal(row.content,cmd.content ?? '')
-      if (!row.deleted) assert.deepEqual(row.rels,cmd.rels)
+      assert(s.receipt,'unconfirmed receipt')
+      checkReceipt(row,s.receipt,cmd,space)
     }
     stage='sink audit'
     const audit=openFileAudit(model,fixed.format)
