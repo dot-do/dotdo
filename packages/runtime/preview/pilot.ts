@@ -16,6 +16,7 @@ import {openFileAudit} from '../test/oracle/archive.ts'
 import {auditHistory} from '../test/oracle/history.ts'
 import {verifyShadow} from '../test/oracle/shadow.ts'
 import {branchSpaces,rehearseBranches} from './branches.ts'
+import {rehearseRollback} from './rollback.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import {runTrial} from '../bench/driver.ts'
 import type {ProjectionMeter} from '../src/projection/model.ts'
@@ -44,6 +45,7 @@ const benchmark:Space={...live,ns:'bench.invalid/durable',owners:['writer-0'],or
 const spaces=branches?reviews:screen?[benchmark]:[live,sample,hidden]
 const grants=branches?[reviews[0]]:screen?[benchmark]:[live,sample]
 const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('hex')
+const viewer=scenario==='acceptance'?randomBytes(32).toString('hex'):undefined
 const expires=Date.now()+15*60*1000
 const definition={spaces,expires,...(screen && {projectors:1 as const}),
   ...(['journal','compact'].includes(scenario) && {transport:'journal' as const}),
@@ -52,7 +54,8 @@ const definition={spaces,expires,...(screen && {projectors:1 as const}),
   ...(scenario==='sealed' && {transport:'sealed' as const}),
   ...(scenario==='checkpoint' && {intake:'checkpoint' as const}),principals:[
   {actor:'clerk',session:'pilot',hash:sha256(primary),scopes:grants,write:!branches,operate:!branches},
-  {actor:'fixture',session:'pilot',hash:sha256(admin),scopes:spaces,write:true,operate:true}]}
+  {actor:'fixture',session:'pilot',hash:sha256(admin),scopes:spaces,write:true,operate:true},
+  ...(viewer?[{actor:'viewer',session:'pilot',hash:sha256(viewer),scopes:[live],write:false,operate:false}]:[])]}
 const dataset='https://schema.org.ai/Dataset',repo='https://github.com/vercel/next.js'
 const incoming:Query={kind:'incoming',target:dataset}
 const earliest=Date.now()
@@ -279,18 +282,19 @@ async function run(ctx:Preview) {
     assert.equal(fixed.rows.length,1)
     await record('history replay reached sink and published',fixed)
   } finally {await restore()}
-  await app.setReadPin(live,'incoming',old,null)
-  assert.equal((await app.readPins(live)).incoming,old)
-  assert.equal((await app.query([live],incoming)).rows.length,2)
-  await assert.rejects(app.query([live],incoming,{atLeast:[tail]}),/unavailable/)
-  const deletion=await post(live,second).mutate({type:'Post',id:second,event:'delete',act:'delete',key:'delete',step:0,deleted:1})
-  await waitFor(()=>visible(live,{kind:'point',id:second},deletion))
-  assert.equal((await app.query([live],incoming)).pins[0].commit,old)
-  assert.equal((await post(live,second).get('Post',second))?.deleted,1)
-  await app.setReadPin(live,'incoming',null,old)
-  assert.equal((await app.readPins(live)).incoming,null)
-  assert.equal((await app.query([live],incoming,{atLeast:[deletion]})).rows.length,0)
-  await record('rollback, continuing writes and restoration verified')
+  assert(viewer)
+  await rehearseRollback({operator:fixture,reader:connect(ctx.url,viewer,send),
+    live,sample,hidden,old:first.pins[0],prior:initial.truth,tail,target:dataset,second,record,
+    waitForPoint:deletion=>waitFor(()=>visible(live,{kind:'point',type:'Post',id:second,includeDeleted:true},deletion)),
+    async auditedCurrent(){
+      assert.equal((await provider.get('Edition',id))?.remaining,0)
+      const {truth,history}=await model()
+      const proof=await files(truth)
+      assert(proof.complete)
+      await record('owner balance and sink checked with rollback active',{remaining:0,unique:proof.unique,
+        duplicates:proof.duplicates,filesSHA256:sha256(JSON.stringify(proof.files)),historySHA256:sha256(JSON.stringify(history))})
+      return truth
+    }})
   await ctx.stop()
   const pins=await Promise.all(grants.map(s=>app.sync(s,{compact:true,reverse:false,repair:false})))
   const final=await model()
