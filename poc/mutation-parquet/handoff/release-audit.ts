@@ -31,7 +31,38 @@ for(const name of names.filter(s=>s.startsWith('window-'))) {
   assert(!hosted.has(window.id),'repeated hosted window')
   hosted.set(window.id,window)
 }
+// Before the strict offer-count fix, a terminal network failure could
+// leave exact=true on the accepted prefix. A rejected, hash-bound prefix
+// report cannot contribute a window or prove interruption under load.
+const aborted=new Map<string,ReturnType<typeof load>>()
+for(const name of names.filter(n=>n.startsWith('aborted-'))) {
+  const a=load(name)
+  assert(a.schema===1 && a.status==='aborted' && !a.pass && a.admitted===0 && !a.scored)
+  assert(!aborted.has(a.pilotSHA256))
+  aborted.set(a.pilotSHA256,a)
+}
+const rejected=new Set<string>()
+function rejectedPrefix(p:ReturnType<typeof load>,r:ReturnType<typeof load>) {
+  const a=aborted.get(p.inventory.pilotSHA256)
+  assert(a && !rejected.has(r.id) && !hosted.has(r.id))
+  assert(r.exact && !r.pass && !r.scored && r.offered===r.accepted+1 && r.offered<r.planned)
+  assert(a.prefixVerified===r.verified && r.verified===r.accepted && a.failedIndex===r.accepted)
+  assert(r.committed===r.accepted && r.finalPending===0 && !r.recoveredUnderLoad)
+  assert(r.failures.some((f:{stage:string})=>f.stage==='mutation'))
+  const owner=p.events.find((e:{stage:string})=>e.stage==='owner frontiers').details
+  assert(!owner.pass && !owner.benchmarkPass && owner.covered===r.accepted)
+  assert(a.evidenceSha256===r.sha256 && owner.evidenceSha256===r.sha256 && owner.resultSha256===a.resultSha256)
+  assert(p.inventory.pilotSHA256===a.pilotSHA256 && p.events.at(-1).details.passed===false)
+  assert(owner.frontiersSha256===a.frontiersSha256 && a.workloadHash===r.workloadHash)
+  assert(a.planned===r.planned && a.offered===r.offered && a.accepted===r.accepted &&
+    a.attempts===p.stats.mutations && a.httpAttempts===p.stats.requests && a.unanswered===1 &&
+    a.mutationResponses+1===a.attempts && a.replay.matchingCommit && a.replay.positions===a.accepted &&
+    a.cuts===r.cuts && a.proofs===r.cuts*6 && a.sink.records===a.accepted+a.sink.duplicates)
+  rejected.add(r.id)
+  return false
+}
 function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
+  if(aborted.has(p.inventory.pilotSHA256))return rejectedPrefix(p,result)
   const window=hosted.get(result.id)
   assert(window && !observed.has(result.id),'missing or repeated independent evidence')
   observed.add(result.id)
@@ -74,7 +105,14 @@ function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
     if (proof.exact) {
       assert.equal(Object.keys(timeouts).length,0)
       const groups=Object.entries(statuses) as [string,number][]
-      assert.equal(groups.reduce((n,[,v])=>n+count(v),0),p.stats.requests)
+      const unanswered=events[0].details.noReply??{}
+      // Only a keyed synthetic mutation can be replayed after no headers.
+      // The individual request remains chargeable even without an HTTP status.
+      assert(Object.keys(unanswered).every(k=>k==='mutate-socket'))
+      const sockets=count(unanswered['mutate-socket']??0)
+      assert(sockets<=p.stats.mutationRetries && sockets<=p.stats.transportErrors)
+      assert.equal(groups.reduce((n,[,v])=>n+count(v),0)+sockets,p.stats.requests)
+      assert.equal(groups.reduce((n,[k,v])=>n+(/^mutate-\d{3}$/.test(k)?v:0),0)+sockets,p.stats.mutations)
       assert.equal(count(terminalGets)+count(initialGets),result.meters.archiveReads)
       if (audit.pass) {
         assert.equal(audit.cadenceSha256,cadenceSha256)
@@ -165,6 +203,7 @@ for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   settled.push({id,scenario,status:status(ok),verifiedTeardown:i.verified,sha256:checksums.get(file)})
 }
 assert.equal(hosted.size,observed.size)
+assert.equal(aborted.size,rejected.size)
 for (const file of names.filter(s=>s.startsWith('overlap-'))) {
   const o=load(file),name='window-'+o.label+'.json',w=load(name)
   assert(o.windowSha256===checksums.get(name) && o.evidenceSha256===w.independent.evidenceSha256 &&
@@ -271,7 +310,7 @@ const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
   return {file,seconds:plan.seconds,arms:runs.length,passed:runs.filter((r:{pass:boolean})=>r.pass).length,
     verified:expected*runs.length,diagnostics:!!plan.diagnostics,scored:false}
 })
-const summary={topology,paired,account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
+const summary={topology,paired,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
   servingPilots:pilots.size,servingWorkloads:counts,observations:totals,servingEnvelopeUSD:micro/1e6,
   firstPilotEstimate:'Retrospective from the same acceptance profile',analytics,windows,
   scope:'Only archived trials. Excludes operator authentication, standalone inventories, local resources, private observer cost and unmetered activity. Envelope uses marginal pricing assumptions and excludes account-wide rounding. A cleanup pass confirms the recorded trial only.',
