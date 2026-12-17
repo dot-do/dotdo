@@ -29,7 +29,7 @@ const key=randomBytes(32).toString('hex')
 const start=Date.now()
 const id=['hosted',variant,duration,start].join('-')
 const expires=start+limits.seconds*1000
-const definition={expires,spaces:[space],projectors:1 as const,
+const definition={expires,spaces:[space],projectors:1 as const,intake:'checkpoint' as const,
   ...(optimized && {transport:'journal' as const,shards:1 as const,parallelReads:4 as const,overlap:true}),
   principals:[{hash:sha256(key),actor:'writer',session:'window',scopes:[space],write:true,operate:true}]}
 const dir=await mkdtemp(join(tmpdir(),'dotdo-window-'+id+'-'))

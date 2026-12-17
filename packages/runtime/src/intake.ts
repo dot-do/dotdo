@@ -241,7 +241,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
     overlap:env.DEFINITION.overlap,onProjection,parallelReads:env.DEFINITION.parallelReads})
   const pin = await projection.publish(identity(space),heads,accepted,options)
   await registry(env).recordPublished(space,pin,restoreId)
-  if (scan) await scan.save(pin)
+  if (scan) await scan.save(pin,verified)
   // Idempotent, monotone acks. A failed RPC is repaired by the next sync.
   for (let i=0;i<sources.length;i+=8) {
     await Promise.all(sources.slice(i,i+8).map(async ({stub,route})=>{

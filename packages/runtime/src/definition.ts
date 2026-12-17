@@ -42,7 +42,7 @@ export function validateDefinition(d: Definition) {
   if (d.batch!==undefined && typeof d.batch!=='boolean') throw Error('invalid_batch')
   if (d.parallelReads!==undefined && ![1,4,8].includes(d.parallelReads)) throw Error('invalid_read_width')
   if (d.transport!==undefined && !['full','direct','sealed','journal'].includes(d.transport)) throw Error('invalid_transport')
-  if (d.transport && d.transport!=='full' && d.intake==='checkpoint') throw Error('invalid_checkpoint_transport')
+  if (d.transport && d.transport!=='full' && d.transport!=='journal' && d.intake==='checkpoint') throw Error('invalid_checkpoint_transport')
   if (d.projectors!==undefined && ![1,4,16].includes(d.projectors)) throw Error('invalid_projectors')
   if (d.intake!==undefined && !['scan','checkpoint'].includes(d.intake)) throw Error('invalid_intake')
   const spaces = new Set<string>()

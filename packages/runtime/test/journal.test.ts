@@ -9,13 +9,12 @@ import {validateDefinition} from '../src/definition.ts'
 import {local} from '../src/local.ts'
 import {posters as scope} from './start.ts'
 
-test('journal projection can restart, page, compact, and serve exact cuts while managed audit is outstanding',async t=>{
+for (const intake of ['scan','checkpoint'] as const) test(intake+' journal projection can restart, page, compact, and serve exact cuts while managed audit is outstanding',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'dotdo-journal-'))
   const token=crypto.randomUUID()
-  const config=validateDefinition({expires:Date.now()+120000,spaces:[scope],transport:'journal',projectors:1,
+  const config=validateDefinition({expires:Date.now()+120000,spaces:[scope],transport:'journal',intake,projectors:1,
     shards:1,parallelReads:4,batch:true,overlap:true,
     principals:[{actor:'writer',session:'journal',hash:sha256(token),scopes:[scope],operate:true,write:true}]})
-  assert.throws(()=>validateDefinition({...config,intake:'checkpoint'}),/invalid_checkpoint_transport/)
   assert.throws(()=>validateDefinition({...config,projectors:4}),/invalid_shards/)
   let dev=await local(dir,config,0,true)
   t.after(async()=>{await dev.close();await rm(dir,{recursive:true,force:true})})
@@ -56,9 +55,15 @@ test('journal projection can restart, page, compact, and serve exact cuts while 
   const file=join(archive,(await readdir(archive)).find(f=>f.endsWith('.ndjson'))!)
   await rename(file,join(dir,'removed'))
   await assert.rejects(client.sync(scope,{repair:false}),/missing sink/)
-  const partial=await client.advance(scope,{managed:true})
+  const partial=await client.advance(scope,{managed:true,repair:false})
   assert.equal(partial.pin.heads[0].digest,tail.digest)
-  assert((await owner().status()).pending>0)
+  const pending=(await owner().status()).pending
+  assert(pending>0)
+  // A faster journal head is not evidence of any managed bytes. Repeating
+  // the same incomplete inventory must not discharge outstanding debt.
+  await client.advance(scope,{managed:true,repair:false,compact:true})
+  assert.equal((await owner().status()).pending,pending)
+  await assert.rejects(client.sync(scope,{repair:false}),/missing sink/)
   assert.equal((await client.query([scope],query,{atLeast:[tail]})).rows.length,129)
   await rename(join(dir,'removed'),file)
   const full=await client.advance(scope,{managed:true})
@@ -69,4 +74,8 @@ test('journal projection can restart, page, compact, and serve exact cuts while 
   assert.equal(drained.pending,0)
   assert.deepEqual(drained.committed,drained.audited)
   assert.deepEqual(drained.published,drained.audited)
+  await rename(file,join(dir,'absent'))
+  await assert.rejects(client.sync(scope,{repair:false}),/missing sink/)
+  await rename(join(dir,'absent'),file)
+  await client.sync(scope,{repair:false})
 })
