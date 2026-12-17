@@ -51,124 +51,110 @@ export interface AnalyticsOptions {
   doId?: string
 }
 
+interface RegisteredView {
+  view: MaterializedView
+  cached?: { result: AnalyticsResult; expiresAt: number }
+  pending?: Promise<AnalyticsResult>
+}
+
 export class Analytics {
-  private realtimeEngine?: QueryEngine
-  private historicalEngine?: QueryEngine
-  private orgId?: OrgId
-  private doId?: string
-  private materializedViews: Map<string, MaterializedView> = new Map()
+  private readonly options: AnalyticsOptions
+  private readonly materializedViews = new Map<string, RegisteredView>()
 
   constructor(options: AnalyticsOptions = {}) {
-    this.realtimeEngine = options.realtimeEngine
-    this.historicalEngine = options.historicalEngine
-    this.orgId = options.orgId
-    this.doId = options.doId
+    this.options = { ...options }
+  }
+
+  private scoped(q: AnalyticsQuery, doId?: string): AnalyticsQuery {
+    const { orgId } = this.options
+    if (orgId === undefined && doId === undefined) return q
+    const filters = { ...q.filters }
+    for (const [key, value] of Object.entries({ orgId, doId })) {
+      if (value === undefined) continue
+      if (filters[key] !== undefined && filters[key] !== value) {
+        throw new Error('Query conflicts with configured ' + (key === 'orgId' ? 'organization' : 'doId'))
+      }
+      filters[key] = value
+    }
+    return { ...q, filters }
   }
 
   /**
    * Query real-time analytics (from DO SQLite)
    */
   async query(q: AnalyticsQuery): Promise<AnalyticsResult> {
-    if (!this.realtimeEngine) {
-      throw new Error('No real-time query engine configured')
-    }
-
-    return this.realtimeEngine.query({
-      ...q,
-      filters: {
-        ...q.filters,
-        orgId: this.orgId,
-        doId: this.doId,
-      },
-    })
+    const { realtimeEngine, doId } = this.options
+    if (!realtimeEngine) throw new Error('No real-time query engine configured')
+    return realtimeEngine.query(this.scoped(q, doId))
   }
 
   /**
    * Query historical analytics (from R2 via DuckDB/R2 SQL)
    */
   async queryHistorical(q: AnalyticsQuery): Promise<AnalyticsResult> {
-    if (!this.historicalEngine) {
-      throw new Error('No historical query engine configured')
-    }
-
-    return this.historicalEngine.query({
-      ...q,
-      filters: {
-        ...q.filters,
-        orgId: this.orgId,
-      },
-    })
+    const { historicalEngine } = this.options
+    if (!historicalEngine) throw new Error('No historical query engine configured')
+    return historicalEngine.query(this.scoped(q))
   }
 
   /**
    * Get a materialized view
    */
-  async getMaterialized(viewName: string): Promise<unknown> {
-    const view = this.materializedViews.get(viewName)
-    if (!view) {
-      throw new Error(`Materialized view not found: ${viewName}`)
-    }
-
-    // Check if refresh needed
-    const now = Date.now()
-    const lastRefresh = view.lastRefreshed?.getTime() ?? 0
-    if (now - lastRefresh > view.refreshInterval) {
-      await this.refreshMaterializedView(viewName)
-    }
-
-    // Query the materialized view
-    return this.query(view.query)
+  async getMaterialized(viewName: string): Promise<AnalyticsResult> {
+    return structuredClone(await this.readView(viewName, false))
   }
 
   /**
    * Register a materialized view
    */
   registerMaterializedView(view: MaterializedView): void {
-    this.materializedViews.set(view.name, view)
+    this.materializedViews.set(view.name, { view })
   }
 
   /**
    * Refresh a materialized view
    */
   async refreshMaterializedView(viewName: string): Promise<void> {
-    const view = this.materializedViews.get(viewName)
-    if (!view) {
-      throw new Error(`Materialized view not found: ${viewName}`)
-    }
+    await this.readView(viewName, true)
+  }
 
-    // Execute the query and cache result
-    await this.query(view.query)
-    view.lastRefreshed = new Date()
+  private async readView(viewName: string, force: boolean): Promise<AnalyticsResult> {
+    const entry = this.materializedViews.get(viewName)
+    if (!entry) throw new Error(`Materialized view not found: ${viewName}`)
+    if (entry.pending) return entry.pending
+    const { view, cached } = entry
+    if (!force && cached && Date.now() < cached.expiresAt) return cached.result
+
+    entry.pending = this.query(view.query)
+    try {
+      const result = await entry.pending
+      view.lastRefreshed = new Date()
+      entry.cached = { result, expiresAt: view.lastRefreshed.getTime() + view.refreshInterval }
+      return result
+    } finally {
+      entry.pending = undefined
+    }
   }
 
   /**
    * Get usage for a specific metric in a period
    */
   async getUsage(metric: string, period: Period): Promise<number> {
-    const result = await this.query({
-      metrics: [metric],
-      period,
-    })
-
-    const row = result.data[0]
-    return (row?.[metric] as number) ?? 0
+    const values = await this.getMetrics([metric], period)
+    return values[metric]
   }
 
   /**
    * Get multiple metrics
    */
   async getMetrics(metrics: string[], period: Period): Promise<Record<string, number>> {
-    const result = await this.query({
-      metrics,
-      period,
-    })
-
-    const row = result.data[0] ?? {}
-    const output: Record<string, number> = {}
-    for (const metric of metrics) {
-      output[metric] = (row[metric] as number) ?? 0
-    }
-    return output
+    const { data } = await this.query({ metrics, period })
+    const row = data[0] ?? {}
+    return Object.fromEntries(metrics.map(metric => {
+      const value = Object.hasOwn(row, metric) ? row[metric] ?? 0 : 0
+      if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Invalid metric: ' + metric)
+      return [metric, value]
+    }))
   }
 }
 
@@ -179,7 +165,7 @@ export class Analytics {
 export class AnalyticsQueryBuilder {
   private _metrics: string[] = []
   private _period?: Period
-  private _groupBy?: 'minute' | 'hour' | 'day' | 'week' | 'month'
+  private _groupBy?: AnalyticsQuery['groupBy']
   private _filters: Record<string, unknown> = {}
 
   metrics(...metrics: string[]): this {
@@ -199,12 +185,10 @@ export class AnalyticsQueryBuilder {
   }
 
   lastDays(days: number): this {
-    const end = new Date()
-    const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000)
-    return this.period(start, end)
+    return this.lastHours(days * 24)
   }
 
-  groupBy(interval: 'minute' | 'hour' | 'day' | 'week' | 'month'): this {
+  groupBy(interval: NonNullable<AnalyticsQuery['groupBy']>): this {
     this._groupBy = interval
     return this
   }
@@ -223,10 +207,10 @@ export class AnalyticsQueryBuilder {
     }
 
     return {
-      metrics: this._metrics,
-      period: this._period,
+      metrics: [...this._metrics],
+      period: { start: new Date(this._period.start), end: new Date(this._period.end) },
       groupBy: this._groupBy,
-      filters: Object.keys(this._filters).length > 0 ? this._filters : undefined,
+      filters: Object.keys(this._filters).length > 0 ? { ...this._filters } : undefined,
     }
   }
 }
@@ -240,3 +224,4 @@ export function analyticsQuery(): AnalyticsQueryBuilder {
 // ============================================================================
 
 export type { AnalyticsQuery, AnalyticsResult, MaterializedView, Period } from '@dotdo/types'
+export { R2SqlEngine, type R2SqlOptions, type R2SqlResult } from './r2-sql.ts'
