@@ -48,6 +48,7 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
     querySession: (scopes:Scope[],queries:Query[],options:import('./projection/session.ts').SessionOptions) =>
       call<import('./projection/session.ts').SessionResult>('query-session',{scopes,queries,options}),
     query: (scopes: Scope[], query: Query, options: ReadOptions = {}) => call<Answer>('query',{scopes,query,options}),
+    readPins: (scope:Scope) => call<Record<Query['kind'],string|null>>('read-pins',{scope}),
     setReadPin: (scope: Scope, kind: Query['kind'], commit: string|null, expected: string|null) =>
       call<{kind:string,commit:string|null}>('read-pin',{scope,kind,commit,expected}),
     telemetry: (scope:Scope,owner:string,egress=false) =>

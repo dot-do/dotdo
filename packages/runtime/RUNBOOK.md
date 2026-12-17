@@ -100,7 +100,7 @@ await client.setReadPin(scope, query.kind, null, previous.commit)
 await client.query([scope], query, {atLeast:[receipt]})
 ```
 
-The last argument is the expected flag, including when replacing an override. A lost response or `flag_conflict` requires checking the effective default and coordinating with other operators. There is no public flag getter. A matching current head alone cannot prove an override is cleared. Keep the operator log. Clear flags before a generation restore.
+The last argument is the expected flag, including when replacing an override. After a lost response or `flag_conflict`, call `await operator.readPins(scope)` with your operator client. Read back the affected flag before retrying or clearing it. A null value means there is no override for that kind. Coordinate changes with other operators. A matching current head alone cannot prove an override is cleared. Keep the operator log. Clear flags before a generation restore.
 
 ## Branch promotion and undo
 

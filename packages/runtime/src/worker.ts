@@ -137,6 +137,10 @@ async function serve(req: Request, env:Env) {
     if (!who.write || !who.operate || (b.input?.stopAfter && env.FAULT_TEST!=='local')) throw Error('forbidden')
     return restore(env,space,b.input)
   }
+  if (op==='/v1/read-pins') {
+    if (!who.operate) throw Error('forbidden')
+    return registry(env).readOverrides(space)
+  }
   if (op==='/v1/read-pin') {
     if (!who.operate) throw Error('forbidden')
     if (b.commit!==null) await new Projection(env.INDEX).pin(space,b.commit)

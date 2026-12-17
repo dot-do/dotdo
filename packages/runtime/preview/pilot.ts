@@ -268,6 +268,7 @@ async function run(ctx:Preview) {
     await record('history replay reached sink and published',fixed)
   } finally {await restore()}
   await app.setReadPin(live,'incoming',old,null)
+  assert.equal((await app.readPins(live)).incoming,old)
   assert.equal((await app.query([live],incoming)).rows.length,2)
   await assert.rejects(app.query([live],incoming,{atLeast:[tail]}),/unavailable/)
   const deletion=await post(live,second).mutate({type:'Post',id:second,event:'delete',act:'delete',key:'delete',step:0,deleted:1})
@@ -275,6 +276,7 @@ async function run(ctx:Preview) {
   assert.equal((await app.query([live],incoming)).pins[0].commit,old)
   assert.equal((await post(live,second).get('Post',second))?.deleted,1)
   await app.setReadPin(live,'incoming',null,old)
+  assert.equal((await app.readPins(live)).incoming,null)
   assert.equal((await app.query([live],incoming,{atLeast:[deletion]})).rows.length,0)
   await record('rollback, continuing writes and restoration verified')
   await ctx.stop()

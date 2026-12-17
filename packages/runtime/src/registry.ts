@@ -223,6 +223,10 @@ export class Registry extends DurableObject<Env> {
     })
     return {id,registrySql:sql.snapshot()}
   }
+  readOverrides(scope:Scope) {
+    const keys=['point','where','outgoing','incoming'] as const
+    return Object.fromEntries(keys.map(kind=>[kind,this.readPins([scope],kind)[0]]))
+  }
   setReadPin(space: Space, kind:string, commit:string|null, expected:string|null) {
     this.gate(space)
     if (!['point','where','outgoing','incoming'].includes(kind) ||
