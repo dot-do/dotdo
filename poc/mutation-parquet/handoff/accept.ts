@@ -49,6 +49,8 @@ try {
   }
   const sibling=join(dir,'primitives.org.ai')
   const runtime=join(dir,'dotdo/packages/runtime')
+  run(join(dir,'dotdo/poc/mutation-parquet/handoff'),process.execPath,
+    ['--test','score.test.ts','release-audit.test.ts'])
   run(sibling,'pnpm',['--filter','primitives','--filter','digital-objects','--filter','ai-database...',
     'install','--frozen-lockfile','--offline','--ignore-scripts'])
   run(sibling,'pnpm',['-r','--filter','ai-database...','exec','tsc','-p','tsconfig.json'])

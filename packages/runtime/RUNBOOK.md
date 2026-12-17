@@ -82,6 +82,20 @@ Choose delivery once per isolated trial in [Definition](src/definition.ts). Thes
 
 Per scan, allow 32,768 positions per owner beyond the verified checkpoint and 16 MiB of decoded files. Local inventory admits 8,192 files and reads groups of 32. Hosted scan admits 512 files, up to 8 MiB stored each. Hosted checkpoint can list 1,000 and read at most 512 uncached files. Direct admits 512 objects totaling 16 MiB. Sealed adds at most 512 segment reads, 16 MiB and 32,768 expanded rows including duplicates, with 4,096 rows and 8 MiB per segment. Stop before these limits. Compaction does not trim the intake log. See [projection budgets](src/projection/README.md).
 
+## Admission by read path
+
+Use these boundaries only for a disposable preview. They are trial assumptions, without a production SLA. Record the approved namespace, selected query kinds, compatible pin, roster, workload and freshness limits before making any scope readable.
+
+| Read | Requirement |
+|---|---|
+| Balance, print count or transactional decision | Use the authenticated owner on the live route. No staleness allowed. If it is fenced, behind the external floor or unavailable, stop. A pinned view of one remaining print can coexist with a current balance of zero. |
+| Point, typed equality, outgoing or incoming on the projected head | Require all authorized rows at one complete pinned vector. The entire six-reply group must meet p99 ≤2.5 s locally or ≤45 s hosted. Maximum pending ≤5 s locally or ≤90 s hosted, including independent sink confirmation. Use `atLeast` for receipt coverage. The test charges the last reply to the group and does not provide separate per-kind SLA estimates. |
+| Explicit historical or rollback read | Require exact content at the requested commit under the current grant. Mixing grants, failing a required position or missing any necessary fragment must return an error. The selected commit can be arbitrarily old. Show the selected pin and keep it out of business decisions. |
+
+These timing limits apply to the [sustained protocol](bench/PROTOCOL.md). The topology matrix and mixed-fault drill have separate budgets. Gate a cutover on strict drain, proof of full outgoing and incoming coverage, independent raw sink replay, verified absence of unauthorized rows and passing freshness observations. Roll back the affected read kind on the first discrepancy. Never bypass a required receipt to clear an error.
+
+Keep long-running stress namespaces disposable. A 3,600-position owner cannot be replaced by the current live restore procedure. With 319 hosted rolls even a small neighbor has room for at most 38 replacement versions, before byte limits. Separate the [offline projection rebuild](bench/PAGED-RECOVERY.md), receipt export and [bounded writable restore](#generation-restore) when deciding whether a scope can stay open.
+
 ## Read rollback
 
 For each scope and query kind (`point`, `where`, `outgoing`, `incoming`), record the current flag and a known-good pin privately. Check that pin with an explicit `asOf` query and compare with owner history at that cut. For example, with no existing override and a previously verified `previous` pin, run the following with an operator client.
@@ -210,7 +224,7 @@ For a separate opt-in Iceberg comparison only, use `node preview/analytics.ts --
 
 ## Evidence
 
-- [Hosted acceptance](../../poc/mutation-parquet/handoff/evidence/pilot-1797529886055.json) covers owner restart after a lost response, a sealed operator export checked against the original order, missing-tail repair, rollback and independent sink verification. [Hosted branch recovery](../../poc/mutation-parquet/handoff/evidence/pilot-1797530254273.json) covers 16 unique versions and nine cuts. [Optional analytics](../../poc/mutation-parquet/handoff/evidence/analytics-69b2b658b3b793842a63d81d.json) records separate SQL parity.
+- [Hosted acceptance](../../poc/mutation-parquet/handoff/evidence/pilot-1797537215247.json) covers owner restart after a lost response, a sealed operator export checked against the original order, missing-tail repair, [32 comparisons before, during and after rollback](preview/ROLLBACK.md), and independent sink verification. [Hosted branch recovery](../../poc/mutation-parquet/handoff/evidence/pilot-1797530254273.json) covers 16 unique versions and nine cuts. [Optional analytics](../../poc/mutation-parquet/handoff/evidence/analytics-69b2b658b3b793842a63d81d.json) records separate SQL parity.
 - The [first hosted control](../../poc/mutation-parquet/handoff/evidence/pilot-1797523076691.json) verified 20 changes but missed its 45-second freshness threshold. A later series verified 20 changes per arm with p99 of 46,052 ms for [S3 control](../../poc/mutation-parquet/handoff/evidence/pilot-1797524081579.json), 17,186 ms for [S4 direct](../../poc/mutation-parquet/handoff/evidence/pilot-1797524218660.json) and 39,318 ms for [S5 sealed](../../poc/mutation-parquet/handoff/evidence/pilot-1797524363279.json). These short trials cannot establish sustained capacity.
 - The [sparse tenant comparison](bench/SPARSE.md) covers authorized hot targets and cold restart locally. The [S3 aggregate query](../../poc/mutation-parquet/handoff/evidence/usage-1797524081579-1797525145185.json) still lacks Worker and owner groups after the extra diagnostics.
 - From the repository root run `node poc/mutation-parquet/handoff/release-audit.ts --full` to check the archived workload decisions, cleanup, independent window bindings, metering receipts and cost boundaries. Retain the emitted evidence root with the release revision. This is an offline check against the recorded receipts. Repeat the nine-call private account census after any new run.

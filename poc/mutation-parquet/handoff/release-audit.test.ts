@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {copyFileSync,cpSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {test} from 'node:test'
+
+test('release audit detects inconsistent custody, switch order, phase and pairing claims',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'offline-release-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const evidence=join(dir,'evidence')
+  cpSync(join(import.meta.dirname,'evidence'),evidence,{recursive:true})
+  const script=join(dir,'release-audit.ts')
+  copyFileSync(join(import.meta.dirname,'release-audit.ts'),script)
+  const run=()=>spawnSync(process.execPath,[script,'--full'],{encoding:'utf8',timeout:10000})
+  const first=run()
+  assert.equal(first.status,0)
+  const report=JSON.parse(first.stdout)
+  assert(!report.certified10x && report.allInUSD===null && report.invoiceUSD===null)
+  assert.equal(report.servingPilots,report.settled.length)
+  assert(report.topology.some((m:{completeCoverage:boolean})=>m.completeCoverage))
+  assert(report.topology.some((m:{matched:number})=>m.matched===0))
+  assert(report.windows.some((w:{pass:boolean,exact:boolean})=>w.exact && !w.pass))
+  function reject(name:string,change:(x:Record<string,any>)=>void) {
+    const path=join(evidence,name+'.json')
+    const original=readFileSync(path)
+    const data=JSON.parse(original.toString())
+    change(data)
+    writeFileSync(path,JSON.stringify(data))
+    const result=run()
+    assert.equal(result.status,1,name)
+    assert.match(result.stderr,/AssertionError/,name)
+    writeFileSync(path,original)
+  }
+  reject('pilot-1797537215247',p=>{p.inventory.cleanup.bucket=false})
+  reject('pilot-1797537215247',p=>{
+    const i=p.events.findIndex((e:{stage:string})=>e.stage==='replacement cut checked with rollback active')
+    assert(i>0)
+    p.events.splice(i+1,0,...p.events.splice(i,1))
+  })
+  reject('matrix-1797537250123',m=>{m.runs.at(-1).coverage.phasesByOwner.delete.min=1})
+  reject('receipt-1797528302072',p=>{p.runs[1].dbSha256=p.runs[0].dbSha256})
+  reject('window-h10',w=>{w.independent.verified--})
+  assert.equal(run().stdout,first.stdout)
+})

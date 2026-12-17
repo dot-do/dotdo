@@ -202,7 +202,76 @@ const windows=names.filter(s=>s.startsWith('window-')).map(file=>{
   return {file,pass:a.pass,exact:a.exact,verified:count(a.verified),seconds:a.seconds,
     p99Ms:a.p99Ms??null,pendingMs:a.oldestPendingMs??null,failures:a.failures}
 })
-const summary={account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
+// Local admissions have no hosted bill. A complete topology grid requires
+// both arms and all five operations at every owner. Keep early short and
+// interrupted grids visible without crediting their missing phases.
+const seenRuns=new Set<string>()
+const topology=names.filter(s=>s.startsWith('matrix-')).map(file=>{
+  const {plan,runs}=load(file)
+  assert(plan.scored===false && [6,20].includes(plan.seconds) && plan.rate===50)
+  const legacy=file==='matrix-1797522798352.json'
+  if(!legacy)assert(hex(plan.frozen))
+  const expected=plan.rate*plan.seconds
+  const cells=new Map<string,{hash:string,arms:Set<string>}>()
+  let covered=0,passed=0,verified=0
+  for(const r of runs) {
+    const {owners:o,projectors:p,latency,coverage:c}=r
+    const [arm]=r.id.split('-')
+    assert(!seenRuns.has(r.id) && hex(r.digest) && hex(r.hash) && hex(r.revision.bundle) && (legacy || r.revision.bundle===plan.frozen))
+    seenRuns.add(r.id)
+    assert(['checkpoint','control'].includes(arm) && [1,10,100].includes(o) && [1,4,16].includes(p))
+    assert(r.id.startsWith([arm,o,p,50,''].join('-')))
+    const key=o+'-'+p
+    const cell=cells.get(key)??{hash:r.hash,arms:new Set<string>()}
+    assert(!cell.arms.has(arm) && cell.hash===r.hash)
+    cell.arms.add(arm)
+    cells.set(key,cell)
+    verified+=count(r.verified)
+    if(r.pass) {
+      assert(r.exact && r.verified===expected && !r.failures.length)
+      passed++
+    }
+    if(plan.seconds!==20 || !c?.complete)continue
+    assert(r.exact && r.verified===expected && r.offered===expected && r.lanes===p)
+    assert(c.slots===Math.max(4,2*o) && latency.n===expected && latency.p99===r.p99 && r.compactions>=2)
+    assert(latency.p50<=latency.p95 && latency.p95<=latency.p99 && latency.p99<=latency.max)
+    assert.deepEqual(Object.keys(c.phasesByOwner).sort(),['create','delete','relink','unlink','update'])
+    for(const phase of Object.values(c.phasesByOwner))
+      assert.deepEqual(phase,{positions:200,min:200/o,max:200/o})
+    for(const stage of ['accepted','committed','sinkVerified','queryable','verified'])
+      assert(r.rates[stage]>0 && r.rates[stage]===r.rates.verified && r.rates[stage]<=plan.rate)
+    covered++
+  }
+  return {file,trials:runs.length,matched:legacy?0:[...cells.values()].filter(c=>c.arms.size===2).length,
+    passed,verified,completeCoverage:covered===18,scored:false}
+})
+const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
+  const {plan,runs}=load(file)
+  assert(plan.campaign+'.json'===file && !plan.scored && hex(plan.frozen.worker) &&
+    runs.length===2*plan.pairs && [30,120,3600].includes(plan.seconds))
+  const expected=plan.rate*plan.seconds
+  for(const [i,r] of runs.entries()) {
+    assert(!seenRuns.has(r.id) && hex(r.dbSha256) && hex(r.resultSha256))
+    seenRuns.add(r.id)
+    assert(r.pair===1+Math.floor(i/2) && r.candidate===(i%4===1 || i%4===2) &&
+      r.workload===runs[0].workload && hex(r.workload))
+    assert(r.verified===expected && r.accepted===expected && r.attempts===expected+Math.ceil(expected/10))
+    if(r.pass)assert(r.recovered && r.backlog && !r.failures.length && r.compactions>=2)
+    if(plan.seconds===3600) {
+      const match=names.filter(n=>/^window-w\d+\.json$/.test(n)).map(load).filter(w=>w.id===r.id)
+      assert.equal(match.length,1)
+      const w=match[0],a=w.independent
+      assert(w.campaignId===plan.campaign && a.evidenceSha256===r.dbSha256 &&
+        a.resultSha256===r.resultSha256 && a.workloadHash===r.workload && a.verified===r.verified &&
+        a.bundleSha256===plan.frozen.worker && a.driverSha256===plan.frozen.driver &&
+        a.sustainedSha256===plan.frozen.sustained && a.pass===r.pass && a.p99Ms===r.p99Ms)
+      if(plan.diagnostics)assert(a.stallWitnessSha256===plan.frozen.witness && w.reported.stalls)
+    }
+  }
+  return {file,seconds:plan.seconds,arms:runs.length,passed:runs.filter((r:{pass:boolean})=>r.pass).length,
+    verified:expected*runs.length,diagnostics:!!plan.diagnostics,scored:false}
+})
+const summary={topology,paired,account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
   servingPilots:pilots.size,servingWorkloads:counts,observations:totals,servingEnvelopeUSD:micro/1e6,
   firstPilotEstimate:'Retrospective from the same acceptance profile',analytics,windows,
   scope:'Only archived trials. Excludes operator authentication, standalone inventories, local resources, private observer cost and unmetered activity. Envelope uses marginal pricing assumptions and excludes account-wide rounding. A cleanup pass confirms the recorded trial only.',
