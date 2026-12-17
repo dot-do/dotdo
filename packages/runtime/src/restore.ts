@@ -1,0 +1,180 @@
+import {
+  canonical, routeKey, scopeKey, sha256, validateHead, verifyVersion, ZERO,
+  type Head, type Route, type Version,
+} from 'digital-objects/durable-contract'
+import {identity, writer, type Space} from './definition.ts'
+import {sync} from './intake.ts'
+import {Projection, type Pin, type Query} from './projection/index.ts'
+import {Files} from './projection/files.ts'
+import {head} from './projection/audit.ts'
+import {check} from './projection/model.ts'
+import {registry, resolveOwner, type Recovery} from './registry.ts'
+import type {Env} from './worker.ts'
+
+export interface RestoreRequest {
+  owner: string
+  commit: string
+  expected: Head
+  stopAfter?: 'lost_fence'|'fenced'|'staged'|'published'
+}
+
+// A bounded logical restore, one writer at a time. Previous physical DOs
+// remain frozen, preserving original receipts and SQL history. A separate,
+// immutable full journal includes changes *after* the requested rollback cut.
+const maxRows = 1000
+const maxBytes = 2 << 20
+const archiveName = (hash:string) => 'recovery/' + hash + '.json'
+
+function routeOf(row:Head):Route {
+  const {gen,epoch,owner,obj} = row
+  return {...identity(row),gen,epoch,owner,obj}
+}
+
+function validateJournal(space:Space, rows:Version[], cut:Head) {
+  validateHead(cut)
+  check(scopeKey(space)===scopeKey(cut) && BigInt(rows.length)===BigInt(cut.seq),'invalid_recovery_cut')
+  let digest = ZERO
+  for (const [i,row] of rows.entries()) {
+    verifyVersion(row)
+    check(routeKey(row)===routeKey(cut) && row.seq===String(i+1) && row.prev===digest &&
+      writer(space,row.type,row.id)===cut.owner,'invalid_recovery_journal')
+    digest = row.digest
+  }
+  check(digest===cut.digest,'invalid_recovery_digest')
+}
+
+async function readArchive(env:Env, space:Space, hash:string, cut:Head) {
+  const archive = await new Files(env.INDEX,maxBytes).metadata<Version[]>(archiveName(hash),hash)
+  check(archive && Array.isArray(archive.value),'missing_restore_source')
+  const rows = archive.value.slice(0,Number(cut.seq))
+  validateJournal(space,rows,cut)
+  return rows
+}
+
+// Compare live, deleted and unlinked records independently of sequence numbers
+// and physical identity, which change at the restore boundary.
+async function logical(env:Env, space:Space, commit:string, owner:string) {
+  const projection = new Projection(env.INDEX)
+  const probes:Query[] = [
+    {kind:'where',where:{},includeDeleted:true},
+    {kind:'outgoing',includeDeleted:true},
+    {kind:'incoming',includeDeleted:true},
+  ]
+  const answers:string[][] = []
+  for (const query of probes) {
+    const result = await projection.query([space],query,{asOf:[commit]})
+    answers.push(result.rows.filter(row=>row.owner===owner).map(row=>'data' in row
+      ? canonical([row.type,row.id,row.deleted,row.data,row.content,row.h])
+      : canonical([row.type,row.id,row.deleted,row.verb,row.ref])).sort())
+  }
+  check(canonical(answers[1])===canonical(answers[2]),'restore_edge_mismatch')
+  return sha256(canonical(answers))
+}
+
+async function prepare(env:Env, space:Space, id:string, expected:Head, commit:string) {
+  const control = registry(env)
+  const projection = new Projection(env.INDEX)
+  const pin = await projection.pin(space,commit)
+  const source = pin.heads.find(h=>h.owner===expected.owner)
+  check(source && source.gen<=expected.gen,'invalid_recovery_cut')
+  const {route,stub} = await resolveOwner(env,space,expected.owner)
+  check(routeKey(route)===routeKey(expected),'fenced')
+  const status = await stub.inspect(route)
+  for (const progress of [status.committed,status.audited,status.published]) {
+    check(canonical(progress)===canonical(expected),'unaudited_head')
+  }
+  check(BigInt(expected.seq)<=BigInt(maxRows) && BigInt(source.seq)<=BigInt(maxRows),'restore_budget')
+  const rows = await stub.history(route,'0',maxRows)
+  validateJournal(space,rows,expected)
+  const bytes = canonical(rows)
+  check(new TextEncoder().encode(bytes).length<=maxBytes,'restore_budget')
+  const archive = sha256(bytes)
+  await new Files(env.INDEX,maxBytes).immutable(archiveName(archive),bytes,archive)
+  const replay = routeKey(source)===routeKey(expected) ? archive : await control.archived(source)
+  await readArchive(env,space,archive,expected)
+  await readArchive(env,space,replay,source)
+  await logical(env,space,commit,expected.owner)
+  return control.beginRecovery(space,{id,commit,expected,source,archive,replay})
+}
+
+const business = (row:Version) => canonical([row.type,row.id,row.deleted,row.data,row.content,row.h,row.rels])
+
+async function stage(env:Env, space:Space, job:Recovery) {
+  const route = job.newRoute
+  const stub = env.OWNERS.get(env.OWNERS.idFromString(route.obj),{locationHint:space.placement})
+  const original = await readArchive(env,space,job.replay,job.source)
+  const prefix = await stub.history(route,'0',maxRows)
+  check(prefix.length<=original.length,'invalid_restore_prefix')
+  let before:Head = {...route,seq:'0',digest:ZERO}
+  for (const [i,row] of original.entries()) {
+    const key = 'restore/'+job.id+'/'+row.seq
+    if (prefix[i]) {
+      const done = prefix[i]
+      verifyVersion(done)
+      check(done.act===key && done.prev===before.digest && done.seq===row.seq &&
+        business(done)===business(row),'invalid_restore_prefix')
+      before = head(done)
+      continue
+    }
+    const receipt = await stub.mutate(route,{
+      key,act:key,step:0,actor:'system:restore',session:job.id,event:'restore',
+      type:row.type,id:row.id,deleted:row.deleted,rels:row.rels,expectedHead:before,
+      ...(!row.deleted && {data:row.data,content:row.content}),
+    })
+    before = head(receipt)
+  }
+  const staged = await stub.history(route,'0',maxRows)
+  const committed = await stub.head(route)
+  validateJournal(space,staged,committed)
+  check(canonical(before)===canonical(committed) && staged.length===original.length &&
+    staged.every((row,i)=>business(row)===business(original[i])),'invalid_restore_base')
+  return registry(env).staged(job.id,committed)
+}
+
+/** Re-submit the same request after any interruption. A durable external
+ * intent precedes the physical fence. After a successful fence only a fully
+ * audited replacement can reopen the scope. No automatic route rollback. */
+export async function restore(env:Env,space:Space,input:RestoreRequest):Promise<Pin> {
+  check(input && space.owners.includes(input.owner) && typeof input.commit==='string' &&
+    /^[a-f0-9]{64}$/.test(input.commit),'invalid_restore')
+  if (input.stopAfter!==undefined && env.FAULT_TEST!=='local') throw Error('forbidden')
+  validateHead(input.expected)
+  const expected = head(input.expected)
+  check(scopeKey(expected)===scopeKey(space) && expected.owner===input.owner,'invalid_recovery_cut')
+  const control = registry(env)
+  const id = sha256(canonical([expected,input.commit]))
+  let job = await control.recovery(id) ?? await prepare(env,space,id,expected,input.commit)
+  if (job.phase==='active') {
+    await control.verify(job.newRoute)
+    return job.result!
+  }
+  if (job.phase==='prepared') {
+    const old = routeOf(expected)
+    const stub = env.OWNERS.get(env.OWNERS.idFromString(old.obj))
+    let fenced:Head
+    try {
+      fenced = await stub.fence(old,expected)
+    } catch (error) {
+      // A timeout is ambiguous. Leave the intent in force and retry it.
+      if (error instanceof Error && error.message==='invalid_head') await control.refuseFence(id)
+      throw error
+    }
+    if (input.stopAfter==='lost_fence') throw Error('injected_lost_fence')
+    job = await control.rotate(id,fenced)
+  }
+  if (job.phase==='fenced') {
+    if (input.stopAfter==='fenced') throw Error('injected_fenced')
+    job = await stage(env,space,job)
+  }
+  if (job.phase==='staged') {
+    if (input.stopAfter==='staged') throw Error('injected_staged')
+    const pin = await sync(env,space,{compact:true},true,id)
+    job = await control.published(id,pin)
+  }
+  if (input.stopAfter==='published') throw Error('injected_published')
+  check(job.result && job.staged,'restore_incomplete')
+  const before = await logical(env,space,job.commit,job.expected.owner)
+  const after = await logical(env,space,job.result.commit,job.expected.owner)
+  check(before===after,'invalid_restore_base')
+  return control.activate(id)
+}
