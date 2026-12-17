@@ -66,7 +66,7 @@ function specification(t:Sustained) {
   assert(!t.readSegment || base.format==='pipeline','segment notices require pipeline input')
   assert(base.format==='local' || (base.format==='pipeline' && typeof t.guard==='function'),'hosted guard')
   const {maxCuts:_,...common}=base
-  return {...common,version:2,intervalMs,maxOffered:limit,maxCalls,maxArchiveBytes,maxEvidenceBytes,
+  return {...common,version:3,clock:'utc-endpoints-v1',intervalMs,maxOffered:limit,maxCalls,maxArchiveBytes,maxEvidenceBytes,
     recoveryHours:t.recoveryHours,ramp:[...t.ramp],ownersHash:digest(JSON.stringify(t.space.owners)),
     replay:'fresh Miniflare R2 from independently read sink, batches of 512, final six pinned reads',
     interruption:'reject publication before head after midpoint, resume with repair and compaction',
@@ -85,11 +85,12 @@ function openEvidence(path:string,maxBytes:number) {
     PRAGMA journal_mode=WAL;
     PRAGMA synchronous=NORMAL;
     PRAGMA journal_size_limit=4194304;
+    CREATE TABLE samples(mono REAL NOT NULL,utc INTEGER NOT NULL);
     CREATE TABLE arrivals (idx INTEGER PRIMARY KEY, due REAL, submitted REAL, sent REAL, received REAL,
-      receipt TEXT, attempts INTEGER DEFAULT 0, error TEXT);
+      sentUTC INTEGER, receivedUTC INTEGER, receipt TEXT, attempts INTEGER DEFAULT 0, error TEXT);
     CREATE TABLE journal (owner TEXT, seq INTEGER, digest TEXT NOT NULL, idx INTEGER UNIQUE, commitMs INTEGER,
-      queryMs REAL, raw TEXT, seen REAL, PRIMARY KEY(owner,seq)) WITHOUT ROWID;
-    CREATE TABLE objects (key TEXT PRIMARY KEY, hash TEXT, bytes INTEGER, seen REAL);
+      queryMs REAL, queryUTC INTEGER, raw TEXT, seen REAL, seenUTC INTEGER, PRIMARY KEY(owner,seq)) WITHOUT ROWID;
+    CREATE TABLE objects (key TEXT PRIMARY KEY, hash TEXT, bytes INTEGER, seen REAL, seenUTC INTEGER);
     CREATE TABLE events (at REAL, kind TEXT, value TEXT);
   `)
   return db
@@ -205,7 +206,7 @@ export async function runTrial(t:Sustained) {
     const meters={receiptPolls:0,watchdogPolls:0,hints:0,mergedHints:0,journalPolls:0,jointPolls:0,maxAuditDelayMs:0,sessions:0,sessionHits:0,calls:0,attempts:0,retries:0,historyPages:0,status:0,query:0,queryReads:0,queryBytes:0,
       metadataBytes:0,footerBytes:0,polls:0,compactions:0,repairAttempts:0,waits:0,missedTicks:0,
       archiveLists:0,archiveReads:0,archiveBytes:0,segmentReads:0,segmentReadBytes:0,duplicates:0,observerMs:0,observerMisses:0,
-      maxClockDriftMs:0,maxSchedulingLagMs:0,maxQueuedMs:0,maxInFlight:0,maxOutstanding:0,
+      clockSamples:0,maxEpochDriftMs:0,maxClockDriftMs:0,maxSchedulingLagMs:0,maxQueuedMs:0,maxInFlight:0,maxOutstanding:0,
       maxPending:0,maxReverseTail:0,lastReverseTail:0,peakRssBytes:0,maxClockSkewLowerBoundMs:0}
     const log=db.prepare('INSERT INTO events VALUES(?,?,?)')
     const record=(kind:string,value:unknown)=>log.run(now(),kind,JSON.stringify(value))
@@ -224,8 +225,23 @@ export async function runTrial(t:Sustained) {
       assert(++meters.calls<=fixed.maxCalls,'call limit')
       t.guard?.({offered,calls:meters.calls,archiveBytes:meters.archiveBytes})
     }
+    // Schedule exclusively by elapsed time. The source timestamp is UTC,
+    // so record an actual UTC reading with every observed endpoint. Reject
+    // a jump between adjacent observations OR within any measured interval.
+    const stamp=db.prepare('INSERT INTO samples VALUES(?,?)')
+    let lastOffset=0
+    const sample=(at=now(),utc=Date.now())=>{
+      const offset=utc-at
+      meters.maxEpochDriftMs=Math.max(meters.maxEpochDriftMs,Math.abs(offset))
+      meters.maxClockDriftMs=Math.max(meters.maxClockDriftMs,Math.abs(offset-lastOffset))
+      stamp.run(at,utc)
+      meters.clockSamples++
+      lastOffset=offset
+      return {at,utc}
+    }
+    sample(wall,wall)
     const observe=()=>{
-      meters.maxClockDriftMs=Math.max(meters.maxClockDriftMs,Math.abs(now()-Date.now()))
+      sample()
       meters.peakRssBytes=Math.max(meters.peakRssBytes,process.memoryUsage.rss())
     }
     const owner=(key:string)=>client.owner(scope,key)
@@ -237,22 +253,22 @@ export async function runTrial(t:Sustained) {
     const quarters=[{samples:0,sum:0},{samples:0,sum:0}]
     const waiting=new Map<number,Promise<void>>()
     const tail=new Map<string,Promise<void>>()
-    const rememberSend=db.prepare('UPDATE arrivals SET sent=? WHERE idx=?')
+    const rememberSend=db.prepare('UPDATE arrivals SET sent=?,sentUTC=? WHERE idx=?')
     const rememberAttempt=db.prepare('UPDATE arrivals SET attempts=attempts+1 WHERE idx=?')
     const rememberArrival=db.prepare('INSERT INTO arrivals (idx,due,submitted) VALUES(?,?,?)')
-    const rememberReceipt=db.prepare('UPDATE arrivals SET received=?,receipt=? WHERE idx=?')
+    const rememberReceipt=db.prepare('UPDATE arrivals SET received=?,receivedUTC=?,receipt=? WHERE idx=?')
     const rememberError=db.prepare('UPDATE arrivals SET error=? WHERE idx=?')
-    const receiptFor=db.prepare('SELECT sent,received,receipt FROM arrivals WHERE idx=?')
+    const receiptFor=db.prepare('SELECT sentUTC,receivedUTC,receipt FROM arrivals WHERE idx=?')
     const sourceRow=db.prepare(`
-      INSERT INTO journal(owner,seq,digest,idx,commitMs,queryMs) VALUES(?,?,?,?,?,?)
-      ON CONFLICT(owner,seq) DO UPDATE SET idx=excluded.idx,commitMs=excluded.commitMs,queryMs=excluded.queryMs
+      INSERT INTO journal(owner,seq,digest,idx,commitMs,queryMs,queryUTC) VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(owner,seq) DO UPDATE SET idx=excluded.idx,commitMs=excluded.commitMs,queryMs=excluded.queryMs,queryUTC=excluded.queryUTC
       WHERE journal.digest=excluded.digest AND journal.idx IS NULL`)
     const sinkRow=db.prepare(`
-      INSERT INTO journal(owner,seq,digest,raw,seen) VALUES(?,?,?,?,?)
-      ON CONFLICT(owner,seq) DO UPDATE SET raw=excluded.raw,seen=excluded.seen
+      INSERT INTO journal(owner,seq,digest,raw,seen,seenUTC) VALUES(?,?,?,?,?,?)
+      ON CONFLICT(owner,seq) DO UPDATE SET raw=excluded.raw,seen=excluded.seen,seenUTC=excluded.seenUTC
       WHERE journal.digest=excluded.digest AND journal.raw IS NULL`)
     const stored=new Map<string,string>()
-    const newFile=db.prepare('INSERT INTO objects VALUES(?,?,?,?)')
+    const newFile=db.prepare('INSERT INTO objects VALUES(?,?,?,?,?)')
     let lastManaged=wall
     let joint=false
     const callsync=async(opts:Publication,phase:'warmup'|'poll'|'drain')=>{
@@ -293,11 +309,12 @@ export async function runTrial(t:Sustained) {
         rememberAttempt.run(idx)
         return api.mutate(cmd)
       }
-      const sent=now()
+      const {at:sent,utc:sentUTC}=sample()
       meters.maxQueuedMs=Math.max(meters.maxQueuedMs,sent-submitted)
-      rememberSend.run(sent,idx)
+      rememberSend.run(sent,sentUTC,idx)
       const receipt=await attempt()
-      rememberReceipt.run(now(),JSON.stringify(receipt),idx)
+      const end=sample()
+      rememberReceipt.run(end.at,end.utc,JSON.stringify(receipt),idx)
       accepted++
       trigger?.observe()
       if (idx%fixed.retryEvery===0) {
@@ -310,9 +327,9 @@ export async function runTrial(t:Sustained) {
       guard()
       meters.query++
       const a=await client.query([scope],q,current ? {} : {asOf:[target.commit]})
-      return account(a,target,now())
+      return account(a,target,sample())
     }
-    function account(a:Answer,target:Pin,received:number) {
+    function account(a:Answer,target:Pin,time:ReturnType<typeof sample>) {
       assert.deepEqual(a.pins,[target],'changed public pin')
       const s=a.stats
       meters.queryBytes+=s.bytes
@@ -320,7 +337,7 @@ export async function runTrial(t:Sustained) {
       meters.footerBytes+=s.footerBytes
       meters.metadataBytes+=s.metadataBytes
       meters.maxReverseTail=Math.max(meters.maxReverseTail,s.pendingFiles)
-      return {a,received}
+      return {a,received:time.at,utc:time.utc}
     }
 
     async function readCut(target:Pin) {
@@ -329,14 +346,14 @@ export async function runTrial(t:Sustained) {
       meters.query+=requests.length
       meters.sessions++
       const {answers,stats}=await client.querySession([scope],requests,{asOf:[target.commit]})
-      const received=now()
+      const received=sample()
       assert.equal(answers.length,requests.length)
       assert.equal(answers.reduce((n,a)=>n+a.stats.reads,0),stats.reads)
       meters.sessionHits+=stats.hits
       return answers.map(a=>account(a,target,received))
     }
 
-    async function history(target:Pin, observed:number) {
+    async function history(target:Pin, observed:number,observedUTC:number) {
       assert.deepEqual(target.scope,scope)
       assert.match(target.commit,hex)
       assert.equal(target.heads.length,heads.size,'incomplete vector')
@@ -364,7 +381,7 @@ export async function runTrial(t:Sustained) {
             assert(receipt && typeof receipt.receipt==='string','unconfirmed action')
             const cmd=command(idx,ids)
             checkReceipt(row,JSON.parse(receipt.receipt),cmd,space)
-            const skew=Math.max(0,Number(receipt.sent)-row.ts,row.ts-Number(receipt.received))
+            const skew=Math.max(0,Number(receipt.sentUTC)-row.ts,row.ts-Number(receipt.receivedUTC))
             meters.maxClockSkewLowerBoundMs=Math.max(meters.maxClockSkewLowerBoundMs,skew)
             const {id,type,deleted,data,content,h}=row
             after=position(row)
@@ -377,7 +394,7 @@ export async function runTrial(t:Sustained) {
             for (const {verb,ref,deleted} of row.rels) {
               edges.set(JSON.stringify([id,verb,ref]),{...after,id,type,verb,ref,deleted})
             }
-            assert.equal(sourceRow.run(end.owner,Number(row.seq),row.digest,idx,row.ts,observed).changes,1,
+            assert.equal(sourceRow.run(end.owner,Number(row.seq),row.digest,idx,row.ts,observed,observedUTC).changes,1,
               'repeated or conflicting source evidence')
             audited++
           }
@@ -402,16 +419,16 @@ export async function runTrial(t:Sustained) {
         guard()
         meters.archiveReads++
         const bytes=await t.archive.read(key)
-        const seen=now()
+        const {at:seen,utc:seenUTC}=sample()
         meters.archiveBytes+=bytes.byteLength
         assert(meters.archiveBytes<=fixed.maxArchiveBytes,'archive byte limit')
         const hash=digest(bytes)
         if (prior) assert.equal(hash,prior,'archive changed after publication')
-        const accept=(row:Version,raw:string,at:number)=>{
+        const accept=(row:Version,raw:string,at:number,utc:number)=>{
           const route=heads.get(row.owner)
           const seq=Number(row.seq)
           assert(route && sameRoute(route,row) && seq>0 && seq<=offered && String(seq)===row.seq,'unexpected sink source')
-          if (!sinkRow.run(row.owner,seq,row.digest,raw,at).changes) {
+          if (!sinkRow.run(row.owner,seq,row.digest,raw,at,utc).changes) {
             const duplicate=db.prepare('SELECT raw FROM journal WHERE owner=? AND seq=?').get(row.owner,seq)
             assert.equal(duplicate?.raw,raw,'conflicting sink replay')
             meters.duplicates++
@@ -423,20 +440,20 @@ export async function runTrial(t:Sustained) {
             guard()
             meters.segmentReads++
             const body=await t.readSegment(notice.sha)
-            const received=now()
+            const {at:received,utc:receivedUTC}=sample()
             meters.segmentReadBytes+=body.byteLength
             meters.archiveBytes+=body.byteLength
             for (const {row,raw} of segmentRows(notice,body)) if (!prior) {
               verifyWire(row,raw)
-              accept(row,raw,received)
+              accept(row,raw,received,receivedUTC)
             }
-            record('segment',{key,notice,received,recheck})
+            record('segment',{key,notice,received,receivedUTC,recheck})
           }
         } else if (!prior) {
-          for (const {row,raw} of decode(key,bytes,fixed)) accept(row,raw,seen)
+          for (const {row,raw} of decode(key,bytes,fixed)) accept(row,raw,seen,seenUTC)
         }
         if (prior) continue
-        newFile.run(key,hash,bytes.byteLength,seen)
+        newFile.run(key,hash,bytes.byteLength,seen,seenUTC)
         stored.set(key,hash)
       }
       assert.equal(old,count,'sink lost a previously observed object')
@@ -475,10 +492,10 @@ export async function runTrial(t:Sustained) {
       const q=progress>=.1 && progress<.35 ? quarters[0] : progress>=.65 && progress<.9 ? quarters[1] : null
       if (q && !final) { q.samples++; q.sum+=outstanding }
       const reads=await readCut(target)
-      const observed=Math.max(...reads.map(r=>r.received))
+      const {received:observed,utc:observedUTC}=reads.reduce((a,b)=>a.received>b.received?a:b)
       const verifyStart=now()
       const proof=reads.map(r=>evidence(r.a.rows))
-      await history(target,observed)
+      await history(target,observed,observedUTC)
       assert.deepEqual(proof,truth(),'timed answer mismatch')
       const delta=audited-queryable
       queryable=audited
@@ -500,7 +517,7 @@ export async function runTrial(t:Sustained) {
       }
       observe()
       meters.observerMs+=now()-verifyStart
-      record('cut',{began,published,observed,target,proof,compact,reverse,repairing,final,delta,confirmation,
+      record('cut',{began,published,observed,observedUTC,target,proof,compact,reverse,repairing,final,delta,confirmation,
         pending:outstanding,offered,accepted,audited,stats:reads.map(r=>r.a.stats)})
       return true
     }
@@ -536,7 +553,7 @@ export async function runTrial(t:Sustained) {
       }
       await deny()
       pin=await callsync({compact:false,reverse:true,repair:false},'warmup')
-      await history(pin,now())
+      await history(pin,now(),Date.now())
       assert.equal((await query(requests[3],pin)).a.rows.length,0)
       await capture(false)
       stage='offer'
@@ -632,13 +649,19 @@ export async function runTrial(t:Sustained) {
       }
     } finally { delays.disable() }
 
+    const spans=db.prepare(`SELECT MAX(MAX(
+      ABS((receivedUTC-sentUTC)-(received-sent)),
+      ABS((queryUTC-sentUTC)-(queryMs-sent)),
+      ABS((seenUTC-sentUTC)-(seen-sent)))) AS drift
+      FROM journal JOIN arrivals USING(idx)`).get()
+    meters.maxClockDriftMs=Math.max(meters.maxClockDriftMs,Number(spans?.drift??0))
     const timings={
-      commitToQuery:distribution(db,'queryMs-commitMs'),
+      commitToQuery:distribution(db,'queryUTC-commitMs'),
       responseToQuery:distribution(db,'queryMs-received'),
       dispatchToQuery:distribution(db,'queryMs-sent'),
       arrivalToQuery:distribution(db,'queryMs-due'),
-      pending:distribution(db,'max(coalesce(seen,'+now()+'),queryMs)-commitMs'),
-      commitToSink:distribution(db,'seen-commitMs'),
+      pending:distribution(db,'max(coalesce(seenUTC,'+Date.now()+'),queryUTC)-commitMs'),
+      commitToSink:distribution(db,'seenUTC-commitMs'),
     }
     const verified=Number(db.prepare('SELECT count(*) AS n FROM journal WHERE raw IS NOT NULL AND idx IS NOT NULL').get()!.n)
     const exact=!!replayProof && accepted===authoritative && verified===accepted && queryable===accepted
