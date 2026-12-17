@@ -4,6 +4,7 @@ import {
 } from 'digital-objects/durable-contract'
 import {identity, writer, type Space} from './definition.ts'
 import {sync} from './intake.ts'
+import {checkRestoreArchive,type Growth} from './restore-archive.ts'
 import {Projection, type Pin, type Query} from './projection/index.ts'
 import {Files} from './projection/files.ts'
 import {head} from './projection/audit.ts'
@@ -71,6 +72,36 @@ async function logical(env:Env, space:Space, commit:string, owner:string) {
   return sha256(canonical(answers))
 }
 
+// A strict restore scan shares its file budget with every namespace using
+// this sink. Do not expose another tenant's status, identity or document data.
+// This verifies quiescence at observation time, not a lock on other scopes.
+async function drainedCut(env:Env,space:Space) {
+  const control=registry(env)
+  await control.checkReadable([space])
+  const heads:Head[]=[]
+  const shared:Head[]=[]
+  try {
+    for (const scope of env.DEFINITION.spaces) {
+      const local=scopeKey(scope)===scopeKey(space)
+      for (const entry of await control.inventory(scope)) {
+        if (!('route' in entry)) continue
+        check(entry.active,'restore_requires_drain')
+        const {route}=entry
+        const status=await env.OWNERS.get(env.OWNERS.idFromString(route.obj)).inspect(route)
+        check(status.pending===0 && [status.delivered,status.audited,status.published].every(
+          h=>canonical(h)===canonical(status.committed)),'restore_requires_drain')
+        shared.push(status.committed)
+        if (local) heads.push(status.committed)
+      }
+    }
+  } catch {
+    await control.checkReadable([space])
+    throw Error('restore_requires_drain')
+  }
+  check(heads.length===space.owners.length,'restore_requires_drain')
+  return {heads,signature:sha256(canonical(shared))}
+}
+
 async function prepare(env:Env, space:Space, id:string, expected:Head, commit:string) {
   const control = registry(env)
   const projection = new Projection(env.INDEX)
@@ -92,15 +123,21 @@ async function prepare(env:Env, space:Space, id:string, expected:Head, commit:st
   const archive = sha256(bytes)
   await new Files(env.INDEX,maxBytes).immutable(archiveName(archive),bytes,archive)
   const replay = routeKey(source)===routeKey(expected) ? archive : await control.archived(source)
-  await readArchive(env,space,archive,expected)
+  const verified=await readArchive(env,space,archive,expected)
   const selected=await readArchive(env,space,replay,source)
   preserveOrders(rows,selected)
-  replacementBudget(selected,id,expected)
+  const growth=replacementBudget(selected,id,expected)
   // A legacy owner may have repaired an invalid intermediate version
   // before this cut. Replay imports every version, so check the full prefix
   // before a durable intent can block writes or fence a healthy source.
   await stub.assertClaimReplay(route,selected)
   await logical(env,space,commit,expected.owner)
+  // A route change drops the checkpoint for all owners. Verify the exact
+  // shared cold scan and reserve room for replacement delivery before fencing.
+  check(env.ARCHIVE ? env.DEFINITION.transport!=='sealed' : env.STREAM,'restore_archive_unavailable')
+  const cut=await drainedCut(env,space)
+  await checkRestoreArchive(env,cut.heads,growth,{expected,verified})
+  check((await drainedCut(env,space)).signature===cut.signature,'restore_requires_drain')
   return control.beginRecovery(space,{id,commit,expected,source,archive,replay})
 }
 
@@ -134,16 +171,21 @@ function preserveOrders(active:Version[],selected:Version[]) {
 // Generated actor, session and action fields can be larger than the originals.
 // Require a replacement that still fits a complete subsequent recovery. SHA
 // fields keep their encoded width. Budget a full safe integer for the clock.
-function replacementBudget(rows:Version[],id:string,expected:Head) {
+function replacementBudget(rows:Version[],id:string,expected:Head):Growth {
   const encoder=new TextEncoder()
-  let size=2
+  let size=2,raw=0,wrapped=0
   for (const row of rows) {
     const staged={...row,gen:expected.gen+1,epoch:expected.epoch+1,obj:expected.obj,
       ts:Number.MAX_SAFE_INTEGER,actor:'system:restore',session:id,step:0,
       act:'restore/'+id+'/'+row.seq,event:'restore',source:'digital-objects'}
-    size+=encoder.encode(JSON.stringify(staged)).byteLength+Number(row.seq!=='1')
+    const payload=JSON.stringify(staged)
+    const bytes=encoder.encode(payload).byteLength
+    size+=bytes+Number(row.seq!=='1')
     check(size<=maxBytes,'restore_budget')
+    raw+=bytes+1
+    wrapped+=encoder.encode(JSON.stringify({payload})).byteLength+3 // brackets and newline
   }
+  return {rows:rows.length,raw,wrapped}
 }
 
 // Previously fenced jobs can have a synthetic journal straddling a new
