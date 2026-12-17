@@ -401,7 +401,7 @@ class Trial {
     const objects = await this.objects()
     guard(objects.length <= 600 && objects.every(o => inbox.test(o.key) ||
       /^(docs|rels|reverse)\/[a-f0-9]{64}\.parquet$/.test(o.key) ||
-      /^(heads|reverse\/heads|commits|audit)\/[a-f0-9]{64}\.json$/.test(o.key)),'unexpected object inventory')
+      /^(heads|reverse\/heads|commits|audit|recovery)\/[a-f0-9]{64}\.json$/.test(o.key)),'unexpected object inventory')
     this.state.counts.objectsDeleted = (this.state.counts.objectsDeleted ?? 0)+objects.length
     this.state.counts.objectBytes = (this.state.counts.objectBytes ?? 0)+objects.reduce((n,o)=>n+Number(o.size),0)
     for (let i=0;i<objects.length;i+=4) {

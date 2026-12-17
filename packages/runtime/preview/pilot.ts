@@ -42,7 +42,7 @@ const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + 7*limits.seconds*.12
   50000*1 + 500000*.001 + 30000*4.50 + 180000*.36 + 3000*.40)/1e6 +
   .02*(.04+.03) + .1*(.20+.0185)
 assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
-const stats={requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
+const stats={retries:0,requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
 const report={started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
@@ -52,7 +52,7 @@ async function record(stage:string,details:unknown={}) {
   console.log(at(),stage)
   await writeFile(output,JSON.stringify(report,null,2)+'\n',{mode:0o600})
 }
-const send:typeof fetch=async (url,init)=>{
+const attempt:typeof fetch=async (url,init)=>{
   stats.requests++
   if(String(url).endsWith('/mutate'))stats.mutations++
   stats.bytes+=Buffer.byteLength(String(init?.body??''))
@@ -65,6 +65,18 @@ const send:typeof fetch=async (url,init)=>{
     stats.queryBytes+=a.stats.bytes
   }
   return res
+}
+const send:typeof fetch=async (url,init)=>{
+  for (let i=0;;i++) {
+    const res=await attempt(url,init)
+    // A new workers.dev hostname can be missing in one colo after another answers.
+    // Retry the identical serialized body. Never retry an application rejection.
+    const html=res.headers.get('content-type')?.startsWith('text/html')
+    if (!html || ![404,502,503,504].includes(res.status) || i===4) return res
+    await res.body?.cancel()
+    stats.retries++
+    await delay(1000*(i+1))
+  }
 }
 async function waitFor<T>(fn:()=>Promise<T|false>, attempts=32):Promise<T>{
   for(let i=0;i<attempts;i++){
@@ -85,6 +97,7 @@ async function run(ctx:Preview) {
   const owner=app.owner(live,route('Edition',id))
   const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
   await record('preview ready',{name:ctx.name})
+  await delay(8000)
   for(let n=0;n<5;n++) {
     try {
       assert.equal((await owner.status()).committed.seq,'0')
@@ -126,6 +139,7 @@ async function run(ctx:Preview) {
       expected:'0',data:key==='0'?'{"price":1}':'{"price":"1"}',rels:refs})
   }
   await assert.rejects(app.query([live,hidden],incoming),/forbidden/)
+  await record('two writers and tenant denial verified')
   const model=async()=>{
     const owners=spaces.flatMap(s=>s.owners.map(o=>fixture.owner(s,o)))
     const heads=await Promise.all(owners.map(async o=>(await o.status()).committed))
