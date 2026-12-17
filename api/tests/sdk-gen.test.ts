@@ -77,6 +77,14 @@ describe('SDK Generation', () => {
       expect(urls).toEqual(['https://example.test/work-items', 'https://example.test/by-id/A%2FB/status?detail=1'])
     })
 
+    it('compiles resource names that would shadow built-in client types', () => {
+      const resources = ['records', 'promises', 'dates', 'arrays'].map(name =>
+        defineResource(name).fields({ created: { type: 'date' } }).build()
+      )
+      const client = compileClient(generateSDK(resources), vi.fn())({ baseUrl: 'https://example.test' })
+      expect(client.records.list).toBeTypeOf('function')
+    })
+
     it('keeps resource type names distinct from each other and reserves instance methods', () => {
       const invoices = defineResource('Invoices').fields({ amount: { type: 'number' } }).build()
       expect(generateSDK([invoices])).toContain('interface Invoice {')

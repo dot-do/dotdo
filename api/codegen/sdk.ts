@@ -27,7 +27,8 @@ export class APIError extends Error {
 const reserved = new Set((
   'arguments await break case catch class const continue debugger default delete do else enum eval export extends ' +
   'false finally for function if implements import in instanceof interface let new null package private protected ' +
-  'public return static super switch this throw true try typeof var void while with yield data query request encodeURIComponent'
+  'public return static super switch this throw true try typeof var void while with yield data query request encodeURIComponent ' +
+  'any bigint boolean never number object string symbol undefined unknown Array Date Error Omit Partial Promise Record'
 ).split(' '))
 
 // A collision would silently merge interfaces or overwrite a client method.
