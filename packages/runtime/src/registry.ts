@@ -1,8 +1,10 @@
 import {DurableObject} from 'cloudflare:workers'
-import {canonical, routeKey, scopeKey, sha256, validateRoute, type Route, type Head, type Scope} from 'digital-objects/durable-contract'
+import {canonical, routeKey, scopeKey, sha256, validateHead, validateRoute, type Route, type Head, type Scope} from 'digital-objects/durable-contract'
+import {MeteredSql} from 'digital-objects/durable-worker'
 import {identity, type Space} from './definition.ts'
 import type {Env} from './worker.ts'
 import type {Pin} from './projection/model.ts'
+import type {Sample} from './telemetry-model.ts'
 
 export interface Recovery {
   id: string
@@ -21,9 +23,11 @@ export interface Recovery {
 // Registry, observations and projected indexes have different trust and retention boundaries.
 // A restore cannot manufacture its own authority from the recovered owner's SQLite database.
 export class Registry extends DurableObject<Env> {
+  #sql: MeteredSql
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx,env)
-    ctx.storage.sql.exec(`
+    this.#sql = new MeteredSql(ctx.storage.sql)
+    this.#sql.exec(`
       CREATE TABLE IF NOT EXISTS spaces(scope TEXT PRIMARY KEY, roster TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS routes(k TEXT PRIMARY KEY, route TEXT NOT NULL, name TEXT NOT NULL,
         desired TEXT NOT NULL, created INTEGER NOT NULL, audited TEXT);
@@ -33,16 +37,19 @@ export class Registry extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS retired(k TEXT, epoch INTEGER, record TEXT NOT NULL, PRIMARY KEY(k,epoch));
       CREATE TABLE IF NOT EXISTS observations(k TEXT, epoch INTEGER, seen INTEGER, colo TEXT, runtime TEXT, operations INTEGER,
         PRIMARY KEY(k,epoch,seen,colo));
+      CREATE TABLE IF NOT EXISTS samples(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
+        started INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS sample_time ON samples(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
     `)
   }
   private key(r: Pick<Route,'owner'|'tenant'|'env'|'ns'|'branch'|'variant'>) {
     return JSON.stringify([scopeKey(r),r.owner])
   }
   private lookup(key: string) {
-    return this.ctx.storage.sql.exec<{route:string}>('SELECT route FROM routes WHERE k=?',key).toArray()[0]?.route
+    return this.#sql.exec<{route:string}>('SELECT route FROM routes WHERE k=?',key).toArray()[0]?.route
   }
   private gate(scope:Scope, restoreId?:string) {
-    const pending = this.ctx.storage.sql.exec<{id:string}>(
+    const pending = this.#sql.exec<{id:string}>(
       'SELECT id FROM recoveries WHERE scope=? AND active=0',scopeKey(scope)).toArray()[0]
     if (pending?.id !== restoreId) throw Error('restore_in_progress')
   }
@@ -58,7 +65,7 @@ export class Registry extends DurableObject<Env> {
         this.gate(scope)
         continue
       }
-      const pending=this.ctx.storage.sql.exec<{record:string}>(
+      const pending=this.#sql.exec<{record:string}>(
         'SELECT record FROM recoveries WHERE scope=? AND active=0',scopeKey(scope)).toArray()[0]
       if (!pending) continue
       const {newRoute}=JSON.parse(pending.record) as Recovery
@@ -80,7 +87,7 @@ export class Registry extends DurableObject<Env> {
   resolve(space: Space, owner: string, restoreId?:string): Route {
     this.gate(space,restoreId)
     if (!space.owners.includes(owner)) throw Error('unknown_owner')
-    const sql = this.ctx.storage.sql
+    const sql = this.#sql
     const key = this.key({...space,owner})
     const roster = canonical([space.order,space.owners])
     return this.ctx.storage.transactionSync(()=>{
@@ -104,17 +111,53 @@ export class Registry extends DurableObject<Env> {
   }
   observe(route: Route, seen: number, colo: string, audited?: Head) {
     this.verify(route)
+    if (audited) {
+      validateHead(audited)
+      if (routeKey(audited)!==routeKey(route)) throw Error('fenced')
+    }
     const key = this.key(route)
-    const sql = this.ctx.storage.sql
+    const sql = this.#sql
     sql.exec(`INSERT INTO observations VALUES(?,?,?,?,'workerd',1)
       ON CONFLICT(k,epoch,seen,colo) DO UPDATE SET operations=operations+1`,key,route.epoch,seen,colo)
     if (audited) {
-      if (routeKey(audited)!==routeKey(route)) throw Error('fenced')
       const prior = sql.exec<{audited:string|null}>('SELECT audited FROM routes WHERE k=?',key).one().audited
       if (!prior || BigInt(JSON.parse(prior).seq)<BigInt(audited.seq)) {
         sql.exec('UPDATE routes SET audited=? WHERE k=?',canonical(audited),key)
       }
     }
+  }
+  /** Only the operator gateway supplies samples over a private binding.
+   * No sample is an authority grant or a proof of consumer progress. */
+  recordSample(route:Route, sample:Sample) {
+    this.gate(route)
+    this.verify(route)
+    for (const h of [sample.committed,sample.delivered,sample.audited,sample.published]) {
+      validateHead(h)
+      if (routeKey(route)!==routeKey(h) || BigInt(h.seq)>BigInt(sample.committed.seq)) throw Error('fenced')
+    }
+    const key = this.key(route)
+    const {epoch} = route
+    const {seen,sql:{since,instance},usage:{sample:ordinal}} = sample
+    if (![seen,since,ordinal].every(n=>Number.isSafeInteger(n) && n>=0) ||
+        !ordinal || !instance) throw Error('invalid_telemetry')
+    const id = sha256(canonical([routeKey(route),instance,ordinal]))
+    const payload = canonical(sample)
+    const sql = this.#sql
+    this.ctx.storage.transactionSync(()=>{
+      const prior = sql.exec<{payload:string}>(
+        'SELECT payload FROM samples WHERE k=? AND epoch=? AND id=?',key,epoch,id).toArray()[0]
+      if (prior) {
+        if (prior.payload!==payload) throw Error('telemetry_conflict')
+        return
+      }
+      sql.exec('INSERT INTO samples VALUES(?,?,?,?,?,?,?)',key,epoch,id,seen,since,ordinal,payload)
+      // Retain a bounded window per physical owner, ordered by observation
+      // time rather than arrival. A late retry cannot evict a newer sample.
+      sql.exec(`DELETE FROM samples WHERE k=? AND epoch=? AND id IN
+        (SELECT id FROM samples WHERE k=? AND epoch=?
+          ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
+    })
+    return {id,registrySql:sql.snapshot()}
   }
   setReadPin(space: Space, kind:string, commit:string|null, expected:string|null) {
     this.gate(space)
@@ -123,20 +166,20 @@ export class Registry extends DurableObject<Env> {
     this.ctx.storage.transactionSync(()=>{
       const [current] = this.readPins([space],kind)
       if (current!==expected) throw Error('flag_conflict')
-      this.ctx.storage.sql.exec('INSERT OR REPLACE INTO read_flags VALUES(?,?,?)',scopeKey(space),kind,commit)
+      this.#sql.exec('INSERT OR REPLACE INTO read_flags VALUES(?,?,?)',scopeKey(space),kind,commit)
     })
     return {kind,commit}
   }
   readPins(spaces: Space[],kind:string) {
-    return spaces.map(space=>this.ctx.storage.sql.exec<{pin:string|null}>(
+    return spaces.map(space=>this.#sql.exec<{pin:string|null}>(
       'SELECT pin FROM read_flags WHERE scope=? AND kind=?',scopeKey(space),kind).toArray()[0]?.pin ?? null)
   }
   recovery(id:string):Recovery|undefined {
-    const row = this.ctx.storage.sql.exec<{record:string}>('SELECT record FROM recoveries WHERE id=?',id).toArray()[0]
+    const row = this.#sql.exec<{record:string}>('SELECT record FROM recoveries WHERE id=?',id).toArray()[0]
     return row && JSON.parse(row.record)
   }
   private save(job:Recovery) {
-    this.ctx.storage.sql.exec('UPDATE recoveries SET record=?, active=? WHERE id=?',
+    this.#sql.exec('UPDATE recoveries SET record=?, active=? WHERE id=?',
       canonical(job),Number(job.phase==='active'),job.id)
     return job
   }
@@ -145,7 +188,7 @@ export class Registry extends DurableObject<Env> {
       const existing = this.recovery(plan.id)
       if (existing) return existing
       this.gate(space)
-      const sql = this.ctx.storage.sql
+      const sql = this.#sql
       const old = plan.expected
       const k = this.key(old)
       this.verify(old)
@@ -165,7 +208,7 @@ export class Registry extends DurableObject<Env> {
   // A foreground commit may race the initial audit. Only a definitive
   // local refusal to fence the exact cut permits dropping a prepared intent.
   refuseFence(id:string) {
-    if (this.recovery(id)?.phase==='prepared') this.ctx.storage.sql.exec('DELETE FROM recoveries WHERE id=?',id)
+    if (this.recovery(id)?.phase==='prepared') this.#sql.exec('DELETE FROM recoveries WHERE id=?',id)
   }
   rotate(id:string, fenced:Head):Recovery {
     return this.ctx.storage.transactionSync(()=>{
@@ -174,13 +217,14 @@ export class Registry extends DurableObject<Env> {
       if (job.phase!=='prepared') return job
       this.verify(fenced)
       const k = this.key(fenced)
-      const sql = this.ctx.storage.sql
+      const sql = this.#sql
       const old = sql.exec('SELECT name,desired,created FROM routes WHERE k=?',k).one()
       const now = Date.now()
       sql.exec('INSERT INTO retired VALUES(?,?,?)', k, fenced.epoch, canonical({...old,retiredAt:now,
         audited:fenced,archive:job.archive,restoreId:id,restoredCommit:job.commit}))
-      sql.exec('UPDATE routes SET route=?,name=?,created=?,audited=NULL WHERE k=?',
-        canonical(job.newRoute),job.newName,now,k)
+      const desired = this.env.DEFINITION.spaces.find(s=>scopeKey(s)===scopeKey(fenced))?.placement ?? 'auto'
+      sql.exec('UPDATE routes SET route=?,name=?,desired=?,created=?,audited=NULL WHERE k=?',
+        canonical(job.newRoute),job.newName,desired,now,k)
       return this.save({...job,phase:'fenced'})
     })
   }
@@ -195,7 +239,7 @@ export class Registry extends DurableObject<Env> {
     const job = this.recovery(id)
     if (!job?.staged || !pin.heads.some(h=>canonical(h)===canonical(job.staged))) throw Error('invalid_restore')
     if (job.phase!=='staged') return job
-    const {audited} = this.ctx.storage.sql.exec<{audited:string}>('SELECT audited FROM routes WHERE k=?',
+    const {audited} = this.#sql.exec<{audited:string}>('SELECT audited FROM routes WHERE k=?',
       this.key(job.newRoute)).one()
     if (audited!==canonical(job.staged)) throw Error('unaudited_head')
     return this.save({...job,phase:'published',result:pin})
@@ -210,7 +254,7 @@ export class Registry extends DurableObject<Env> {
     return job.result
   }
   archived(head:Head) {
-    const old = this.ctx.storage.sql.exec<{record:string}>('SELECT record FROM retired WHERE k=? AND epoch=?',
+    const old = this.#sql.exec<{record:string}>('SELECT record FROM retired WHERE k=? AND epoch=?',
       this.key(head),head.epoch).toArray()[0]
     if (!old) throw Error('missing_restore_source')
     const {audited,archive} = JSON.parse(old.record) as {audited:Head,archive:string}
@@ -218,18 +262,31 @@ export class Registry extends DurableObject<Env> {
     return archive
   }
   inventory(space: Space) {
-    const sql = this.ctx.storage.sql
+    const sql = this.#sql
     const pending = sql.exec<{record:string}>('SELECT record FROM recoveries WHERE scope=? AND active=0',
       scopeKey(space)).toArray()[0]
     return space.owners.map(owner=>{
       const key = this.key({...space,owner})
       const record = sql.exec('SELECT * FROM routes WHERE k=?',key).toArray()[0]
-      if (!record) return {owner,active:false}
+      const requested = space.placement ?? 'auto'
+      if (!record) return {owner,active:false,requested}
+      const route = JSON.parse(String(record.route)) as Route
+      const samples = sql.exec<{id:string,payload:string}>(`SELECT id,payload FROM samples WHERE k=?
+        ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
+        .toArray().map(({id,payload})=>({id,...JSON.parse(payload) as Sample}))
+      const active = samples.filter(s=>routeKey(s.committed)===routeKey(route))
+      const telemetryHistory = samples.map(({id,seen,sql,usage,ingress,egress,pending,oldestPendingMs,committed})=>({
+        id,seen,epoch:committed.epoch,seq:committed.seq,instance:sql.instance,ordinal:usage.sample,
+        ingress,egress,pending,oldestPendingMs,
+      }))
+      const latestEgress = active.flatMap(s=>s.egress?.status==='observed'?[s.egress]:[])
+        .sort((a,b)=>b.seen-a.seen)[0] ?? null
       const observations = sql.exec('SELECT * FROM observations WHERE k=? ORDER BY seen DESC LIMIT 100',key).toArray()
       const retired = sql.exec<{record:string}>('SELECT record FROM retired WHERE k=? ORDER BY epoch',key)
         .toArray().map(r=>JSON.parse(r.record))
-      return {...record,active:!pending,retired,...(pending && {restore:JSON.parse(pending.record)}),
-        route:JSON.parse(String(record.route)),
+      return {...record,owner,active:!pending,retired,...(pending && {restore:JSON.parse(pending.record)}),
+        route,runtime:'workerd',binding:'OWNERS',requested,jurisdiction:null,serviceLocation:null,
+        telemetry:active[0]??null,telemetryHistory,latestEgress,
         audited:record.audited ? JSON.parse(String(record.audited)):null,observations}
     })
   }
