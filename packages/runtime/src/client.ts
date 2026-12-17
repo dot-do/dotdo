@@ -51,6 +51,7 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
     owner(scope: Scope, owner: string) {
       const run = <T>(op: string, args = {}) => call<T>(op, {scope, owner, ...args})
       return {
+        mutateBatch: (commands:Input[],generation:number) => run<Receipt[]>('batch',{commands,generation}),
         mutate: (command: Input,generation?:number) => run<Receipt>('mutate',{command,generation}),
         get: (type: string, id: string) => run<Version|null>('get',{type,id}),
         links: (type: string, id: string) => run<Delta[]>('links',{type,id}),

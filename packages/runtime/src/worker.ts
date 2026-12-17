@@ -22,6 +22,7 @@ export interface Env {
 }
 
 export class Owner extends DurableOwner<Env> {
+  protected override get maxBatchSize() { return this.env.DEFINITION.batch ? 64 : 0 }
   async sample(route:Route,egress=false) {
     const sample=await this.telemetry(route)
     return {...sample,egress:egress ? await probeEgress(this.env.COLO_URL) : null}
@@ -110,6 +111,20 @@ async function serve(req: Request, env:Env) {
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
   const {route,stub} = await resolveOwner(env,space,b.owner)
   switch (op) {
+    case '/v1/batch': {
+      if (!who.write || !def.batch) throw Error('forbidden')
+      if (!Array.isArray(b.commands) || !b.commands.length || b.commands.length>64) throw Error('invalid_batch')
+      if (b.generation!==route.gen) throw Error('stale_generation')
+      const commands=b.commands.map((input:import('./client.ts').Input)=>{
+        if (writer(space,input.type,input.id)!==route.owner) throw Error('wrong_owner')
+        if (input.expectedHead && input.expectedHead.gen!==route.gen) throw Error('stale_generation')
+        return {...input,actor:who.actor,session:who.session}
+      })
+      await assertWritable(env,route)
+      const receipts=await stub.mutateBatch(route,commands,b.generation)
+      await registry(env).observe(route,Date.now(),'ingress:'+(req.cf?.colo||'unknown'))
+      return receipts
+    }
     case '/v1/mutate': {
       if (!who.write) throw Error('forbidden')
       const cmd = {...b.command,actor:who.actor,session:who.session}

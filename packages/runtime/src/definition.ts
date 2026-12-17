@@ -21,6 +21,7 @@ export interface Principal {
 export interface Definition {
   projectors?: 1|4|16
   parallelReads?:1|4|8
+  batch?:boolean
   transport?:'full'|'direct'|'sealed'
   intake?: 'scan' | 'checkpoint'
   spaces: Space[]
@@ -33,6 +34,7 @@ export function identity(s: Scope): Scope {
   return {tenant,env,ns,branch,variant}
 }
 export function validateDefinition(d: Definition) {
+  if (d.batch!==undefined && typeof d.batch!=='boolean') throw Error('invalid_batch')
   if (d.parallelReads!==undefined && ![1,4,8].includes(d.parallelReads)) throw Error('invalid_read_width')
   if (d.transport!==undefined && !['full','direct','sealed'].includes(d.transport)) throw Error('invalid_transport')
   if (d.transport && d.transport!=='full' && d.intake==='checkpoint') throw Error('invalid_checkpoint_transport')
