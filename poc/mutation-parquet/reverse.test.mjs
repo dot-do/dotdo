@@ -16,6 +16,39 @@ const record = (ns, seq, rels, index = seq - 1, branch = 'main') =>
 const globalPolicy = { defaults: { reverseEdges: 'global' }, reverse: { buckets: 1, maxDeltas: 2 } }
 const reverse = (ns, id = schema) => ({ ns, table: 'rels', where: { id, dir: 'in', verb: 'type' }, columns: ['ref'] })
 
+for (const packed of [false, true]) {
+  test(`${packed ? 'packed' : 'general'} backlinks skip unrelated deltas without hiding tombstones`, async t => {
+    const app = await start({ packed, policy: globalPolicy })
+    t.after(() => app.close())
+    const write = packed ? app.produce : app.ingest
+    const edge = (seq, id, ref, deleted) => ({
+      ...record(a, seq, [declaration(ref, deleted)], id), obj: 'owner', id: 'owner:' + id,
+    })
+    const ref = 'https://SCHEMA.org.ai/Dataset'
+    await write(Array.from({ length: 32 }, (_, i) => edge(i + 1, i, i ? repo : ref, 0)))
+    await app.flush()
+    const q = { sources: [a], target: schema, verb: 'type', coalesce: true }
+    await write([edge(33, 1, repo, 1)])
+    await app.flush({ deferReverse: true })
+    const pinned = await app.pinBacklinks(q.sources)
+    await write([edge(34, 0, ref, 1)])
+    await app.flush({ deferReverse: true })
+    const before = await pinned.lookup(q)
+    assert.deepEqual(before.rows.map(r => r.ref), ['owner:0'])
+    assert.equal(before.stats.pendingFiles, 0)
+    const now = await app.backlinks(q)
+    assert.deepEqual(now.rows, [])
+    assert.equal(now.stats.pendingFiles, 1)
+    assert.equal(now.stats.ranges, 2)
+    assert.equal((await app.backlinks({ ...q, match: 'domain' })).stats.pendingFiles, 2)
+    assert.equal((await app.backlinks({ ...q, verb: undefined })).stats.pendingFiles, 2)
+    await assert.rejects(app.backlinks({ ...q, maxBytes: now.stats.bytes - 1 }), /range budget/)
+    await app.flushReverse()
+    assert.equal((await app.backlinks({ ...q, target: repo })).rows.length, 30)
+    assert.deepEqual((await pinned.lookup(q)).rows, before.rows)
+  })
+}
+
 test('one shared file pools namespaces and branches, with explicit source scope and segment-safe URL matching', async t => {
   const app = await start({ policy: globalPolicy, shards: 4 })
   t.after(() => app.close())

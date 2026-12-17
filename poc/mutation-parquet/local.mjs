@@ -1,10 +1,11 @@
 import { buildWorker } from './build.mjs'
 import { Miniflare, Response as EdgeResponse } from 'miniflare'
-import { mkdir, open, readFile, rename, writeFile } from 'node:fs/promises'
+import { openAsBlob } from 'node:fs'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { segments } from './reader.mjs'
+import { ranges, segments } from './reader.mjs'
 import { normalizePolicy, policyFor } from './policy.mjs'
-import { querySnapshot } from './reverse.mjs'
+import { openHead, querySnapshot } from './reverse.mjs'
 import { bucket, check, digest, headKey } from './shared.mjs'
 import { History } from './branches/history.mjs'
 
@@ -44,11 +45,7 @@ export async function start({ shards = 1, buckets = 1, persist, peers, policy, p
     if (!response.ok) throw new Error(await response.text())
     return response.json()
   }
-  const pin = async (ns, branch = 'main') => {
-    const root = await files.get(await headKey(ns, branch))
-    check(root, 'no published namespace')
-    return root.json()
-  }
+  const pin = (ns, branch) => openHead(files, { ns, branch })
   async function indexAll(force) {
     const scopes = []
     let cursor
@@ -108,9 +105,10 @@ export async function start({ shards = 1, buckets = 1, persist, peers, policy, p
     async export(dir, ns, branch = 'main') {
       const head = await pin(ns, branch)
       const path = join(dir, await headKey(ns, branch))
+      const read = ranges(files)
       await mkdir(join(dir, 'heads'), { recursive: true })
       for (const part of [...Object.values(head.docs), ...Object.values(head.rels)].flatMap(segments)) {
-        const body = await (await files.get(part.name)).arrayBuffer()
+        const body = await read(part, 0, part.size)
         check(await digest(body) + '.parquet' === part.name, 'corrupt export')
         const target = join(dir, part.name)
         await writeFile(target + '.tmp', new Uint8Array(body))
@@ -124,17 +122,20 @@ export async function start({ shards = 1, buckets = 1, persist, peers, policy, p
   }
 }
 
-export async function readLocal(dir, query) {
-  const path = join(dir, await headKey(query.ns, query.branch ?? 'main'))
-  const pin = JSON.parse(await readFile(path, 'utf8'))
-  return querySnapshot(null, pin, async (part, start, length) => {
-    check(/^[a-f0-9]{64}\.parquet$/.test(part.name), 'invalid segment key')
-    const file = await open(join(dir, part.name))
-    try {
-      const { buffer, bytesRead } = await file.read(new Uint8Array(length), 0, length, start)
-      return buffer.buffer.slice(0, bytesRead)
-    } finally {
-      await file.close()
-    }
-  }, query)
+export function readLocal(dir, query) {
+  // One file-backed Blob per segment. Node checks for changes between slices.
+  const blobs = new Map()
+  return querySnapshot(query, {
+    async getHead(key) {
+      const bytes = await readFile(join(dir, key))
+      return { size: bytes.byteLength, json: () => JSON.parse(bytes) }
+    },
+    async read({ name, size }, start, length) {
+      check(/^[a-f0-9]{64}\.parquet$/.test(name), 'invalid segment key')
+      if (!blobs.has(name)) blobs.set(name, openAsBlob(join(dir, name)))
+      const file = await blobs.get(name)
+      check(file.size === size, 'corrupt segment size')
+      return file.slice(start, start + length).arrayBuffer()
+    },
+  })
 }

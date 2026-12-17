@@ -33,6 +33,7 @@ export function matchTarget(target, match = 'exact') {
   const base = key.path.replace(/\/$/, '')
   return {
     host: key.host,
+    exactHref: match === 'exact' ? key.href : undefined,
     test(value) {
       const candidate = urlTarget(value)
       if (!candidate || candidate.host !== key.host) return false

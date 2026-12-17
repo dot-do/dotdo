@@ -1,6 +1,7 @@
 import { check, headKey, publishHead } from './shared.mjs'
 import { encode, putSegment, serializeSourceBatch, validate } from './projector.mjs'
 import { ranges, select } from './reader.mjs'
+import { annotate } from './indexing/prune.mjs'
 
 // Alternative for strictly ordered outboxes. One namespace and branch, fixed
 // ownership, gen 1, owner:local-id, stable types checked by Source, exact batch
@@ -91,7 +92,8 @@ export class Packed {
       check(edits.size <= 16384, 'split packed partition before publishing')
       const sorted = [...edits.keys()].sort().map(k => edits.get(k))
       const buffer = encode(sorted)
-      const file = await putSegment(this.files, buffer, sorted.length)
+      const stored = await putSegment(this.files, buffer, sorted.length)
+      const file = append && table === 'rels' ? await annotate(stored, sorted) : stored
       head[table][0] = append ? { ...prev, deltas: [...deltas, file] } : file
       // Only attached to an internal reply after the source head commits.
       // Large, updated or replayed runs use the ordinary R2 reader.

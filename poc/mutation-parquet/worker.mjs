@@ -1,7 +1,6 @@
 import { backlinks, pinSources, querySnapshot, syncReverse } from './reverse.mjs'
-import { ranges } from './reader.mjs'
 import { normalizePolicy } from './policy.mjs'
-import { check, headKey } from './shared.mjs'
+import { check } from './shared.mjs'
 import { scatter } from './bulk.mjs'
 export { Source, Reverse } from './bulk.mjs'
 export { Mapper } from './mapreduce.mjs'
@@ -39,12 +38,8 @@ async function handle(request, env) {
   }
   if (pathname === '/read' || pathname === '/scatter') {
     const query = await request.json()
-    const root = query.snapshot ? null : await env.FILES.get(await headKey(query.ns, query.branch ?? 'main'))
-    check(root || query.snapshot, 'no published namespace')
-    const snapshot = query.snapshot ?? await root.json()
-    const result = await querySnapshot(env.FILES, snapshot, ranges(env.FILES), query)
+    const result = await querySnapshot(query, { files: env.FILES })
     if (pathname === '/scatter') return Response.json(await scatter(env, { ...query, rows: result.rows }))
-    result.stats.headBytes = root?.size ?? 0
     return Response.json(result)
   }
   const stub = env.WRITERS.getByName(writer)
