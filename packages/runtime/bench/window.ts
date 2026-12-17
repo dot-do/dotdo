@@ -16,6 +16,7 @@ const {values}=parseArgs({options:{
   seconds:{type:'string',default:'12'},rate:{type:'string',default:'2'},
   intake:{type:'string',default:'checkpoint'},projectors:{type:'string',default:'1'},
   owners:{type:'string',default:'1'},interval:{type:'string',default:'1000'},
+  shards:{type:'string',default:'16'},session:{type:'boolean',default:false},
   campaign:{type:'string',default:'local-20261217-window1'}
 }})
 const rate=Number(values.rate),seconds=Number(values.seconds)
@@ -30,7 +31,10 @@ assert(ramp.includes(rate) && Number.isInteger(seconds) && seconds>=6 && seconds
 assert(rate*seconds<=100_000 && (seconds<=180 || (owners===1 && projectors===1 && intervalMs>=500)))
 const volume=await statfs(tmpdir())
 assert(volume.bavail*volume.bsize>8*1024**3,'insufficient local test space')
-const variant=intake
+const shards=Number(values.shards) as 1|16
+const readSession=values.session
+assert(shards===16 || (shards===1 && projectors===1))
+const variant=intake+(shards===1?'-one':'')+(readSession?'-session':'')
 const id=[variant,owners,projectors,rate,seconds,Date.now()].join('-')
 const dir=await mkdtemp(join(tmpdir(),'dotdo-window-'+id+'-'))
 const root=join(dir,'state')
@@ -46,7 +50,7 @@ const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org
   driver:sha256(await readFile(join(import.meta.dirname,'driver.ts'),'utf8')),
   sustained:sha256(await readFile(join(import.meta.dirname,'sustained.ts'),'utf8'))}
 console.log(dir,revision)
-const dev=await local(root,{intake,projectors,spaces:[space],principals:[auth],expires:Date.now()+(seconds+900)*1000},0,true,source)
+const dev=await local(root,{intake,projectors,shards,spaces:[space],principals:[auth],expires:Date.now()+(seconds+900)*1000},0,true,source)
 const http={requests:0,bytes:0,denials:0,applicationErrors:0}
 const client=connect(dev.url,token,async(url,init)=>{
   http.requests++
@@ -78,7 +82,7 @@ const metrics=async()=>{
 let next=Date.now()+60000
 try {
   const before=await metrics()
-  const result=await runTrial({campaignId,variant,id,rate,seconds,intervalMs,space,projectors,
+  const result=await runTrial({campaignId,variant,readSession,id,rate,seconds,intervalMs,space,projectors,
     ramp,client,archive,revision,recoveryHours:24,evidencePath,guard({offered,calls,archiveBytes}) {
       if (Date.now()>=next) {
         console.log(new Date().toISOString(),{offered,calls,archiveBytes})

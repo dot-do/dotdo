@@ -22,6 +22,7 @@ export interface Trial {
   readSegment?:(sha:string)=>Promise<Uint8Array>
   sync?:(options:{compact:boolean,reverse:boolean},phase:'warmup'|'poll'|'drain')=>Promise<Pin>
   format?:'local'|'pipeline'
+  readSession?:boolean
   intervalMs?:number
   projectors?:1|4|16
   maxOffered?:number
@@ -206,7 +207,7 @@ export async function runTrial(options:Trial) {
   const requests=probes(ids[0])
   const sync:NonNullable<Trial['sync']>=options.sync ?? (async (o,phase)=>
     fixed.format==='pipeline' && phase==='poll' ? (await client.advance(space,o)).pin : client.sync(space,o))
-  const meters={sync:0,compactions:0,successfulCompactions:0,ownerStatus:0,historyPages:0,
+  const meters={sessions:0,sessionHits:0,sync:0,compactions:0,successfulCompactions:0,ownerStatus:0,historyPages:0,
     mutationAttempts:0,retries:0,mutationInputBytes:0,receiptBytes:0,queryAttempts:0,
     queryBytes:0,metadataBytes:0,footerBytes:0,queryReads:0,ranges:0,archiveSnapshots:0,
     archiveReadBytes:0,archiveReads:0,missedTicks:0,maxInFlight:0,maxQueued:0,
@@ -239,7 +240,9 @@ export async function runTrial(options:Trial) {
   async function query(q:Query, pin:Pin) {
     meters.queryAttempts++
     const a=await client.query([scope],q,{asOf:[pin.commit]})
-    const received=now()
+    return account(a,pin,now())
+  }
+  function account(a:Answer,pin:Pin,received:number) {
     assert.deepEqual(a.pins,[pin],'query answered a different pin')
     const s=a.stats
     meters.queryReads+=s.reads
@@ -248,6 +251,17 @@ export async function runTrial(options:Trial) {
     meters.footerBytes+=s.footerBytes
     meters.ranges+=s.ranges
     return {a,received}
+  }
+  async function readCut(pin:Pin) {
+    if (!options.readSession) return Promise.all(requests.map(q=>query(q,pin)))
+    meters.queryAttempts+=requests.length
+    meters.sessions++
+    const {answers,stats}=await client.querySession([scope],requests,{asOf:[pin.commit]})
+    const received=now()
+    assert.equal(answers.length,requests.length)
+    assert.equal(answers.reduce((n,a)=>n+a.stats.reads,0),stats.reads)
+    meters.sessionHits+=stats.hits
+    return answers.map(a=>account(a,pin,received))
   }
   async function capture(final:boolean) {
     const at=now()
@@ -328,7 +342,7 @@ export async function runTrial(options:Trial) {
     if (compact) meters.successfulCompactions++
     const published=now()
     const pendingAtPublication=samples.length - pin.heads.reduce((sum,h)=>sum+Number(h.seq),0)
-    const replies=await Promise.all(requests.map(q=>query(q,pin)))
+    const replies=await readCut(pin)
     const observed=Math.max(...replies.map(r=>r.received))
     const cpuStart=now()
     const proof=replies.map(({a})=>evidence(a.rows))

@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib'
 import { Miniflare } from 'miniflare'
 import type { Head, Version } from 'digital-objects/durable-contract'
 import { identity, writer } from '../src/definition.ts'
+import type {Answer} from '../src/projection/model.ts'
 import { Projection, type Doc, type Edge, type Pin, type Query } from '../src/projection/index.ts'
 import { wireText } from '../test/oracle/history.ts'
 import { checkReceipt, command, digest, evidence, expected, keys, notices, probes, reason, segmentRows, workload, type Trial } from './driver.ts'
@@ -196,7 +197,7 @@ export async function runTrial(t:Sustained) {
     const cpu=process.cpuUsage()
     const delays=monitorEventLoopDelay({resolution:10})
     delays.enable()
-    const meters={calls:0,attempts:0,retries:0,historyPages:0,status:0,query:0,queryReads:0,queryBytes:0,
+    const meters={sessions:0,sessionHits:0,calls:0,attempts:0,retries:0,historyPages:0,status:0,query:0,queryReads:0,queryBytes:0,
       metadataBytes:0,footerBytes:0,polls:0,compactions:0,repairAttempts:0,waits:0,missedTicks:0,
       archiveLists:0,archiveReads:0,archiveBytes:0,segmentReads:0,segmentReadBytes:0,duplicates:0,observerMs:0,observerMisses:0,
       maxClockDriftMs:0,maxSchedulingLagMs:0,maxQueuedMs:0,maxInFlight:0,maxOutstanding:0,
@@ -290,7 +291,9 @@ export async function runTrial(t:Sustained) {
       guard()
       meters.query++
       const a=await client.query([scope],q,current ? {} : {asOf:[target.commit]})
-      const received=now()
+      return account(a,target,now())
+    }
+    function account(a:Answer,target:Pin,received:number) {
       assert.deepEqual(a.pins,[target],'changed public pin')
       const s=a.stats
       meters.queryBytes+=s.bytes
@@ -299,6 +302,19 @@ export async function runTrial(t:Sustained) {
       meters.metadataBytes+=s.metadataBytes
       meters.maxReverseTail=Math.max(meters.maxReverseTail,s.pendingFiles)
       return {a,received}
+    }
+
+    async function readCut(target:Pin) {
+      if (!t.readSession) return Promise.all(requests.map(q=>query(q,target)))
+      guard()
+      meters.query+=requests.length
+      meters.sessions++
+      const {answers,stats}=await client.querySession([scope],requests,{asOf:[target.commit]})
+      const received=now()
+      assert.equal(answers.length,requests.length)
+      assert.equal(answers.reduce((n,a)=>n+a.stats.reads,0),stats.reads)
+      meters.sessionHits+=stats.hits
+      return answers.map(a=>account(a,target,received))
     }
 
     async function history(target:Pin, observed:number) {
@@ -439,7 +455,7 @@ export async function runTrial(t:Sustained) {
       const progress=(published-start)/(seconds*1000)
       const q=progress>=.1 && progress<.35 ? quarters[0] : progress>=.65 && progress<.9 ? quarters[1] : null
       if (q && !final) { q.samples++; q.sum+=outstanding }
-      const reads=await Promise.all(requests.map(q=>query(q,target)))
+      const reads=await readCut(target)
       const observed=Math.max(...reads.map(r=>r.received))
       const verifyStart=now()
       const proof=reads.map(r=>evidence(r.a.rows))

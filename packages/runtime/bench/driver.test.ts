@@ -54,6 +54,29 @@ for (const n of [1,10]) test('streams real owner receipts, interrupted publicati
     await assert.rejects(runTrial(config),/EEXIST/)
   })
 
+test('shared reads preserve all six independent answers and charge each GET once',async t=>{
+  const config=await trial(t)
+  const result=await runTrial({...config,readSession:true})
+  assert(result.exact,JSON.stringify(result.failures))
+  assert.equal(result.meters.sessions,result.cuts)
+  assert(result.meters.query>=6*result.cuts)
+  assert(result.meters.sessionHits>0)
+  assert.equal(result.verified,90)
+})
+
+test('a session with a missing answer earns no credit',async t=>{
+  const config=await trial(t)
+  const client={...config.client,querySession:async(...args:Parameters<typeof config.client.querySession>)=>{
+    const reply=await config.client.querySession(...args)
+    reply.answers.pop()
+    return reply
+  }}
+  const result=await runTrial({...config,readSession:true,client})
+  assert.equal(result.pass,false)
+  assert.equal(result.exact,false)
+  assert.equal(result.verified,0)
+})
+
 test('refuses a missing sink, oversized campaigns and unguarded hosted actions',async t=>{
   const config=await trial(t)
   await assert.rejects(runTrial({...config,maxOffered:1}),/admission/)
