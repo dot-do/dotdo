@@ -21,9 +21,14 @@ import type {ProjectionMeter} from '../src/projection/model.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import type {Query} from '../src/projection/model.ts'
 
-const scenario=process.argv[3]??'acceptance'
+const choice=process.argv[3]??'acceptance'
 assert(process.argv[2]==='--semantics' && process.argv.length<=4 &&
-  ['acceptance','branches','control','checkpoint','direct','sealed'].includes(scenario))
+  ['acceptance','branches','control','checkpoint','direct','sealed','series'].includes(choice))
+const variants=choice==='series'?['control','direct','sealed']:[choice]
+const campaign=Date.now()
+for (const scenario of variants) await pilot(scenario)
+
+async function pilot(scenario:string) {
 const branches=scenario==='branches'
 const screen=['control','checkpoint','direct','sealed'].includes(scenario)
 const at=()=>new Date().toISOString()
@@ -57,7 +62,7 @@ const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + (branches?8:7)*limit
 assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
 const stats={retries:0,requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
-const report={scenario,started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
+const report={scenario,campaign,started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
 let receipt=''
 async function record(stage:string,details:unknown={}) {
@@ -278,4 +283,5 @@ try {
   const message = error instanceof Error ? error.message : 'preview failed'
   await record('rejected',{message:message.slice(0,180)})
   throw error
+}
 }

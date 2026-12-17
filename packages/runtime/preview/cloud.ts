@@ -482,11 +482,16 @@ class Trial {
   }
 }
 
+// For a multi-arm invocation every trial gets a separate account inventory,
+// private resources and expiring grants, but the same in-memory Worker bundle.
+const builds=new Map<boolean,Promise<string>>()
 export async function withPreview<T>(definition:Definition, run:(ctx:Preview)=>Promise<T>):Promise<T> {
   validateDefinition(definition)
   const lifetime = definition.expires - Date.now()
   guard(lifetime > 60_000 && lifetime <= 30*60_000,'expected 1–30 minute preview authorization')
-  const source = await bundleWorker(!!definition.projectors)
+  const partitioned=!!definition.projectors
+  if (!builds.has(partitioned)) builds.set(partitioned,bundleWorker(partitioned))
+  const source = await builds.get(partitioned)!
   const auth = await session()
   const pair = await credentials(auth.account)
   const trial = new Trial(auth,{account:'Semantics.dev',seed:randomBytes(12).toString('hex'),started:now(),
