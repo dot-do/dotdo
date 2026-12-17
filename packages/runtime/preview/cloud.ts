@@ -54,7 +54,13 @@ type Resource = {id:string,name:string,status?:string,http?:{enabled:boolean},co
 type WorkerSettings = {bindings?:{name:string,type:string,text?:string}[]}
 type Queue = {queue_id:string,queue_name:string}
 type Consumer = {consumer_id:string,script_name:string,type:string}
-type Notice = {queueId:string,rules:{ruleId:string,prefix:string,description:string}[]}
+function queueId(value:string) {
+  if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value))
+    return value.replaceAll('-','').toLowerCase()
+  guard(hexID.test(value),'invalid queue identity')
+  return value
+}
+type Notice = {queueId:string,queueName:string,rules:{ruleId:string,prefix:string,description:string}[]}
 type Namespace = {script:string,use_sqlite:boolean,id:string}
 type Bucket = {name:string,creation_date?:string}
 type Reply<T> = {success:boolean,result:T,result_info?:{total_count?:number},errors?:{code:number}[]}
@@ -266,7 +272,7 @@ class Trial {
       description:this.name}]})
     await retry(async()=>{
       const note = await this.api<Notice>(path)
-      guard(note.queueId===this.state.created.queue?.id && note.rules.length===1 &&
+      guard(queueId(note.queueId)===this.state.created.queue?.id && note.queueName===this.resource('queue') && note.rules.length===1 &&
         note.rules[0].prefix==='inbox/' && note.rules[0].description===this.name,'unverified notification filter')
     })
     await this.save('inbox notification verified')
@@ -426,7 +432,7 @@ class Trial {
       const list = () => this.api<Notice|null>(path,'GET',undefined,11015)
       const rule = await list()
       if (rule?.rules.length) {
-        guard(rule.queueId===created.queue!.id && rule.rules.every(r=>r.prefix==='inbox/' &&
+        guard(queueId(rule.queueId)===created.queue!.id && rule.queueName===this.resource('queue') && rule.rules.every(r=>r.prefix==='inbox/' &&
           r.description===this.name && !!r.ruleId),'unrelated notification')
         await this.api(path,'DELETE',{ruleIds:rule.rules.map(r=>r.ruleId)})
         guard(!(await list())?.rules.length,'notification remains')

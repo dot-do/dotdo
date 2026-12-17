@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib'
 import {randomBytes} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
 import {readFile,writeFile} from 'node:fs/promises'
@@ -35,9 +36,15 @@ const incoming:Query={kind:'incoming',target:dataset}
 const earliest=Date.now()
 const limits={clientRequests:300,attemptedMutations:50,requestBytes:10*1024*1024,seconds:900,
   marginalEstimateCeilingUSD:1}
+// Conservative pilot envelope at marginal list rates. Limits cover the small fixed
+// fixture, including stopped-consumer retries, replay, warmup and teardown.
+const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + 7*limits.seconds*.128*12.50 +
+  50000*1 + 500000*.001 + 30000*4.50 + 180000*.36 + 3000*.40)/1e6 +
+  .02*(.04+.03) + .1*(.20+.0185)
+assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
 const stats={requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
-const report={started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,stats,events}
+const report={started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
 let receipt=''
 async function record(stage:string,details:unknown={}) {
@@ -128,9 +135,9 @@ async function run(ctx:Preview) {
   await record('actual sink complete with consumer stopped',raw)
   await assert.rejects(app.query([live],incoming,{atLeast:[sale]}),/unavailable/)
   const bad=await ctx.inject(JSON.stringify({payload:'{"schema":999}'})+'\n')
-  try {await assert.rejects(app.sync(live,{repair:false}),/invalid_request|invalid_scope|invalid_version/)}
+  try {await assert.rejects(app.sync(live,{repair:false}),/unknown_sink_schema/)}
   finally {await ctx.removeFault(bad)}
-  await assert.rejects(app.sync(live,{failBeforeHead:true,repair:false}),/invalid_request|injected/)
+  await assert.rejects(app.sync(live,{failBeforeHead:true,repair:false}),/injected_publication_failure/)
   await assert.rejects(app.query([live],incoming,{atLeast:[sale]}),/unavailable/)
   await record('schema mismatch and prepublication interruption rejected')
   await ctx.start()
@@ -149,8 +156,14 @@ async function run(ctx:Preview) {
     rels:[{...refs[0],deleted:1}]})
   const after=await model()
   const full=await waitFor(async()=>{const result=await files(after.truth);return result.complete && result})
-  const newFile=full.files.find(f=>!raw.files.some(old=>old.key===f.key))
-  assert(newFile)
+  const copies=[]
+  for (const f of full.files) {
+    const bytes=await ctx.read(f.key)
+    const text=(bytes[0]===31 ? gunzipSync(bytes,{maxOutputLength:8<<20}) : bytes).toString()
+    if (text.includes(tail.digest)) copies.push(f)
+  }
+  assert.equal(copies.length,1,'need a single independently verified tail file for quarantine')
+  const newFile=copies[0]
   const restore=await ctx.quarantine(newFile.key)
   try {
     const incomplete=await files(after.truth)

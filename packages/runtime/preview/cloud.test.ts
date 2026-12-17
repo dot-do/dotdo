@@ -117,7 +117,7 @@ test('isolated preview handles pause, replay and callback failure with verified 
     if (path.startsWith('/event_notifications/')) {
       if (method==='PUT') { assert.equal(body.rules[0].prefix,'inbox/'); notice=true; return ok() }
       if (method==='DELETE') { assert.deepEqual(body.ruleIds,['only']); notice=false; return ok() }
-      return notice ? ok({queueId:id(11),rules:[{prefix:'inbox/',ruleId:'only',description:bucket}]}) : absent(11015)
+      return notice ? ok({queueId:'00000000-0000-0000-0000-000000000011',queueName:bucket+'-queue',rules:[{prefix:'inbox/',ruleId:'only',description:bucket}]}) : absent(11015)
     }
     if (path.startsWith('/queues/')) {
       assert.equal(method,'DELETE')

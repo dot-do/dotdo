@@ -108,7 +108,8 @@ export default {
       return Response.json(await serve(req,env),{headers:{'cache-control':'no-store'}})
     } catch (e) {
       const message = e instanceof Error ? e.message : ''
-      const error = env.FAULT_TEST==='local' ? message : /^(?:[a-z_]{2,64}|unavailable: [a-z ,]+)$/.test(message) ? message : 'invalid_request'
+      const error = env.FAULT_TEST && message==='injected failure before publication' ? 'injected_publication_failure' :
+        env.FAULT_TEST==='local' ? message : /^(?:[a-z_]{2,64}|unavailable: [a-z ,]+)$/.test(message) ? message : 'invalid_request'
       return new Response(error,{status:error==='forbidden'?403:error.startsWith('unavailable')?503:409})
     }
   }
