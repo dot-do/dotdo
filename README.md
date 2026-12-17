@@ -189,7 +189,9 @@ Start the local development server:
 npm run dev          # Start Wrangler dev server at http://localhost:8787
 ```
 
-Run tests with Vitest:
+The v4 workspace uses pnpm and Node 22.19 or later for testing. From the repository root, run `pnpm install --frozen-lockfile` and `pnpm test:v4` to build the seven packages, check the test types and run their SQLite and HTTP regressions.
+
+The legacy packages use Vitest.
 
 ```bash
 npm test             # Run tests in watch mode
@@ -1016,9 +1018,9 @@ Make sure you've installed dependencies:
 npm install
 ```
 
-If using the monorepo, ensure workspaces are linked:
+To link the v4 workspace packages from a repository checkout, run
 ```bash
-npm install --workspaces
+pnpm install --frozen-lockfile
 ```
 
 #### "Durable Object binding not found"
