@@ -85,6 +85,7 @@ async function prepare(env:Env, space:Space, id:string, expected:Head, commit:st
   }
   check(BigInt(expected.seq)<=BigInt(maxRows) && BigInt(source.seq)<=BigInt(maxRows),'restore_budget')
   const rows = await stub.history(route,'0',maxRows)
+  check(BigInt(rows.length)>=BigInt(expected.seq),'restore_budget')
   validateJournal(space,rows,expected)
   const bytes = canonical(rows)
   check(new TextEncoder().encode(bytes).length<=maxBytes,'restore_budget')
@@ -94,6 +95,7 @@ async function prepare(env:Env, space:Space, id:string, expected:Head, commit:st
   await readArchive(env,space,archive,expected)
   const selected=await readArchive(env,space,replay,source)
   preserveOrders(rows,selected)
+  replacementBudget(selected,id,expected)
   await logical(env,space,commit,expected.owner)
   return control.beginRecovery(space,{id,commit,expected,source,archive,replay})
 }
@@ -110,11 +112,47 @@ function preserveOrders(active:Version[],selected:Version[]) {
   check(canonical(orders(active))===canonical(orders(selected)),'reservation_requires_reconciliation')
 }
 
+// Generated actor, session and action fields can be larger than the originals.
+// Require a replacement that still fits a complete subsequent recovery. SHA
+// fields keep their encoded width. Budget a full safe integer for the clock.
+function replacementBudget(rows:Version[],id:string,expected:Head) {
+  const encoder=new TextEncoder()
+  let size=2
+  for (const row of rows) {
+    const staged={...row,gen:expected.gen+1,epoch:expected.epoch+1,obj:expected.obj,
+      ts:Number.MAX_SAFE_INTEGER,actor:'system:restore',session:id,step:0,
+      act:'restore/'+id+'/'+row.seq,event:'restore',source:'digital-objects'}
+    size+=encoder.encode(JSON.stringify(staged)).byteLength+Number(row.seq!=='1')
+    check(size<=maxBytes,'restore_budget')
+  }
+}
+
+// Previously fenced jobs can have a synthetic journal straddling a new
+// 2 MiB RPC page. Read its exact committed prefix and resume at the next
+// sequence. Preserve the row count and an explicit memory bound on resume.
+async function stagedRows(stub:DurableObjectStub<import('./worker.ts').Owner>,route:Route) {
+  const end=await stub.head(route)
+  const target=Number(end.seq)
+  check(Number.isSafeInteger(target) && target<=maxRows,'restore_budget')
+  const rows:Version[]=[]
+  let bytes=0
+  while (rows.length<target) {
+    const page=await stub.history(route,String(rows.length),target-rows.length)
+    check(page.length>0,'invalid_restore_prefix')
+    bytes+=new TextEncoder().encode(JSON.stringify(page)).byteLength
+    check(bytes<=maxBytes*2,'restore_budget')
+    rows.push(...page)
+  }
+  check(canonical(rows.length ? head(rows.at(-1)!) : {...route,seq:'0',digest:ZERO})===canonical(end),
+    'invalid_restore_prefix')
+  return rows
+}
+
 async function stage(env:Env, space:Space, job:Recovery) {
   const route = job.newRoute
   const stub = env.OWNERS.get(env.OWNERS.idFromString(route.obj),{locationHint:space.placement})
   const original = await readArchive(env,space,job.replay,job.source)
-  const prefix = await stub.history(route,'0',maxRows)
+  const prefix = await stagedRows(stub,route)
   check(prefix.length<=original.length,'invalid_restore_prefix')
   let before:Head = {...route,seq:'0',digest:ZERO}
   for (const [i,row] of original.entries()) {
@@ -134,7 +172,7 @@ async function stage(env:Env, space:Space, job:Recovery) {
     })
     before = head(receipt)
   }
-  const staged = await stub.history(route,'0',maxRows)
+  const staged = await stagedRows(stub,route)
   const committed = await stub.head(route)
   validateJournal(space,staged,committed)
   check(canonical(before)===canonical(committed) && staged.length===original.length &&
