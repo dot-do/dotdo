@@ -86,6 +86,48 @@ function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
   if(p.events.at(-1).stage==='verified teardown')assert.equal(p.events.at(-1).details.passed,pass)
   return pass
 }
+function verifyRollback(p:ReturnType<typeof load>) {
+  assert.equal(p.rollbackSchema,1)
+  let offset=-1
+  const stage=(name:string)=>{
+    const items=p.events.filter((e:{stage:string})=>e.stage===name)
+    assert.equal(items.length,1,name)
+    const index=p.events.indexOf(items[0])
+    assert(index>offset,'out-of-order switch evidence')
+    offset=index
+    return items[0].details
+  }
+  stage('owner restarted after discarded response')
+  stage('operator receipt and history exported before retry')
+  stage('lost response and rollback verified')
+  const old=stage('two readers and DB snapshot at audited cut')
+  stage('absent final interval detected without a later write')
+  stage('history replay reached sink and published')
+  const first=stage('previous cut checked before rollback')
+  const live=stage('owner balance and sink checked with rollback active')
+  const switchCheck=stage('replacement cut checked with rollback active')
+  const rollback=stage('rollback, continuing writes and restoration verified')
+  const last=stage('independent sink and shadow parity')
+  assert.equal(rollback.schema,1)
+  assert.equal(live.remaining,0)
+  assert.equal(live.unique,8)
+  assert(hex(live.filesSHA256) && live.historySHA256===hash(JSON.stringify(last.history)))
+  assert(last.proof.complete && !last.proof.missing.length && last.proof.duplicates>0 &&
+    last.proof.unique===live.unique && last.shadow.queries===15 && last.shadow.owners===4)
+  assert.deepEqual(rollback.before,first)
+  assert.deepEqual(rollback.active,first)
+  assert.deepEqual(rollback.active,switchCheck.active)
+  assert.deepEqual(rollback.candidate,switchCheck.candidate)
+  assert.deepEqual(rollback.restored,rollback.candidate)
+  assert.deepEqual(first.commits,[old.pins[0].commit])
+  assert.notDeepEqual(first.commits,rollback.candidate.commits)
+  for(const proof of [first,rollback.candidate]) {
+    assert(proof.queries===8 && proof.owners===2 && proof.commits.length===1 && hex(proof.commits[0]))
+  }
+  for(const [action,digest] of [['unlink',switchCheck.tailDigest],['delete',switchCheck.deletionDigest]])
+    assert(hex(digest) && last.history.some((row:{act:string,digest:string})=>row.act===action && row.digest===digest))
+  stage('verified teardown')
+}
 for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   const id=/^pilot-(\d{13})\.json$/.exec(file)![1]
   const p=load(file),i=p.inventory
@@ -106,6 +148,7 @@ for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   const ok=evidence && last==='verified teardown' && (scenario==='acceptance'
     ? stages.includes('independent sink and shadow parity') && stages.includes('rollback, continuing writes and restoration verified')
     : scenario==='branches'?stages.includes('branch history and pinned graph verified'):result?.pass===true && result.exact===true)
+  if(ok && scenario==='acceptance' && p.rollbackSchema!==undefined) verifyRollback(p)
   const group=counts[scenario]??={passed:0,rejected:0}
   group[status(ok)]++
   const price=p.estimatedUSD??(id==='1797521637566' ? 0.38873 : NaN)

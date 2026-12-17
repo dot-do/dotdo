@@ -69,7 +69,7 @@ const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + (branches?8:7)*limit
 assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
 const stats={retries:0,requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
-const report={scenario,campaign,started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
+const report={scenario,campaign,...(viewer && {rollbackSchema:1}),started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
 let receipt=''
 async function record(stage:string,details:unknown={}) {
@@ -128,7 +128,7 @@ async function run(ctx:Preview) {
   const owner=app.owner(live,route('Edition',id))
   const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
   await record('preview ready',{name:ctx.name})
-  await delay(15000)
+  await delay(viewer?60000:15000)
   if (branches) {
     await rehearseBranches(fixture,reviews,record,{reader:app,inbox:ctx})
     return
