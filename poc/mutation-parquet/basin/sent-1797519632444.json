@@ -1,0 +1,22 @@
+{
+  "scope": {
+    "tenant": "test-org",
+    "environment": "preview",
+    "ns": "example.invalid/catalog/1797519632444",
+    "branch": "main",
+    "gen": 1
+  },
+  "start": 1797519632444,
+  "deliveryCount": 2205,
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 3,
+    "workerAbsent": true
+  },
+  "confirmation": {
+    "started": 1797519672486,
+    "ackMs": 1271,
+    "count": 2205,
+    "clientMs": 1438
+  }
+}

@@ -1,0 +1,1401 @@
+{
+  "node": "v26.9.0",
+  "cpu": "Apple M3 Ultra",
+  "fields": [
+    {
+      "name": "v",
+      "type": "int32",
+      "required": true
+    },
+    {
+      "name": "n",
+      "type": "int32",
+      "required": true
+    },
+    {
+      "name": "p",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "c",
+      "type": "string",
+      "required": true
+    }
+  ],
+  "limits": {
+    "members": 100,
+    "row": 64000,
+    "decoded": 256000,
+    "request": 4500000
+  },
+  "timing": "Local Miniflare wall time for 5000 fixtures, pack, JSON serialization, simulated NDJSON sink, unpack and exact readback. One warm-up then three samples. No provider calls.",
+  "billing": "One SQL pass-through. Input is summed serialized record bytes, output adds LF per record. 30 days, decimal GB, $0.04/GB SQL and $0.03/GB JSON above separate unused 50 GB allowances. No added metadata, RPC, R2, CPU or retries.",
+  "trials": [
+    {
+      "shape": "k2",
+      "v": 0,
+      "width": 1,
+      "sends": 10,
+      "rows": 5000,
+      "recovered": 5000,
+      "inputBytes": 3500000,
+      "requestBytes": 3505010,
+      "ndjsonBytes": 3505000,
+      "maxRow": 700,
+      "maxField": 396,
+      "maxRequest": 350501,
+      "inputPerMember": 700,
+      "roundTripMs": [
+        65.45,
+        67.35,
+        54.68
+      ],
+      "medianMs": 65.45,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.81,
+          "outputGB": 1.82,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 18.14,
+          "outputGB": 18.17,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 181.44,
+          "outputGB": 181.7,
+          "usd": 9.21
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1814.4,
+          "outputGB": 1816.99,
+          "usd": 123.59
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 18144,
+          "outputGB": 18169.92,
+          "usd": 1267.36
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 181440,
+          "outputGB": 181699.2,
+          "usd": 12705.08
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1814400,
+          "outputGB": 1816992,
+          "usd": 127082.26
+        }
+      ]
+    },
+    {
+      "shape": "k2",
+      "v": 1,
+      "width": 100,
+      "sends": 10,
+      "rows": 100,
+      "recovered": 5000,
+      "inputBytes": 3342900,
+      "requestBytes": 3343010,
+      "ndjsonBytes": 3343000,
+      "maxRow": 33429,
+      "maxField": 30501,
+      "maxRequest": 334301,
+      "inputPerMember": 668.58,
+      "roundTripMs": [
+        78.56,
+        82.89,
+        79.2
+      ],
+      "medianMs": 79.2,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.73,
+          "outputGB": 1.73,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 17.33,
+          "outputGB": 17.33,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 173.3,
+          "outputGB": 173.3,
+          "usd": 8.63
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1732.96,
+          "outputGB": 1733.01,
+          "usd": 117.81
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 17329.59,
+          "outputGB": 17330.11,
+          "usd": 1209.59
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 173295.94,
+          "outputGB": 173301.12,
+          "usd": 12127.37
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1732959.36,
+          "outputGB": 1733011.2,
+          "usd": 121305.21
+        }
+      ]
+    },
+    {
+      "shape": "k2",
+      "v": 2,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 2506340,
+      "requestBytes": 2506400,
+      "ndjsonBytes": 2506390,
+      "maxRow": 50206,
+      "maxField": 47347,
+      "maxRequest": 251036,
+      "inputPerMember": 501.268,
+      "roundTripMs": [
+        49.73,
+        53.94,
+        60.65
+      ],
+      "medianMs": 53.94,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.3,
+          "outputGB": 1.3,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 12.99,
+          "outputGB": 12.99,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 129.93,
+          "outputGB": 129.93,
+          "usd": 5.6
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1299.29,
+          "outputGB": 1299.31,
+          "usd": 87.45
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 12992.87,
+          "outputGB": 12993.13,
+          "usd": 906.01
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 129928.67,
+          "outputGB": 129931.26,
+          "usd": 9091.58
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1299286.66,
+          "outputGB": 1299312.58,
+          "usd": 90947.34
+        }
+      ]
+    },
+    {
+      "shape": "k2",
+      "v": 3,
+      "width": 10,
+      "sends": 10,
+      "rows": 500,
+      "recovered": 5000,
+      "inputBytes": 2141574,
+      "requestBytes": 2142084,
+      "ndjsonBytes": 2142074,
+      "maxRow": 4371,
+      "maxField": 3959,
+      "maxRequest": 216293,
+      "inputPerMember": 428.3148,
+      "roundTripMs": [
+        98.12,
+        94.38,
+        109.61
+      ],
+      "medianMs": 98.12,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.11,
+          "outputGB": 1.11,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 11.1,
+          "outputGB": 11.1,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 111.02,
+          "outputGB": 111.05,
+          "usd": 4.27
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1110.19,
+          "outputGB": 1110.45,
+          "usd": 74.22
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 11101.92,
+          "outputGB": 11104.51,
+          "usd": 773.71
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 111019.2,
+          "outputGB": 111045.12,
+          "usd": 7768.62
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1110191.96,
+          "outputGB": 1110451.16,
+          "usd": 77717.71
+        }
+      ]
+    },
+    {
+      "shape": "k2",
+      "v": 3,
+      "width": 50,
+      "sends": 10,
+      "rows": 100,
+      "recovered": 5000,
+      "inputBytes": 2031198,
+      "requestBytes": 2031308,
+      "ndjsonBytes": 2031298,
+      "maxRow": 20671,
+      "maxField": 19639,
+      "maxRequest": 205297,
+      "inputPerMember": 406.2396,
+      "roundTripMs": [
+        74.84,
+        61.42,
+        68.97
+      ],
+      "medianMs": 68.97,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.05,
+          "outputGB": 1.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 10.53,
+          "outputGB": 10.53,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 105.3,
+          "outputGB": 105.3,
+          "usd": 3.87
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1052.97,
+          "outputGB": 1053.02,
+          "usd": 70.21
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 10529.73,
+          "outputGB": 10530.25,
+          "usd": 733.6
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 105297.3,
+          "outputGB": 105302.49,
+          "usd": 7367.47
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1052973.04,
+          "outputGB": 1053024.88,
+          "usd": 73706.17
+        }
+      ]
+    },
+    {
+      "shape": "k2",
+      "v": 3,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 2015812,
+      "requestBytes": 2015872,
+      "ndjsonBytes": 2015862,
+      "maxRow": 40991,
+      "maxField": 39238,
+      "maxRequest": 203797,
+      "inputPerMember": 403.1624,
+      "roundTripMs": [
+        64.09,
+        66.39,
+        66.89
+      ],
+      "medianMs": 66.39,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.04,
+          "outputGB": 1.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 10.45,
+          "outputGB": 10.45,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 104.5,
+          "outputGB": 104.5,
+          "usd": 3.82
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1045,
+          "outputGB": 1045.02,
+          "usd": 69.65
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 10449.97,
+          "outputGB": 10450.23,
+          "usd": 728.01
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 104499.69,
+          "outputGB": 104502.29,
+          "usd": 7311.56
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1044996.94,
+          "outputGB": 1045022.86,
+          "usd": 73147.06
+        }
+      ]
+    },
+    {
+      "shape": "k2",
+      "v": 4,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 2066686,
+      "requestBytes": 2066746,
+      "ndjsonBytes": 2066736,
+      "maxRow": 41965,
+      "maxField": 41936,
+      "maxRequest": 208795,
+      "inputPerMember": 413.3372,
+      "roundTripMs": [
+        165.07,
+        163.98,
+        164.53
+      ],
+      "medianMs": 164.53,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.07,
+          "outputGB": 1.07,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 10.71,
+          "outputGB": 10.71,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 107.14,
+          "outputGB": 107.14,
+          "usd": 4
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1071.37,
+          "outputGB": 1071.4,
+          "usd": 71.5
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 10713.7,
+          "outputGB": 10713.96,
+          "usd": 746.47
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 107137,
+          "outputGB": 107139.59,
+          "usd": 7496.17
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1071370.02,
+          "outputGB": 1071395.94,
+          "usd": 74993.18
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 0,
+      "width": 1,
+      "sends": 10,
+      "rows": 5000,
+      "recovered": 5000,
+      "inputBytes": 1574270,
+      "requestBytes": 1579280,
+      "ndjsonBytes": 1579270,
+      "maxRow": 317,
+      "maxField": 67,
+      "maxRequest": 158461,
+      "inputPerMember": 314.854,
+      "roundTripMs": [
+        43.63,
+        46.13,
+        43.65
+      ],
+      "medianMs": 43.65,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.82,
+          "outputGB": 0.82,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 8.16,
+          "outputGB": 8.19,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 81.61,
+          "outputGB": 81.87,
+          "usd": 2.22
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 816.1,
+          "outputGB": 818.69,
+          "usd": 53.7
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 8161.02,
+          "outputGB": 8186.94,
+          "usd": 568.55
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 81610.16,
+          "outputGB": 81869.36,
+          "usd": 5716.99
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 816101.57,
+          "outputGB": 818693.57,
+          "usd": 57201.37
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 1,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 1415770,
+      "requestBytes": 1415830,
+      "ndjsonBytes": 1415820,
+      "maxRow": 28422,
+      "maxField": 22593,
+      "maxRequest": 142116,
+      "inputPerMember": 283.154,
+      "roundTripMs": [
+        51.4,
+        54.19,
+        52.05
+      ],
+      "medianMs": 52.05,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.73,
+          "outputGB": 0.73,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 7.34,
+          "outputGB": 7.34,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 73.39,
+          "outputGB": 73.4,
+          "usd": 1.64
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 733.94,
+          "outputGB": 733.96,
+          "usd": 47.88
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 7339.35,
+          "outputGB": 7339.61,
+          "usd": 510.26
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 73393.52,
+          "outputGB": 73396.11,
+          "usd": 5134.12
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 733935.17,
+          "outputGB": 733961.09,
+          "usd": 51372.74
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 2,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 555760,
+      "requestBytes": 555820,
+      "ndjsonBytes": 555810,
+      "maxRow": 11202,
+      "maxField": 8541,
+      "maxRequest": 56016,
+      "inputPerMember": 111.152,
+      "roundTripMs": [
+        38.44,
+        39.68,
+        38.83
+      ],
+      "medianMs": 38.83,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.29,
+          "outputGB": 0.29,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 2.88,
+          "outputGB": 2.88,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 28.81,
+          "outputGB": 28.81,
+          "usd": 0
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 288.11,
+          "outputGB": 288.13,
+          "usd": 16.67
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 2881.06,
+          "outputGB": 2881.32,
+          "usd": 198.18
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 28810.6,
+          "outputGB": 28813.19,
+          "usd": 2013.32
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 288105.98,
+          "outputGB": 288131.9,
+          "usd": 20164.7
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 3,
+      "width": 10,
+      "sends": 10,
+      "rows": 500,
+      "recovered": 5000,
+      "inputBytes": 213824,
+      "requestBytes": 214334,
+      "ndjsonBytes": 214324,
+      "maxRow": 432,
+      "maxField": 404,
+      "maxRequest": 21491,
+      "inputPerMember": 42.7648,
+      "roundTripMs": [
+        79.21,
+        74.76,
+        79.49
+      ],
+      "medianMs": 79.21,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.11,
+          "outputGB": 0.11,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 1.11,
+          "outputGB": 1.11,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 11.08,
+          "outputGB": 11.11,
+          "usd": 0
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 110.85,
+          "outputGB": 111.11,
+          "usd": 4.27
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 1108.46,
+          "outputGB": 1111.06,
+          "usd": 74.17
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 11084.64,
+          "outputGB": 11110.56,
+          "usd": 773.2
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 110846.36,
+          "outputGB": 111105.56,
+          "usd": 7763.52
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 3,
+      "width": 50,
+      "sends": 10,
+      "rows": 100,
+      "recovered": 5000,
+      "inputBytes": 104152,
+      "requestBytes": 104262,
+      "ndjsonBytes": 104252,
+      "maxRow": 1052,
+      "maxField": 1024,
+      "maxRequest": 10471,
+      "inputPerMember": 20.8304,
+      "roundTripMs": [
+        44.49,
+        48.41,
+        43.79
+      ],
+      "medianMs": 44.49,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.05,
+          "outputGB": 0.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 0.54,
+          "outputGB": 0.54,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 5.4,
+          "outputGB": 5.4,
+          "usd": 0
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 53.99,
+          "outputGB": 54.04,
+          "usd": 0.28
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 539.92,
+          "outputGB": 540.44,
+          "usd": 34.31
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 5399.24,
+          "outputGB": 5404.42,
+          "usd": 374.6
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 53992.4,
+          "outputGB": 54044.24,
+          "usd": 3777.52
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 3,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 88946,
+      "requestBytes": 89006,
+      "ndjsonBytes": 88996,
+      "maxRow": 1785,
+      "maxField": 1756,
+      "maxRequest": 8923,
+      "inputPerMember": 17.7892,
+      "roundTripMs": [
+        39.51,
+        40.83,
+        39.69
+      ],
+      "medianMs": 39.69,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.05,
+          "outputGB": 0.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 0.46,
+          "outputGB": 0.46,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 4.61,
+          "outputGB": 4.61,
+          "usd": 0
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 46.11,
+          "outputGB": 46.14,
+          "usd": 0
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 461.1,
+          "outputGB": 461.36,
+          "usd": 28.78
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 4610.96,
+          "outputGB": 4613.55,
+          "usd": 319.35
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 46109.61,
+          "outputGB": 46135.53,
+          "usd": 3224.95
+        }
+      ]
+    },
+    {
+      "shape": "small",
+      "v": 4,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 89026,
+      "requestBytes": 89086,
+      "ndjsonBytes": 89076,
+      "maxRow": 1789,
+      "maxField": 1760,
+      "maxRequest": 8935,
+      "inputPerMember": 17.8052,
+      "roundTripMs": [
+        41.47,
+        38.94,
+        39.52
+      ],
+      "medianMs": 39.52,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.05,
+          "outputGB": 0.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 0.46,
+          "outputGB": 0.46,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 4.62,
+          "outputGB": 4.62,
+          "usd": 0
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 46.15,
+          "outputGB": 46.18,
+          "usd": 0
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 461.51,
+          "outputGB": 461.77,
+          "usd": 28.81
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 4615.11,
+          "outputGB": 4617.7,
+          "usd": 319.64
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 46151.08,
+          "outputGB": 46177,
+          "usd": 3227.85
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 0,
+      "width": 1,
+      "sends": 10,
+      "rows": 5000,
+      "recovered": 5000,
+      "inputBytes": 3500000,
+      "requestBytes": 3505010,
+      "ndjsonBytes": 3505000,
+      "maxRow": 700,
+      "maxField": 396,
+      "maxRequest": 350501,
+      "inputPerMember": 700,
+      "roundTripMs": [
+        52.09,
+        53.16,
+        51.58
+      ],
+      "medianMs": 52.09,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.81,
+          "outputGB": 1.82,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 18.14,
+          "outputGB": 18.17,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 181.44,
+          "outputGB": 181.7,
+          "usd": 9.21
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1814.4,
+          "outputGB": 1816.99,
+          "usd": 123.59
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 18144,
+          "outputGB": 18169.92,
+          "usd": 1267.36
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 181440,
+          "outputGB": 181699.2,
+          "usd": 12705.08
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1814400,
+          "outputGB": 1816992,
+          "usd": 127082.26
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 1,
+      "width": 100,
+      "sends": 10,
+      "rows": 100,
+      "recovered": 5000,
+      "inputBytes": 3342900,
+      "requestBytes": 3343010,
+      "ndjsonBytes": 3343000,
+      "maxRow": 33429,
+      "maxField": 30501,
+      "maxRequest": 334301,
+      "inputPerMember": 668.58,
+      "roundTripMs": [
+        76.35,
+        77.25,
+        75.19
+      ],
+      "medianMs": 76.35,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.73,
+          "outputGB": 1.73,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 17.33,
+          "outputGB": 17.33,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 173.3,
+          "outputGB": 173.3,
+          "usd": 8.63
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1732.96,
+          "outputGB": 1733.01,
+          "usd": 117.81
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 17329.59,
+          "outputGB": 17330.11,
+          "usd": 1209.59
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 173295.94,
+          "outputGB": 173301.12,
+          "usd": 12127.37
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1732959.36,
+          "outputGB": 1733011.2,
+          "usd": 121305.21
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 2,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 2506340,
+      "requestBytes": 2506400,
+      "ndjsonBytes": 2506390,
+      "maxRow": 50206,
+      "maxField": 47347,
+      "maxRequest": 251036,
+      "inputPerMember": 501.268,
+      "roundTripMs": [
+        52.03,
+        52.58,
+        55.26
+      ],
+      "medianMs": 52.58,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.3,
+          "outputGB": 1.3,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 12.99,
+          "outputGB": 12.99,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 129.93,
+          "outputGB": 129.93,
+          "usd": 5.6
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1299.29,
+          "outputGB": 1299.31,
+          "usd": 87.45
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 12992.87,
+          "outputGB": 12993.13,
+          "usd": 906.01
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 129928.67,
+          "outputGB": 129931.26,
+          "usd": 9091.58
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1299286.66,
+          "outputGB": 1299312.58,
+          "usd": 90947.34
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 3,
+      "width": 10,
+      "sends": 10,
+      "rows": 500,
+      "recovered": 5000,
+      "inputBytes": 2141574,
+      "requestBytes": 2142084,
+      "ndjsonBytes": 2142074,
+      "maxRow": 4371,
+      "maxField": 3959,
+      "maxRequest": 216293,
+      "inputPerMember": 428.3148,
+      "roundTripMs": [
+        110.74,
+        95.13,
+        97.89
+      ],
+      "medianMs": 97.89,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.11,
+          "outputGB": 1.11,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 11.1,
+          "outputGB": 11.1,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 111.02,
+          "outputGB": 111.05,
+          "usd": 4.27
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1110.19,
+          "outputGB": 1110.45,
+          "usd": 74.22
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 11101.92,
+          "outputGB": 11104.51,
+          "usd": 773.71
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 111019.2,
+          "outputGB": 111045.12,
+          "usd": 7768.62
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1110191.96,
+          "outputGB": 1110451.16,
+          "usd": 77717.71
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 3,
+      "width": 50,
+      "sends": 10,
+      "rows": 100,
+      "recovered": 5000,
+      "inputBytes": 2031198,
+      "requestBytes": 2031308,
+      "ndjsonBytes": 2031298,
+      "maxRow": 20671,
+      "maxField": 19639,
+      "maxRequest": 205297,
+      "inputPerMember": 406.2396,
+      "roundTripMs": [
+        57.97,
+        60.08,
+        60.29
+      ],
+      "medianMs": 60.08,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.05,
+          "outputGB": 1.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 10.53,
+          "outputGB": 10.53,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 105.3,
+          "outputGB": 105.3,
+          "usd": 3.87
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1052.97,
+          "outputGB": 1053.02,
+          "usd": 70.21
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 10529.73,
+          "outputGB": 10530.25,
+          "usd": 733.6
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 105297.3,
+          "outputGB": 105302.49,
+          "usd": 7367.47
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1052973.04,
+          "outputGB": 1053024.88,
+          "usd": 73706.17
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 3,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 2015812,
+      "requestBytes": 2015872,
+      "ndjsonBytes": 2015862,
+      "maxRow": 40991,
+      "maxField": 39238,
+      "maxRequest": 203797,
+      "inputPerMember": 403.1624,
+      "roundTripMs": [
+        54.44,
+        58.08,
+        55.78
+      ],
+      "medianMs": 55.78,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 1.04,
+          "outputGB": 1.05,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 10.45,
+          "outputGB": 10.45,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 104.5,
+          "outputGB": 104.5,
+          "usd": 3.82
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 1045,
+          "outputGB": 1045.02,
+          "usd": 69.65
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 10449.97,
+          "outputGB": 10450.23,
+          "usd": 728.01
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 104499.69,
+          "outputGB": 104502.29,
+          "usd": 7311.56
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 1044996.94,
+          "outputGB": 1045022.86,
+          "usd": 73147.06
+        }
+      ]
+    },
+    {
+      "shape": "text",
+      "v": 4,
+      "width": 100,
+      "sends": 10,
+      "rows": 50,
+      "recovered": 5000,
+      "inputBytes": 147682,
+      "requestBytes": 147742,
+      "ndjsonBytes": 147732,
+      "maxRow": 2961,
+      "maxField": 2932,
+      "maxRequest": 14795,
+      "inputPerMember": 29.5364,
+      "roundTripMs": [
+        56.3,
+        61.86,
+        58.77
+      ],
+      "medianMs": 58.77,
+      "costs": [
+        {
+          "perSecond": 1,
+          "inputGB": 0.08,
+          "outputGB": 0.08,
+          "usd": 0
+        },
+        {
+          "perSecond": 10,
+          "inputGB": 0.77,
+          "outputGB": 0.77,
+          "usd": 0
+        },
+        {
+          "perSecond": 100,
+          "inputGB": 7.66,
+          "outputGB": 7.66,
+          "usd": 0
+        },
+        {
+          "perSecond": 1000,
+          "inputGB": 76.56,
+          "outputGB": 76.58,
+          "usd": 1.86
+        },
+        {
+          "perSecond": 10000,
+          "inputGB": 765.58,
+          "outputGB": 765.84,
+          "usd": 50.1
+        },
+        {
+          "perSecond": 100000,
+          "inputGB": 7655.83,
+          "outputGB": 7658.43,
+          "usd": 532.49
+        },
+        {
+          "perSecond": 1000000,
+          "inputGB": 76558.35,
+          "outputGB": 76584.27,
+          "usd": 5356.36
+        }
+      ]
+    }
+  ]
+}

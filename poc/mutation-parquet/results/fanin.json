@@ -1,0 +1,1087 @@
+{
+  "node": "v26.9.0",
+  "size": 8000,
+  "batch": 80,
+  "scenarios": [
+    {
+      "trial": 1,
+      "sources": 10,
+      "writers": 1,
+      "loads": [
+        8000
+      ],
+      "bytesIn": 5934019,
+      "intakeMs": 876.32,
+      "flushAndCommitMs": 342.92,
+      "totalMs": 1219.24,
+      "bulkPerSec": 6561,
+      "files": 16,
+      "parquetBytes": 2986300,
+      "headBytes": 3525,
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 1,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 131799
+        },
+        "fanout": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 38118
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 38118
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 18010
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 12,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 12214
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67812,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 24
+          }
+        }
+      }
+    },
+    {
+      "trial": 1,
+      "sources": 10,
+      "writers": 4,
+      "loads": [
+        2400,
+        1600,
+        1600,
+        2400
+      ],
+      "bytesIn": 5934019,
+      "intakeMs": 273.29,
+      "flushAndCommitMs": 171.52,
+      "totalMs": 444.81,
+      "bulkPerSec": 17985,
+      "files": 16,
+      "parquetBytes": 2955585,
+      "headBytes": 4013,
+      "reverse": {
+        "headBytes": 4690,
+        "shuffle": {
+          "rows": 16000,
+          "bytes": 1050096,
+          "packets": 16,
+          "parquetBytes": 229864
+        },
+        "additionalMs": 154.85,
+        "combinedPerSec": 13341
+      },
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 4,
+          "files": 8,
+          "groups": 36,
+          "selected": 26,
+          "ranges": 34,
+          "bytes": 111837
+        },
+        "fanout": {
+          "writers": 4,
+          "files": 4,
+          "groups": 80,
+          "selected": 12,
+          "ranges": 16,
+          "bytes": 90279
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 40,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 52316
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 5,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 19037
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 8,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 9069
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 66387,
+          "ranges": 34,
+          "selected": 26,
+          "groups": 36,
+          "medianMsByConcurrency": {
+            "1": 32.58,
+            "4": 11.42
+          }
+        }
+      },
+      "oneUpdate": {
+        "sourceFiles": 2,
+        "sourceBytes": 459092,
+        "stageMs": 59.49,
+        "delta": {
+          "headBytes": 4867,
+          "shuffle": {
+            "rows": 2,
+            "bytes": 162,
+            "packets": 1,
+            "parquetBytes": 1430
+          },
+          "ms": 42.17
+        },
+        "full": {
+          "headBytes": 4690,
+          "shuffle": {
+            "rows": 16001,
+            "bytes": 1050169,
+            "packets": 16,
+            "parquetBytes": 229748
+          },
+          "ms": 159.22
+        }
+      }
+    },
+    {
+      "trial": 1,
+      "sources": 100,
+      "writers": 1,
+      "loads": [
+        8000
+      ],
+      "bytesIn": 5926379,
+      "intakeMs": 924.67,
+      "flushAndCommitMs": 344.09,
+      "totalMs": 1268.76,
+      "bulkPerSec": 6305,
+      "files": 16,
+      "parquetBytes": 2916945,
+      "headBytes": 8005,
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 1,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 116191
+        },
+        "fanout": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 33252
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 33252
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 17487
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 12,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 12028
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67514,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 26.51
+          }
+        }
+      }
+    },
+    {
+      "trial": 1,
+      "sources": 100,
+      "writers": 4,
+      "loads": [
+        2000,
+        2000,
+        2000,
+        2000
+      ],
+      "bytesIn": 5926379,
+      "intakeMs": 357.96,
+      "flushAndCommitMs": 161.74,
+      "totalMs": 519.71,
+      "bulkPerSec": 15393,
+      "files": 16,
+      "parquetBytes": 2861825,
+      "headBytes": 8497,
+      "reverse": {
+        "headBytes": 9174,
+        "shuffle": {
+          "rows": 16000,
+          "bytes": 1034456,
+          "packets": 16,
+          "parquetBytes": 183989
+        },
+        "additionalMs": 171.5,
+        "combinedPerSec": 11574
+      },
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 4,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 96830
+        },
+        "fanout": {
+          "writers": 4,
+          "files": 4,
+          "groups": 80,
+          "selected": 12,
+          "ranges": 16,
+          "bytes": 84169
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 40,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 47553
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 16679
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 8,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 8378
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67022,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 33.1,
+            "4": 11.92
+          }
+        }
+      },
+      "oneUpdate": {
+        "sourceFiles": 2,
+        "sourceBytes": 365706,
+        "stageMs": 44.68,
+        "delta": {
+          "headBytes": 9351,
+          "shuffle": {
+            "rows": 2,
+            "bytes": 160,
+            "packets": 1,
+            "parquetBytes": 1430
+          },
+          "ms": 41.41
+        },
+        "full": {
+          "headBytes": 9174,
+          "shuffle": {
+            "rows": 16001,
+            "bytes": 1034527,
+            "packets": 16,
+            "parquetBytes": 183994
+          },
+          "ms": 151.99
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "sources": 10,
+      "writers": 1,
+      "loads": [
+        8000
+      ],
+      "bytesIn": 5934019,
+      "intakeMs": 861.46,
+      "flushAndCommitMs": 363.37,
+      "totalMs": 1224.83,
+      "bulkPerSec": 6532,
+      "files": 16,
+      "parquetBytes": 2986300,
+      "headBytes": 3525,
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 1,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 131799
+        },
+        "fanout": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 38118
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 38118
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 18010
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 12,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 12214
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67812,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 25.2
+          }
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "sources": 10,
+      "writers": 4,
+      "loads": [
+        2400,
+        1600,
+        1600,
+        2400
+      ],
+      "bytesIn": 5934019,
+      "intakeMs": 400.93,
+      "flushAndCommitMs": 185.1,
+      "totalMs": 586.03,
+      "bulkPerSec": 13651,
+      "files": 16,
+      "parquetBytes": 2955585,
+      "headBytes": 4013,
+      "reverse": {
+        "headBytes": 4690,
+        "shuffle": {
+          "rows": 16000,
+          "bytes": 1050096,
+          "packets": 16,
+          "parquetBytes": 229864
+        },
+        "additionalMs": 151.32,
+        "combinedPerSec": 10850
+      },
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 4,
+          "files": 8,
+          "groups": 36,
+          "selected": 26,
+          "ranges": 34,
+          "bytes": 111837
+        },
+        "fanout": {
+          "writers": 4,
+          "files": 4,
+          "groups": 80,
+          "selected": 12,
+          "ranges": 16,
+          "bytes": 90279
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 40,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 52316
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 5,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 19037
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 8,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 9069
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 66387,
+          "ranges": 34,
+          "selected": 26,
+          "groups": 36,
+          "medianMsByConcurrency": {
+            "1": 26.49,
+            "4": 11.16
+          }
+        }
+      },
+      "oneUpdate": {
+        "sourceFiles": 2,
+        "sourceBytes": 459092,
+        "stageMs": 59.98,
+        "delta": {
+          "headBytes": 4867,
+          "shuffle": {
+            "rows": 2,
+            "bytes": 162,
+            "packets": 1,
+            "parquetBytes": 1430
+          },
+          "ms": 41.24
+        },
+        "full": {
+          "headBytes": 4690,
+          "shuffle": {
+            "rows": 16001,
+            "bytes": 1050169,
+            "packets": 16,
+            "parquetBytes": 229748
+          },
+          "ms": 141.44
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "sources": 100,
+      "writers": 1,
+      "loads": [
+        8000
+      ],
+      "bytesIn": 5926379,
+      "intakeMs": 851.66,
+      "flushAndCommitMs": 338.99,
+      "totalMs": 1190.65,
+      "bulkPerSec": 6719,
+      "files": 16,
+      "parquetBytes": 2916945,
+      "headBytes": 8005,
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 1,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 116191
+        },
+        "fanout": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 33252
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 33252
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 17487
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 12,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 12028
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67514,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 22.65
+          }
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "sources": 100,
+      "writers": 4,
+      "loads": [
+        2000,
+        2000,
+        2000,
+        2000
+      ],
+      "bytesIn": 5926379,
+      "intakeMs": 352.6,
+      "flushAndCommitMs": 149.11,
+      "totalMs": 501.71,
+      "bulkPerSec": 15945,
+      "files": 16,
+      "parquetBytes": 2861825,
+      "headBytes": 8497,
+      "reverse": {
+        "headBytes": 9174,
+        "shuffle": {
+          "rows": 16000,
+          "bytes": 1034456,
+          "packets": 16,
+          "parquetBytes": 183989
+        },
+        "additionalMs": 156.71,
+        "combinedPerSec": 12150
+      },
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 4,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 96830
+        },
+        "fanout": {
+          "writers": 4,
+          "files": 4,
+          "groups": 80,
+          "selected": 12,
+          "ranges": 16,
+          "bytes": 84169
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 40,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 47553
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 16679
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 8,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 8378
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67022,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 26.18,
+            "4": 11.77
+          }
+        }
+      },
+      "oneUpdate": {
+        "sourceFiles": 2,
+        "sourceBytes": 365706,
+        "stageMs": 44.84,
+        "delta": {
+          "headBytes": 9351,
+          "shuffle": {
+            "rows": 2,
+            "bytes": 160,
+            "packets": 1,
+            "parquetBytes": 1430
+          },
+          "ms": 40.49
+        },
+        "full": {
+          "headBytes": 9174,
+          "shuffle": {
+            "rows": 16001,
+            "bytes": 1034527,
+            "packets": 16,
+            "parquetBytes": 183994
+          },
+          "ms": 158.16
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "sources": 10,
+      "writers": 1,
+      "loads": [
+        8000
+      ],
+      "bytesIn": 5934019,
+      "intakeMs": 783.63,
+      "flushAndCommitMs": 335.38,
+      "totalMs": 1119.02,
+      "bulkPerSec": 7149,
+      "files": 16,
+      "parquetBytes": 2986300,
+      "headBytes": 3525,
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 1,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 131799
+        },
+        "fanout": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 38118
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 38118
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 18010
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 12,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 12214
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67812,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 23.72
+          }
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "sources": 10,
+      "writers": 4,
+      "loads": [
+        2400,
+        1600,
+        1600,
+        2400
+      ],
+      "bytesIn": 5934019,
+      "intakeMs": 281.95,
+      "flushAndCommitMs": 171.97,
+      "totalMs": 453.91,
+      "bulkPerSec": 17625,
+      "files": 16,
+      "parquetBytes": 2955585,
+      "headBytes": 4013,
+      "reverse": {
+        "headBytes": 4690,
+        "shuffle": {
+          "rows": 16000,
+          "bytes": 1050096,
+          "packets": 16,
+          "parquetBytes": 229864
+        },
+        "additionalMs": 146.66,
+        "combinedPerSec": 13321
+      },
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 4,
+          "files": 8,
+          "groups": 36,
+          "selected": 26,
+          "ranges": 34,
+          "bytes": 111837
+        },
+        "fanout": {
+          "writers": 4,
+          "files": 4,
+          "groups": 80,
+          "selected": 12,
+          "ranges": 16,
+          "bytes": 90279
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 40,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 52316
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 5,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 19037
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 8,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 9069
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 66387,
+          "ranges": 34,
+          "selected": 26,
+          "groups": 36,
+          "medianMsByConcurrency": {
+            "1": 26.04,
+            "4": 12.15
+          }
+        }
+      },
+      "oneUpdate": {
+        "sourceFiles": 2,
+        "sourceBytes": 459092,
+        "stageMs": 58.8,
+        "delta": {
+          "headBytes": 4867,
+          "shuffle": {
+            "rows": 2,
+            "bytes": 162,
+            "packets": 1,
+            "parquetBytes": 1430
+          },
+          "ms": 66.84
+        },
+        "full": {
+          "headBytes": 4690,
+          "shuffle": {
+            "rows": 16001,
+            "bytes": 1050169,
+            "packets": 16,
+            "parquetBytes": 229748
+          },
+          "ms": 184.64
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "sources": 100,
+      "writers": 1,
+      "loads": [
+        8000
+      ],
+      "bytesIn": 5926379,
+      "intakeMs": 866.84,
+      "flushAndCommitMs": 331.62,
+      "totalMs": 1198.46,
+      "bulkPerSec": 6675,
+      "files": 16,
+      "parquetBytes": 2916945,
+      "headBytes": 8005,
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 1,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 116191
+        },
+        "fanout": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 33252
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 20,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 33252
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 17487
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 12,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 12028
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67514,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 24.82
+          }
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "sources": 100,
+      "writers": 4,
+      "loads": [
+        2000,
+        2000,
+        2000,
+        2000
+      ],
+      "bytesIn": 5926379,
+      "intakeMs": 314.06,
+      "flushAndCommitMs": 162.29,
+      "totalMs": 476.35,
+      "bulkPerSec": 16794,
+      "files": 16,
+      "parquetBytes": 2861825,
+      "headBytes": 8497,
+      "reverse": {
+        "headBytes": 9174,
+        "shuffle": {
+          "rows": 16000,
+          "bytes": 1034456,
+          "packets": 16,
+          "parquetBytes": 183989
+        },
+        "additionalMs": 169.41,
+        "combinedPerSec": 12389
+      },
+      "queries": {
+        "hits": 2048,
+        "filter": {
+          "writers": 4,
+          "files": 8,
+          "groups": 32,
+          "selected": 32,
+          "ranges": 40,
+          "bytes": 96830
+        },
+        "fanout": {
+          "writers": 4,
+          "files": 4,
+          "groups": 80,
+          "selected": 12,
+          "ranges": 16,
+          "bytes": 84169
+        },
+        "routed": {
+          "writers": 1,
+          "files": 1,
+          "groups": 40,
+          "selected": 9,
+          "ranges": 10,
+          "bytes": 47553
+        },
+        "crossOwnerPoint": {
+          "writers": 1,
+          "files": 1,
+          "groups": 4,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 16679
+        },
+        "reverseNear": {
+          "writers": 1,
+          "files": 1,
+          "groups": 8,
+          "selected": 1,
+          "ranges": 2,
+          "bytes": 8378
+        },
+        "map": {
+          "rows": 2048,
+          "sum": 97426,
+          "bytes": 67022,
+          "ranges": 40,
+          "selected": 32,
+          "groups": 32,
+          "medianMsByConcurrency": {
+            "1": 30.88,
+            "4": 11.39
+          }
+        }
+      },
+      "oneUpdate": {
+        "sourceFiles": 2,
+        "sourceBytes": 365706,
+        "stageMs": 47.05,
+        "delta": {
+          "headBytes": 9351,
+          "shuffle": {
+            "rows": 2,
+            "bytes": 160,
+            "packets": 1,
+            "parquetBytes": 1430
+          },
+          "ms": 42.75
+        },
+        "full": {
+          "headBytes": 9174,
+          "shuffle": {
+            "rows": 16001,
+            "bytes": 1034527,
+            "packets": 16,
+            "parquetBytes": 183994
+          },
+          "ms": 171.56
+        }
+      }
+    }
+  ]
+}

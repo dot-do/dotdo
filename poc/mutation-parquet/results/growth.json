@@ -1,0 +1,118 @@
+{
+  "node": "v26.9.0",
+  "batch": 100,
+  "one": {
+    "buckets": 1,
+    "results": [
+      {
+        "total": 2048,
+        "inserted": 2048,
+        "intakeMs": 169.61,
+        "flushMs": 78.34,
+        "insertedPerSec": 8260,
+        "written": 2,
+        "parquetBytes": 692151,
+        "sqliteBytes": 2043904,
+        "editMs": 36.07,
+        "editBytes": 637553,
+        "pointBytes": 22772
+      },
+      {
+        "total": 4096,
+        "inserted": 2048,
+        "intakeMs": 132.28,
+        "flushMs": 114.04,
+        "insertedPerSec": 8314,
+        "written": 2,
+        "parquetBytes": 1384709,
+        "sqliteBytes": 4063232,
+        "editMs": 58.62,
+        "editBytes": 1275235,
+        "pointBytes": 33323
+      },
+      {
+        "total": 8192,
+        "inserted": 4096,
+        "intakeMs": 278.02,
+        "flushMs": 206.52,
+        "insertedPerSec": 8453,
+        "written": 2,
+        "parquetBytes": 2770287,
+        "sqliteBytes": 8081408,
+        "editMs": 112.58,
+        "editBytes": 2551303,
+        "pointBytes": 54869
+      }
+    ]
+  },
+  "eight": {
+    "buckets": 8,
+    "results": [
+      {
+        "total": 2048,
+        "inserted": 2048,
+        "intakeMs": 146.97,
+        "flushMs": 83.78,
+        "insertedPerSec": 8875,
+        "written": 16,
+        "parquetBytes": 721301,
+        "sqliteBytes": 2072576,
+        "editMs": 9.59,
+        "editBytes": 83441,
+        "pointBytes": 18337
+      },
+      {
+        "total": 4096,
+        "inserted": 2048,
+        "intakeMs": 154.33,
+        "flushMs": 115,
+        "insertedPerSec": 7604,
+        "written": 16,
+        "parquetBytes": 1425238,
+        "sqliteBytes": 4108288,
+        "editMs": 12.7,
+        "editBytes": 164103,
+        "pointBytes": 19665
+      },
+      {
+        "total": 8192,
+        "inserted": 4096,
+        "intakeMs": 305.66,
+        "flushMs": 210.94,
+        "insertedPerSec": 7929,
+        "written": 16,
+        "parquetBytes": 2837553,
+        "sqliteBytes": 8101888,
+        "editMs": 20.03,
+        "editBytes": 324882,
+        "pointBytes": 22195
+      },
+      {
+        "total": 16384,
+        "inserted": 8192,
+        "intakeMs": 640.45,
+        "flushMs": 389.62,
+        "insertedPerSec": 7953,
+        "written": 16,
+        "parquetBytes": 5671425,
+        "sqliteBytes": 16134144,
+        "editMs": 33.31,
+        "editBytes": 649186,
+        "pointBytes": 27559
+      },
+      {
+        "total": 32768,
+        "inserted": 16384,
+        "intakeMs": 1280.55,
+        "flushMs": 814.59,
+        "insertedPerSec": 7820,
+        "written": 16,
+        "parquetBytes": 11352437,
+        "sqliteBytes": 32235520,
+        "editMs": 54.86,
+        "editBytes": 1295645,
+        "pointBytes": 38188
+      }
+    ]
+  }
+}

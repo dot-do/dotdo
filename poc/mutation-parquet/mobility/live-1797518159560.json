@@ -1,0 +1,21 @@
+{
+  "started": "2026-12-17T14:34:59.080Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 3,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "runtime": "workerd 2026-12-11",
+  "scope": {
+    "ns": "tenant.invalid",
+    "branch": "main",
+    "object": "dataset-17",
+    "schema": 1
+  },
+  "live": true,
+  "moves": [],
+  "ok": false,
+  "failure": "plan runtime-Invalid redirect value. Use \"follow\" or \"manual\". To use \"error\", enable the … compatibility flag. expected success",
+  "finished": "2026-12-17T14:35:59.560Z"
+}

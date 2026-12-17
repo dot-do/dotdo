@@ -1,0 +1,174 @@
+{
+  "fetchedAt": "2026-12-17T14:28:06.659Z",
+  "v3ResponseDate": "Thu, 17 Dec 2026 14:28:06 GMT",
+  "trackerHourlyAllModes": 636225,
+  "trackerCoveragePct": 10.83,
+  "unhinted": {
+    "origins": 286,
+    "destinations": [
+      "AKL",
+      "AMS",
+      "ARN",
+      "ATL",
+      "BNE",
+      "CDG",
+      "DEN",
+      "DFW",
+      "EWR",
+      "FRA",
+      "HKG",
+      "IAD",
+      "ICN",
+      "KIX",
+      "LAX",
+      "LHR",
+      "LIS",
+      "MAD",
+      "MEL",
+      "MIA",
+      "MRS",
+      "MXP",
+      "NRT",
+      "ORD",
+      "OTP",
+      "PRG",
+      "SEA",
+      "SIN",
+      "SJC",
+      "SYD",
+      "VIE"
+    ],
+    "originsWithSelf": 30,
+    "originsWithSelfOnly": 9
+  },
+  "hintedPct": {
+    "weur": {
+      "updated": "2026-12-17T14:25:03.000Z",
+      "hosts": {
+        "LHR": 26.36,
+        "AMS": 22.04,
+        "CDG": 20.65,
+        "MAD": 15.4,
+        "MRS": 9.13,
+        "LIS": 6.39
+      }
+    },
+    "enam": {
+      "updated": "2026-12-17T14:25:03.000Z",
+      "hosts": {
+        "EWR": 21.29,
+        "MIA": 21.13,
+        "ATL": 21.01,
+        "IAD": 18.89,
+        "ORD": 17.65
+      }
+    },
+    "wnam": {
+      "updated": "2026-12-17T14:25:03.000Z",
+      "hosts": {
+        "DFW": 33.12,
+        "SJC": 27.47,
+        "LAX": 14.18,
+        "DEN": 12.91,
+        "SEA": 12.29
+      }
+    }
+  },
+  "unhintedPct": {
+    "AMS": {
+      "AMS": 50.9,
+      "LHR": 25.45,
+      "CDG": 23.63
+    },
+    "ATL": {
+      "ATL": 58.53,
+      "IAD": 41.46
+    },
+    "CDG": {
+      "CDG": 64.7,
+      "LHR": 35.29
+    },
+    "DEN": {
+      "DEN": 100
+    },
+    "DFW": {
+      "DFW": 100
+    },
+    "EWR": {
+      "EWR": 68.08,
+      "IAD": 31.91
+    },
+    "FRA": {
+      "AMS": 59.74,
+      "FRA": 38.96,
+      "CDG": 1.29
+    },
+    "IAD": {
+      "IAD": 53.16,
+      "EWR": 46.83
+    },
+    "LAX": {
+      "SJC": 61.11,
+      "LAX": 38.88
+    },
+    "LHR": {
+      "LHR": 91.37,
+      "AMS": 8.61
+    },
+    "LIS": {
+      "MAD": 61.53,
+      "LIS": 38.46
+    },
+    "MAD": {
+      "MAD": 65,
+      "MRS": 25,
+      "LIS": 10
+    },
+    "MIA": {
+      "MIA": 65.38,
+      "ATL": 34.61
+    },
+    "MRS": {
+      "CDG": 52.38,
+      "MXP": 28.57,
+      "MRS": 19.04
+    },
+    "ORD": {
+      "ORD": 100
+    },
+    "SEA": {
+      "SJC": 55.55,
+      "LAX": 44.44
+    },
+    "SFO": null,
+    "SJC": {
+      "SJC": 57.57,
+      "LAX": 42.42
+    }
+  },
+  "status": {
+    "durableObjects": "operational",
+    "unresolved": 2,
+    "unresolvedNamingDurableObjects": [],
+    "selectedColos": {
+      "AMS": "operational",
+      "ATL": "operational",
+      "CDG": "operational",
+      "DEN": "operational",
+      "DFW": "operational",
+      "EWR": "operational",
+      "FRA": "operational",
+      "IAD": "operational",
+      "LAX": "operational",
+      "LHR": "operational",
+      "LIS": "operational",
+      "MAD": "operational",
+      "MIA": "operational",
+      "MRS": "operational",
+      "ORD": "operational",
+      "SEA": "operational",
+      "SFO": "operational",
+      "SJC": "operational"
+    }
+  }
+}

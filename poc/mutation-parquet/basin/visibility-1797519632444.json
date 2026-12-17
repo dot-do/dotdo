@@ -1,0 +1,68 @@
+{
+  "start": 1797519632444,
+  "samples": [
+    {
+      "issuedAfterMs": 20468,
+      "receivedAfterMs": 21945,
+      "status": 200,
+      "code": null,
+      "count": 0,
+      "bytes": 0,
+      "files": 1
+    },
+    {
+      "issuedAfterMs": 29447,
+      "receivedAfterMs": 30739,
+      "status": 200,
+      "code": null,
+      "count": 0,
+      "bytes": 0,
+      "files": 1
+    },
+    {
+      "issuedAfterMs": 38240,
+      "receivedAfterMs": 39326,
+      "status": 200,
+      "code": null,
+      "count": 0,
+      "bytes": 0,
+      "files": 1
+    },
+    {
+      "issuedAfterMs": 46828,
+      "receivedAfterMs": 47891,
+      "status": 200,
+      "code": null,
+      "count": 0,
+      "bytes": 0,
+      "files": 1
+    },
+    {
+      "issuedAfterMs": 55392,
+      "receivedAfterMs": 56884,
+      "status": 200,
+      "code": null,
+      "count": 0,
+      "bytes": 0,
+      "files": 1
+    },
+    {
+      "issuedAfterMs": 64385,
+      "receivedAfterMs": 65391,
+      "status": 200,
+      "code": null,
+      "count": 0,
+      "bytes": 0,
+      "files": 1
+    },
+    {
+      "issuedAfterMs": 72892,
+      "receivedAfterMs": 74796,
+      "status": 200,
+      "code": null,
+      "count": 2204,
+      "bytes": 77734,
+      "files": 6
+    }
+  ]
+}

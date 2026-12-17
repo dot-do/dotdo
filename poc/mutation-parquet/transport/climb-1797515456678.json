@@ -1,0 +1,1332 @@
+{
+  "account": "Semantics.dev",
+  "started": "2026-12-17T13:49:20.848Z",
+  "streams": 1,
+  "rowBytes": 700,
+  "sink": false,
+  "verifiedRows": null,
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 6,
+    "workerAbsent": true,
+    "streamAbsent": true
+  },
+  "warmup": {
+    "colo": "ORD",
+    "runs": [
+      {
+        "width": 500,
+        "lanes": 4,
+        "rows": 2000,
+        "peak": 4,
+        "accepted": 2000,
+        "failed": 0,
+        "elapsedMs": 1644,
+        "rowsPerSec": 1217,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 1643,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 1644,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 1644,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 1644,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "clientMs": 1716
+  },
+  "forward": {
+    "colo": "ORD",
+    "runs": [
+      {
+        "width": 500,
+        "lanes": 4,
+        "rows": 12000,
+        "peak": 4,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 3567,
+        "rowsPerSec": 3364,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 698,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 698,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 706,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 706,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 0,
+            "startMs": 698,
+            "ms": 497,
+            "ok": true
+          },
+          {
+            "batch": 7,
+            "lane": 3,
+            "startMs": 698,
+            "ms": 499,
+            "ok": true
+          },
+          {
+            "batch": 6,
+            "lane": 2,
+            "startMs": 706,
+            "ms": 491,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 1,
+            "startMs": 706,
+            "ms": 491,
+            "ok": true
+          },
+          {
+            "batch": 11,
+            "lane": 3,
+            "startMs": 1197,
+            "ms": 414,
+            "ok": true
+          },
+          {
+            "batch": 8,
+            "lane": 0,
+            "startMs": 1195,
+            "ms": 419,
+            "ok": true
+          },
+          {
+            "batch": 9,
+            "lane": 1,
+            "startMs": 1197,
+            "ms": 417,
+            "ok": true
+          },
+          {
+            "batch": 10,
+            "lane": 2,
+            "startMs": 1197,
+            "ms": 417,
+            "ok": true
+          },
+          {
+            "batch": 13,
+            "lane": 1,
+            "startMs": 1614,
+            "ms": 537,
+            "ok": true
+          },
+          {
+            "batch": 12,
+            "lane": 0,
+            "startMs": 1614,
+            "ms": 542,
+            "ok": true
+          },
+          {
+            "batch": 14,
+            "lane": 2,
+            "startMs": 1614,
+            "ms": 542,
+            "ok": true
+          },
+          {
+            "batch": 15,
+            "lane": 3,
+            "startMs": 1611,
+            "ms": 545,
+            "ok": true
+          },
+          {
+            "batch": 16,
+            "lane": 0,
+            "startMs": 2156,
+            "ms": 528,
+            "ok": true
+          },
+          {
+            "batch": 17,
+            "lane": 1,
+            "startMs": 2151,
+            "ms": 535,
+            "ok": true
+          },
+          {
+            "batch": 19,
+            "lane": 3,
+            "startMs": 2156,
+            "ms": 530,
+            "ok": true
+          },
+          {
+            "batch": 18,
+            "lane": 2,
+            "startMs": 2156,
+            "ms": 530,
+            "ok": true
+          },
+          {
+            "batch": 20,
+            "lane": 0,
+            "startMs": 2684,
+            "ms": 320,
+            "ok": true
+          },
+          {
+            "batch": 22,
+            "lane": 2,
+            "startMs": 2686,
+            "ms": 319,
+            "ok": true
+          },
+          {
+            "batch": 21,
+            "lane": 1,
+            "startMs": 2686,
+            "ms": 880,
+            "ok": true
+          },
+          {
+            "batch": 23,
+            "lane": 3,
+            "startMs": 2686,
+            "ms": 881,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 3000,
+        "lanes": 1,
+        "rows": 12000,
+        "peak": 1,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 3589,
+        "rowsPerSec": 3344,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 536,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 0,
+            "startMs": 536,
+            "ms": 1117,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 0,
+            "startMs": 1653,
+            "ms": 1104,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 0,
+            "startMs": 2757,
+            "ms": 832,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 1500,
+        "lanes": 6,
+        "rows": 9000,
+        "peak": 6,
+        "accepted": 9000,
+        "failed": 0,
+        "elapsedMs": 989,
+        "rowsPerSec": 9100,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 987,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 989,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 989,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 989,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 989,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 989,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 3000,
+        "lanes": 4,
+        "rows": 12000,
+        "peak": 4,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 1442,
+        "rowsPerSec": 8322,
+        "batches": [
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 1441,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 1442,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 1442,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 1442,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 4000,
+        "lanes": 6,
+        "rows": 24000,
+        "peak": 6,
+        "accepted": 24000,
+        "failed": 0,
+        "elapsedMs": 2630,
+        "rowsPerSec": 9125,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 1765,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 1767,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 2627,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 2628,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 2630,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 2630,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 1500,
+        "lanes": 4,
+        "rows": 12000,
+        "peak": 4,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 2399,
+        "rowsPerSec": 5002,
+        "batches": [
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 786,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 791,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 791,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 791,
+            "ok": true
+          },
+          {
+            "batch": 7,
+            "lane": 3,
+            "startMs": 791,
+            "ms": 1100,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 1,
+            "startMs": 786,
+            "ms": 1109,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 0,
+            "startMs": 791,
+            "ms": 1104,
+            "ok": true
+          },
+          {
+            "batch": 6,
+            "lane": 2,
+            "startMs": 791,
+            "ms": 1608,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 3000,
+        "lanes": 6,
+        "rows": 18000,
+        "peak": 6,
+        "accepted": 18000,
+        "failed": 0,
+        "elapsedMs": 3139,
+        "rowsPerSec": 5734,
+        "batches": [
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 3136,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 3139,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 3139,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 3139,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 3139,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 3139,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "clientMs": 18151
+  },
+  "reverse": {
+    "colo": "ORD",
+    "runs": [
+      {
+        "width": 3000,
+        "lanes": 6,
+        "rows": 18000,
+        "peak": 6,
+        "accepted": 18000,
+        "failed": 0,
+        "elapsedMs": 3067,
+        "rowsPerSec": 5869,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 2647,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 2651,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 2651,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 2651,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 3063,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 3067,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 1500,
+        "lanes": 4,
+        "rows": 12000,
+        "peak": 4,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 2923,
+        "rowsPerSec": 4105,
+        "batches": [
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 1440,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 1440,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 1440,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 1440,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 0,
+            "startMs": 1440,
+            "ms": 914,
+            "ok": true
+          },
+          {
+            "batch": 7,
+            "lane": 3,
+            "startMs": 1440,
+            "ms": 1478,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 1,
+            "startMs": 1440,
+            "ms": 1478,
+            "ok": true
+          },
+          {
+            "batch": 6,
+            "lane": 2,
+            "startMs": 1440,
+            "ms": 1483,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 4000,
+        "lanes": 6,
+        "rows": 24000,
+        "peak": 6,
+        "accepted": 24000,
+        "failed": 0,
+        "elapsedMs": 4535,
+        "rowsPerSec": 5292,
+        "batches": [
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 3695,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 4531,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 4531,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 4535,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 4535,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 4535,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 3000,
+        "lanes": 4,
+        "rows": 12000,
+        "peak": 4,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 2150,
+        "rowsPerSec": 5581,
+        "batches": [
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 2144,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 2144,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 2150,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 2150,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 1500,
+        "lanes": 6,
+        "rows": 9000,
+        "peak": 6,
+        "accepted": 9000,
+        "failed": 0,
+        "elapsedMs": 1746,
+        "rowsPerSec": 5155,
+        "batches": [
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 1744,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 1746,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 1746,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 1746,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 1746,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 1746,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 3000,
+        "lanes": 1,
+        "rows": 12000,
+        "peak": 1,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 4185,
+        "rowsPerSec": 2867,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 1043,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 0,
+            "startMs": 1043,
+            "ms": 1409,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 0,
+            "startMs": 2452,
+            "ms": 700,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 0,
+            "startMs": 3152,
+            "ms": 1033,
+            "ok": true
+          }
+        ]
+      },
+      {
+        "width": 500,
+        "lanes": 4,
+        "rows": 12000,
+        "peak": 4,
+        "accepted": 12000,
+        "failed": 0,
+        "elapsedMs": 3994,
+        "rowsPerSec": 3005,
+        "batches": [
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 459,
+            "ok": true
+          },
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 463,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 463,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 463,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 1,
+            "startMs": 463,
+            "ms": 521,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 0,
+            "startMs": 459,
+            "ms": 525,
+            "ok": true
+          },
+          {
+            "batch": 6,
+            "lane": 2,
+            "startMs": 463,
+            "ms": 527,
+            "ok": true
+          },
+          {
+            "batch": 7,
+            "lane": 3,
+            "startMs": 463,
+            "ms": 527,
+            "ok": true
+          },
+          {
+            "batch": 11,
+            "lane": 3,
+            "startMs": 990,
+            "ms": 403,
+            "ok": true
+          },
+          {
+            "batch": 10,
+            "lane": 2,
+            "startMs": 990,
+            "ms": 403,
+            "ok": true
+          },
+          {
+            "batch": 15,
+            "lane": 3,
+            "startMs": 1393,
+            "ms": 530,
+            "ok": true
+          },
+          {
+            "batch": 9,
+            "lane": 1,
+            "startMs": 984,
+            "ms": 939,
+            "ok": true
+          },
+          {
+            "batch": 8,
+            "lane": 0,
+            "startMs": 984,
+            "ms": 939,
+            "ok": true
+          },
+          {
+            "batch": 14,
+            "lane": 2,
+            "startMs": 1393,
+            "ms": 547,
+            "ok": true
+          },
+          {
+            "batch": 19,
+            "lane": 3,
+            "startMs": 1923,
+            "ms": 537,
+            "ok": true
+          },
+          {
+            "batch": 18,
+            "lane": 2,
+            "startMs": 1940,
+            "ms": 520,
+            "ok": true
+          },
+          {
+            "batch": 12,
+            "lane": 0,
+            "startMs": 1923,
+            "ms": 554,
+            "ok": true
+          },
+          {
+            "batch": 13,
+            "lane": 1,
+            "startMs": 1923,
+            "ms": 939,
+            "ok": true
+          },
+          {
+            "batch": 22,
+            "lane": 2,
+            "startMs": 2460,
+            "ms": 975,
+            "ok": true
+          },
+          {
+            "batch": 23,
+            "lane": 3,
+            "startMs": 2460,
+            "ms": 975,
+            "ok": true
+          },
+          {
+            "batch": 17,
+            "lane": 1,
+            "startMs": 2862,
+            "ms": 575,
+            "ok": true
+          },
+          {
+            "batch": 16,
+            "lane": 0,
+            "startMs": 2477,
+            "ms": 960,
+            "ok": true
+          },
+          {
+            "batch": 20,
+            "lane": 0,
+            "startMs": 3437,
+            "ms": 556,
+            "ok": true
+          },
+          {
+            "batch": 21,
+            "lane": 1,
+            "startMs": 3437,
+            "ms": 557,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "clientMs": 22919
+  },
+  "confirm": {
+    "colo": "ORD",
+    "runs": [
+      {
+        "width": 4000,
+        "lanes": 6,
+        "rows": 72000,
+        "peak": 6,
+        "accepted": 72000,
+        "failed": 0,
+        "elapsedMs": 9978,
+        "rowsPerSec": 7216,
+        "batches": [
+          {
+            "batch": 2,
+            "lane": 2,
+            "startMs": 0,
+            "ms": 2791,
+            "ok": true
+          },
+          {
+            "batch": 3,
+            "lane": 3,
+            "startMs": 0,
+            "ms": 3229,
+            "ok": true
+          },
+          {
+            "batch": 5,
+            "lane": 5,
+            "startMs": 0,
+            "ms": 3229,
+            "ok": true
+          },
+          {
+            "batch": 4,
+            "lane": 4,
+            "startMs": 0,
+            "ms": 3291,
+            "ok": true
+          },
+          {
+            "batch": 1,
+            "lane": 1,
+            "startMs": 0,
+            "ms": 3291,
+            "ok": true
+          },
+          {
+            "batch": 0,
+            "lane": 0,
+            "startMs": 0,
+            "ms": 3291,
+            "ok": true
+          },
+          {
+            "batch": 8,
+            "lane": 2,
+            "startMs": 2791,
+            "ms": 605,
+            "ok": true
+          },
+          {
+            "batch": 11,
+            "lane": 5,
+            "startMs": 3229,
+            "ms": 2896,
+            "ok": true
+          },
+          {
+            "batch": 9,
+            "lane": 3,
+            "startMs": 3229,
+            "ms": 3511,
+            "ok": true
+          },
+          {
+            "batch": 7,
+            "lane": 1,
+            "startMs": 3291,
+            "ms": 3449,
+            "ok": true
+          },
+          {
+            "batch": 14,
+            "lane": 2,
+            "startMs": 3396,
+            "ms": 3409,
+            "ok": true
+          },
+          {
+            "batch": 10,
+            "lane": 4,
+            "startMs": 3291,
+            "ms": 3514,
+            "ok": true
+          },
+          {
+            "batch": 6,
+            "lane": 0,
+            "startMs": 3291,
+            "ms": 3514,
+            "ok": true
+          },
+          {
+            "batch": 17,
+            "lane": 5,
+            "startMs": 6125,
+            "ms": 745,
+            "ok": true
+          },
+          {
+            "batch": 13,
+            "lane": 1,
+            "startMs": 6740,
+            "ms": 3236,
+            "ok": true
+          },
+          {
+            "batch": 16,
+            "lane": 4,
+            "startMs": 6805,
+            "ms": 3173,
+            "ok": true
+          },
+          {
+            "batch": 12,
+            "lane": 0,
+            "startMs": 6805,
+            "ms": 3173,
+            "ok": true
+          },
+          {
+            "batch": 15,
+            "lane": 3,
+            "startMs": 6740,
+            "ms": 3238,
+            "ok": true
+          }
+        ]
+      }
+    ],
+    "clientMs": 10150
+  },
+  "summary": {
+    "calls": 138,
+    "accepted": 272000,
+    "arrayBytes": 190672138,
+    "sweep": [
+      {
+        "width": 500,
+        "lanes": 4,
+        "rows": 24000,
+        "calls": 48,
+        "rates": [
+          3364,
+          3005
+        ],
+        "pooledPerSec": 3174,
+        "MBPerSec": 2.22,
+        "p50": 530,
+        "p95": 960,
+        "max": 975,
+        "averageActive": 3.7
+      },
+      {
+        "width": 3000,
+        "lanes": 1,
+        "rows": 24000,
+        "calls": 8,
+        "rates": [
+          3344,
+          2867
+        ],
+        "pooledPerSec": 3087,
+        "MBPerSec": 2.16,
+        "p50": 1033,
+        "p95": 1409,
+        "max": 1409,
+        "averageActive": 1
+      },
+      {
+        "width": 1500,
+        "lanes": 6,
+        "rows": 18000,
+        "calls": 12,
+        "rates": [
+          9100,
+          5155
+        ],
+        "pooledPerSec": 6581,
+        "MBPerSec": 4.61,
+        "p50": 989,
+        "p95": 1746,
+        "max": 1746,
+        "averageActive": 6
+      },
+      {
+        "width": 3000,
+        "lanes": 4,
+        "rows": 24000,
+        "calls": 8,
+        "rates": [
+          8322,
+          5581
+        ],
+        "pooledPerSec": 6682,
+        "MBPerSec": 4.68,
+        "p50": 1442,
+        "p95": 2150,
+        "max": 2150,
+        "averageActive": 4
+      },
+      {
+        "width": 4000,
+        "lanes": 6,
+        "rows": 48000,
+        "calls": 12,
+        "rates": [
+          9125,
+          5292
+        ],
+        "pooledPerSec": 6699,
+        "MBPerSec": 4.69,
+        "p50": 2630,
+        "p95": 4535,
+        "max": 4535,
+        "averageActive": 5.64
+      },
+      {
+        "width": 1500,
+        "lanes": 4,
+        "rows": 24000,
+        "calls": 16,
+        "rates": [
+          5002,
+          4105
+        ],
+        "pooledPerSec": 4510,
+        "MBPerSec": 3.16,
+        "p50": 1109,
+        "p95": 1608,
+        "max": 1608,
+        "averageActive": 3.61
+      },
+      {
+        "width": 3000,
+        "lanes": 6,
+        "rows": 36000,
+        "calls": 12,
+        "rates": [
+          5734,
+          5869
+        ],
+        "pooledPerSec": 5801,
+        "MBPerSec": 4.06,
+        "p50": 3067,
+        "p95": 3139,
+        "max": 3139,
+        "averageActive": 5.73
+      }
+    ],
+    "winner": 4,
+    "validation": {
+      "width": 4000,
+      "lanes": 6,
+      "rows": 72000,
+      "calls": 18,
+      "rates": [
+        7216
+      ],
+      "pooledPerSec": 7216,
+      "MBPerSec": 5.05,
+      "p50": 3236,
+      "p95": 3514,
+      "max": 3514,
+      "averageActive": 5.37
+    }
+  },
+  "finished": "2026-12-17T13:50:56.678Z"
+}

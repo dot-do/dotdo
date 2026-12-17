@@ -1,0 +1,413 @@
+{
+  "node": "v26.9.0",
+  "config": {
+    "shards": 4,
+    "policy": {
+      "defaults": {
+        "reverseEdges": "global"
+      },
+      "reverse": {
+        "buckets": 8
+      }
+    }
+  },
+  "queries": "Counts include R2 heads and Parquet ranges. Pin cost is reported separately.",
+  "trials": [
+    {
+      "scopes": 10,
+      "docs": 80,
+      "outgoing": 320,
+      "initial": {
+        "written": 2,
+        "bytes": 3713,
+        "headBytes": 1509,
+        "scopes": 10
+      },
+      "edit": {
+        "ns": "team0.example",
+        "branch": "main",
+        "written": 2,
+        "bytes": 3271,
+        "headBytes": 995
+      },
+      "caughtUp": {
+        "written": 1,
+        "bytes": 1262,
+        "headBytes": 1755,
+        "scopes": 1
+      },
+      "compacted": {
+        "written": 2,
+        "bytes": 3725,
+        "headBytes": 1584,
+        "scopes": 10
+      },
+      "pin": {
+        "sourceHeads": 10,
+        "sourceHeadBytes": 5962
+      },
+      "reads": {
+        "fresh": {
+          "rows": 80,
+          "gets": 13,
+          "bytes": 9246,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1775,
+            "footerBytes": 1032,
+            "reverseHeadBytes": 1509,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 10,
+            "sourceHeadBytes": 5962
+          }
+        },
+        "datasets": {
+          "rows": 80,
+          "gets": 3,
+          "bytes": 3284,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1775,
+            "footerBytes": 1032,
+            "reverseHeadBytes": 1509,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "repo": {
+          "rows": 80,
+          "gets": 3,
+          "bytes": 3439,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1930,
+            "footerBytes": 1051,
+            "reverseHeadBytes": 1509,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "subtree": {
+          "rows": 160,
+          "gets": 3,
+          "bytes": 3439,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1930,
+            "footerBytes": 1051,
+            "reverseHeadBytes": 1509,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "domain": {
+          "rows": 240,
+          "gets": 3,
+          "bytes": 3439,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1930,
+            "footerBytes": 1051,
+            "reverseHeadBytes": 1509,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "lagging": {
+          "rows": 79,
+          "gets": 15,
+          "bytes": 10779,
+          "stats": {
+            "files": 2,
+            "groups": 2,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 2908,
+            "footerBytes": 1834,
+            "reverseHeadBytes": 1509,
+            "pendingFiles": 1,
+            "indexedScopes": 10,
+            "sourceHeads": 10,
+            "sourceHeadBytes": 6362
+          }
+        },
+        "caughtUp": {
+          "rows": 79,
+          "gets": 15,
+          "bytes": 11150,
+          "stats": {
+            "files": 2,
+            "groups": 2,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 3033,
+            "footerBytes": 1920,
+            "reverseHeadBytes": 1755,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 10,
+            "sourceHeadBytes": 6362
+          }
+        },
+        "compacted": {
+          "rows": 79,
+          "gets": 13,
+          "bytes": 9733,
+          "stats": {
+            "files": 1,
+            "groups": 1,
+            "selected": 1,
+            "ranges": 2,
+            "bytes": 1787,
+            "footerBytes": 1032,
+            "reverseHeadBytes": 1584,
+            "pendingFiles": 0,
+            "indexedScopes": 10,
+            "sourceHeads": 10,
+            "sourceHeadBytes": 6362
+          }
+        },
+        "oldPin": {
+          "rows": 80,
+          "gets": 5,
+          "bytes": 5014,
+          "stats": {
+            "files": 2,
+            "groups": 2,
+            "selected": 2,
+            "ranges": 4,
+            "bytes": 3430,
+            "footerBytes": 1958,
+            "reverseHeadBytes": 1584,
+            "pendingFiles": 1,
+            "indexedScopes": 9,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        }
+      }
+    },
+    {
+      "scopes": 100,
+      "docs": 800,
+      "outgoing": 3200,
+      "initial": {
+        "written": 2,
+        "bytes": 26295,
+        "headBytes": 11862,
+        "scopes": 100
+      },
+      "edit": {
+        "ns": "team0.example",
+        "branch": "main",
+        "written": 2,
+        "bytes": 3271,
+        "headBytes": 997
+      },
+      "caughtUp": {
+        "written": 1,
+        "bytes": 1262,
+        "headBytes": 12108,
+        "scopes": 1
+      },
+      "compacted": {
+        "written": 2,
+        "bytes": 26308,
+        "headBytes": 11937,
+        "scopes": 100
+      },
+      "pin": {
+        "sourceHeads": 100,
+        "sourceHeadBytes": 59976
+      },
+      "reads": {
+        "fresh": {
+          "rows": 800,
+          "gets": 106,
+          "bytes": 78743,
+          "stats": {
+            "files": 1,
+            "groups": 4,
+            "selected": 4,
+            "ranges": 5,
+            "bytes": 6905,
+            "footerBytes": 3507,
+            "reverseHeadBytes": 11862,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 100,
+            "sourceHeadBytes": 59976
+          }
+        },
+        "datasets": {
+          "rows": 800,
+          "gets": 6,
+          "bytes": 18767,
+          "stats": {
+            "files": 1,
+            "groups": 4,
+            "selected": 4,
+            "ranges": 5,
+            "bytes": 6905,
+            "footerBytes": 3507,
+            "reverseHeadBytes": 11862,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "repo": {
+          "rows": 800,
+          "gets": 12,
+          "bytes": 31244,
+          "stats": {
+            "files": 1,
+            "groups": 10,
+            "selected": 10,
+            "ranges": 11,
+            "bytes": 19382,
+            "footerBytes": 8728,
+            "reverseHeadBytes": 11862,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "subtree": {
+          "rows": 1600,
+          "gets": 12,
+          "bytes": 31244,
+          "stats": {
+            "files": 1,
+            "groups": 10,
+            "selected": 10,
+            "ranges": 11,
+            "bytes": 19382,
+            "footerBytes": 8728,
+            "reverseHeadBytes": 11862,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "domain": {
+          "rows": 2400,
+          "gets": 12,
+          "bytes": 31244,
+          "stats": {
+            "files": 1,
+            "groups": 10,
+            "selected": 10,
+            "ranges": 11,
+            "bytes": 19382,
+            "footerBytes": 8728,
+            "reverseHeadBytes": 11862,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        },
+        "lagging": {
+          "rows": 799,
+          "gets": 108,
+          "bytes": 80278,
+          "stats": {
+            "files": 2,
+            "groups": 5,
+            "selected": 5,
+            "ranges": 7,
+            "bytes": 8038,
+            "footerBytes": 4309,
+            "reverseHeadBytes": 11862,
+            "pendingFiles": 1,
+            "indexedScopes": 100,
+            "sourceHeads": 100,
+            "sourceHeadBytes": 60378
+          }
+        },
+        "caughtUp": {
+          "rows": 799,
+          "gets": 108,
+          "bytes": 80649,
+          "stats": {
+            "files": 2,
+            "groups": 5,
+            "selected": 5,
+            "ranges": 7,
+            "bytes": 8163,
+            "footerBytes": 4395,
+            "reverseHeadBytes": 12108,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 100,
+            "sourceHeadBytes": 60378
+          }
+        },
+        "compacted": {
+          "rows": 799,
+          "gets": 106,
+          "bytes": 79233,
+          "stats": {
+            "files": 1,
+            "groups": 4,
+            "selected": 4,
+            "ranges": 5,
+            "bytes": 6918,
+            "footerBytes": 3507,
+            "reverseHeadBytes": 11937,
+            "pendingFiles": 0,
+            "indexedScopes": 100,
+            "sourceHeads": 100,
+            "sourceHeadBytes": 60378
+          }
+        },
+        "oldPin": {
+          "rows": 800,
+          "gets": 8,
+          "bytes": 20498,
+          "stats": {
+            "files": 2,
+            "groups": 5,
+            "selected": 5,
+            "ranges": 7,
+            "bytes": 8561,
+            "footerBytes": 4433,
+            "reverseHeadBytes": 11937,
+            "pendingFiles": 1,
+            "indexedScopes": 99,
+            "sourceHeads": 0,
+            "sourceHeadBytes": 0
+          }
+        }
+      }
+    }
+  ]
+}

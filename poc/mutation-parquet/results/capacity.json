@@ -1,0 +1,467 @@
+{
+  "transport": "loopback HTTP with keep-alive",
+  "date": "2026-12-17T12:47:29.675Z",
+  "host": {
+    "model": "Mac15,14",
+    "cpu": "Apple M3 Ultra",
+    "cores": 28,
+    "ramGiB": 96,
+    "darwin": "27.0.0",
+    "node": "v26.9.0",
+    "miniflare": "4.20260714.0",
+    "workerd": "1.20260714.1",
+    "pressureLevel": 2,
+    "swap": "total = 67584.00M  used = 66760.75M  free = 823.25M  (encrypted)"
+  },
+  "limits": {
+    "concurrency": 16,
+    "workerdMiB": 384,
+    "tempMiB": 1024,
+    "seconds": 60,
+    "maxKeys": 10000
+  },
+  "steps": [
+    {
+      "keys": 10,
+      "wave": 10,
+      "peakWorkerdMiB": 47.09,
+      "peakTempMiB": 0.71,
+      "opens": 2,
+      "errors": 0,
+      "connections": 20,
+      "persistedMiB": 0.71,
+      "first": {
+        "verified": 10,
+        "reused": 0,
+        "dbBytes": 122880,
+        "afterFirstWave": {
+          "fds": 62,
+          "sqlite": 12
+        },
+        "ms": 94.36,
+        "callsPerSec": 106,
+        "p50ms": 90.25,
+        "p95ms": 93.63,
+        "p99ms": 93.63
+      },
+      "append10": {
+        "verified": 10,
+        "reused": 10,
+        "dbBytes": 122880,
+        "afterFirstWave": {
+          "fds": 62,
+          "sqlite": 12
+        },
+        "ms": 4.75,
+        "callsPerSec": 2104,
+        "p50ms": 4.27,
+        "p95ms": 4.27,
+        "p99ms": 4.27
+      },
+      "reopen": {
+        "verified": 10,
+        "reused": 0,
+        "dbBytes": 122880,
+        "afterFirstWave": {
+          "fds": 62,
+          "sqlite": 12
+        },
+        "ms": 11.82,
+        "callsPerSec": 846,
+        "p50ms": 11.25,
+        "p95ms": 11.32,
+        "p99ms": 11.32
+      },
+      "wallSeconds": 0.71
+    },
+    {
+      "keys": 100,
+      "wave": 100,
+      "peakWorkerdMiB": 80.39,
+      "peakTempMiB": 6.69,
+      "opens": 2,
+      "errors": 0,
+      "connections": 32,
+      "persistedMiB": 6.69,
+      "first": {
+        "verified": 100,
+        "reused": 0,
+        "dbBytes": 1228800,
+        "afterFirstWave": {
+          "fds": 338,
+          "sqlite": 102
+        },
+        "ms": 123.65,
+        "callsPerSec": 809,
+        "p50ms": 19.1,
+        "p95ms": 24,
+        "p99ms": 26.91
+      },
+      "append10": {
+        "verified": 100,
+        "reused": 100,
+        "dbBytes": 1228800,
+        "afterFirstWave": {
+          "fds": 338,
+          "sqlite": 102
+        },
+        "ms": 34.12,
+        "callsPerSec": 2931,
+        "p50ms": 4.75,
+        "p95ms": 7.45,
+        "p99ms": 7.72
+      },
+      "reopen": {
+        "verified": 100,
+        "reused": 0,
+        "dbBytes": 1228800,
+        "afterFirstWave": {
+          "fds": 338,
+          "sqlite": 102
+        },
+        "ms": 81.03,
+        "callsPerSec": 1234,
+        "p50ms": 12.18,
+        "p95ms": 18.07,
+        "p99ms": 21.17
+      },
+      "wallSeconds": 0.66
+    },
+    {
+      "keys": 1000,
+      "wave": 1000,
+      "peakWorkerdMiB": 351.09,
+      "peakTempMiB": 68.6,
+      "opens": 2,
+      "errors": 0,
+      "connections": 32,
+      "persistedMiB": 68.6,
+      "first": {
+        "verified": 1000,
+        "reused": 0,
+        "dbBytes": 12288000,
+        "afterFirstWave": {
+          "fds": 3038,
+          "sqlite": 1002
+        },
+        "ms": 1166.46,
+        "callsPerSec": 857,
+        "p50ms": 18.14,
+        "p95ms": 24.16,
+        "p99ms": 31.1
+      },
+      "append10": {
+        "verified": 1000,
+        "reused": 1000,
+        "dbBytes": 12288000,
+        "afterFirstWave": {
+          "fds": 3038,
+          "sqlite": 1002
+        },
+        "ms": 298.46,
+        "callsPerSec": 3351,
+        "p50ms": 4.06,
+        "p95ms": 7.75,
+        "p99ms": 15.22
+      },
+      "reopen": {
+        "verified": 1000,
+        "reused": 0,
+        "dbBytes": 12288000,
+        "afterFirstWave": {
+          "fds": 3038,
+          "sqlite": 1002
+        },
+        "ms": 716.02,
+        "callsPerSec": 1397,
+        "p50ms": 10.94,
+        "p95ms": 13.4,
+        "p99ms": 14.26
+      },
+      "wallSeconds": 2.96
+    },
+    {
+      "keys": 10000,
+      "wave": 1000,
+      "peakWorkerdMiB": 352.08,
+      "peakTempMiB": 685.91,
+      "opens": 20,
+      "errors": 0,
+      "connections": 320,
+      "persistedMiB": 685.91,
+      "first": {
+        "verified": 10000,
+        "reused": 0,
+        "dbBytes": 122880000,
+        "afterFirstWave": {
+          "fds": 3038,
+          "sqlite": 1002
+        },
+        "ms": 12911.02,
+        "callsPerSec": 775,
+        "p50ms": 18.76,
+        "p95ms": 30.32,
+        "p99ms": 37.85
+      },
+      "append10": {
+        "verified": 10000,
+        "reused": 10000,
+        "dbBytes": 122880000,
+        "afterFirstWave": {
+          "fds": 3038,
+          "sqlite": 1002
+        },
+        "ms": 3504.83,
+        "callsPerSec": 2853,
+        "p50ms": 4.66,
+        "p95ms": 10.2,
+        "p99ms": 18.9
+      },
+      "reopen": {
+        "verified": 10000,
+        "reused": 0,
+        "dbBytes": 122880000,
+        "afterFirstWave": {
+          "fds": 3038,
+          "sqlite": 1002
+        },
+        "ms": 13342.21,
+        "callsPerSec": 750,
+        "p50ms": 18.33,
+        "p95ms": 33.06,
+        "p99ms": 85.34
+      },
+      "wallSeconds": 39.16
+    }
+  ],
+  "dispatchTrial": {
+    "transport": "mf.dispatchFetch",
+    "date": "2026-12-17T12:46:14.659Z",
+    "host": {
+      "model": "Mac15,14",
+      "cpu": "Apple M3 Ultra",
+      "cores": 28,
+      "ramGiB": 96,
+      "darwin": "27.0.0",
+      "node": "v26.9.0",
+      "miniflare": "4.20260714.0",
+      "workerd": "1.20260714.1",
+      "pressureLevel": 2,
+      "swap": "total = 67584.00M  used = 66760.75M  free = 823.25M  (encrypted)"
+    },
+    "limits": {
+      "concurrency": 16,
+      "workerdMiB": 384,
+      "tempMiB": 1024,
+      "seconds": 60,
+      "maxKeys": 10000
+    },
+    "steps": [
+      {
+        "keys": 10,
+        "wave": 10,
+        "peakWorkerdMiB": 50.19,
+        "peakTempMiB": 0.71,
+        "opens": 2,
+        "errors": 0,
+        "persistedMiB": 0.71,
+        "first": {
+          "verified": 10,
+          "reused": 0,
+          "dbBytes": 122880,
+          "afterFirstWave": {
+            "fds": 52,
+            "sqlite": 12
+          },
+          "ms": 53.38,
+          "callsPerSec": 187,
+          "p50ms": 52.22,
+          "p95ms": 52.3,
+          "p99ms": 52.3
+        },
+        "append10": {
+          "verified": 10,
+          "reused": 10,
+          "dbBytes": 122880,
+          "afterFirstWave": {
+            "fds": 52,
+            "sqlite": 12
+          },
+          "ms": 7.94,
+          "callsPerSec": 1260,
+          "p50ms": 7.78,
+          "p95ms": 7.84,
+          "p99ms": 7.84
+        },
+        "reopen": {
+          "verified": 10,
+          "reused": 0,
+          "dbBytes": 122880,
+          "afterFirstWave": {
+            "fds": 52,
+            "sqlite": 12
+          },
+          "ms": 15,
+          "callsPerSec": 666,
+          "p50ms": 14.65,
+          "p95ms": 14.96,
+          "p99ms": 14.96
+        },
+        "wallSeconds": 0.63
+      },
+      {
+        "keys": 100,
+        "wave": 100,
+        "peakWorkerdMiB": 85.66,
+        "peakTempMiB": 6.69,
+        "opens": 2,
+        "errors": 0,
+        "persistedMiB": 6.69,
+        "first": {
+          "verified": 100,
+          "reused": 0,
+          "dbBytes": 1228800,
+          "afterFirstWave": {
+            "fds": 322,
+            "sqlite": 102
+          },
+          "ms": 154.08,
+          "callsPerSec": 649,
+          "p50ms": 25.25,
+          "p95ms": 28.35,
+          "p99ms": 28.98
+        },
+        "append10": {
+          "verified": 100,
+          "reused": 100,
+          "dbBytes": 1228800,
+          "afterFirstWave": {
+            "fds": 322,
+            "sqlite": 102
+          },
+          "ms": 47.17,
+          "callsPerSec": 2120,
+          "p50ms": 6.87,
+          "p95ms": 12.56,
+          "p99ms": 13.52
+        },
+        "reopen": {
+          "verified": 100,
+          "reused": 0,
+          "dbBytes": 1228800,
+          "afterFirstWave": {
+            "fds": 322,
+            "sqlite": 102
+          },
+          "ms": 92.82,
+          "callsPerSec": 1077,
+          "p50ms": 14.94,
+          "p95ms": 19.41,
+          "p99ms": 21.55
+        },
+        "wallSeconds": 0.71
+      },
+      {
+        "keys": 1000,
+        "wave": 1000,
+        "peakWorkerdMiB": 371.14,
+        "peakTempMiB": 68.62,
+        "opens": 2,
+        "errors": 0,
+        "persistedMiB": 68.62,
+        "first": {
+          "verified": 1000,
+          "reused": 0,
+          "dbBytes": 12288000,
+          "afterFirstWave": {
+            "fds": 3022,
+            "sqlite": 1002
+          },
+          "ms": 1598.21,
+          "callsPerSec": 626,
+          "p50ms": 25.77,
+          "p95ms": 36.13,
+          "p99ms": 57.59
+        },
+        "append10": {
+          "verified": 1000,
+          "reused": 1000,
+          "dbBytes": 12288000,
+          "afterFirstWave": {
+            "fds": 3022,
+            "sqlite": 1002
+          },
+          "ms": 495.6,
+          "callsPerSec": 2018,
+          "p50ms": 6.8,
+          "p95ms": 12.5,
+          "p99ms": 43.65
+        },
+        "reopen": {
+          "verified": 1000,
+          "reused": 0,
+          "dbBytes": 12288000,
+          "afterFirstWave": {
+            "fds": 3022,
+            "sqlite": 1002
+          },
+          "ms": 998.6,
+          "callsPerSec": 1001,
+          "p50ms": 16.32,
+          "p95ms": 21.15,
+          "p99ms": 22.19
+        },
+        "wallSeconds": 3.98
+      },
+      {
+        "keys": 10000,
+        "wave": 1000,
+        "peakWorkerdMiB": 370.19,
+        "peakTempMiB": 411.51,
+        "opens": 7,
+        "errors": 8,
+        "stopped": "fetch failed",
+        "first": {
+          "verified": 6758,
+          "reused": 0,
+          "dbBytes": 83042304,
+          "afterFirstWave": {
+            "fds": 3022,
+            "sqlite": 1002
+          },
+          "ms": 9172.2,
+          "callsPerSec": 737,
+          "p50ms": 21.26,
+          "p95ms": 29.5,
+          "p99ms": 37.67
+        },
+        "append10": {
+          "verified": 6000,
+          "reused": 6000,
+          "dbBytes": 73728000,
+          "afterFirstWave": {
+            "fds": 3022,
+            "sqlite": 1002
+          },
+          "ms": 2716.4,
+          "callsPerSec": 2209,
+          "p50ms": 6.66,
+          "p95ms": 13.11,
+          "p99ms": 19.07
+        },
+        "reopen": {
+          "verified": 0,
+          "reused": 0,
+          "dbBytes": 0
+        },
+        "wallSeconds": 15.81
+      }
+    ],
+    "diagnostic": {
+      "ephemeralFirst": 49152,
+      "ephemeralLast": 65535,
+      "postTrialLoopbackTimeWait": 10457,
+      "errnoCaptured": false
+    }
+  }
+}
