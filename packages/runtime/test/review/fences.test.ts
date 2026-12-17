@@ -3,12 +3,20 @@ import assert from 'node:assert/strict'
 import {cp, mkdtemp, rename, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {DB} from 'ai-database'
+import {createDurableProvider} from 'ai-database/durable'
 import {connect} from '../../src/client.ts'
 import {posters, start} from '../start.ts'
 
 const edition = {type:'Edition', id:'last', step:0}
 const sale = (order:string) => ({...edition, act:order, key:order, event:'reserve', reserve:{order}})
 const point = {kind:'point' as const, id:edition.id, type:edition.type}
+
+function balances(client:ReturnType<typeof connect>) {
+  const provider=createDurableProvider({client,scope:posters,route:()=>posters.owners[0]})
+  const {db}=DB({Edition:{remaining:'number',next:'number'}},{provider})
+  return {db,provider}
+}
 
 async function setup(t:TestContext) {
   const dir = await mkdtemp(join(tmpdir(),'dotdo-fence-review-'))
@@ -41,7 +49,7 @@ async function setup(t:TestContext) {
 
 for (const audited of [false,true]) test(
   'owner storage rollback cannot reissue a '+(audited?'published':'committed, unaudited')+' last print', async t=>{
-    const {app, owner, image} = await setup(t)
+    const {app, owner, reader, before, image} = await setup(t)
     await image('owner','save')
     const receipt = await owner().mutate(sale('A'))
     assert.deepEqual(receipt.result,{order:'A', print:40})
@@ -50,8 +58,12 @@ for (const audited of [false,true]) test(
     assert.equal(status.committed.digest,receipt.digest)
     assert.equal(status.audited.seq,audited?'2':'1')
     await image('owner','revert')
+    const prior=balances(reader()).provider.snapshot({asOf:[before.commit]})
+    assert.equal((await prior.get(edition.type,edition.id))?.remaining,1)
     const failures = await Promise.allSettled([
       owner().get(edition.type,edition.id),
+      // The DB must propagate the owner fence even with a readable projection.
+      balances(reader()).db.Edition.get(edition.id),
       owner().history(),
       owner().mutate(sale('B'))
     ])
@@ -98,9 +110,24 @@ for (const rotated of [false,true]) test(
     assert.equal(await historical(),before.commit)
     await app().setReadPin(posters,'point',before.commit,null)
     assert.equal(await currentRead(),before.commit)
+    // The override advertises one remaining print. Fresh balance reads must
+    // still reach the sold-out owner, even across generation replacement.
+    const {db,provider}=balances(reader())
+    const pinned=provider.snapshot()
+    assert.equal((await pinned.get(edition.type,edition.id))?.remaining,1)
+    const live=await owner().get(edition.type,edition.id)
+    assert(live)
+    assert.equal(live.digest,current.heads[0].digest)
+    assert.equal(JSON.parse(live.data).remaining,0)
+    assert.equal((await provider.get(edition.type,edition.id))?.remaining,0)
+    assert.equal((await db.Edition.get(edition.id))?.remaining,0)
     await assert.rejects(reader().query([posters],point,{atLeast:current.heads}),/unavailable/)
+    await assert.rejects(provider.snapshot({atLeast:current.heads}).get(edition.type,edition.id),
+      /required source position not covered/)
     await app().setReadPin(posters,'point',null,before.commit)
     assert.equal(await currentRead(),current.commit)
+    assert.equal((await pinned.get(edition.type,edition.id))?.remaining,1)
+    assert.equal((await provider.snapshot().get(edition.type,edition.id))?.remaining,0)
     await image('index','revert')
     assert.equal((await owner().status()).committed.digest,current.heads[0].digest)
     assert.equal(await historical(),before.commit)
