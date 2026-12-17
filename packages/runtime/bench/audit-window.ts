@@ -1,0 +1,512 @@
+import {createHash} from 'node:crypto'
+import {createReadStream, existsSync, readFileSync, statSync} from 'node:fs'
+import {join} from 'node:path'
+import {DatabaseSync} from 'node:sqlite'
+import {pathToFileURL} from 'node:url'
+import {isDeepStrictEqual} from 'node:util'
+import type {Head,Receipt,Version} from 'digital-objects/durable-contract'
+import type {Doc,Edge,Pin,ProjectionMeter,Query,Stats} from '../src/projection/model.ts'
+import type {Bucket} from '../src/projection/files.ts'
+import type {Result} from './sustained.ts'
+
+// Offline referee for window.ts only. Nothing from the measured driver,
+// its generator, clock or truth model is imported at runtime.
+type Report = Result & {sha256:string, http:{requests:number,denials:number,applicationErrors:number},
+  sql:{receipts:number,complete:boolean,pendingBefore:number,pendingAfter:number}}
+type Entry = {idx:number, raw:string, row:Version, seen:number, query:number, first:number}
+type Cut = {began:number,published:number,observed:number,target:Pin,proof:string[],compact:boolean,
+  reverse:boolean,repairing:boolean,final:boolean,delta:number,pending:number,offered:number,
+  accepted:number,audited:number,stats:Stats[]}
+const hex=/^[a-f0-9]{64}$/
+const scope={tenant:'synthetic',env:'local',ns:'bench.example/test',branch:'main',variant:'control'}
+const hot='https://schema.org.ai/Dataset', repo='https://github.com/vercel/next.js'
+const sha=(text:string|Uint8Array)=>createHash('sha256').update(text).digest('hex')
+const zero='0'.repeat(64)
+
+class Invalid extends Error {}
+function check(ok:unknown,code:string):asserts ok { if (!ok) throw new Invalid(code) }
+function same(a:unknown,b:unknown,code:string) { check(isDeepStrictEqual(a,b),code) }
+const natural=(x:number)=>Number.isSafeInteger(x) && x>=0
+const near=(a:number,b:number)=>Math.abs(a-b)<.002
+const hash=(x:unknown)=>sha(JSON.stringify(x))
+function ordered(v:unknown):unknown {
+  if (Array.isArray(v)) return v.map(ordered)
+  if (!v || typeof v!=='object') return v
+  return Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1).map(([k,x])=>[k,ordered(x)]))
+}
+const canonical=(x:unknown)=>JSON.stringify(ordered(x))
+function summary(values:number[]) {
+  values.sort((a,b)=>a-b)
+  const at=(p:number)=>values[Math.ceil(values.length*p)-1]??null
+  return {n:values.length,p50:at(.50),p95:at(.95),p99:at(.99),max:at(1)}
+}
+const head=({owner,obj,seq,digest,epoch,gen}:Head):Head=>({...scope,owner,obj,seq,digest,epoch,gen})
+function workload(report:Report) {
+  const f=report.fixed
+  check(f.version===2 && f.format==='local' && f.hot===hot && f.repo===repo &&
+    [1,10,100].includes(f.owners) && [1,4,16].includes(f.projectors) &&
+    f.order===(f.owners===1?'strict':'vector') && f.slots===Math.max(4,2*f.owners) &&
+    f.retryEvery===10 && f.compactEvery===4 && f.deferredReverseEvery===3 &&
+    f.p99BudgetMs===2500 && f.pendingBudgetMs===5000 && f.maxClockDriftMs===10 &&
+    f.maxSchedulingLagMs===250 && natural(f.intervalMs) && f.intervalMs>=50 &&
+    f.intervalMs<=15000 && report.seconds===f.offerSeconds && f.ramp.includes(report.rate) &&
+    f.reserveSeconds===(report.seconds>=3600?300:0) && report.windowSeconds===f.reserveSeconds+report.seconds &&
+    natural(report.planned) && report.planned===report.rate*report.seconds && report.planned<=100_000 &&
+    f.maxOffered>=report.planned && hash(f)===report.workloadHash,'workload')
+  same(f.reads,['all docs','all outgoing','all incoming','hot incoming','typed equality','point'],'read_mix')
+  same(f.phases,['create','update','unlink','relink','delete'],'phase_mix')
+  const roster=Array.from({length:f.owners},(_,i)=>'writer-'+i)
+  check(hash(roster)===f.ownersHash,'roster')
+  const ids:string[]=[]
+  for(let i=0;ids.length<f.slots && i<1_000_000;i++) {
+    const id='post-'+String(i).padStart(6,'0')
+    const index=Buffer.from(hash(['Post',id]),'hex').readUInt32BE()%roster.length
+    if(index===ids.length%roster.length) ids.push(id)
+  }
+  check(ids.length===f.slots,'slot_generation')
+  return {ids,roster}
+}
+
+// Rebuild the business command and the complete owner-produced wire image.
+// Deleted docs have an empty body and both explicit link tombstones.
+function validate(entry:Entry,receipt:Receipt,ids:string[],roster:string[],previous?:Entry) {
+  const {idx,raw,row}=entry
+  const id=ids[idx%ids.length], owner=roster[idx%roster.length]
+  const act='bench-'+String(idx).padStart(6,'0')
+  const phase=Math.floor(idx/ids.length)%5
+  const deleted=phase===4?1:0
+  const data=deleted?'':JSON.stringify({tier:idx%2?'1':1,revision:idx})
+  const content=deleted?'':sha(act).repeat(6)
+  const rel=(ref:string,deleted:0|1=0)=>({verb:'about',ref,deleted})
+  const rels=[ [rel(hot),rel(repo)], [], [rel(hot,1)], [rel(hot)], [rel(repo,1),rel(hot,1)] ][phase]
+  const intent={type:'Post',id,act,actor:'writer',step:0,key:act,
+    event:['create','update','update','update','delete'][phase],...(deleted?{deleted:1}:{data,content,rels})}
+  const {ts,seq,obj,digest}=row
+  check(natural(ts) && ts>0 && hex.test(obj) && (!previous || previous.row.obj===obj) &&
+    seq===String(previous?Number(previous.row.seq)+1:1),'owner_sequence')
+  const route={...scope,owner,gen:1,epoch:1,obj,seq}
+  const expected={...route,ts,prev:previous?.row.digest??zero,schema:1,source:'digital-objects',
+    session:'window',actor:'writer',act,step:0,event:intent.event,type:'Post',id,deleted,data,content,rels,
+    h:BigInt('0x'+hash([data,content]).slice(0,16)).toString()}
+  check(sha(canonical(expected))===digest && canonical({...expected,digest})===raw,'version_or_chain')
+  same(receipt,{...route,digest,act,step:0,key:act,inputHash:sha(canonical(intent)),
+    result:{type:'Post',id}},'receipt')
+}
+
+function journal(db:DatabaseSync,r:Report,start:number) {
+  const {roster,ids}=workload(r)
+  const logs=new Map(roster.map(owner=>[owner,[] as Entry[]]))
+  const indices=new Set<number>()
+  const delays={commitToQuery:[] as number[],responseToQuery:[] as number[],dispatchToQuery:[] as number[],
+    arrivalToQuery:[] as number[],pending:[] as number[],commitToSink:[] as number[]}
+  const submitted:number[]=[],received:number[]=[]
+  let attempts=0, lag=0, queued=0, skew=0
+  const prior=new Map<string,Entry>()
+  const totals=db.prepare('SELECT (SELECT count(*) FROM arrivals) a,(SELECT count(*) FROM journal) j').get()!
+  check(totals.a===r.offered && totals.j===r.audited && r.offered===r.accepted &&
+    r.accepted===r.committed && r.committed===r.audited && r.audited===r.sinkVerified &&
+    r.verified===r.queryable && r.queryable===r.accepted && r.verified>0,'reconciliation')
+  const sql='SELECT a.*,j.owner,j.seq,j.digest,j.commitMs,j.queryMs,j.raw,j.seen '+
+    'FROM arrivals a JOIN journal j USING(idx) ORDER BY j.owner,j.seq'
+  for(const s of db.prepare(sql).iterate()) {
+    const {idx,due,submitted:arrival,sent,received:end,commitMs,queryMs,seen,raw}=s
+    check(typeof idx==='number' && natural(idx) && idx<r.offered && !indices.has(idx) &&
+      typeof raw==='string' && typeof s.receipt==='string' && s.error===null,'arrival')
+    check(typeof due==='number' && typeof arrival==='number' && typeof sent==='number' &&
+      typeof end==='number' && typeof commitMs==='number' && typeof queryMs==='number' && typeof seen==='number' &&
+      near(due,start+idx*1000/r.rate) && arrival>=due-2 && arrival<=sent && sent<=end &&
+      sent<=queryMs && sent<=seen && Math.max(queryMs,end,seen)<=Date.parse(r.startedAt)+r.activeMs,'timing')
+    const row:Version=JSON.parse(raw)
+    check(row.seq===String(s.seq) && row.owner===s.owner && row.digest===s.digest &&
+      row.ts===commitMs && s.attempts===(idx%10?1:2),'position_or_attempts')
+    const entry={idx,raw,row,seen,query:queryMs,first:Infinity}
+    const log=logs.get(row.owner)
+    check(log,'unknown_owner')
+    validate(entry,JSON.parse(s.receipt),ids,roster,log.at(-1))
+    const earlier=prior.get(row.id)
+    check(!earlier || earlier.idx<idx,'same_key_order')
+    prior.set(row.id,entry)
+    submitted[idx]=arrival
+    received[idx]=end
+    log.push(entry)
+    indices.add(idx)
+    attempts+=Number(s.attempts)
+    lag=Math.max(lag,arrival-due)
+    queued=Math.max(queued,sent-arrival)
+    skew=Math.max(skew,sent-commitMs,commitMs-end)
+    delays.commitToQuery.push(queryMs-commitMs)
+    delays.responseToQuery.push(queryMs-end)
+    delays.dispatchToQuery.push(queryMs-sent)
+    delays.arrivalToQuery.push(queryMs-due)
+    delays.pending.push(Math.max(queryMs,seen)-commitMs)
+    delays.commitToSink.push(seen-commitMs)
+  }
+  check(delays.pending.length===r.verified && attempts===r.meters.attempts &&
+    r.meters.retries===attempts-r.offered,'arrival_count')
+  check(submitted.every((t,i)=>!i || t>=submitted[i-1]) &&
+    near(lag,r.meters.maxSchedulingLagMs) && near(queued,r.meters.maxQueuedMs) &&
+    near(skew,r.meters.maxClockSkewLowerBoundMs),'clock')
+  const timings=Object.fromEntries(Object.entries(delays).map(([k,v])=>[k,summary(v)]))
+  same(timings,r.timings,'latencies')
+  check(timings.commitToQuery.p99===r.p99Ms && timings.pending.max===r.oldestPendingMs,'reported_percentiles')
+  return {logs,submitted,received:received.sort((a,b)=>a-b),attempts,timings,point:ids[0]}
+}
+
+// The local sender groups one owner's contiguous journal rows, at most 100.
+// Overlapping retransmissions make grouping by first-seen time alone unsound.
+// Reconstruct each listed NDJSON file by byte length, then match its SHA.
+function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
+  const pending=new Map<string,{size:number,seen:number}>()
+  const lengths=new Set<number>()
+  let bytes=0,longest=0,positions=0
+  for(const obj of db.prepare('SELECT * FROM objects').iterate()) {
+    const {key,hash,bytes:size,seen}=obj
+    check(typeof hash==='string' && hex.test(hash) && key===hash+'.ndjson' && !pending.has(hash) &&
+      typeof size==='number' && natural(size) && size>0 && size<=r.fixed.maxFileBytes &&
+      typeof seen==='number' && Number.isFinite(seen),'sink_metadata')
+    pending.set(hash,{size,seen})
+    lengths.add(size)
+    bytes+=size
+    longest=Math.max(longest,size)
+  }
+  const objects=pending.size
+  for(const log of logs.values()) {
+    const sizes=log.map(e=>Buffer.byteLength(e.raw)+1)
+    for(let i=0;i<log.length;i++) {
+      let size=0
+      for(let end=i;end<Math.min(log.length,i+100);end++) {
+        size+=sizes[end]
+        if (size>longest) break
+        if (!lengths.has(size)) continue
+        const group=log.slice(i,end+1)
+        const hash=sha(group.map(e=>e.raw).join('\n')+'\n')
+        const file=pending.get(hash)
+        if(!file) continue
+        check(size===file.size,'sink_length')
+        pending.delete(hash)
+        for(const e of group) e.first=Math.min(e.first,file.seen)
+        positions+=group.length
+      }
+    }
+  }
+  check(!pending.size,'sink_hash')
+  for(const log of logs.values()) for(const e of log) check(e.first===e.seen,'sink_coverage')
+  // A terminal reread checks every key already seen. The final list can
+  // also discover a late duplicate object for the first time.
+  const {archiveBytes,archiveReads,duplicates}=r.meters
+  check(archiveBytes>=bytes && archiveBytes<=2*bytes && archiveReads>=objects &&
+    archiveReads<=2*objects && positions===r.verified+duplicates,'sink_counters')
+  return {objects,bytes,duplicates,reads:archiveReads}
+}
+
+function fingerprint(rows:(Doc|Edge)[]) { return hash(rows.map(canonical).sort()) }
+
+function countAt(times:number[],at:number) {
+  let lo=0,hi=times.length
+  while(lo<hi) {
+    const mid=(lo+hi)>>>1
+    if(times[mid]<=at) lo=mid+1
+    else hi=mid
+  }
+  return lo
+}
+
+function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof journal>) {
+  const {logs,submitted,received,point}=j
+  const docs=new Map<string,Doc>(),edges=new Map<string,Edge>()
+  const cursors=new Map<string,number>()
+  const midpoint=start+r.seconds*500
+  const offerEnd=start+r.offerMs
+  const quarters=[[] as number[],[] as number[]]
+  let fault:number|null=null, recovery:number|null=null, advancingAfterFault=0
+  let count=0,audited=0,maintenance=0,projections=0,waits=0,lag=0,pages=0,tail=0,maxTail=0
+  let final=false,lastAt=start,fill:number|null=null,previous:Cut|undefined
+  let meter:ProjectionMeter|undefined,projectionAt=0
+  let bytes=0,reads=0
+  const events=db.prepare("SELECT at,kind,value FROM events WHERE kind NOT IN ('configuration','result') ORDER BY rowid")
+  for(const event of events.iterate()) {
+    const at=Number(event.at)
+    const data=JSON.parse(String(event.value))
+    if(event.kind==='projection') {
+      check(!meter && data.complete && data.source.owners===logs.size &&
+        data.dispatches===data.partitions.length,'publication')
+      same(data.scope,scope,'projection_scope')
+      projections++
+      if(projections===1) {
+        check(data.source.accepted===0 && at<=start,'warmup')
+        continue
+      }
+      meter=data
+      projectionAt=at
+      continue
+    }
+    if(event.kind==='offer') {
+      check(projections===1 && at>=start && data.start===start,'offer')
+      continue
+    }
+    check(!final && data.began>=lastAt && data.began<=at,'event_order')
+    lastAt=at
+    if(event.kind==='sink-lag') {waits++; continue}
+    if(event.kind==='interruption') {
+      check(fault===null && !meter && r.interrupted!==null && data.began>=midpoint &&
+        r.interrupted>=data.began && r.interrupted<=at && at<offerEnd &&
+        (!previous || previous.target.commit===data.previous) &&
+        data.accepted<=countAt(received,at) && data.offered<=countAt(submitted,at),'interruption')
+      fault=r.interrupted
+      continue
+    }
+    check(event.kind==='cut' && meter,'cut_event')
+    const c:Cut=data
+    check(c.began<=projectionAt && projectionAt<=c.published && c.published<=c.observed &&
+      c.observed<=at && hex.test(c.target.commit) && c.offered<=countAt(submitted,at) &&
+      c.accepted<=countAt(received,at),'cut_clock')
+    same(c.target.scope,scope,'cut_scope')
+    same(c.target.heads.map(h=>h.owner).sort(),[...logs.keys()].sort(),'cut_roster')
+    const before=audited
+    for(const h of c.target.heads) {
+      const rows=logs.get(h.owner)!
+      const n=Number(h.seq), from=cursors.get(h.owner)??0
+      check(natural(n) && String(n)===h.seq && n>=from && n<=rows.length,'cut_sequence')
+      pages+=Math.ceil((n-from)/100)
+      for(let i=from;i<n;i++) {
+        const e=rows[i]
+        check(e.query===c.observed,'first_visible_timestamp')
+        const {row}=e
+        const {id,type,deleted,data,content,h:contentHash}=row
+        const common={...head(row),type,id}
+        docs.set(id,{...common,deleted,data,content,h:contentHash})
+        for(const delta of row.rels) edges.set(id+'/'+delta.ref,{...common,...delta})
+        if(fault!==null && row.ts>=fault) advancingAfterFault++
+      }
+      if(n) same(h,head(rows[n-1].row),'cut_digest')
+      else check(h.digest===zero && h.gen===1 && h.epoch===1 && hex.test(h.obj) &&
+        (!rows.length || rows[0].row.obj===h.obj),'empty_owner')
+      cursors.set(h.owner,n)
+      audited+=n-from
+    }
+    const documents=[...docs.values()], links=[...edges.values()]
+    const expected=[documents,links,links,links.filter(e=>!e.deleted && e.ref===hot),
+      documents.filter(d=>!d.deleted && JSON.parse(d.data).tier===1),
+      documents.filter(d=>!d.deleted && d.id===point)].map(fingerprint)
+    same(c.proof,expected,'query_proof')
+    check(c.stats.length===6 && c.stats.every(s=>natural(s.bytes)&&natural(s.reads)&&natural(s.pendingFiles)),'query_counters')
+    for(const s of c.stats) {reads+=s.reads;bytes+=s.bytes}
+    tail=Math.max(...c.stats.map(s=>s.pendingFiles))
+    maxTail=Math.max(tail,maxTail)
+    const repair=fault!==null && recovery===null
+    const delta=audited-before
+    const compact=c.final || repair || (count+1)%4===0
+    check(c.delta===delta && c.audited===audited && meter.source.accepted===delta &&
+      c.repairing===repair && c.compact===compact && c.reverse===(compact || (count+1)%3!==0) &&
+      (!compact || meter.headCommitted) && (meter.headCommitted || !delta),'maintenance')
+    check(natural(c.pending) && c.pending+audited===countAt(submitted,c.published),'pending_count')
+    lag=Math.max(lag,c.pending)
+    const fraction=(c.published-start)/(r.seconds*1000)
+    if(!c.final && fraction>=.10 && fraction<.35) quarters[0].push(c.pending)
+    if(!c.final && fraction>=.65 && fraction<.90) quarters[1].push(c.pending)
+    if(delta) fill??=c.observed-start
+    if(repair && !c.final && delta>0 && c.accepted>countAt(received,fault!)) recovery=c.observed
+    if(compact) maintenance++
+    count++
+    final=c.final
+    previous=c
+    meter=undefined
+  }
+  check(previous && final && previous.began>=offerEnd && !meter && projections===count+1 &&
+    count===r.cuts && audited===r.verified && fill===r.fillMs,'final_cut')
+  const m=r.meters
+  check(maintenance===m.compactions && pages===m.historyPages && lag===m.maxPending &&
+    m.polls===projections+waits+Number(fault!==null) && m.waits===waits &&
+    m.query===6*count+3+Number(fault!==null) && m.queryReads>=reads && m.queryBytes>=bytes &&
+    m.lastReverseTail===tail && m.maxReverseTail>=maxTail,'cut_counters')
+  const averages=quarters.map(v=>v.length?v.reduce((a,b)=>a+b)/v.length:null)
+  same(averages,r.averages,'backlog_windows')
+  check(fault===r.interrupted && recovery===r.recovered && r.recoveredUnderLoad===
+    (recovery!==null && recovery<offerEnd),'recovery')
+  return {final:previous,proofs:count*6,reads,bytes,maintenance,averages,tail,
+    resumedUnderLoad:r.recoveredUnderLoad,interrupted:fault!==null,
+    recoveryMs:recovery!==null ? recovery-fault! : null,postFaultRows:advancingAfterFault}
+}
+
+// Emulate only the exact single-part R2 interface used by the projection.
+// ETags reproduce the local service's metadata, SHA-256 authenticates bytes.
+// This isolated replay does not bind ports, write files or read a live bucket.
+function memoryBucket():Bucket {
+  const files=new Map<string,{data:ArrayBuffer,etag:string}>()
+  return {
+    async get(name,options?:Parameters<Bucket['get']>[1]) {
+      const file=files.get(name)
+      if(!file) return null
+      const {data,etag}=file
+      if(options) check('etagMatches' in options.onlyIf && options.onlyIf.etagMatches===etag,'replay_etag')
+      const range=options?.range
+      const body=range?data.slice(range.offset,range.offset+range.length):data
+      return {etag,size:data.byteLength,range,arrayBuffer:async()=>body,text:async()=>new TextDecoder().decode(body)}
+    },
+    async put(name,bytes,{onlyIf,sha256}) {
+      const old=files.get(name)
+      if ('etagMatches' in onlyIf ? old?.etag!==onlyIf.etagMatches : !!old) return null
+      const data=typeof bytes==='string'?new TextEncoder().encode(bytes).buffer:bytes
+      if(sha256) check(sha(new Uint8Array(data))===sha256,'replay_write')
+      const etag=createHash('md5').update(new Uint8Array(data)).digest('hex')
+      files.set(name,{data,etag})
+      return {etag,size:data.byteLength}
+    }
+  }
+}
+
+async function replay(r:Report,j:ReturnType<typeof journal>,final:Cut) {
+  const saved=r.replay
+  check(saved && saved.count===r.verified && saved.publications===Math.floor(r.verified/512)+1 &&
+    hex.test(saved.pin.commit) && saved.bytes>0 && saved.writes.putAttempts>0,'replay_metadata')
+  same(saved.pin.scope,scope,'replay_scope')
+  same(saved.pin.heads,final.target.heads,'replay_vector')
+  // This is the only runtime code under test. Expected results above were
+  // reconstructed from the command schedule and retained evidence first.
+  const {Projection}=await import('../src/projection/index.ts')
+  const index=new Projection(memoryBucket())
+  const heads=new Map(final.target.heads.map(h=>[h.owner,{...h,seq:'0',digest:zero}]))
+  let batch:Version[]=[],publications=0
+  async function flush(last=false) {
+    publications++
+    await index.publish(scope,[...heads.values()],batch,{compact:last || publications%4===0,reverse:last})
+    batch=[]
+  }
+  for(const owner of [...j.logs.keys()].sort()) {
+    for(const {row} of j.logs.get(owner)!) {
+      heads.set(owner,head(row))
+      batch.push(row)
+      if(batch.length===512) await flush()
+    }
+  }
+  await flush(true)
+  const pin=await index.pin(scope)
+  same(pin,saved.pin,'replay_commit')
+  const queries:Query[]=[{kind:'where',where:{},includeDeleted:true},
+    {kind:'outgoing',includeDeleted:true},{kind:'incoming',includeDeleted:true},
+    {kind:'incoming',target:hot},{kind:'where',where:{tier:1}},{kind:'point',id:j.point}]
+  for(const [n,q] of queries.entries()) {
+    const answer=await index.query([scope],q,{asOf:[pin.commit]})
+    same(answer.pins,[pin],'replay_pin')
+    check(fingerprint(answer.rows)===final.proof[n],'replay_rows')
+  }
+  return {positions:saved.count,publications,queries:queries.length,matchingCommit:true}
+}
+
+const phases=new Set(['warmup','mutation','offer','consumer','drain','debt','sink recheck','replay',
+  'failure audit','generator','clock','interruption','freshness','observer','window','backlog'])
+function checks(r:Report,v:ReturnType<typeof verifyCuts>) {
+  const {fixed:f,meters:m,seconds}=r
+  const [early,late]=v.averages
+  const stable=seconds<3600 || (early!==null && late!==null &&
+    late<=early+Math.max(1,r.rate*f.intervalMs/1000))
+  const backlog=stable && r.finalPending===0 && v.tail===0 && r.oldestPendingMs!==null &&
+    r.oldestPendingMs<=f.pendingBudgetMs && v.maintenance>=2
+  const generator=m.maxSchedulingLagMs>250 || m.maxQueuedMs>250 || r.failures.some(x=>x.stage==='offer')
+  const observer=m.observerMisses>Math.max(1,.01*(r.cuts+m.missedTicks))
+  const clock=m.maxClockDriftMs>10 || m.maxClockSkewLowerBoundMs>5 || r.p99Ms===null || r.p99Ms<=0
+  check(stable===r.stableTrend && backlog===r.backlogStable && generator===r.generatorLimited &&
+    observer===r.observerLimited && clock===r.clockUncertain,'admission_flags')
+  const reject=generator || observer || clock || !v.resumedUnderLoad || !v.postFaultRows ||
+    !backlog || r.p99Ms!>f.p99BudgetMs || r.offered!==r.planned || !!r.failures.length ||
+    (f.reserveSeconds>0 && r.activeMs>r.windowSeconds*1000)
+  check(r.pass===!reject && !r.scored,'admission')
+  const sessions=m.sessions??0
+  check((sessions===0 || sessions===r.cuts) && r.http.denials===2 &&
+    r.http.applicationErrors===Number(v.interrupted)+m.waits &&
+    r.http.requests===m.calls-m.archiveReads-m.archiveLists+2*f.owners &&
+    r.http.requests===m.attempts+m.status+m.historyPages+m.polls+m.query-5*sessions+2*f.owners,
+    'http_counters')
+  check(r.sql.receipts===r.verified && r.sql.pendingBefore===0 && r.sql.pendingAfter===r.finalPending,'telemetry')
+  check(r.drainMs!==null && r.verificationMs!==null && r.drainMs>=0 && r.verificationMs>=0 &&
+    (!r.pass || r.offerMs>=seconds*1000-2) && near(r.activeMs,r.warmupMs+r.offerMs+r.drainMs+r.verificationMs) &&
+    r.elapsedMs>=r.activeMs && (!r.pass || r.elapsedMs>=r.windowSeconds*1000-2) &&
+    r.observedVerifiedPerSecond===r.verified*1000/r.elapsedMs,'window_timing')
+}
+
+function single(db:DatabaseSync,kind:string) {
+  const rows=db.prepare('SELECT value FROM events WHERE kind=?').all(kind)
+  check(rows.length===1 && typeof rows[0].value==='string','missing_event')
+  return JSON.parse(rows[0].value)
+}
+
+async function verify(db:DatabaseSync,r:Report,source:string) {
+  check(db.prepare('PRAGMA quick_check').get()?.quick_check==='ok','sqlite_integrity')
+  const result=single(db,'result')
+  const {sha256,evidenceBytes,http,sql,storage,environment,...report}=r as Report & {storage:unknown,environment:string}
+  same({...result,evidencePath:'evidence.sqlite'},report,'result_event')
+  const {id,revision,campaignId,variant,rate,fixed}=r
+  same(single(db,'configuration'),{id,revision,campaignId,variant,rate,scope,fixed},'configuration')
+  check(typeof revision==='object' && ['dotdo','primitives'].every(k=>/^[a-f0-9]{40}$/.test(revision[k])) &&
+    ['bundle','sustained','driver'].every(k=>hex.test(revision[k])),'revision')
+  workload(r)
+  const common={evidenceSha256:sha256,resultSha256:source,evidenceBytes,workloadHash:r.workloadHash,
+    bundleSha256:revision.bundle,driverSha256:revision.driver,sustainedSha256:revision.sustained,
+    owners:fixed.owners,projectors:fixed.projectors,offeredRate:rate,seconds:r.seconds,planned:r.planned,
+    failures:r.failures.map(f=>phases.has(f.stage)?f.stage:'unclassified'),scored:false}
+  if(!r.exact) {
+    check(!r.pass && r.verified===0 && r.failures.length>0,'unverified_admission')
+    const a=db.prepare('SELECT count(*) offers,count(receipt) receipts FROM arrivals').get()!
+    const s=db.prepare('SELECT count(idx) logged,count(raw) sink FROM journal').get()!
+    check(a.offers===r.offered && a.receipts===r.accepted,'rejected_counts')
+    return {...common,status:'rejected' as const,pass:false,exact:false,verified:0,offered:r.offered,
+      accepted:r.accepted,sourceRows:s.logged,sinkRows:s.sink,partial:true}
+  }
+  const {start}=single(db,'offer')
+  check(near(start,Date.parse(r.startedAt)+r.warmupMs),'start_clock')
+  const j=journal(db,r,start)
+  const sink=archive(db,r,j.logs)
+  const v=verifyCuts(db,r,start,j)
+  checks(r,v)
+  const rebuilt=await replay(r,j,v.final)
+  const {final,...cuts}=v
+  return {...common,status:r.pass?'verified' as const:'rejected' as const,pass:r.pass,exact:true,
+    verified:r.verified,offered:r.offered,accepted:r.accepted,attempts:j.attempts,partial:false,
+    p99Ms:r.p99Ms,oldestPendingMs:r.oldestPendingMs,timings:j.timings,elapsedMs:r.elapsedMs,
+    fillMs:r.fillMs,drainMs:r.drainMs,warmupMs:r.warmupMs,offerMs:r.offerMs,verificationMs:r.verificationMs,
+    observedVerifiedPerSecond:r.observedVerifiedPerSecond,backlogStable:r.backlogStable,
+    maxClockSkewLowerBoundMs:r.meters.maxClockSkewLowerBoundMs,maxClockDriftMs:r.meters.maxClockDriftMs,
+    sqlComplete:r.sql.complete,denials:r.http.denials,sessionCuts:r.meters.sessions??0,
+    cuts:r.cuts,...cuts,sink,replay:rebuilt}
+}
+
+async function fileHash(path:string) {
+  const hash=createHash('sha256')
+  for await(const data of createReadStream(path)) hash.update(data)
+  return hash.digest('hex')
+}
+
+export async function auditWindow(dir:string) {
+  const file=join(dir,'evidence.sqlite'), report=join(dir,'result.json')
+  const active=()=>['-shm','-wal','-journal'].some(s=>existsSync(file+s))
+  if (!existsSync(report) || active()) return {status:'unfinished' as const,pass:false,exact:false,scored:false}
+  try {
+    check(statSync(report).size<=4<<20,'report_size')
+    const source=readFileSync(report)
+    const r:Report=JSON.parse(source.toString('utf8'))
+    check(r.evidencePath==='evidence.sqlite' && statSync(file).size===r.evidenceBytes &&
+      r.evidenceBytes<=1<<30 && await fileHash(file)===r.sha256,'database_hash')
+    check(!active(),'active_database')
+    const db=new DatabaseSync(pathToFileURL(file).href+'?immutable=1&mode=ro',{readOnly:true})
+    try {
+      db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY')
+      const summary=await verify(db,r,sha(source))
+      check(!active() && await fileHash(file)===r.sha256 && sha(readFileSync(report))===sha(source),'changed_evidence')
+      return summary
+    } finally { db.close() }
+  } catch (error) {
+    // Never include exception messages, SQLite values, identities or paths.
+    return {status:'invalid' as const,pass:false,exact:false,scored:false,
+      problem:error instanceof Invalid?error.message:'unreadable_evidence'}
+  }
+}
+
+if(import.meta.main) {
+  const paths=process.argv.slice(2)
+  if(!paths.length) {console.error('Usage: node bench/audit-window.ts <window-directory> [...]');process.exitCode=2}
+  for(const path of paths) {
+    const result=await auditWindow(path)
+    console.log(JSON.stringify(result))
+    if(!result.pass) process.exitCode=1
+  }
+}
