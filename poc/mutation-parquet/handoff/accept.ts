@@ -18,11 +18,11 @@ const revisions={dotdo:revision(dot),primitives:revision(primitives)}
 const evidence:{command:string,status:number|null,elapsed:number,hash:string,summary:string[]}[]=[]
 const save=(verified=false)=>writeFileSync(receipt,JSON.stringify({started,verified,revisions,node:process.version,evidence},null,2)+'\n',{mode:0o600})
 console.log(receipt,revisions)
-function run(cwd:string,command:string,args:string[],name=basename(command)+' '+args.join(' ')) {
+function run(cwd:string,command:string,args:string[],name=basename(command)+' '+args.join(' '),settings:Record<string,string>={}) {
   console.log(name)
   const at=Date.now()
   const child=spawnSync(command,args,{cwd,encoding:'utf8',timeout:360000,maxBuffer:32<<20,
-    env:{...process.env,CI:'true',NO_COLOR:'1',FORCE_COLOR:'0',PATH:dirname(process.execPath)+':'+process.env.PATH}})
+    env:{...process.env,...settings,CI:'true',NO_COLOR:'1',FORCE_COLOR:'0',PATH:dirname(process.execPath)+':'+process.env.PATH}})
   const log=(child.stdout||'')+(child.stderr||'')
   const lines=log.replace(/\x1b\[[0-9;]*m/g,'').split('\n')
   const summary=lines.filter(l=>/^# (?:tests|pass|fail|skipped|cancelled|duration_ms) |^\s*(?:Test Files|Tests)\s+\d+ passed/.test(l))
@@ -56,9 +56,12 @@ try {
   const database=join(sibling,'packages/ai-database')
   run(digital,'pnpm',['run','test:owner'])
   run(digital,'pnpm',['run','test'])
-  run(database,'pnpm',['exec','vitest','run',...['durable-provider','digital-objects-integration','core-schema',
+  run(database,'pnpm',['exec','vitest','run',...['durable-provider','digital-objects-integration',
     'dataloader','edge-direction','provider-capabilities','memory-provider','db-provider-port','docs-rels-schema',
     'forward-exact','backward-exact','context','events','schema','batch-loading'].map(name=>'test/'+name+'.test.ts')])
+  run(database,'pnpm',['exec','vitest','run','--config','vitest.offline-workers.config.ts'],
+    'AI_DATABASE_WORKER_SUITE=core pnpm exec vitest run --config vitest.offline-workers.config.ts',
+    {AI_DATABASE_WORKER_SUITE:'core',WRANGLER_SEND_METRICS:'false'})
   run(runtime,'npm',['ci','--offline','--no-audit','--no-fund'])
   for(const task of ['typecheck','build','test'])run(runtime,'npm',['run',task])
   assert(readFileSync(join(runtime,'dist/cli.js'),'utf8').startsWith('#!'))
