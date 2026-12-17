@@ -18,6 +18,8 @@ The [Cloudflare export API](https://developers.cloudflare.com/api/durable-object
 
 The [TypeScript launcher](../workerd.ts) starts [a standalone worker](restore.capnp) on an ephemeral loopback port with a new disposable state directory. It creates a named object and commits a placeholder. After stopping the process it identifies the only local object database, excludes auxiliary storage, clears old sidecars and installs unmodified copies of the two exported byte streams under the local object's filename. It leaves the original ZIP untouched. A second copy is used for ordinary SQLite reads.
 
+The audit checks that each decoded string reproduces the stored SQLite bytes. It rejects embedded line feeds in the single-line payloads so that the newline separator unambiguously marks each row boundary.
+
 The restarted DO selects `pos,payload` from `changes` ordered by position, verifies zero-based contiguity and hashes the newline-joined UTF-8 payloads. The harness compares both count and hash, then appends one marker at the next position and waits for storage sync. The separate logical test replays the exported rows through application requests in 200-row groups into a second object. A third process checks both objects. No object ID, alarm, KV state, PITR history, class migration or cross-object consistency guarantee was transferred or tested.
 
 ## Cluster boundary

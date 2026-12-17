@@ -1,6 +1,6 @@
 # Moving a logical owner and observing its location
 
-**Managed SQLite DO → standalone workerd → a fresh managed SQLite DO passed on Semantics.dev.** The same [application code](worker.mjs) ran on both sides. The controller moved application records and operation receipts. It required no hosted SQLite import endpoint. See the [live receipt](live-1797518243244.json), [local fault run](local-1797518094005.json), [TypeScript launcher replay](local-1797519565394.json) and [implementation plan](../REWRITE.md).
+**Managed SQLite DO → standalone workerd → a fresh managed SQLite DO passed on Semantics.dev.** The same [application code](worker.mjs) ran on both sides. The controller moved application records and operation receipts. It required no hosted SQLite import endpoint. See the [live receipt](live-1797518243244.json), [local fault run](local-1797518094005.json) and [TypeScript launcher replay](local-1797519565394.json).
 
 | Controller measurement, one synthetic run | Managed to self | Self to managed |
 |---|---:|---:|

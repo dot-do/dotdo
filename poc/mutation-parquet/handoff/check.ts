@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, resolve } from 'node:path'
-import { workerdVersion } from '../workerd.ts'
+import { workerdPath, workerdVersion } from '../workerd.ts'
 
 const here = import.meta.dirname
 const poc = resolve(here, '..')
@@ -12,14 +12,12 @@ const dotdo = resolve(poc, '../..')
 const primitives = resolve(process.env.PRIMITIVES_ROOT || resolve(dotdo, '../primitives.org.ai'))
 const provider = resolve(primitives, 'packages/digital-objects/src/memory-provider.ts')
 const gitx = resolve(dotdo, 'vm/gitx/packages/core/objects/blob.ts')
-const workerd = resolve(process.env.WORKERD || resolve(poc, 'node_modules/.bin/workerd'))
 const [major,minor] = process.versions.node.split('.').map(Number)
 assert(major > 22 || (major === 22 && minor >= 19), 'Use Node 22.19+ with native TypeScript support')
 assert(existsSync(provider), 'Set PRIMITIVES_ROOT to a primitives.org.ai checkout')
 assert(existsSync(gitx), 'Initialize vm/gitx at the pinned submodule revision')
-assert(existsSync(workerd), 'Install dependencies via npm ci in poc/mutation-parquet or set WORKERD')
 const env = { PATH: [dirname(process.execPath), process.env.PATH].join(delimiter), HOME: process.env.HOME, TMPDIR: process.env.TMPDIR,
-  LANG: 'en_US.UTF-8', DIGITAL_OBJECTS_SOURCE: provider, WORKERD: workerd,
+  LANG: 'en_US.UTF-8', DIGITAL_OBJECTS_SOURCE: provider, WORKERD: workerdPath,
   WRANGLER_SEND_METRICS: 'false', npm_config_audit: 'false', npm_config_fund: 'false' }
 
 function run(cwd: string, cmd: string, ...args: string[]) {
@@ -31,7 +29,7 @@ function run(cwd: string, cmd: string, ...args: string[]) {
 
 run(dotdo,'git','rev-parse','HEAD')
 run(primitives,'git','rev-parse','HEAD')
-console.log(workerdVersion(workerd).join('\n'))
+console.log(workerdVersion().join('\n'))
 run(dotdo,'npm','--prefix','packages/analytics','test')
 run(poc,'npm','test')
 run(poc,process.execPath,'parity.ts')

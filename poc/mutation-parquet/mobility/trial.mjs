@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { logical, scope } from './scope.mjs'
 
-const scope={ns:'tenant.invalid',branch:'main',object:'dataset-17',schema:1}
 const toHash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
-const logical=JSON.stringify(scope)
 const target='https://schema.org.ai/Dataset'
 const update=(n,body,refs=[target])=>({op:'op-'+n,id:'row-'+n,body,refs})
 const seed=Array.from({length:128},(_,i)=>update(i,'initial-'+i+' '+toHash(i)))
@@ -88,6 +87,8 @@ export async function exercise({local,remote,runtime,live=false,namespace='emula
   report.initial=state.verify(await owner(1,'read'))
   if(faults){
     await owner(1,'write',{rows:[update(140,'must-rollback'),update(1,'conflicting')]},'divergent-retry')
+    for(const row of [null,update(140,'invalid\ud800'),update(140,'duplicate-edge',[target,target])])
+      await owner(1,'write',{rows:[row]},'invalid-change')
     state.verify(await owner(1,'read'))
   }
   for(const epoch of [1,2]) {
@@ -121,6 +122,7 @@ export async function exercise({local,remote,runtime,live=false,namespace='emula
     const prepared=await owner(next,'catchup',{tail,seal})
     if(faults) {
       await owner(next,'catchup',{tail,seal})
+      await dir('switch',{ready:prepared,seal:{...seal,mac:'?'}},'invalid-proof')
       const bad=structuredClone(seal)
       bad.payload.high++
       await dir('switch',{ready:prepared,seal:bad},'invalid-proof')

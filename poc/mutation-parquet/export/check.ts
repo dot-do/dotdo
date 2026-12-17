@@ -46,11 +46,20 @@ function readSnapshot<T>(payload: Buffer, limit: number, pin: string,
   } finally { rmSync(root, { recursive: true, force: true }) }
 }
 
+// node:sqlite can truncate TEXT at a NUL. Require the decoded string to
+// round-trip to every stored byte before hashing or replaying it.
+function checkText(value: unknown, raw: unknown): asserts value is string {
+  if (typeof value !== 'string' || !(raw instanceof Uint8Array) || !Buffer.from(value).equals(raw))
+    throw Error('Invalid SQLite text')
+}
+
 export function auditFork(payload: Buffer) {
   return readSnapshot(payload, 2 << 20, '', (db, files) => {
     const rows: Row[] = []
-    for (const { id, value } of db.prepare('SELECT id,value FROM history ORDER BY id').iterate()) {
-      if (typeof id !== 'number' || typeof value !== 'string') throw Error('Invalid fork row')
+    const query = db.prepare('SELECT id,value,CAST(value AS BLOB) AS raw FROM history ORDER BY id')
+    for (const { id, value, raw } of query.iterate()) {
+      if (typeof id !== 'number') throw Error('Invalid fork row')
+      checkText(value, raw)
       rows.push([id, value])
     }
     return { bookmark: files.bookmark, walBytes: files.wal.length, rows }
@@ -61,8 +70,11 @@ export function verify(payload: Buffer, expected: Digest, pin = '') {
   return readSnapshot(payload, 64 << 20, pin, (db, files) => {
     const rows: Row[] = []
     const hash = createHash('sha256')
-    for (const { pos, payload } of db.prepare('SELECT pos,payload FROM changes ORDER BY pos').iterate()) {
-      if (pos !== rows.length || typeof payload !== 'string') throw Error('Gap or invalid payload')
+    const query = db.prepare('SELECT pos,payload,CAST(payload AS BLOB) AS raw FROM changes ORDER BY pos')
+    for (const { pos, payload, raw } of query.iterate()) {
+      if (pos !== rows.length) throw Error('Gap in snapshot')
+      checkText(payload, raw)
+      if (payload.includes('\n')) throw Error('Unexpected newline in a single-line payload')
       if (pos) hash.update('\n')
       hash.update(payload)
       rows.push([pos, payload])

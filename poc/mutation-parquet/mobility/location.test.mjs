@@ -8,8 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { buildWorker } from '../build.mjs'
 import { Miniflare, Response } from 'miniflare'
 import snippet from './colo-snippet.mjs'
-
-const scope = JSON.stringify({ ns:'tenant.invalid', branch:'main', object:'dataset-17', schema:1 })
+import { logical as scope } from './scope.mjs'
 
 const script = await buildWorker(import.meta.dirname)
 

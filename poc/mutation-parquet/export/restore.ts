@@ -9,7 +9,6 @@ import { DatabaseSync } from 'node:sqlite'
 import { startWorkerd, workerdVersion } from '../workerd.ts'
 import { verify, type Digest } from './check.ts'
 
-export const binary = process.env.WORKERD ?? join(import.meta.dirname, '../node_modules/.bin/workerd')
 const extra = '{"kind":"post-restore"}'
 const sha256 = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex')
 
@@ -23,15 +22,15 @@ function baseCount(path: string, main: Buffer) {
   } catch { return null } finally { db.close() }
 }
 
-export async function smoke(executable: string, archive: Buffer, expected: Digest) {
-  const runtime = workerdVersion(executable)
+export async function smoke(archive: Buffer, expected: Digest) {
+  const runtime = workerdVersion()
   const { rows, files, audit } = verify(archive, expected)
   const root = mkdtempSync(join(tmpdir(), 'do-restore-'))
   try {
     const state = join(root, 'state')
     mkdirSync(state)
     for (const name of ['restore.capnp', 'restore.mjs']) copyFileSync(join(import.meta.dirname, name), join(root, name))
-    const bootstrap = await startWorkerd(executable, root)
+    const bootstrap = await startWorkerd(root)
     try { await bootstrap.post('/bootstrap', [[0, 'bootstrap']]) } finally { await bootstrap.close() }
     const names = readdirSync(state, { recursive: true, encoding: 'utf8' })
       .filter(name => /^[a-f0-9]{64}\.sqlite$/.test(basename(name)))
@@ -46,7 +45,7 @@ export async function smoke(executable: string, archive: Buffer, expected: Diges
     writeFileSync(target + '-wal', files.wal, { flag: 'wx' })
     const withoutWal = baseCount(join(root, 'main.sqlite'), files.main)
     const updated = { count: rows.length + 1, hash: sha256([...rows.map(([, value]) => value), extra].join('\n')) }
-    const restored = await startWorkerd(executable, root)
+    const restored = await startWorkerd(root)
     let physical, append
     try {
       physical = await restored.post<Digest>('/read')
@@ -55,7 +54,7 @@ export async function smoke(executable: string, archive: Buffer, expected: Diges
       assert.deepEqual(append, updated)
       for (let i = 0; i < rows.length; i += 200) await restored.post('/replay', rows.slice(i, i + 200))
     } finally { await restored.close() }
-    const restarted = await startWorkerd(executable, root)
+    const restarted = await startWorkerd(root)
     try {
       const afterRestart = await restarted.post<Digest>('/read')
       const logicalAfterRestart = await restarted.post<Digest>('/replay-read')
@@ -71,5 +70,5 @@ if (import.meta.main) {
   const path = process.argv[2] ?? join(import.meta.dirname, '../.local/hosted.zip')
   assert.equal(extname(path), '.zip')
   const expected = JSON.parse(readFileSync(path.slice(0, -4) + '.json', 'utf8')) as Digest
-  console.log(JSON.stringify(await smoke(binary, readFileSync(path), expected), null, 2))
+  console.log(JSON.stringify(await smoke(readFileSync(path), expected), null, 2))
 }

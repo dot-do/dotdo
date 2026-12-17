@@ -3,25 +3,23 @@
 import { DurableObject } from 'cloudflare:workers'
 import { digest } from '../shared.mjs'
 import { activity } from './telemetry.mjs'
+import { logical, scope } from './scope.mjs'
 
-export const scope = { ns:'tenant.invalid', branch:'main', object:'dataset-17', schema:1 }
-const logical = JSON.stringify(scope)
 const json = JSON.stringify
 const same = (a,b) => json(a)===json(b)
 function requireThat(ok,code) { if(!ok) throw Error('fixture:'+code) }
 const text = new TextEncoder()
+const sqliteText = value => typeof value==='string' && value.isWellFormed() && !value.includes('\0')
+const message = (kind,payload) => text.encode(json([logical,kind,payload]))
 
 async function sign(key,kind,payload) {
-  const h = await crypto.subtle.importKey('raw',text.encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign'])
-  const message = text.encode(json([logical,kind,payload]))
-  const bytes = await crypto.subtle.sign('HMAC',h,message)
+  const bytes = await crypto.subtle.sign('HMAC',await key,message(kind,payload))
   return {kind,payload,mac:btoa(String.fromCharCode(...new Uint8Array(bytes)))}
 }
 async function verify(key,kind,record) {
-  requireThat(record?.kind===kind && typeof record.mac==='string','invalid-proof')
-  const h = await crypto.subtle.importKey('raw',text.encode(key),{name:'HMAC',hash:'SHA-256'},false,['verify'])
+  requireThat(record?.kind===kind && typeof record.mac==='string' && /^[A-Za-z0-9+/]{43}=$/.test(record.mac),'invalid-proof')
   const bytes = Uint8Array.from(atob(record.mac),c=>c.charCodeAt(0))
-  requireThat(await crypto.subtle.verify('HMAC',h,bytes,text.encode(json([logical,kind,record.payload]))),'invalid-proof')
+  requireThat(await crypto.subtle.verify('HMAC',await key,bytes,message(kind,record.payload)),'invalid-proof')
   return record.payload
 }
 async function observed(env) {
@@ -30,7 +28,7 @@ async function observed(env) {
   const res=await fetch(endpoint,{redirect:'manual',signal:AbortSignal.timeout(7000)})
   requireThat(res.ok,'location-unavailable')
   const {colo}=await res.json()
-  requireThat(res.ok && typeof colo==='string' && /^[A-Z]{3}$/.test(colo),'location-unavailable')
+  requireThat(typeof colo==='string' && /^[A-Z]{3}$/.test(colo),'location-unavailable')
   return colo
 }
 
@@ -40,6 +38,7 @@ export class Probe extends DurableObject {
     this.sql=ctx.storage.sql
     this.exec=(...args)=>this.sql.exec(...args).toArray()
     this.tx=callback=>ctx.storage.transactionSync(callback)
+    this.key=crypto.subtle.importKey('raw',text.encode(env.KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
     // Only previously identified managed owners report on construction.
     // Avoid recursion on the directory and avoid probing unused candidates.
     if(env.LIVE && this.exec("SELECT 1 FROM sqlite_master WHERE name='placement'").length){
@@ -70,7 +69,7 @@ export class Probe extends DurableObject {
 
   // One immutable identity row per physical owner plus a single active pointer.
   async directory(cmd) {
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS homes (
+    if(!this.directoryInitialized)this.sql.exec(`CREATE TABLE IF NOT EXISTS homes (
       logical TEXT, epoch INTEGER, physical TEXT, name TEXT, provider TEXT,
       requested TEXT, observed TEXT, observedAt INTEGER, evidence TEXT, anchor TEXT,
       namespaceKey TEXT, schemaVersion INTEGER, status TEXT, verifiedSeq INTEGER, checksum TEXT,
@@ -81,14 +80,15 @@ export class Probe extends DurableObject {
       logical TEXT, epoch INTEGER, physical TEXT, observed TEXT, measured INTEGER,
       evidence TEXT, PRIMARY KEY(logical,epoch,measured));
       CREATE INDEX IF NOT EXISTS location ON homes(provider,observed,status);`)
-    const all=()=>this.exec('SELECT * FROM homes WHERE logical=? ORDER BY epoch',logical)
+    this.directoryInitialized=true
+    const home=epoch=>this.exec('SELECT * FROM homes WHERE logical=? AND epoch=?',logical,epoch)[0]
     const current=()=>this.exec('SELECT h.* FROM homes h JOIN routes r USING(logical,epoch) WHERE logical=?',logical)[0]
-    if(cmd.action==='inventory')return {scope,entries:all(),route:current()??null,
+    if(cmd.action==='inventory')return {scope,entries:this.exec('SELECT * FROM homes WHERE logical=? ORDER BY epoch',logical),route:current()??null,
       observations:this.exec('SELECT * FROM observations WHERE logical=? ORDER BY measured,epoch',logical)}
     if(cmd.action==='observe'){
-      const m=await verify(this.env.KEY,'identity',cmd.proof)
+      const m=await verify(this.key,'identity',cmd.proof)
       return this.tx(()=>{
-        const row=all().find(x=>x.epoch===m.epoch)
+        const row=home(m.epoch)
         requireThat(row && row.physical===m.physical && row.namespaceKey===m.namespaceKey,'unknown-placement')
         const args=[logical,m.epoch,m.physical,m.observed,m.observedAt,m.evidence]
         this.sql.exec('INSERT OR IGNORE INTO observations VALUES (?,?,?,?,?,?)',...args)
@@ -98,10 +98,10 @@ export class Probe extends DurableObject {
       })
     }
     if(cmd.action==='register') {
-      const m=await verify(this.env.KEY,'identity',cmd.proof)
+      const m=await verify(this.key,'identity',cmd.proof)
       const {epoch,physical,name,provider,requested,observed,observedAt,evidence,anchor,namespaceKey}=m
       return this.tx(()=>{
-        const previous=all().find(x=>x.epoch===epoch)
+        const previous=home(epoch)
         if(previous) {
           requireThat(previous.physical===physical && previous.namespaceKey===namespaceKey,'placement-exists')
           return previous
@@ -111,22 +111,22 @@ export class Probe extends DurableObject {
           logical,epoch,physical,name,provider,requested,observed,observedAt,evidence,anchor,
           namespaceKey,scope.schema,'staging',null,null,Date.now(),null,null)
         this.sql.exec('INSERT INTO observations VALUES (?,?,?,?,?,?)',logical,epoch,physical,observed,observedAt,evidence)
-        return all().at(-1)
+        return home(epoch)
       })
     }
     if(cmd.action==='authorize'){
-      const ack=await verify(this.env.KEY,'loaded',cmd.loaded)
+      const ack=await verify(this.key,'loaded',cmd.loaded)
       const src=current()
-      const next=all().find(x=>x.epoch===ack.epoch)
+      const next=home(ack.epoch)
       requireThat(src && src.epoch+1===ack.epoch && src.physical===ack.from &&
         next?.status==='staging' && next.physical===ack.physical,'wrong-placement')
-      return sign(this.env.KEY,'transfer',ack)
+      return sign(this.key,'transfer',ack)
     }
     requireThat(cmd.action==='switch','unknown-directory-operation')
-    const ready=await verify(this.env.KEY,'ready',cmd.ready)
-    const seal=ready.epoch===1 ? null : await verify(this.env.KEY,'frozen',cmd.seal)
+    const ready=await verify(this.key,'ready',cmd.ready)
+    const seal=ready.epoch===1 ? null : await verify(this.key,'frozen',cmd.seal)
     const grant=this.tx(()=>{
-      const destination=all().find(x=>x.epoch===ready.epoch)
+      const destination=home(ready.epoch)
       const src=current()
       requireThat(destination && destination.physical===ready.physical,'unknown-destination')
       const {epoch,high,hash}=ready
@@ -146,7 +146,7 @@ export class Probe extends DurableObject {
       this.sql.exec('INSERT INTO routes VALUES(?,?) ON CONFLICT(logical) DO UPDATE SET epoch=excluded.epoch',logical,epoch)
       return ready
     })
-    return sign(this.env.KEY,'grant',grant)
+    return sign(this.key,'grant',grant)
   }
 
   // Materialized data, application receipts, and an ordered log of local writes.
@@ -157,6 +157,7 @@ export class Probe extends DurableObject {
       CREATE TABLE IF NOT EXISTS edges (id TEXT, verb TEXT, ref TEXT, PRIMARY KEY(id,verb,ref));
       CREATE TABLE IF NOT EXISTS receipts (op TEXT PRIMARY KEY, seq INTEGER UNIQUE, hash TEXT);
       CREATE TABLE IF NOT EXISTS tail (seq INTEGER PRIMARY KEY, payload TEXT);`)
+    this.ownerInitialized=true
   }
   info() { return this.exec('SELECT * FROM owner')[0] }
   image() {
@@ -168,10 +169,10 @@ export class Probe extends DurableObject {
   async prepare(rows) {
     requireThat(Array.isArray(rows) && rows.length<=256,'batch-size')
     return Promise.all(rows.map(async row=>{
-      const {op,id,body,refs}=row
-      requireThat(typeof op==='string' && op && typeof id==='string' && id &&
-        (body===null || typeof body==='string') && Array.isArray(refs) && refs.length<=8 &&
-        refs.every(r=>typeof r==='string') && (body!==null || refs.length===0),'invalid-change')
+      const {op,id,body,refs}=row??{}
+      requireThat(sqliteText(op) && op && sqliteText(id) && id && Array.isArray(refs) && refs.length<=8 &&
+        (body===null ? refs.length===0 : sqliteText(body)) &&
+        refs.every(sqliteText) && new Set(refs).size===refs.length,'invalid-change')
       return {row,hash:await digest(json([op,id,body,refs]))}
     }))
   }
@@ -196,7 +197,7 @@ export class Probe extends DurableObject {
       }
       if(local)this.sql.exec('INSERT INTO tail VALUES(?,?)',high,json({op,id,body,refs,seq:high}))
     }
-    this.sql.exec('UPDATE owner SET high=?',high)
+    if(duplicates<batch.length)this.sql.exec('UPDATE owner SET high=?',high)
     return {high,duplicates}
   }
 
@@ -214,7 +215,7 @@ export class Probe extends DurableObject {
     try{colo=await this.locate()}
     finally{if(this.activity)this.ctx.waitUntil(this.activity.flush(reason,colo??null))}
     const source=this.env.COLO_URL?'snippet':'cf.json'
-    return sign(this.env.KEY,'identity',{...meta,physical:this.ctx.id.toString(),
+    return sign(this.key,'identity',{...meta,physical:this.ctx.id.toString(),
       observed:colo,observedAt,evidence:colo?source+'/'+reason:meta.provider==='self'?'local-disk':'offline'})
   }
   async handle(cmd) {
@@ -231,13 +232,13 @@ export class Probe extends DurableObject {
   async execute(cmd) {
     const {action,epoch}=cmd
     const physical=this.ctx.id.toString()
-    const key=this.env.KEY
+    const key=this.key
     const guard=mode=>{
       const s=this.info()
       requireThat(s && s.epoch===epoch && s.mode===mode,'inactive-or-stale')
       return s
     }
-    this.tables()
+    if(!this.ownerInitialized)this.tables()
     if(action==='bootstrap'){
       requireThat(epoch===1,'wrong-epoch')
       this.tx(()=>this.sql.exec("INSERT OR IGNORE INTO owner VALUES(1,1,'ready',0,NULL,NULL)"))
