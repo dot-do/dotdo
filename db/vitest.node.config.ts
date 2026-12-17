@@ -24,6 +24,7 @@ export default defineConfig({
     // Include tests that use Miniflare directly (Node environment tests)
     // or pure-Node tests that don't need workers pool
     include: [
+      'tests/cli.test.ts',
       'tests/sqlite-adapter.test.ts',
       'tests/sqlite-things.test.ts',
       'tests/sqlite-events.test.ts',

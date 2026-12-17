@@ -6,23 +6,10 @@
  *   npx vitest run --config api/vitest.node.config.ts
  */
 import { defineConfig } from 'vitest/config'
-import { resolve } from 'path'
-
-const root = resolve(__dirname, '..')
+import { workspaceAliases } from '../vitest.aliases'
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@dotdo/test-utils/helpers': resolve(root, 'test-utils/helpers.ts'),
-      '@dotdo/test-utils/factories': resolve(root, 'test-utils/factories.ts'),
-      '@dotdo/test-utils/assertions': resolve(root, 'test-utils/assertions.ts'),
-      '@dotdo/test-utils/miniflare': resolve(root, 'test-utils/miniflare.ts'),
-      '@dotdo/test-utils': resolve(root, 'test-utils/index.ts'),
-      '@dotdo/observability': resolve(root, 'observability/index.ts'),
-      '@dotdo/db': resolve(root, 'db/index.ts'),
-      '@dotdo/utils': resolve(root, 'utils/index.ts'),
-    },
-  },
+  resolve: { alias: workspaceAliases },
   test: {
     // Include pure TypeScript tests that don't require Workers runtime or DO bindings
     // Tests requiring cloudflare:test, env.DO bindings, or deep package dependencies
@@ -33,6 +20,7 @@ export default defineConfig({
       'tests/hateoas-e2e.test.ts',
       // OpenAPI tests - mostly standalone
       'tests/openapi.test.ts',
+      'tests/openapi-validation.test.ts',
       'tests/openapi-yaml-escaping.test.ts',
       'tests/openapi-zod-validation.test.ts',
       // Resource tests - standalone

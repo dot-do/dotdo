@@ -12,8 +12,8 @@
       "import": "./dist/index.js"
     },
     "./finance": {
-      "types": "./dist/finance/index.d.ts",
-      "import": "./dist/finance/index.js"
+      "types": "./dist/finance.d.ts",
+      "import": "./dist/finance.js"
     }
   },
   "files": [

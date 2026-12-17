@@ -8,7 +8,7 @@
  * @module test-utils/factories
  */
 
-import { generateTestId } from './helpers'
+import { generateTestId } from './helpers.js'
 import type { Thing, Event, Relationship } from './assertions'
 
 // Re-export types for convenience

@@ -15,20 +15,10 @@
  */
 
 import { defineConfig } from 'vitest/config'
-import { resolve } from 'path'
-
-const root = resolve(__dirname, '..')
+import { workspaceAliases } from '../vitest.aliases'
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@dotdo/db': resolve(root, 'db/index.ts'),
-      '@dotdo/do': resolve(root, 'do/index.ts'),
-      '@dotdo/utils': resolve(root, 'utils/index.ts'),
-      '@dotdo/integrations': resolve(root, 'integrations/index.ts'),
-      '@dotdo/observability': resolve(root, 'observability/index.ts'),
-    },
-  },
+  resolve: { alias: workspaceAliases },
   test: {
     // Include persistence tests that use Miniflare directly AND
     // pure logic tests that don't need cloudflare:test runtime

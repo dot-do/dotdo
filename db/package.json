@@ -12,32 +12,32 @@
       "import": "./dist/index.js"
     },
     "./sqlite": {
-      "types": "./dist/sqlite.d.ts",
-      "import": "./dist/sqlite.js"
+      "types": "./dist/storage/sqlite.d.ts",
+      "import": "./dist/storage/sqlite.js"
     },
     "./things": {
-      "types": "./dist/things.d.ts",
-      "import": "./dist/things.js"
+      "types": "./dist/entities/things.d.ts",
+      "import": "./dist/entities/things.js"
     },
     "./events": {
-      "types": "./dist/events.d.ts",
-      "import": "./dist/events.js"
+      "types": "./dist/entities/events.d.ts",
+      "import": "./dist/entities/events.js"
     },
     "./relationships": {
-      "types": "./dist/relationships.d.ts",
-      "import": "./dist/relationships.js"
+      "types": "./dist/entities/relationships.d.ts",
+      "import": "./dist/entities/relationships.js"
     },
     "./query": {
-      "types": "./dist/query.d.ts",
-      "import": "./dist/query.js"
+      "types": "./dist/query/query.d.ts",
+      "import": "./dist/query/query.js"
     },
     "./errors": {
-      "types": "./dist/errors.d.ts",
-      "import": "./dist/errors.js"
+      "types": "./dist/utils/errors.d.ts",
+      "import": "./dist/utils/errors.js"
     },
     "./types": {
-      "types": "./dist/types.d.ts",
-      "import": "./dist/types.js"
+      "types": "./dist/utils/types.d.ts",
+      "import": "./dist/utils/types.js"
     }
   },
   "files": [

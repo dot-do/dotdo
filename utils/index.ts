@@ -69,46 +69,46 @@
  * Base error class for consistent error handling across packages.
  * Provides error codes, cause chaining, and JSON serialization.
  */
-export * from './base-error'
+export * from './base-error.js'
 
 /**
  * Structured logging with request-scoped configuration.
  * Supports log levels, prefixes, and AsyncLocalStorage-based context.
  */
-export * from './logger'
+export * from './logger.js'
 
 /**
  * TypeScript mixin pattern utilities.
  * Provides Constructor, MixinInstance, and ComposedType helpers.
  */
-export * from './mixin-types'
+export * from './mixin-types.js'
 
 /**
  * Proxy utilities for fluent DSL patterns.
  * Includes deep RPC proxies, event handler proxies, and schedule DSL proxies.
  */
-export * from './proxy'
+export * from './proxy.js'
 
 /**
  * Standardized time constants to avoid magic numbers.
  * Includes MS_PER_SECOND, MS_PER_MINUTE, and common timeout defaults.
  */
-export * from './time-constants'
+export * from './time-constants.js'
 
 /**
  * Circuit breaker pattern for resilience.
  * Protects against cascading failures with CLOSED/OPEN/HALF_OPEN states.
  */
-export * from './circuit-breaker'
+export * from './circuit-breaker.js'
 
 /**
  * Type-safe environment validation with Zod schemas.
  * Includes common schemas for ports, URLs, API keys, and dotdo-specific configs.
  */
-export * from './env-config'
+export * from './env-config.js'
 
 /**
  * HTTP cookie parsing utilities.
  * Parse cookies from Cookie headers for auth and session handling.
  */
-export * from './cookies'
+export * from './cookies.js'

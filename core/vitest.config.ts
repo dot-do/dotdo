@@ -12,17 +12,11 @@
  */
 
 import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config'
-import { resolve } from 'path'
-
-// Project root
-const root = resolve(__dirname, '..')
+import { resolve } from 'node:path'
+import { workspaceAliases } from '../vitest.aliases'
 
 export default defineWorkersConfig({
-  resolve: {
-    alias: {
-      '@dotdo/core': resolve(root, 'core/src/index.ts'),
-    },
-  },
+  resolve: { alias: workspaceAliases },
   test: {
     name: '@dotdo/core',
     globals: true,
@@ -44,7 +38,7 @@ export default defineWorkersConfig({
       workers: {
         // Use root wrangler config
         wrangler: {
-          configPath: resolve(root, 'wrangler.jsonc'),
+          configPath: resolve(__dirname, '../wrangler.jsonc'),
         },
         singleWorker: true,
         isolatedStorage: false,
