@@ -11,6 +11,7 @@ import {Projection, type PublishOptions, type ProjectionMeter} from './projectio
 
 import {checkpoint,type Scan} from './checkpoint.ts'
 import {decode} from './decode.ts'
+import {readRoll} from './roll.ts'
 export async function deliver(env:Env,rows:Version[]) {
   if (env.DEFINITION.transport==='sealed') {
     if (!env.STREAM || env.ARCHIVE) throw Error('private_stream_required')
@@ -77,20 +78,8 @@ async function* batches(env:Env,scan?:Scan,direct=false) {
     if (file.size>8*1024*1024) throw Error('archive_budget')
     const object = await env.INDEX.get(file.key,{onlyIf:{etagMatches:file.etag}})
     if (!object || object.version!==file.version || !('body' in object)) throw Error('unavailable: missing sink bytes')
-    const stream = file.key.endsWith('.gz') ? object.body.pipeThrough(new DecompressionStream('gzip')) : object.body
-    const reader = stream.getReader()
-    const decoder = new TextDecoder('utf-8',{fatal:true})
-    let text = ''
-    while (true) {
-      const {done,value} = await reader.read()
-      if (done) break
-      if ((bytes+=value.length)>16*1024*1024) {
-        await reader.cancel()
-        throw Error('archive_budget')
-      }
-      text+=decoder.decode(value,{stream:true})
-    }
-    text+=decoder.decode()
+    const {text,bytes:length}=await readRoll(object.body,file.key.endsWith('.gz'),(16<<20)-bytes,file.size)
+    bytes+=length
     yield env.DEFINITION.transport==='sealed' ? await expandSealed(env.INDEX,text,segments) : decode(text,true)
   }
 }
