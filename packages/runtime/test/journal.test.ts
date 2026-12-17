@@ -13,7 +13,7 @@ test('journal projection can restart, page, compact, and serve exact cuts while 
   const dir=await mkdtemp(join(tmpdir(),'dotdo-journal-'))
   const token=crypto.randomUUID()
   const config=validateDefinition({expires:Date.now()+120000,spaces:[scope],transport:'journal',projectors:1,
-    shards:1,parallelReads:4,batch:true,
+    shards:1,parallelReads:4,batch:true,overlap:true,
     principals:[{actor:'writer',session:'journal',hash:sha256(token),scopes:[scope],operate:true,write:true}]})
   assert.throws(()=>validateDefinition({...config,intake:'checkpoint'}),/invalid_checkpoint_transport/)
   assert.throws(()=>validateDefinition({...config,projectors:4}),/invalid_shards/)

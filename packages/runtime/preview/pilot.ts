@@ -45,7 +45,7 @@ const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('he
 const expires=Date.now()+15*60*1000
 const definition={spaces,expires,...(screen && {projectors:1 as const}),
   ...(['journal','compact'].includes(scenario) && {transport:'journal' as const}),
-  ...(scenario==='compact' && {shards:1 as const,parallelReads:4 as const}),
+  ...(scenario==='compact' && {overlap:true,shards:1 as const,parallelReads:4 as const}),
   ...(scenario==='direct' && {transport:'direct' as const}),
   ...(scenario==='sealed' && {transport:'sealed' as const}),
   ...(scenario==='checkpoint' && {intake:'checkpoint' as const}),principals:[

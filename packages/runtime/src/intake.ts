@@ -237,7 +237,8 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
       return p && BigInt(p.seq)>BigInt(h.seq) ? p : h
     })
   }
-  const projection=new Projection(env.INDEX,{projectors:pool,buckets:env.DEFINITION.shards,onProjection,parallelReads:env.DEFINITION.parallelReads})
+  const projection=new Projection(env.INDEX,{projectors:pool,buckets:env.DEFINITION.shards,
+    overlap:env.DEFINITION.overlap,onProjection,parallelReads:env.DEFINITION.parallelReads})
   const pin = await projection.publish(identity(space),heads,accepted,options)
   await registry(env).recordPublished(space,pin,restoreId)
   if (scan) await scan.save(pin)

@@ -22,6 +22,7 @@ export interface Definition {
   projectors?: 1|4|16
   shards?: 1|16
   parallelReads?:1|4|8
+  overlap?:boolean
   batch?:boolean
   transport?:'full'|'direct'|'sealed'|'journal'
   intake?: 'scan' | 'checkpoint'
@@ -37,6 +38,7 @@ export function identity(s: Scope): Scope {
 export function validateDefinition(d: Definition) {
   if (d.shards!==undefined && (![1,16].includes(d.shards) || (d.shards===1 && d.projectors!==1)))
     throw Error('invalid_shards')
+  if (d.overlap!==undefined && typeof d.overlap!=='boolean') throw Error('invalid_overlap')
   if (d.batch!==undefined && typeof d.batch!=='boolean') throw Error('invalid_batch')
   if (d.parallelReads!==undefined && ![1,4,8].includes(d.parallelReads)) throw Error('invalid_read_width')
   if (d.transport!==undefined && !['full','direct','sealed','journal'].includes(d.transport)) throw Error('invalid_transport')
