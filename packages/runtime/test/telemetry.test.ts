@@ -8,7 +8,7 @@ import {Miniflare,type Request,Response} from 'miniflare'
 import {sha256,type Route} from 'digital-objects/durable-contract'
 import {connect} from '../src/client.ts'
 import {validateDefinition,type Space} from '../src/definition.ts'
-import type {Egress,Snapshot} from '../src/telemetry-model.ts'
+import {summarizeTrial,type Egress,type Snapshot} from '../src/telemetry-model.ts'
 import {posters,start} from './start.ts'
 
 const owner = posters.owners[0]
@@ -61,6 +61,21 @@ test('private owner counters, placement intent, cold start and a new physical ge
   assert.ok(during.usage.receiptBytes>0 && during.usage.versionBytes>0)
   const pin = await clerk.sync(scope)
   const after = await admin.telemetry(scope,owner)
+  const measured = summarizeTrial([first],[after])
+  assert.equal(measured.complete,true)
+  assert.equal(measured.receipts,1)
+  assert.equal(measured.usage?.attempts,3)
+  assert.equal(measured.usage?.commits,1)
+  assert.equal(measured.usage?.replays,1)
+  assert.equal(measured.usage?.failures,1)
+  assert.equal(measured.ownerSql?.rowsWritten,after.sql.rowsWritten-first.sql.rowsWritten)
+  const restricted = summarizeTrial([first],[during])
+  assert.equal(restricted.complete,false)
+  assert.equal(restricted.registrySql,null)
+  assert.equal(restricted.pendingAfter,1)
+  assert.equal(restricted.oldestObservedMs,during.oldestPendingMs)
+  assert.equal(restricted.peakPendingPerWake,1)
+  assert.deepEqual(restricted.issues,['registry_unavailable'])
   assert.ok(after.registrySql && after.registrySql.rowsWritten>first.registrySql.rowsWritten)
   assert.equal(after.pending,0)
   assert.equal(after.oldestPendingAt,null)
@@ -80,6 +95,13 @@ test('private owner counters, placement intent, cold start and a new physical ge
   dev = await start(dir,[{...scope,placement:'enam'}])
   clerk = connect(dev.url,dev.token)
   const cold = await clerk.telemetry(scope,owner)
+  const interrupted = summarizeTrial([after],[cold])
+  assert.equal(interrupted.complete,false)
+  assert.deepEqual(interrupted.issues,['owner_restarted','registry_restarted'])
+  assert.equal(interrupted.ownerSql,null)
+  assert.equal(interrupted.usage,null)
+  assert.equal(interrupted.registrySql,null)
+  assert.equal(interrupted.receipts,0)
   assert.notEqual(cold.sql.instance,after.sql.instance)
   assert.equal(cold.receipts,1)
   assert.equal(cold.usage.commits,0)
@@ -96,8 +118,31 @@ test('private owner counters, placement intent, cold start and a new physical ge
   assert.notEqual(rotated.name,entry.name)
   assert.equal(rotated.telemetry,null)
   const active = await clerk.telemetry(scope,owner)
+  assert.throws(()=>summarizeTrial([cold],[active]),/invalid_telemetry_roster/)
   assert.equal(active.committed.epoch,2)
   assert.equal((await listing()).telemetry?.id,active.id)
+})
+
+test('trial counters sum independent owners and bracket shared registry once',async t=>{
+  const dir = await mkdtemp(join(tmpdir(),'trial-'))
+  const multi:Space = {...scope,order:'vector',owners:['left','right']}
+  const dev = await start(dir,[multi])
+  t.after(async()=>{await dev.close();await rm(dir,{recursive:true,force:true})})
+  const admin = connect(dev.url,dev.admin)
+  const before = await Promise.all(multi.owners.map(o=>admin.telemetry(multi,o)))
+  await admin.sync(multi)
+  const after = await Promise.all(multi.owners.map(o=>admin.telemetry(multi,o)))
+  const measured = summarizeTrial(before.toReversed(),after)
+  assert.ok(measured.complete && measured.registrySql && measured.ownerSql)
+  assert.equal(measured.owners,2)
+  assert.equal(measured.ownerSql.rowsRead,after.reduce((n,s,i)=>n+s.sql.rowsRead-before[i].sql.rowsRead,0))
+  assert.equal(measured.registrySql.rowsRead,
+    Math.max(...after.map(s=>s.registrySql!.rowsRead))-Math.min(...before.map(s=>s.registrySql!.rowsRead)))
+  assert.equal(measured.usage?.sample,2)
+  assert.throws(()=>summarizeTrial(before,[after[0],after[0]]),/invalid_telemetry_roster/)
+  assert.throws(()=>summarizeTrial(before,before),/overlapping_telemetry/)
+  assert.throws(()=>summarizeTrial(before,[after[0],{...after[1],sql:{...after[1].sql,rowsRead:-1}}]),/invalid_telemetry_counter/)
+  assert.throws(()=>summarizeTrial(before,[after[0],{...after[1],receipts:1}]),/invalid_telemetry_receipts/)
 })
 
 // Stand-in for all outbound traffic. This synthetic test never sends a
