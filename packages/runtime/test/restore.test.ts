@@ -122,8 +122,15 @@ test('restore after a lost fence reply, restart, staging and interrupted publica
   assert.deepEqual(await current().mutate({...checkout,act:'new',key:'buyer-b',reserve:{order:'B'}},2),next)
   assert.deepEqual(next.result,{order:'B',print:42})
   await c.sync(scope)
-  // The original post-cut deletion survives independently of the live writer.
-  const third = await c.restore(scope,{owner,commit:before.commit,expected:next})
+  // The original deletion and pre-sale state remain readable. Rewinding
+  // through the second sale would expose print 42 a second time.
+  await assert.rejects(c.restore(scope,{owner,commit:before.commit,expected:next}),/reservation_requires_reconciliation/)
+  await assert.rejects(c.restore(scope,{owner,commit:source.commit,expected:next}),/reservation_requires_reconciliation/)
+  assert.deepEqual((await current().status()).committed,byOwner((await c.sync(scope)).heads))
+  await assert.rejects(current().mutate({...checkout,act:'again',key:'c',reserve:{order:'C'}},2),/sold_out/)
+  const deletedAgain=await current().mutate({...deletion,act:'delete-again',key:'delete-again'},2)
+  const deletedCut=await c.sync(scope)
+  const third = await c.restore(scope,{owner,commit:deletedCut.commit,expected:deletedAgain})
   assert.equal(byOwner(third.heads).gen,3)
   await assert.rejects(provider.reserve(type,'first',purchase),/stale_generation/)
   assert.equal((await current().get(type,'first'))?.deleted,1)

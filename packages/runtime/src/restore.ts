@@ -92,12 +92,23 @@ async function prepare(env:Env, space:Space, id:string, expected:Head, commit:st
   await new Files(env.INDEX,maxBytes).immutable(archiveName(archive),bytes,archive)
   const replay = routeKey(source)===routeKey(expected) ? archive : await control.archived(source)
   await readArchive(env,space,archive,expected)
-  await readArchive(env,space,replay,source)
+  const selected=await readArchive(env,space,replay,source)
+  preserveOrders(rows,selected)
   await logical(env,space,commit,expected.owner)
   return control.beginRecovery(space,{id,commit,expected,source,archive,replay})
 }
 
 const business = (row:Version) => canonical([row.type,row.id,row.deleted,row.data,row.content,row.h,row.rels])
+
+// The reserved order set outlives removed links and deleted records.
+// A historical read may predate a sale. A writable replacement must
+// reproduce that sale and its counters, even across prior generations.
+function preserveOrders(active:Version[],selected:Version[]) {
+  const orders=(journal:Version[])=>journal.flatMap(row=>row.rels
+    .filter(link=>link.verb==='reservedBy' && !link.deleted)
+    .map(link=>[row.type,row.id,link.ref,row.data]))
+  check(canonical(orders(active))===canonical(orders(selected)),'reservation_requires_reconciliation')
+}
 
 async function stage(env:Env, space:Space, job:Recovery) {
   const route = job.newRoute
@@ -180,7 +191,9 @@ export async function restore(env:Env,space:Space,input:RestoreRequest):Promise<
   // forensic history (including the discarded suffix) and the replay source
   // before reopening, even when restoring from a previous generation.
   const archived = await readArchive(env,space,job.archive,job.expected)
-  if (job.archive===job.replay) validateJournal(space,archived.slice(0,Number(job.source.seq)),job.source)
-  else await readArchive(env,space,job.replay,job.source)
+  const selected=job.archive===job.replay ? archived.slice(0,Number(job.source.seq)) :
+    await readArchive(env,space,job.replay,job.source)
+  validateJournal(space,selected,job.source)
+  preserveOrders(archived,selected)
   return control.activate(id)
 }

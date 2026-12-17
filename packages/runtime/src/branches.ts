@@ -54,7 +54,7 @@ const linkKey = ({ verb, ref }: Delta) => JSON.stringify([verb, ref])
 const sameScope = (a: Scope, b: Scope) => scopeKey(a) === scopeKey(b)
 const related = (a: Scope, b: Scope) => a.ns === b.ns && a.env === b.env && a.tenant === b.tenant
 
-type RecordState = { doc: Doc, links: Map<string,Delta> }
+type RecordState = { doc: Doc, links: Map<string,Delta>, reserved:boolean, hiddenClaim:boolean }
 type Snapshot = Map<string, RecordState>
 
 // Tombstones and absence both hide a document. Retain the original position
@@ -68,17 +68,23 @@ async function snapshot(client: Client, pin: Pin, ancestor?: Pin): Promise<Snaps
   const options = { asOf: [pin.commit], atLeast: ancestor?.heads }
   const [docs, edges] = await Promise.all([
     client.query([pin.scope], {kind:'where', where:{}, includeDeleted:true}, options),
-    client.query([pin.scope], {kind:'outgoing'}, options)
+    client.query([pin.scope], {kind:'outgoing',includeDeleted:true}, options)
   ])
   check(equal(docs.pins, [pin]) && equal(edges.pins, [pin]), 'invalid_branch_pin')
   const result: Snapshot = new Map()
   for (const doc of docs.rows as Doc[]) {
     check(!result.has(key(doc)), 'duplicate_branch_record')
-    result.set(key(doc), { doc, links:new Map() })
+    result.set(key(doc), { doc, links:new Map(), reserved:false, hiddenClaim:false })
   }
   for (const edge of edges.rows as Edge[]) {
     const entry = result.get(key(edge))
-    check(entry && !entry.doc.deleted && entry.doc.owner === edge.owner && !entry.links.has(linkKey(edge)),
+    check(entry && entry.doc.owner===edge.owner,'invalid_branch_edge')
+    if (edge.verb==='reservedBy') {
+      entry.reserved=true
+      if (edge.deleted) entry.hiddenClaim=true
+    }
+    if (edge.deleted) continue
+    check(!entry.doc.deleted && !entry.links.has(linkKey(edge)),
       'invalid_branch_edge')
     entry.links.set(linkKey(edge), {verb:edge.verb, ref:edge.ref, deleted:0})
   }
@@ -105,6 +111,10 @@ function compile(selection: Selection, source: Snapshot, target: Snapshot, base:
     const {type, id:localId} = (incoming ?? current ?? original)!.doc
     const record = {type, id:localId}
     const left = state(incoming), right = state(current), previous = state(original)
+    // A snapshot can transfer a visible reservedBy link, but a removed
+    // link still claims the order in SQLite. Never synthesize or refund
+    // irreversible sales via an ordinary branch patch.
+    if (selection.kind==='fork') check(!incoming?.hiddenClaim,'reservation_claim_requires_history')
     if (equal(left, right)) continue
     if (selection.kind === 'merge') {
       if (equal(left, previous)) continue
@@ -119,6 +129,9 @@ function compile(selection: Selection, source: Snapshot, target: Snapshot, base:
         choices.delete(id)
         if (choice === 'target') continue
       }
+    }
+    if (selection.kind!=='fork') {
+      check(!incoming?.reserved && !original?.reserved && !current?.reserved,'reservation_requires_reconciliation')
     }
     const owner = writer(selection.target,record.type,record.id)
     check(owner && (!current || current.doc.owner === owner), 'wrong_branch_owner')
