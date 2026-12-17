@@ -25,9 +25,9 @@ const probes:Query[] = [query,{kind:'incoming',target:'https://github.com/vercel
   {kind:'incoming',target:'https://github.com/ver',match:'base'},{kind:'incoming',target:'github.com',match:'domain'},
   {kind:'where',where:{price:1}},{kind:'where',where:{price:'1'}},{kind:'outgoing',id:'0'},{kind:'point',id:'0'}]
 
-test('public two-owner cut survives lost middle and tail, cold rebuild, reverse lag and publication failure', async t=>{
+for (const mode of ['scan','checkpoint'] as const) test(mode+' two-owner cut survives lost middle and tail, cold rebuild, reverse lag and publication failure', async t=>{
   const dir = await mkdtemp(join(tmpdir(),'dotdo-intake-'))
-  let dev = await start(dir,spaces,granted)
+  let dev = await start(dir,spaces,granted,mode)
   t.after(async()=>{await dev.close();await rm(dir,{recursive:true,force:true})})
   let app = connect(dev.url,dev.token)
   const admin = connect(dev.url,dev.admin)
@@ -50,7 +50,7 @@ test('public two-owner cut survives lost middle and tail, cold rebuild, reverse 
   await assert.rejects(connect(dev.url,dev.read).sync(live),/forbidden/)
   await assert.rejects(connect(dev.url,'invalid').query([live],query),/forbidden/)
   const owner=client(live,a)
-  await owner.mutate({type:'Post',id:a,act:'update',step:0,key:'update',event:'update',data:'{"price":2}'})
+  await owner.mutate({type:'Post',id:a,act:'update',step:0,key:'update',event:'update',data:'{"price":2,"unicode":"�"}'})
   await app.sync(live,{reverse:false})
   const unlink=await owner.mutate({type:'Post',id:a,act:'unlink',step:0,key:'unlink',event:'unlink',
     rels:[{...links[0],deleted:1}]})
@@ -89,16 +89,36 @@ test('public two-owner cut survives lost middle and tail, cold rebuild, reverse 
     }
   }
   assert.equal(raw.finish().complete,true)
+  await assert.rejects(app.sync(live,{repair:false}),/missing sink intervals/)
   await dev.close()
   await rename(join(dir,'r2'),join(dir,'saved-index'))
-  dev=await start(dir,spaces,granted)
+  dev=await start(dir,spaces,granted,mode)
   app=connect(dev.url,dev.token)
   await assert.rejects(app.sync(live,{repair:false}),/missing sink intervals/)
   await app.sync(live,{compact:true})
   await verify()
   assert.equal((await app.owner(live,live.owners[0]).status()).pending,0)
   assert.equal((await app.inventory(live)).length,2)
-  const file=(await readdir(archive))[0]
+  // An illegal byte can decode to exactly the same replacement character.
+  // Both a full scan and the warm inventory must reject the actual byte change.
+  const update=(await readdir(archive)).find(name=>name.endsWith('.ndjson'))
+  assert(update)
+  let checked=false
+  for (const name of await readdir(archive)) {
+    const path=join(archive,name)
+    const bytes=await readFile(path)
+    const offset=bytes.indexOf('�')
+    if (offset<0) continue
+    const corrupt=Buffer.concat([bytes.subarray(0,offset),Buffer.of(0xff),bytes.subarray(offset+3)])
+    assert.equal(bytes.toString(),corrupt.toString())
+    await writeFile(path,corrupt)
+    await assert.rejects(app.sync(live),/archive checksum/)
+    await writeFile(path,bytes)
+    checked=true
+    break
+  }
+  assert(checked)
+  const file=update
   const content=await readFile(join(archive,file))
   await writeFile(join(archive,file),'corrupt')
   await assert.rejects(app.sync(live),/archive checksum/)

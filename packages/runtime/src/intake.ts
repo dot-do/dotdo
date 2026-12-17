@@ -5,6 +5,7 @@ import {identity} from './definition.ts'
 import {registry,resolveOwner} from './registry.ts'
 import {Projection, type PublishOptions} from './projection/index.ts'
 
+import {checkpoint,type Scan} from './checkpoint.ts'
 import {decode} from './decode.ts'
 export async function deliver(env:Env,rows:Version[]) {
   if (env.ARCHIVE) {
@@ -16,28 +17,37 @@ export async function deliver(env:Env,rows:Version[]) {
 }
 
 // Bounded pilot scan. Never claim a cut from a partial list, unparseable file or send response.
-async function* batches(env:Env) {
+async function* batches(env:Env,scan?:Scan) {
   let bytes = 0
   if (env.ARCHIVE) {
-    const list = await env.ARCHIVE.fetch('https://archive.local/batches')
-    if (!list.ok) throw Error('unavailable: archive listing')
-    const files = await list.json() as string[]
+    const files = scan ? [...scan.inventory.keys()].filter(k=>!scan.skip.has(k)) :
+      await env.ARCHIVE.fetch('https://archive.local/batches').then(async list=>{
+        if (!list.ok) throw Error('unavailable: archive listing')
+        return list.json() as Promise<string[]>
+      })
     if (files.length>512) throw Error('archive_budget')
     for (const file of files) {
       const r = await env.ARCHIVE.fetch('https://archive.local/'+file)
       if (!r.ok) throw Error('unavailable: archive checksum')
-      const text = await r.text()
-      if ((bytes+=text.length)>16*1024*1024) throw Error('archive_budget')
+      const data = await r.arrayBuffer()
+      if ((bytes+=data.byteLength)>16*1024*1024) throw Error('archive_budget')
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(data)
       yield decode(text,false)
     }
     return
   }
-  const files = await env.INDEX.list({prefix:'inbox/',limit:512})
-  if (files.truncated) throw Error('archive_budget')
-  for (const file of files.objects) {
+  const files = scan ? [...scan.inventory].filter(([key])=>!scan.skip.has(key)).map(([key,signature])=>{
+    const [version,etag,size]=JSON.parse(signature)
+    return {key,version,etag,size}
+  }) : await env.INDEX.list({prefix:'inbox/',limit:512}).then(page=>{
+    if (page.truncated) throw Error('archive_budget')
+    return page.objects
+  })
+  if (files.length>512) throw Error('archive_budget')
+  for (const file of files) {
     if (file.size>8*1024*1024) throw Error('archive_budget')
     const object = await env.INDEX.get(file.key,{onlyIf:{etagMatches:file.etag}})
-    if (!object || !('body' in object)) throw Error('unavailable: missing sink bytes')
+    if (!object || object.version!==file.version || !('body' in object)) throw Error('unavailable: missing sink bytes')
     const stream = file.key.endsWith('.gz') ? object.body.pipeThrough(new DecompressionStream('gzip')) : object.body
     const reader = stream.getReader()
     const decoder = new TextDecoder('utf-8',{fatal:true})
@@ -55,16 +65,20 @@ async function* batches(env:Env) {
   }
 }
 async function collect(env:Env,space:Space,heads:Head[]) {
+  const scan=env.DEFINITION.intake==='checkpoint' ? await checkpoint(env,space,heads) : undefined
   const roster = new Map(heads.map(h=>[h.owner,h]))
   const rows = new Map(heads.map(h=>[h.owner,new Map<string,Version>()]))
-  for await (const batch of batches(env)) {
+  for await (const batch of batches(env,scan)) {
     for (const row of batch) {
       if (scopeKey(row)!==scopeKey(space)) continue
       const head = roster.get(row.owner)
       if (!head) throw Error('unregistered_owner')
       if (row.gen<head.gen) continue
       if (routeKey(row)!==routeKey(head)) throw Error('fenced')
-      if (BigInt(row.seq)>BigInt(head.seq)) continue // committed after this audit began
+      if (BigInt(row.seq)>BigInt(head.seq)) {
+        if (scan) scan.cacheable=false
+        continue // committed after this audit began
+      }
       const source = rows.get(row.owner)!
       if (source.has(row.seq) && source.get(row.seq)!.digest!==row.digest) throw Error('conflicting_replay')
       source.set(row.seq,row)
@@ -74,14 +88,19 @@ async function collect(env:Env,space:Space,heads:Head[]) {
   const gaps: {head:Head,after:string,count:number}[] = []
   for (const head of heads) {
     const source = rows.get(head.owner)!
-    let prev=ZERO
-    if (BigInt(head.seq)>32_768n) throw Error('archive_budget')
-    for (let i=1;i<=Number(head.seq);i++) {
+    const prior=scan?.prior.get(head.owner)
+    let prev=prior?.digest ?? ZERO
+    const offset=BigInt(prior?.seq ?? '0')
+    // Replayed old rows in newly discovered files still need the projection proof.
+    for (const row of source.values()) if (BigInt(row.seq)<=offset) accepted.push(row)
+    const length=BigInt(head.seq)-offset
+    if (length>32_768n) throw Error('archive_budget')
+    for (let i=offset+1n;i<=BigInt(head.seq);i++) {
       const row = source.get(String(i))
       if (!row) {
-        const after=i-1
-        while (i<Number(head.seq) && !source.has(String(i+1)) && i-after<100) i++
-        gaps.push({head,after:String(after),count:i-after})
+        const after=i-1n
+        while (i<BigInt(head.seq) && !source.has(String(i+1n)) && i-after<100n) i++
+        gaps.push({head,after:String(after),count:Number(i-after)})
         continue
       }
       if (!gaps.length && row.prev!==prev) throw Error('conflicting_replay')
@@ -90,7 +109,7 @@ async function collect(env:Env,space:Space,heads:Head[]) {
     }
     if (!gaps.length && prev!==head.digest) throw Error('conflicting_replay')
   }
-  return {accepted,gaps}
+  return {accepted,gaps,scan}
 }
 
 export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string) {
@@ -99,7 +118,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
     await stub.sweep(route)
     return stub.head(route)
   }))
-  let {accepted,gaps} = await collect(env,space,heads)
+  let {accepted,gaps,scan} = await collect(env,space,heads)
   if (gaps.length && repair) {
     for (const {head,after,count} of gaps.slice(0,8)) {
       const {route,stub} = sources.find(s=>s.route.owner===head.owner)!
@@ -107,11 +126,12 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
       if (batch.length!==count) throw Error('unavailable: incomplete journal')
       await deliver(env,batch)
     }
-    if (env.ARCHIVE) ({accepted,gaps}=await collect(env,space,heads))
+    if (env.ARCHIVE) ({accepted,gaps,scan}=await collect(env,space,heads))
   }
   if (gaps.length) throw Error('unavailable: missing sink intervals')
   await registry(env).authorizePublish(space,heads,restoreId)
   const pin = await new Projection(env.INDEX).publish(identity(space),heads,accepted,options)
+  if (scan) await scan.save(pin)
   for (const {stub,route} of sources) {
     const head = pin.heads.find(h=>h.owner===route.owner)!
     await stub.ack(route,head)

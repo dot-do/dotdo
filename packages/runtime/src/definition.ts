@@ -19,6 +19,7 @@ export interface Principal {
   operate: boolean
 }
 export interface Definition {
+  intake?: 'scan' | 'checkpoint'
   spaces: Space[]
   principals: Principal[]
   expires: number
