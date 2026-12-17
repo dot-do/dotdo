@@ -50,3 +50,28 @@ test('last print survives a lost response, workerd restart, racing buyer and rol
   assert.deepEqual(await reopened.history(),rows)
   assert.deepEqual(await reopened.status(),before)
 })
+
+test('only a test operator can restart the owner between commit and reply retry',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'dotdo-disposable-'))
+  const dev=await start(dir)
+  t.after(async()=>{await dev.close();await rm(dir,{recursive:true,force:true})})
+  const client=connect(dev.url,dev.token)
+  const owner=client.owner(scope,'posters')
+  const restart=(token:string)=>fetch(new URL('/v1/test-restart',dev.url),{
+    method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
+    body:JSON.stringify({scope,owner:'posters'})})
+  await owner.mutate({...edition,act:'seed',step:0,key:'seed',event:'create',data:'{"remaining":1,"next":40}'})
+  const expected=await owner.mutate(sale)
+  const before=await client.telemetry(scope,'posters')
+  const denied=await restart(dev.read)
+  assert.equal(denied.status,403)
+  const response=await restart(dev.admin)
+  assert.equal(response.status,200)
+  const proof=await response.json() as {previous:string,current:string,committed:{digest:string},receipts:number}
+  assert.equal(proof.previous,before.sql.instance)
+  assert.notEqual(proof.previous,proof.current)
+  assert.equal(proof.committed.digest,expected.digest)
+  assert.equal(proof.receipts,2)
+  assert.deepEqual(await owner.mutate(sale),expected)
+  await assert.rejects(owner.mutate(door),/sold_out/)
+})

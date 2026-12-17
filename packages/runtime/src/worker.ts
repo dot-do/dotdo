@@ -24,6 +24,14 @@ export interface Env {
 
 export class Owner extends DurableOwner<Env> {
   protected override get maxBatchSize() { return this.env.DEFINITION.batch ? 64 : 0 }
+  async restartFixture(route:Route,instance:string) {
+    if (!['preview','local'].includes(this.env.FAULT_TEST??'')) throw Error('forbidden')
+    const prior=await this.telemetry(route)
+    if (instance!==prior.sql.instance) throw Error('already_restarted')
+    // Use only in disposable test deployments, after a separate acknowledged
+    // commit. Cloudflare aborts all in-flight requests on this instance.
+    this.ctx.abort('restart_fixture')
+  }
   async sample(route:Route,egress=false) {
     const sample=await this.telemetry(route)
     return {...sample,egress:egress ? await probeEgress(this.env.COLO_URL) : null}
@@ -143,6 +151,17 @@ async function serve(req: Request, env:Env) {
   }
   if ((op==='/v1/get'||op==='/v1/links') && writer(space,b.type,b.id)!==route.owner) throw Error('wrong_owner')
   switch (op) {
+    case '/v1/test-restart': {
+      if (!who.operate || !who.write || !['preview','local'].includes(env.FAULT_TEST??'')) throw Error('forbidden')
+      // A reply from the aborted call is not evidence of a restart. Require
+      // a different instance serving the identical externally fenced head.
+      const before=await stub.sample(route)
+      try { await stub.restartFixture(route,before.sql.instance) } catch { /* verify on a new stub */ }
+      const after=await (await resolveOwner(env,space,b.owner)).stub.sample(route)
+      if (after.sql.instance===before.sql.instance || before.committed.digest!==after.committed.digest ||
+        before.receipts!==after.receipts) throw Error('restart_unverified')
+      return {previous:before.sql.instance,current:after.sql.instance,committed:after.committed,receipts:after.receipts}
+    }
     case '/v1/batch': {
       if (!who.write || !def.batch) throw Error('forbidden')
       if (!Array.isArray(b.commands) || !b.commands.length || b.commands.length>64) throw Error('invalid_batch')

@@ -166,12 +166,22 @@ async function run(ctx:Preview) {
     throw Error('lost_response')
   })
   await assert.rejects(createDurableProvider({client:drop,scope:live,route}).reserve('Edition',id,order),/lost_response/)
+  const restarted=await send(new URL('/v1/test-restart',ctx.url),{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),
+    headers:{authorization:'Bearer '+admin,'content-type':'application/json'},
+    body:JSON.stringify({scope:live,owner:route('Edition',id)})})
+  if (!restarted.ok) throw Error((await restarted.text()).slice(0,120))
+  const restartProof=await restarted.json() as {previous:string,current:string,committed:{digest:string},receipts:number}
+  assert.notEqual(restartProof.previous,restartProof.current)
+  assert.equal(restartProof.receipts,2)
+  await record('owner restarted after discarded response',restartProof)
   const [retry,other]=await Promise.allSettled([provider.reserve('Edition',id,order),
     provider.reserve('Edition',id,{...order,key:'door',act:'door',order:'order:door-40'})])
   if (retry.status==='rejected') throw retry.reason
   assert.equal(other.status,'rejected')
   assert.match(String(other.reason),/sold_out/)
   const sale=retry.value
+  assert.equal(sale.digest,restartProof.committed.digest)
   assert.deepEqual(sale.result,{order:order.order,print:40})
   await assert.rejects(provider.reserve('Edition',id,{...order,order:'altered'}),/idempotency_conflict/)
   await assert.rejects(owner.mutate({type:'Edition',id,event:'test-abort',act:'rollback',key:'rollback',step:0,
