@@ -8,6 +8,7 @@ import { readLocal, start } from './local.mjs'
 import { Catalog } from './catalog.mjs'
 import { combine, rollup } from './mapreduce.mjs'
 import { ranges } from './reader.mjs'
+import { headKey } from './shared.mjs'
 
 const ns = 'test.example/acme'
 async function sandbox(t, options) {
@@ -133,6 +134,59 @@ test('real Parquet prunes groups, honors projections and budgets, and matches ex
   await assert.rejects(app.read(point), /missing, changed or invalid segment/)
 })
 
+test('an exported pin reads its own documents and backlinks even after the head moves or disappears', async t => {
+  const app = await sandbox(t, { policy: { defaults: { reverseEdges: 'global' } } })
+  const dir = await mkdtemp(join(tmpdir(), 'pinned-'))
+  t.after(() => rm(dir, { recursive: true }))
+  const first = fixture(ns, 1)
+  await app.ingest([first])
+  await app.flush()
+  const snapshot = await app.export(dir, ns)
+  await app.ingest([{ ...first, seq: 2, deleted: 1, rels: [{ ...first.rels[0], deleted: 1 }] }])
+  await app.flush()
+  await app.export(dir, ns)
+
+  const queries = [
+    { ns, columns: ['seq'] },
+    { ns, table: 'rels', where: { dir: 'in' }, columns: ['seq'] },
+  ]
+  for (const query of queries) {
+    const latest = await readLocal(dir, query)
+    assert.deepEqual(latest.rows, [])
+    assert.deepEqual((await readLocal(dir, { ...query, snapshot })).rows, [{ seq: 1 }])
+    assert.ok(latest.stats.headBytes > 0)
+  }
+  await rm(join(dir, await headKey(ns, 'main')))
+  for (const query of queries) {
+    const pinned = { ...query, snapshot }
+    const local = await readLocal(dir, pinned)
+    assert.deepEqual(local.rows, (await app.read(pinned)).rows)
+    assert.equal(local.stats.headBytes, 0)
+    await assert.rejects(readLocal(dir, { ...pinned, branch: 'draft' }), /wrong namespace or branch/)
+  }
+  await rm(join(dir, snapshot.docs[0].name))
+  await assert.rejects(readLocal(dir, { ns, snapshot }), /ENOENT|Unable to open file/)
+})
+
+test('an export rejects a stale segment pin without replacing the last complete local head', async t => {
+  const app = await sandbox(t)
+  const dir = await mkdtemp(join(tmpdir(), 'export-'))
+  t.after(() => rm(dir, { recursive: true }))
+  await app.ingest([fixture(ns, 1)])
+  await app.flush()
+  await app.export(dir, ns)
+  await app.ingest([fixture(ns, 2)])
+  await app.flush()
+  const key = await headKey(ns, 'main')
+  const head = await app.pin(ns)
+  await app.files.put(key, JSON.stringify({ ...head, branch: 'draft' }))
+  await assert.rejects(app.export(dir, ns), /wrong source head/)
+  head.docs[0].etag = 'stale'
+  await app.files.put(key, JSON.stringify(head))
+  await assert.rejects(app.export(dir, ns), /invalid segment/)
+  assert.deepEqual((await readLocal(dir, { ns, columns: ['seq'] })).rows, [{ seq: 1 }])
+})
+
 test('source validation, stale pins, edge overlay and compaction preserve the same answers', async t => {
   const peers = []
   const app = await sandbox(t, { peers })
@@ -209,7 +263,6 @@ test('an idle writer is valid and a large log interval triggers a full index bui
 
 test('a lagging projector cannot replace a newer published head', async t => {
   const app = await sandbox(t)
-  const { headKey } = await import('./shared.mjs')
   await app.ingest([fixture(ns, 1)])
   await app.flush()
   const head = await app.pin(ns)

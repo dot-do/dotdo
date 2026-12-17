@@ -4,7 +4,7 @@ import { normalizePolicy } from '../policy.mjs'
 import { encode, putSegment } from '../projector.mjs'
 import { backlinks, syncReverse } from '../reverse.mjs'
 import { matchTarget } from '../targets.mjs'
-import { annotate, filteredBacklinks } from './prune.mjs'
+import { annotate } from './prune.mjs'
 
 const target = 'schema.org.ai/Dataset'
 const verb = 'type'
@@ -13,8 +13,7 @@ const size = x => Buffer.byteLength(JSON.stringify(x))
 const normalize = rows => rows.map(r => [r.ns,r.branch,r.id,r.dir,r.verb,r.ref,r.type,r.gen,r.seq,r.deleted]).sort()
 const policy = normalizePolicy({defaults:{reverseEdges:'global'},reverse:{buckets:1}})
 
-// Real Snappy Parquet. Simulate a whole-file read for *both* paths on the
-// first physical range to each small file, including uncovered outgoing files.
+// Count what the reader actually requests, without caching or changing ranges.
 function store() {
   const objects = new Map()
   const files = {
@@ -35,28 +34,17 @@ function store() {
     },
   }
   return { files, objects, query() {
-    const cache = new Map()
     const stats = { heads:0, headBytes:0, ranges:0, dataBytes:0 }
     return {stats, async get(name, opts) {
-      if (!opts) {
-        const head = await files.get(name)
-        stats.heads++
-        stats.headBytes += head?.size ?? 0
-        return head
-      }
-      const entry = objects.get(name)
-      if (!entry) return null
-      assert(entry.size <= 256 * 1024)
-      assert.equal(opts.onlyIf.etagMatches, entry.etag)
-      if (!cache.has(name)) {
-        const item = await files.get(name,{...opts,range:{offset:0,length:entry.size}})
-        cache.set(name, await item.arrayBuffer())
+      const file = await files.get(name, opts)
+      if (opts?.range) {
         stats.ranges++
-        stats.dataBytes += entry.size
+        stats.dataBytes += opts.range.length
+      } else {
+        stats.heads++
+        stats.headBytes += file?.size ?? 0
       }
-      const {offset,length} = opts.range
-      const body = cache.get(name).slice(offset, offset+length)
-      return {size:entry.size, etag:entry.etag, range:opts.range, arrayBuffer:async () => body}
+      return file
     }}
   }}
 }
@@ -105,16 +93,19 @@ export async function measure() {
   ]) {
     const q={target:t,verb:v,match,sources,coalesce:true,maxCoalescedBytes:256*1024}
     const expected=oracle(q)
-    const run=async (reader,heads)=>{
+    const run=async heads=>{
       const files=query()
-      const {rows}=await reader(files,q,heads)
+      const {rows,stats}=await backlinks(files,q,heads)
       assert.deepEqual(normalize(rows),expected)
       const {heads:rootGets,headBytes,ranges,dataBytes}=files.stats
+      assert.equal(ranges,stats.ranges)
+      assert.equal(dataBytes,stats.bytes)
+      assert.equal(rootGets,1)
       const pinBytes=heads.reduce((sum,p)=>sum+size(p),0)
       return {ranges,dataBytes,pinnedGets:ranges+rootGets,pinnedBytes:dataBytes+headBytes,
         coldGets:ranges+rootGets+heads.length,coldBytes:dataBytes+headBytes+pinBytes,pinBytes}
     }
-    const control=await run(backlinks,plain),filtered=await run(filteredBacklinks,pins)
+    const control=await run(plain),filtered=await run(pins)
     const ratios=Object.fromEntries(Object.keys(control).map(k=>[k,+(control[k]/filtered[k]).toFixed(3)]))
     cases.push({scenario,rows:expected.length,control,filtered,ratios})
   }

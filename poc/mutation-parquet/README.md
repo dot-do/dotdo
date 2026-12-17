@@ -109,7 +109,7 @@ On [real R2](hosted/results-1797512189575.json), all 5,000 backlinks to `schema.
 
 Two optimizations address different costs.
 
-* [Coalescing](results/coalesce.json) reduced that shape locally from 26 to 6 GETs by reading the 53,525-byte reverse file in a single range. This cost four extra bytes on a hit. A verb miss read 35,841 extra bytes, so `coalesce: true` is opt-in for reverse files up to 64 KiB.
+* [Coalescing](results/coalesce.json) reduced that shape locally from 26 to 6 GETs by reading the 53,525-byte reverse file in a single range. This cost four extra bytes on a hit. A verb miss read 35,841 extra bytes, so `coalesce: true` is opt-in. The limit defaults to 64 KiB and applies to both reverse and pending files.
 * [Pinning](results/backlinks.json) across 100 namespaces cost 100 source head GETs once. A fresh lookup for 800 datasets took 106 total GETs. Each lookup reusing those source positions took six. Reuse is appropriate within a traversal or explicitly versioned session. Refresh the pin to see newer publications.
 
 ## Try it locally
@@ -132,7 +132,7 @@ node cost.mjs
 node cost.mjs '{"sourcesPerWriter":100}'
 ```
 
-The [demo](demo.mjs) persists local SQLite and R2 state, exports ordinary Parquet files to `.local/export` and checks filesystem reads against Worker results. The [packed example](packed.mjs) uses `start({ packed: true, policy: { defaults: { reverseEdges: 'global' } } })` followed by `app.produce(batch)` and `app.flush()`. Repeat flushes until the pending list is empty for large inputs. The [original guide](BASELINE.md#local-development) covers the optional sibling parity and public Snippet checks. Never publish the private shared reverse files as public assets. The public demo releases only approved fields.
+The [demo](demo.mjs) persists local SQLite and R2 state, exports ordinary Parquet files to `.local/export` and checks filesystem reads against Worker results. Pass `snapshot` to `readLocal(dir, query)` to read a prior export while its files are retained. The [packed example](packed.mjs) uses `start({ packed: true, policy: { defaults: { reverseEdges: 'global' } } })` followed by `app.produce(batch)` and `app.flush()`. Repeat flushes until the pending list is empty for large inputs. The [original guide](BASELINE.md#local-development) covers the optional sibling parity and public Snippet checks. Never publish the private shared reverse files as public assets. The public demo releases only approved fields.
 
 ### Policy and query examples
 
@@ -154,6 +154,8 @@ const app = await start({
 ```
 
 [Policy](policy.mjs) defaults to `'local'` to preserve existing behavior. `'global'` shares an independently compacted index. `false` skips extra inverse writes and scans outgoing edges on demand. `reverseMinRows` counts pending outgoing file rows per source scope. `maxDeltas: 0` selects whole-file replacement. A mode change on restart marks the general writer for republication. After changing the bucket count of the shared index, rebuild with `compactReverse()`.
+
+Both writers attach [private lookup hints](indexing/README.md) to small sets of outgoing URL and verb pairs in global deltas. Exact backlink queries can skip unrelated updates while the shared index catches up. This adds up to 64 fingerprints and a checksum per delta to the private source head. Earlier head-size measurements predate these hints.
 
 ```js
 // After ingesting committed mutations, and with scopes chosen by trusted code

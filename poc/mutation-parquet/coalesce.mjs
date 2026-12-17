@@ -39,7 +39,7 @@ async function measure(query, expectedRows) {
   assert.equal(ranges, stats.ranges)
   assert.equal(gets, stats.sourceHeads + 1 + stats.ranges)
   assert.equal(bytes, stats.sourceHeadBytes + stats.reverseHeadBytes + stats.bytes)
-  assert.equal(wholeFiles, query.coalesce ? stats.files - stats.pendingFiles : 0)
+  assert.equal(wholeFiles, query.coalesce ? stats.files : 0)
   return { rows: rows.length, gets, bytes, wholeFiles, stats }
 }
 

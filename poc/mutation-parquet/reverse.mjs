@@ -3,6 +3,7 @@ import { policyFor } from './policy.mjs'
 import { encode, putSegment } from './projector.mjs'
 import { project, ranges, readSegment, readStats, segments, select } from './reader.mjs'
 import { matchTarget, urlTarget } from './targets.mjs'
+import { fingerprint, mayContain } from './indexing/prune.mjs'
 
 const rootKey = 'reverse/current.json'
 const scope = p => JSON.stringify([p.ns, p.branch])
@@ -29,7 +30,7 @@ function uncovered(pin, root) {
   return { names, compatible, pending: compatible ? missing : all }
 }
 
-async function openHead(files, { ns, branch = 'main' }, stats) {
+export async function openHead(files, { ns, branch = 'main' }, stats) {
   const file = await files.get(await headKey(ns, branch))
   check(file, 'no published namespace')
   const pin = await file.json()
@@ -173,20 +174,30 @@ async function incoming(files, pins, read, query, url) {
   const root = head ? await head.json() : null
   const stats = { ...readStats(), reverseHeadBytes: head?.size ?? 0, pendingFiles: 0, indexedScopes: 0 }
   const latest = new Map(), indexed = new Set(), tail = []
+  let desired
   for (const pin of pins) {
     const { compatible, pending } = uncovered(pin, root)
     if (compatible) indexed.add(scope(pin))
-    for (const part of pending) tail.push({ pin, part })
+    for (const part of pending) {
+      // Coverage is checked on the original pin. Hints never affect index publication.
+      if (compatible && part.hint && url?.exactHref && where.verb !== undefined) {
+        desired ??= await fingerprint(url.exactHref, where.verb)
+        if (!await mayContain(part, desired)) continue
+      }
+      tail.push({ pin, part })
+    }
   }
   stats.indexedScopes = indexed.size
   const host = url?.host ?? (where.id !== undefined ? address(where.id) : undefined)
+  const coalesce = Boolean(url) && query.coalesce === true
+  const readEdges = (part, predicates) =>
+    readSegment(part, read, stats, maxBytes, predicates, undefined, coalesce, query.maxCoalescedBytes)
   if (indexed.size) {
     const partitions = host === undefined ? Object.values(root.parts) : [root.parts[bucket(host, root.buckets)]].filter(Boolean)
     const predicates = Object.fromEntries(Object.entries(where).map(([k, v]) => [k, { $eq: v }]))
     if (host !== undefined) predicates.host = { $eq: host }
-    const coalesce = Boolean(url) && query.coalesce === true
     for (const partition of partitions) for (const part of segments(partition)) {
-      for (const row of await readSegment(part, read, stats, maxBytes, predicates, undefined, coalesce, query.maxCoalescedBytes)) {
+      for (const row of await readEdges(part, predicates)) {
         if (indexed.has(scope(row)) && (!url || url.test(row.id))) keep(latest, row)
       }
     }
@@ -197,7 +208,7 @@ async function incoming(files, pins, read, query, url) {
   }
   for (const { pin, part } of tail) {
     stats.pendingFiles++
-    for (const row of await readSegment(part, read, stats, maxBytes, outgoing)) {
+    for (const row of await readEdges(part, outgoing)) {
       check(scope(pin) === scope(row), 'wrong edge scope')
       if (!url || url.test(row.ref)) keep(latest, invert(row))
     }
@@ -210,7 +221,17 @@ async function incoming(files, pins, read, query, url) {
   return { rows, stats }
 }
 
-export async function querySnapshot(files, pin, read, query) {
+// Pinned queries never consult the moving head, including for local exports.
+export async function querySnapshot(query, { files, getHead = key => files.get(key), read = ranges(files) }) {
+  const { ns, branch = 'main', snapshot } = query
+  const root = snapshot == null ? await getHead(await headKey(ns, branch)) : null
+  check(snapshot != null || root, 'no published namespace')
+  const result = await queryPin(files, snapshot ?? await root.json(), read, query)
+  result.stats.headBytes = root?.size ?? 0
+  return result
+}
+
+async function queryPin(files, pin, read, query) {
   const { table, where = {}, branch = 'main' } = query
   check(pin.ns === query.ns && pin.branch === branch, 'wrong namespace or branch')
   if (table !== 'rels' || (pin.reverseEdges ?? 'local') === 'local' || where.dir === 'out') {

@@ -1,6 +1,7 @@
 import { parquetWriteBuffer } from 'hyparquet-writer'
 import { bucket, check, digest, headKey, publishHead } from './shared.mjs'
 import { normalizePolicy, policyFor } from './policy.mjs'
+import { annotate } from './indexing/prune.mjs'
 
 // Projection of the frozen versions wire row. Source logs own history and recovery.
 export function validate(input) {
@@ -216,8 +217,7 @@ export class Projector {
       rows.push(row)
     }
     if (!rows.length || revision === last) return
-    const bytes = encode(rows)
-    return { bytes, rows: rows.length, revision, totalRows, incremental, fold }
+    return { rows, revision, totalRows, incremental, fold }
   }
 
   async publish(ns, branch, failBeforeHead) {
@@ -255,11 +255,12 @@ export class Projector {
       const prev = head[kind][part]
       const segment = this.segment(ns, branch, kind, part, prev, policy)
       if (!segment) continue
-      const put = await putSegment(this.files, segment.bytes, segment.rows, prev)
+      const put = await putSegment(this.files, encode(segment.rows), segment.rows.length, prev)
       const file = { ...put, revision: segment.revision }
       if (segment.incremental) {
         const deltas = segment.fold ? [] : (prev.deltas ?? [])
-        head[kind][part] = { ...prev, totalRows: segment.totalRows, deltas: [...deltas, file] }
+        const delta = kind === 'rels' && policy.reverseEdges === 'global' ? await annotate(file, segment.rows) : file
+        head[kind][part] = { ...prev, totalRows: segment.totalRows, deltas: [...deltas, delta] }
       } else {
         delete file.deltas
         delete file.totalRows
