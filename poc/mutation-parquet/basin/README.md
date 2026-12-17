@@ -1,6 +1,6 @@
 # Optional Cloudflare analytics with Basin SQL
 
-17 December 2026 · Semantics.dev · [Application integration](../../../packages/analytics/README.md) · [Rewrite plan](../REWRITE.md)
+17 December 2026 · Semantics.dev · [Application integration](../../../packages/analytics/README.md)
 
 **The live Iceberg branch matched the local Parquet projection.** A temporary Worker submitted the same synthetic input to its own binding-only stream. A pass-through pipeline wrote a Zstandard Parquet Iceberg table in a separate private bucket. The TypeScript engine queried that table over Cloudflare's HTTP API from the test controller. No change was made to the existing streams, sinks or pipelines. The sender was deleted and its absence verified. The bucket, catalog, stream, sink, pipeline and synthetic rows remain available for parallel tests.
 

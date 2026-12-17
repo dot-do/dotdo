@@ -18,10 +18,10 @@ export default { async fetch(request, env) {
 } }
 `
 
-async function retry(fn, attempts = 6) {
+export async function retry(fn, attempts = 6, wait = pause) {
   for (let i = 1; ; i++) {
     try { return await fn() }
-    catch (e) { if (i >= attempts) throw e; await pause(Math.min(5000, 750 * 2 ** (i - 1))) }
+    catch (e) { if (i >= attempts) throw e; await wait(Math.min(5000, 750 * 2 ** (i - 1))) }
   }
 }
 

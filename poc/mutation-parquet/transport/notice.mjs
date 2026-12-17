@@ -6,8 +6,8 @@ import { randomBytes } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { session } from './pipeline-session.mjs'
-import { withWorker } from './pipeline-worker.mjs'
-import { event } from './k2-fixture.mjs'
+import { withWorker, retry } from './pipeline-worker.mjs'
+import { eventFields, temporaryResources } from './pipeline-streams.mjs'
 import { audit, scoped, decode } from './notice-proof.mjs'
 import { width } from './notice-worker.mjs'
 assert.deepEqual(process.argv.slice(2),['--semantics'])
@@ -20,8 +20,7 @@ const pipeline='/pipelines/v1/'
 const sink='sb_poc_pipe_json'
 const cleanup={}
 const report={start:new Date().toISOString(),run,width,cleanup,arms:[],files:[]}
-const fields=Object.entries({...event(0,Date.now()),tag:run}).map(([name,value])=>({
-  name,type:typeof value==='number'?'int64':'string',required:true}))
+const fields=[...eventFields,{name:'tag',type:'string',required:true}]
 let stop=false
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{stop=true})
 async function api(path,method='GET',value,absent,raw=false){
@@ -33,10 +32,9 @@ async function api(path,method='GET',value,absent,raw=false){
   const code=j.errors?.[0]?.code
   if(absent&&r.status===404&&code===absent)return null
   if(!r.ok || j.success===false)throw Error(method+' '+path.split('/')[1]+' '+r.status+' code '+code)
-  if(j.result_info?.total_count && Array.isArray(j.result))assert(j.result_info.total_count===j.result.length)
+  if(j.result_info?.total_count != null && Array.isArray(j.result))assert(j.result_info.total_count===j.result.length)
   return j.result
 }
-const inventory=kind=>api(pipeline+kind+'?per_page=100')
 const list=async()=>{
   const objects=await api(sinkBucket+'/objects?prefix=json%2F&per_page=1000')
   assert(objects.length<1000 && objects.every(o=>o.key.startsWith('json/')))
@@ -48,35 +46,17 @@ const read=async k=>{
   assert(k.startsWith(run+'-ref-') && /^[a-z0-9-]+\.jsonl$/.test(k))
   return api(filePath(k),'GET',null,null,true)
 }
-async function retry(f){
-  for(let i=0;;i++)try{return await f()}catch(e){if(i>=4)throw e;await wait(1500*(i+1))}
-}
 const created=new Map()
 async function create(kind,name,config){
-  const old=await inventory(kind)
-  assert(!stop && old.length<20 && !old.some(o=>o.name===name))
-  created.set(kind,{name})
-  const obj=await api(pipeline+kind,'POST',{name,...config})
-  assert(obj.name===name && /^[a-f0-9]{32}$/.test(obj.id))
-  created.get(kind).id=obj.id
-  return obj
+  const resources = await temporaryResources({account,token,stopped:()=>stop},kind)
+  created.set(kind,resources)
+  return resources.create(name,config)
 }
 async function remove(kind){
-  if(!created.has(kind))return
-  const {name,id}=created.get(kind)
-  const find=async()=>(await inventory(kind)).find(x=>x.name===name||x.id===id)
-  await retry(async()=>{
-    const item=await find()
-    if(item){
-      assert(item.name===name&&(!id||id===item.id)&&/^[0-9a-f]{32}$/.test(item.id))
-      await api(pipeline+kind+'/'+item.id,'DELETE')
-    }
-    assert(!await find())
-  })
-  cleanup[kind+'Absent']=true
+  if(await created.get(kind)?.remove()) cleanup[kind+'Absent']=true
 }
 async function preflight(){
-  const target=(await inventory('sinks')).find(t=>t.name===sink)
+  const target=(await api(pipeline+'sinks?per_page=100')).find(t=>t.name===sink)
   assert(target?.type==='r2' && target.config.path==='json' && target.config.bucket==='sb-poc-pipe'
     && target.config.rolling_policy.interval_seconds===10 && target.format.type==='json' && target.format.compression==='gzip')
   assert((await api(sinkBucket+'/domains/managed')).enabled===false)
@@ -115,7 +95,7 @@ try {
     {name:'RUN',type:'plain_text',text:run}
   ]}
   await withWorker(config,async invoke=>{
-    const state=await api(pipeline+'pipelines/'+transform.id)
+    const state=await created.get('pipelines').read(transform)
     assert(state.status==='running')
     for(const [mode,wave] of [['raw',0],['ref',0],['ref',1],['raw',1]]) {
       assert(!stop)
