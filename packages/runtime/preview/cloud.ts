@@ -28,6 +28,8 @@ export type Session = {account:string,token:string}
 export type Pair = {access_key_id:string,secret_access_key:string}
 type Kind = 'streams'|'sinks'|'pipelines'|'queue'|'dlq'|'worker'|'bucket'
 interface State {
+  profile?:'endurance'
+  purge?:{count:number,bytes:number,remaining:string,pending?:{page:string[],tail:string}}
   account:'Semantics.dev'
   seed:string
   started:string
@@ -47,6 +49,13 @@ const host = 'https://api.cloudflare.com/client/v4'
 const digest = (data:string|Buffer) => createHash('sha256').update(data).digest('hex')
 const hexID = /^[a-f0-9]{32}$/
 const inbox = /^inbox\/[a-z0-9-]+\.json(?:\.gz)?$/i
+const maxObjects=12_000
+function ownedObject(key:string) {
+  return typeof key==='string' && key.length<=1024 && (inbox.test(key) ||
+    /^(direct|segments)\/[a-f0-9]{64}\.ndjson$/.test(key) ||
+    /^(docs|rels|reverse)\/[a-f0-9]{64}\.parquet$/.test(key) ||
+    /^(heads|reverse\/heads|commits|audit|recovery)\/[a-f0-9]{64}\.json$/.test(key))
+}
 const now = () => new Date().toISOString()
 function guard(ok:unknown,message:string):asserts ok { if (!ok) throw Error(message) }
 
@@ -65,7 +74,7 @@ function queueId(value:string) {
 type Notice = {queueId:string,queueName:string,rules:{ruleId:string,prefix:string,description:string}[]}
 type Namespace = {script:string,use_sqlite:boolean,id:string}
 type Bucket = {name:string,creation_date?:string}
-type Reply<T> = {success:boolean,result:T,result_info?:{total_count?:number},errors?:{code:number}[]}
+type Reply<T> = {success:boolean,result:T,result_info?:{total_count?:number,cursor?:string,is_truncated?:boolean,delimited?:string[]},errors?:{code:number}[]}
 
 async function retry<T>(job:()=>Promise<T>, attempts=5) {
   for (let i=1;;i++) {
@@ -87,12 +96,20 @@ class Trial {
   readonly script:string
   readonly bucket:string
   readonly account:string
+  private get endurance() { return this.state.profile==='endurance' }
+  private writes=Promise.resolve()
   private cleaning = false
   private faults = new Map<string,string>()
   private quarantined = false
   private canceled = false
   constructor(auth:Session,state:State) {
     guard(state.account === 'Semantics.dev' && /^[a-f0-9]{24}$/.test(state.seed),'invalid preview inventory')
+    guard(state.profile===undefined || state.profile==='endurance','unknown preview profile')
+    if (state.profile==='endurance') {
+      guard(Number.isSafeInteger(state.requests) && state.requests>=0 && state.requests<=1400 &&
+        Number.isSafeInteger(state.expires) && state.expires-Date.parse(state.started)<=73*60_000,
+        'invalid endurance receipt')
+    }
     this.auth = auth
     this.state = state
     this.receipt = receiptPath(state.seed)
@@ -110,7 +127,14 @@ class Trial {
     return 'dd_'+this.state.seed+'_'+kind
   }
   async save(event:string, fresh=false) {
-    this.state.events.push(now()+' '+event)
+    if (event) this.state.events.push(now()+' '+event)
+    if (!this.endurance) return this.persist(fresh)
+    // A controller crash cannot reset the cleanup budget. Serialize snapshots
+    // so concurrent reads cannot overwrite a later count with an older one.
+    this.writes=this.writes.then(()=>this.persist(fresh))
+    return this.writes
+  }
+  private async persist(fresh:boolean) {
     const path = fresh ? this.receipt : this.receipt+'.'+randomBytes(5).toString('hex')
     await writeFile(path,JSON.stringify(this.state,null,2)+'\n',{flag:'wx',mode:0o600,flush:true})
     if (!fresh) await rename(path,this.receipt)
@@ -121,7 +145,12 @@ class Trial {
   cancel() { this.canceled = true }
   async request(path:string,method='GET',payload?:unknown) {
     if (!this.cleaning) this.check()
-    guard(++this.state.requests <= (this.cleaning ? 1400 : 500),'controller request limit')
+    if (this.endurance) {
+      guard(this.state.requests<(this.cleaning?1400:720),'controller request limit')
+      this.state.requests++
+      await this.save('')
+      if (!this.cleaning) this.check()
+    } else guard(++this.state.requests <= (this.cleaning ? 1400 : 500),'controller request limit')
     const headers:Record<string,string> = {authorization:'Bearer '+this.auth.token}
     let body:BodyInit|undefined
     if (payload instanceof FormData) body=payload
@@ -143,13 +172,14 @@ class Trial {
     const code = Number(data?.errors?.[0]?.code) || 0
     if (absent && r.status===404 && code===absent) return null as T
     if (r.status===204 && method==='DELETE') return null as T
-    if (!r.ok || !data?.success)
+    if (!r.ok || !data?.success || (this.endurance && (data.success!==true || data.errors?.length)))
       throw Error(method+' '+path.split('/')[1]+' HTTP '+r.status+' code '+code)
     if (data.result_info?.total_count != null && Array.isArray(data.result))
       guard(data.result_info.total_count === data.result.length,'partial resource inventory')
     return data.result
   }
   objects(prefix='') {
+    if (this.endurance) return this.pages(prefix)
     return this.api<InboxObject[]>(this.bucket+'/objects?per_page=1000&prefix='+encodeURIComponent(prefix))
       .then(items => {
         guard(Array.isArray(items) && items.length < 1000 && items.every(x=>x.key.startsWith(prefix)),'incomplete object inventory')
@@ -186,6 +216,7 @@ class Trial {
     guard(reply.ok && (await this.read(key)).equals(bytes),'failed to verify fault bytes')
   }
   async inject(payload:string) {
+    guard(!this.endurance,'faults disabled in endurance')
     this.check()
     const key = 'inbox/fault-'+randomBytes(12).toString('hex')+'.json'
     const bytes = Buffer.from(payload)
@@ -196,6 +227,7 @@ class Trial {
     return key
   }
   async removeFault(key:string) {
+    guard(!this.endurance,'faults disabled in endurance')
     this.check()
     guard(this.faults.has(key) && digest(await this.read(key)) === this.faults.get(key),'unknown or modified fault')
     await this.api(this.bucket+'/objects/'+key,'DELETE')
@@ -203,6 +235,7 @@ class Trial {
     await this.save('removed '+key)
   }
   async quarantine(key:string) {
+    guard(!this.endurance,'faults disabled in endurance')
     this.check()
     guard(!this.quarantined && inbox.test(key) && key.endsWith('.gz') && !this.faults.has(key),'quarantine limit')
     this.quarantined = true
@@ -303,12 +336,16 @@ class Trial {
     if (!details) return false
     guard(details.bindings?.some(b=>b.name==='TRIAL_ID' && b.type==='plain_text' && b.text===this.name),
       'worker ownership changed')
+    if (this.endurance && this.cleaning && this.state.namespaces) {
+      const ids=(await this.namespaces()).map(c=>c.id).sort()
+      guard(JSON.stringify(ids)===JSON.stringify(this.state.namespaces),'worker namespace identity mismatch')
+    }
     return true
   }
   async upload(definition:Definition,source:string,stream:string,url:string) {
     const metadata = {
       main_module:'index.mjs',compatibility_date:'2026-07-14',compatibility_flags:['nodejs_compat'],
-      limits:{cpu_ms:10000},observability:{enabled:false},
+      limits:{cpu_ms:this.endurance ? 1000 : 10000},observability:{enabled:false},
       migrations:{new_tag:'v1',steps:[{new_sqlite_classes:['Owner','Registry',...(definition.projectors?['Projector']:[])]}]},
       bindings:[
         {name:'INDEX',type:'r2_bucket',bucket_name:this.name},
@@ -389,6 +426,7 @@ class Trial {
     const b = await this.api<Bucket>('/r2/buckets','POST',{name:this.name,storage_class:'Standard'})
     guard(b.name===this.name,'unexpected bucket response')
     await this.created('bucket',undefined,b.creation_date)
+    if (this.endurance) guard(await this.sameBucket(),'missing endurance bucket')
     const managed = await this.api<{enabled:boolean}>(this.bucket+'/domains/managed')
     const custom = await this.api<{domains:unknown[]}>(this.bucket+'/domains/custom')
     guard(managed.enabled===false && custom.domains.length===0 && !(await this.objects()).length,'bucket is not empty and private')
@@ -405,15 +443,139 @@ class Trial {
     const resource = this.state.created[kind]!
     const row = (await this.queues()).find(q=>q.queue_name===resource.name || q.queue_id===resource.id)
     if (row) guard(row.queue_name===resource.name && hexID.test(row.queue_id) &&
-      (!resource.id || row.queue_id===resource.id),'queue identity mismatch')
+      ((!this.endurance && !resource.id) || row.queue_id===resource.id),'queue identity mismatch')
     return row
   }
   async findPipe(kind:'pipelines'|'streams'|'sinks') {
     const resource = this.state.created[kind]!
     const row = (await this.entries(kind)).find(r=>r.name===resource.name || r.id===resource.id)
     if (row) guard(row.name===resource.name && hexID.test(row.id) &&
-      (!resource.id || row.id===resource.id),'pipeline identity mismatch')
+      ((!this.endurance && !resource.id) || row.id===resource.id),'pipeline identity mismatch')
     return row
+  }
+  // Only for the isolated endurance profile. Discover the complete bucket
+  // before authorizing any object removal, including after an interrupted run.
+  // https://developers.cloudflare.com/api/r2/objects/methods/list/
+  private async pages(prefix='') {
+    const files:InboxObject[]=[]
+    const keys=new Set<string>(), cursors=new Set<string>()
+    let cursor:string|undefined, page=0
+    do {
+      const query=new URLSearchParams({per_page:'1000'})
+      if (prefix) query.set('prefix',prefix)
+      if (cursor) query.set('cursor',cursor)
+      const reply=await this.request(this.bucket+'/objects?'+query)
+      const body=await reply.json().catch(()=>null) as Reply<InboxObject[]>|null
+      guard(reply.ok && body?.success===true && !body.errors?.length && Array.isArray(body.result) &&
+        body.result.length<=1000,'incomplete object inventory')
+      const info=body.result_info
+      const items=body.result
+      await this.save('inventory page '+(++page)+' count '+items.length+' '+(prefix?'inbox':'bucket'))
+      guard(info===undefined || (info && typeof info==='object' && !Array.isArray(info) &&
+        (info.delimited==null || (Array.isArray(info.delimited) && !info.delimited.length)) &&
+        (info.cursor==null || typeof info.cursor==='string') &&
+        (info.is_truncated===undefined || typeof info.is_truncated==='boolean')),'invalid inventory pagination')
+      guard(files.length+items.length<=maxObjects,'endurance object limit')
+      for (const item of items) {
+        guard(ownedObject(item?.key) && item.key.startsWith(prefix) && !keys.has(item.key) &&
+          Number.isSafeInteger(item.size) && item.size>=0 && typeof item.etag==='string' && item.etag.length,
+          'unexpected object inventory')
+        keys.add(item.key)
+        files.push(item)
+      }
+      cursor=info?.cursor
+      if (cursor) {
+        guard(typeof cursor==='string' && cursor.length<=8192 && !cursors.has(cursor) &&
+          info?.is_truncated!==false && items.length>0,'invalid inventory cursor')
+        cursors.add(cursor)
+      } else {
+        guard(info?.is_truncated!==true && (items.length<1000 || info?.is_truncated===false) &&
+          (info?.total_count==null || info.total_count===files.length),'incomplete object inventory')
+      }
+    } while (cursor)
+    return files
+  }
+
+  private async sameBucket() {
+    const remote=await this.bucketInfo()
+    if (!remote) return false
+    const created=this.state.created.bucket?.created
+    guard(remote.name===this.name && created && Number.isFinite(Date.parse(created)) &&
+      remote.creation_date===created,'bucket identity mismatch')
+    return true
+  }
+
+  private async verifyIdle() {
+    const {created,cleanup}=this.state
+    guard((!created.worker || (cleanup.worker && cleanup.classes && cleanup.consumer)) &&
+      (!created.queue?.id || cleanup.notifications) &&
+      !await this.settings() && !(await this.namespaces()).length,'active bucket worker')
+    for (const kind of ['pipelines','streams','sinks'] as const) {
+      guard((!created[kind] || cleanup[kind]) && (await this.entries(kind)).every(r=>
+        r.name!==this.resource(kind) && r.id!==created[kind]?.id),'active pipeline resource')
+    }
+    const queues=await this.queues()
+    for (const kind of ['queue','dlq'] as const) {
+      guard((!created[kind] || cleanup[kind]) && queues.every(q=>
+        q.queue_name!==this.resource(kind) && q.queue_id!==created[kind]?.id),'active queue')
+    }
+  }
+
+  // A failed bulk delete can remove a subset even on HTTP 200 success:false.
+  // Freeze the entire inventory by digest. On restart only the pending page
+  // may have lost members. No new or changed object can be admitted.
+  // https://developers.cloudflare.com/api/r2/objects/methods/bulk-delete/
+  private async purge() {
+    const state=this.state
+    await this.verifyIdle()
+    if (!await this.sameBucket()) {
+      guard(!state.purge || state.purge.remaining===digest('[]'),'bucket disappeared before verification')
+      return
+    }
+    const files=(await this.pages()).sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0)
+    const ids=files.map(o=>digest(JSON.stringify([o.key,o.etag,o.size,o.last_modified])))
+    const hash=(list:string[])=>digest(JSON.stringify(list))
+    const bytes=(items:InboxObject[])=>items.reduce((sum,o)=>sum+o.size,0)
+    const remainingBytes=bytes(files)
+    guard(Number.isSafeInteger(remainingBytes),'invalid inventory bytes')
+    const proof=state.purge??={count:files.length,bytes:remainingBytes,remaining:hash(ids)}
+    if (proof.pending) {
+      const attempted=new Set(proof.pending.page)
+      const tail=ids.filter(id=>!attempted.has(id))
+      guard(attempted.size===proof.pending.page.length && attempted.size>0 && attempted.size<=500 &&
+        hash(tail)===proof.pending.tail && hash([...proof.pending.page,...tail])===proof.remaining,'inventory changed during cleanup')
+      state.counts.objectsReconciled=(state.counts.objectsReconciled??0)+proof.count-files.length-state.counts.objectsDeleted
+      proof.remaining=hash(ids)
+      delete proof.pending
+    }
+    guard(proof.remaining===hash(ids) && Number.isSafeInteger(proof.count) && proof.count<=maxObjects &&
+      proof.count>=files.length && Number.isSafeInteger(proof.bytes) && proof.bytes>=remainingBytes,
+      'inventory changed during cleanup')
+    state.counts.objectsDeleted=proof.count-files.length
+    state.counts.objectBytes=proof.bytes-remainingBytes
+    await this.save('verified inventory '+files.length+' bytes '+remainingBytes+' absent '+state.counts.objectsDeleted)
+    for (let offset=0;offset<files.length;offset+=500) {
+      const page=files.slice(offset,offset+500)
+      const keys=page.map(item=>item.key)
+      guard(keys.length>0 && keys.length<=500 && keys.every(ownedObject),'unsafe deletion page')
+      guard(await this.sameBucket(),'bucket disappeared')
+      proof.pending={page:ids.slice(offset,offset+500),tail:hash(ids.slice(offset+500))}
+      await this.save('deleting exact page '+keys.length+' bytes '+bytes(page)+' sha256 '+hash(keys))
+      // Intentionally NO query string. Even prefix="" would be a prefix deletion.
+      const result=await this.api<{key:string}[]>(this.bucket+'/objects','DELETE',keys)
+      guard(Array.isArray(result) && result.length===keys.length &&
+        hash(result.map(item=>item.key).sort())===hash(keys),'unverified deletion page')
+      proof.remaining=proof.pending.tail
+      delete proof.pending
+      state.counts.objectsConfirmed=(state.counts.objectsConfirmed??0)+keys.length
+      state.counts.objectsDeleted+=keys.length
+      state.counts.objectBytes+=bytes(page)
+      await this.save('confirmed exact page '+keys.length+' bytes '+bytes(page))
+    }
+    guard(state.counts.objectsDeleted===proof.count && state.counts.objectBytes===proof.bytes &&
+      !(await this.pages()).length && await this.sameBucket(),'objects remain')
+    await this.api(this.bucket,'DELETE')
+    guard(!await this.bucketInfo(),'bucket remains')
   }
   async emptyBucket() {
     const remote = await this.bucketInfo()
@@ -440,7 +602,8 @@ class Trial {
     const failures:string[] = []
     const attempt = async (kind:keyof State['cleanup'], job:()=>Promise<void>) => {
       try {
-        await retry(job)
+        if (this.endurance && kind==='bucket') await job()
+        else await retry(job)
         cleanup[kind] = true
         await this.save('verified absent '+kind)
       } catch (e) {
@@ -449,7 +612,9 @@ class Trial {
         failures.push(kind+msg)
       }
     }
-    if (created.worker && !cleanup.worker) await attempt('consumer',()=>this.stop())
+    if (created.worker && (!cleanup.worker || (this.endurance && !cleanup.consumer))) {
+      await attempt('consumer',()=>this.stop())
+    }
     if (created.queue?.id && !cleanup.notifications && !cleanup.bucket) await attempt('notifications',async()=>{
       const path = this.noticePath()
       const list = () => this.api<Notice|null>(path,'GET',undefined,11015)
@@ -487,7 +652,8 @@ class Trial {
     if (created.bucket && !cleanup.bucket) await attempt('bucket',async()=>{
       guard((!created.worker || cleanup.worker) && (!created.pipelines || cleanup.pipelines) &&
         (!created.sinks || cleanup.sinks),'active bucket writers')
-      await this.emptyBucket()
+      if (this.endurance) await this.purge()
+      else await this.emptyBucket()
     })
     this.state.failures = failures
     if (!failures.length) this.state.verified = now()
@@ -499,16 +665,24 @@ class Trial {
 // For a multi-arm invocation every trial gets a separate account inventory,
 // private resources and expiring grants, but the same in-memory Worker bundle.
 const builds=new Map<boolean,Promise<string>>()
-export async function withPreview<T>(definition:Definition, run:(ctx:Preview)=>Promise<T>):Promise<T> {
+export async function withPreview<T>(definition:Definition, run:(ctx:Preview)=>Promise<T>,profile?:'endurance'):Promise<T> {
+  guard(profile===undefined || profile==='endurance','unknown preview profile')
+  if (profile) definition=structuredClone(definition)
   validateDefinition(definition)
   const lifetime = definition.expires - Date.now()
-  guard(lifetime > 60_000 && lifetime <= 30*60_000,'expected 1–30 minute preview authorization')
+  if (profile==='endurance') {
+    const [space]=definition.spaces
+    guard(definition.spaces.length===1 && space.owners.length===1 && definition.projectors===1 &&
+      space.tenant==='synthetic' && space.env==='preview' && space.ns==='window.bench.example',
+      'expected isolated single-owner endurance space')
+    guard(lifetime>60_000 && lifetime<=73*60_000,'expected 1–73 minute endurance authorization')
+  } else guard(lifetime > 60_000 && lifetime <= 30*60_000,'expected 1–30 minute preview authorization')
   const partitioned=!!definition.projectors
   if (!builds.has(partitioned)) builds.set(partitioned,bundleWorker(partitioned))
   const source = await builds.get(partitioned)!
   const auth = await session()
   const pair = await credentials(auth.account)
-  const trial = new Trial(auth,{account:'Semantics.dev',seed:randomBytes(12).toString('hex'),started:now(),
+  const trial = new Trial(auth,{profile,account:'Semantics.dev',seed:randomBytes(12).toString('hex'),started:now(),
     requests:0,bytesRead:0,expires:definition.expires,counts:{},created:{},cleanup:{},events:[],failures:[]})
   await trial.save('allocated isolated preview ID',true)
   console.error('Semantics.dev preview inventory',trial.receipt)
