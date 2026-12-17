@@ -178,6 +178,96 @@ async function fixture(dir:string,variant:'compact'|'control') {
   }
 }
 
+// Build prospective V3 evidence from the deterministic fixture above. The
+// retained V2 evidence stays byte-for-byte unchanged. These traces exercise
+// slow offset accumulation, a discontinuity, delayed delivery and RPC skew.
+type Profile='gentle'|'span'|'step'|'threshold'|'skew'
+async function timed(dir:string,scratch:string,profile:Profile,tamper='') {
+  const path=join(scratch,'evidence.sqlite')
+  await copyFile(join(dir,'evidence.sqlite'),path)
+  const proof=JSON.parse(await readFile(join(dir,'result.json'),'utf8'))
+  const wall=Date.parse(proof.startedAt)
+  const start=wall+proof.warmupMs
+  const warmup=start-250
+  const utc=(at:number)=>{
+    if(profile==='step' || profile==='threshold') return at+(at===warmup?(profile==='step'?11:10):0)
+    if(profile==='skew') return at+Math.floor((at-wall)/7000)
+    return at-Math.floor((at-wall)/(profile==='span'?4000:8000))
+  }
+  const db=new DatabaseSync(path)
+  try {
+    db.exec(`CREATE TABLE samples (mono REAL NOT NULL, utc INTEGER NOT NULL);
+      ALTER TABLE arrivals ADD COLUMN sentUTC INTEGER;
+      ALTER TABLE arrivals ADD COLUMN receivedUTC INTEGER;
+      ALTER TABLE journal ADD COLUMN queryUTC INTEGER;
+      ALTER TABLE journal ADD COLUMN seenUTC INTEGER;
+      ALTER TABLE objects ADD COLUMN seenUTC INTEGER;`)
+    const event=(name:string)=>JSON.parse(String(db.prepare('SELECT value FROM events WHERE kind=?').get(name)!.value))
+    const result=event('result')
+    const fixed={...result.fixed,version:3,clock:'utc-endpoints-v1'}
+    result.fixed=fixed
+    result.workloadHash=digest(JSON.stringify(fixed))
+    db.prepare("UPDATE events SET value=? WHERE kind='configuration'").run(JSON.stringify({...event('configuration'),fixed}))
+    const observations=[wall,warmup,start+60250,wall+result.activeMs-5]
+    const samples=db.prepare('INSERT INTO samples VALUES(?,?)')
+    const q:number[]=[],s:number[]=[],p:number[]=[]
+    let skew=0,drift=0,epoch=0
+    const input=db.prepare('UPDATE arrivals SET sentUTC=?,receivedUTC=? WHERE idx=?')
+    const output=db.prepare('UPDATE journal SET queryUTC=?,seenUTC=? WHERE idx=?')
+    for(const row of db.prepare('SELECT * FROM journal JOIN arrivals USING(idx)').all()) {
+      const sent=Number(row.sent),end=Number(row.received),query=Number(row.queryMs),seen=Number(row.seen)
+      const commit=Number(row.commitMs)
+      observations.push(Number(row.submitted),sent,end)
+      input.run(utc(sent),utc(end),row.idx)
+      output.run(utc(query),utc(seen),row.idx)
+      skew=Math.max(skew,utc(sent)-commit,commit-utc(end))
+      for(const at of [end,query,seen]) drift=Math.max(drift,Math.abs((utc(at)-utc(sent))-(at-sent)))
+      q.push(utc(query)-commit)
+      s.push(utc(seen)-commit)
+      p.push(Math.max(utc(query),utc(seen))-commit)
+    }
+    for(const row of db.prepare("SELECT rowid,value,at FROM events WHERE kind='cut'").all()) {
+      const cut=JSON.parse(String(row.value))
+      for(let i=0;i<(result.meters.sessions?1:6);i++) observations.push(cut.observed-i)
+      observations.push(Number(row.at)-20)
+      db.prepare('UPDATE events SET value=? WHERE rowid=?').run(
+        JSON.stringify({...cut,observedUTC:utc(cut.observed)}),row.rowid)
+    }
+    for(const row of db.prepare('SELECT rowid,seen FROM objects').all()) {
+      observations.push(Number(row.seen))
+      if(Number(row.seen)<start+136500) observations.push(start+137000+Number(row.rowid))
+      db.prepare('UPDATE objects SET seenUTC=? WHERE rowid=?').run(utc(Number(row.seen)),row.rowid)
+    }
+    let prior=wall
+    for(const at of observations.sort((a,b)=>a-b)) {
+      samples.run(at,utc(at))
+      drift=Math.max(drift,Math.abs((utc(at)-utc(prior))-(at-prior)))
+      epoch=Math.max(epoch,Math.abs(at-utc(at)))
+      prior=at
+    }
+    const ranks=(a:number[])=>{
+      a.sort((x,y)=>x-y)
+      return {n:120,p50:a[59],p95:a[113],p99:a[118],max:a[119]}
+    }
+    Object.assign(result.timings,{commitToQuery:ranks(q),commitToSink:ranks(s),pending:ranks(p)})
+    Object.assign(result.meters,{maxClockDriftMs:drift,maxEpochDriftMs:epoch,maxClockSkewLowerBoundMs:skew,
+      clockSamples:observations.length})
+    result.p99Ms=result.timings.commitToQuery.p99
+    result.oldestPendingMs=result.timings.pending.max
+    if(drift>10 || skew>5) {
+      result.pass=false
+      result.clockUncertain=true
+      result.failures=[{stage:'clock',at:prior,message:'clock check'}]
+    }
+    db.prepare("UPDATE events SET value=? WHERE kind='result'").run(JSON.stringify(result))
+    if(tamper) db.exec(tamper)
+    Object.assign(proof,event('result'))
+  } finally {db.close()}
+  const data=await readFile(path)
+  await writeFile(join(scratch,'result.json'),JSON.stringify({...proof,sha256:digest(data),evidenceBytes:data.length}))
+  return auditWindow(scratch)
+}
+
 test('hosted control and compact reconcile raw rolls, transport retries, denials and pinned cuts',async t=>{
   for(const variant of ['compact','control'] as const) {
     const dir=await mkdtemp(join(tmpdir(),'audit-hosted-'))
@@ -191,7 +281,6 @@ test('hosted control and compact reconcile raw rolls, transport retries, denials
     assert.deepEqual(result.http,original.http)
     assert.equal(result.sessionCuts,variant==='compact'?8:0)
     assert(!/offline-private|writer-0|post-000|window\.bench|part-0/.test(JSON.stringify(result)))
-    if(variant==='control') continue
     const scratch=await mkdtemp(join(tmpdir(),'audit-hosted-copy-'))
     t.after(()=>rm(scratch,{recursive:true,force:true}))
     const path=join(scratch,'evidence.sqlite'),first=join(scratch,'inbox/part-0.json.gz')
@@ -219,6 +308,42 @@ test('hosted control and compact reconcile raw rolls, transport retries, denials
       assert(verdict.status==='invalid',JSON.stringify(verdict))
       assert.equal(verdict.problem,code)
     }
+    const gentle=await timed(dir,scratch,'gentle')
+    assert(gentle.status==='verified' && gentle.clock==='utc-endpoints-v1',JSON.stringify(gentle))
+    assert.equal(gentle.maxEpochDriftMs,17)
+    assert.equal(gentle.clockSamples,variant==='control'?429:389)
+    assert.equal(gentle.maxSpanDriftMs,7)
+    assert.equal(gentle.timings.dispatchToQuery.p99,result.timings.dispatchToQuery.p99)
+    assert(gentle.p99Ms!<result.p99Ms!)
+    if(variant==='control') continue
+    const threshold=await timed(dir,scratch,'threshold')
+    assert(threshold.status==='verified' && threshold.maxClockDriftMs===10)
+    for(const profile of ['step','span','skew'] as const) {
+      const rejected=await timed(dir,scratch,profile)
+      assert(rejected.status==='rejected' && 'replay' in rejected && rejected.exact && rejected.failures.includes('clock'),JSON.stringify(rejected))
+      if(profile==='step') assert(rejected.maxAdjacentDriftMs===11 && rejected.maxSpanDriftMs===0)
+      if(profile==='span') assert(rejected.maxAdjacentDriftMs!<=10 && rejected.maxSpanDriftMs!>10)
+      if(profile==='skew') assert(rejected.maxClockDriftMs<=10 && rejected.maxClockSkewLowerBoundMs===7)
+    }
+    for(const [sql,problem] of [
+      ['DELETE FROM samples WHERE rowid=3','clock_samples'],
+      ['UPDATE samples SET mono=mono-1,utc=utc-1 WHERE rowid=3','clock_coverage'],
+      ['UPDATE samples SET utc=utc+1 WHERE rowid=1','clock_anchor'],
+      ['UPDATE samples SET mono=mono-10000 WHERE rowid=3','clock_sequence'],
+      ['UPDATE samples SET utc=utc+12 WHERE rowid=2','clock_drift'],
+      ['UPDATE samples SET utc=utc-100 WHERE rowid=(SELECT max(rowid) FROM samples)','clock_epoch'],
+      ['UPDATE arrivals SET sentUTC=sentUTC+1 WHERE idx=2','clock_endpoint'],
+      ['UPDATE arrivals SET receivedUTC=receivedUTC+1 WHERE idx=2','clock_endpoint'],
+      ['UPDATE journal SET queryUTC=queryUTC+1 WHERE idx=2','first_visible_timestamp'],
+      ['UPDATE journal SET seenUTC=seenUTC-1 WHERE idx=2','sink_utc'],
+      ['UPDATE objects SET seenUTC=seenUTC-1 WHERE rowid=5','clock_endpoint'],
+      ["UPDATE events SET value=json_set(value,'$.observedUTC',1) WHERE kind='cut' AND json_extract(value,'$.delta')=0",
+        'clock_endpoint'],
+      ["UPDATE events SET value=json_set(value,'$.meters.maxClockDriftMs',1) WHERE kind='result'",'clock_drift']
+    ]) invalid(await timed(dir,scratch,'gentle',sql),problem)
+    const legacy=await copy('',{pass:false,clockUncertain:true,
+      meters:{...original.meters,maxClockDriftMs:15.95},failures:[{stage:'clock',at:0,message:'legacy drift'}]})
+    assert(legacy.status==='rejected' && 'replay' in legacy && legacy.exact && legacy.failures.includes('clock') && !legacy.clock)
     for(const [sql,code] of [
       ["UPDATE objects SET hash=lower(hex(zeroblob(32))) WHERE rowid=1",'sink_hash'],
       ["UPDATE objects SET key='../evidence.sqlite' WHERE rowid=1",'sink_metadata'],

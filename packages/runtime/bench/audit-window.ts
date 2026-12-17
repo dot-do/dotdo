@@ -18,7 +18,8 @@ type HostedHttp={requests:number,mutations:number,bytes:number,queryReads:number
   mutationRetries:number}
 type Report = Result & {sha256:string, http:Pick<HostedHttp,'requests'|'denials'|'applicationErrors'>,
   sql:{receipts:number,complete:boolean,pendingBefore:number,pendingAfter:number}}
-type Entry = {idx:number, raw:string, row:Version, seen:number, query:number, first:number}
+type Entry = {idx:number, raw:string, row:Version, sent:number, seen:number, seenUTC:number,
+  query:number, queryUTC:number, first:number}
 type Cut = {began:number,published:number,observed:number,target:Pin,proof:string[],compact:boolean,
   reverse:boolean,repairing:boolean,final:boolean,delta:number,pending:number,offered:number,
   accepted:number,audited:number,stats:Stats[]}
@@ -63,7 +64,8 @@ function workload(report:Report) {
       f.recoveryHours===24 && report.evidenceBytes<=f.maxEvidenceBytes,'hosted_workload')
     same(f.ramp,[1,2,5,10],'hosted_ramp')
   }
-  check(f.version===2 && (hosted || f.format==='local') && f.hot===hot && f.repo===repo &&
+  check((f.version===2 || f.version===3 && f.clock==='utc-endpoints-v1') &&
+    (hosted || f.format==='local') && f.hot===hot && f.repo===repo &&
     [1,10,100].includes(f.owners) && [1,4,16].includes(f.projectors) &&
     f.order===(f.owners===1?'strict':'vector') && f.slots===Math.max(4,2*f.owners) &&
     f.retryEvery===10 && f.compactEvery===4 && f.deferredReverseEvery===3 &&
@@ -113,6 +115,87 @@ function validate(entry:Entry,receipt:Receipt,ids:string[],roster:string[],scope
     result:{type:'Post',id}},'receipt')
 }
 
+// V3 keeps the monotonic scheduler and UTC owner timestamp in separate
+// domains. An epoch offset can accumulate during a long run. Bound jumps
+// between samples and the drift across each individual measurement instead.
+function activeClock(db:DatabaseSync,r:Report) {
+  if(r.fixed.version===2) return
+  const m=r.meters,wall=Date.parse(r.startedAt)
+  // Two anchors, offers, initial sends and replies, one observation per cut,
+  // the warmup and interruption probes, cut responses and every sink read.
+  const expected=2+r.offered+2*r.accepted+r.cuts+1+Number(r.interrupted!==null)+
+    6*r.cuts-5*m.sessions+m.archiveReads+m.segmentReads
+  check(natural(expected) && expected===m.clockSamples &&
+    db.prepare('SELECT count(*) n FROM samples').get()?.n===expected,'clock_samples')
+  let last=wall,offset=0,epoch=0,adjacent=0,count=0
+  // Different observations can have the same coarse clock value. Consume
+  // one sample per dispatch, receipt, observed cut and newly read object.
+  const pairs=new Map<string,number>()
+  for(const {mono,utc} of db.prepare('SELECT mono,utc FROM samples ORDER BY rowid').iterate()) {
+    check(typeof mono==='number' && mono>=last && mono<=wall+r.activeMs &&
+      typeof utc==='number' && natural(utc) && utc>0,'clock_sequence')
+    count++
+    if(count===1) check(mono===wall && utc===wall,'clock_anchor')
+    else if(count<expected) {
+      const key=mono+'/'+utc
+      pairs.set(key,(pairs.get(key)??0)+1)
+    }
+    adjacent=Math.max(adjacent,Math.abs(utc-mono-offset))
+    epoch=Math.max(epoch,Math.abs(utc-mono))
+    last=mono
+    offset=utc-mono
+  }
+  check(count===expected && r.drainMs!==null && last>=wall+r.warmupMs+r.offerMs+r.drainMs-.002,
+    'clock_coverage')
+  check(epoch===m.maxEpochDriftMs,'clock_epoch')
+  const take=(mono:number,utc:unknown)=>{
+    check(typeof utc==='number' && natural(utc),'clock_endpoint')
+    const key=mono+'/'+utc,remaining=pairs.get(key)
+    check(remaining,'clock_endpoint')
+    if(remaining===1) pairs.delete(key)
+    else pairs.set(key,remaining-1)
+    return utc
+  }
+  // Samples without a dedicated UTC column still have a known interval.
+  // Match them one-to-one, earliest deadline first. An offer may overlap
+  // several query replies, so independent per-interval counts are unsound.
+  const windows:[number,number][]=[]
+  const expectIn=(from:number,to:number,n=1)=>{
+    check(natural(n) && windows.length+n<=expected,'clock_coverage')
+    for(let i=0;i<n;i++) windows.push([from,to])
+  }
+  const finish=(finalAt:number)=>{
+    const objects=Number(db.prepare('SELECT count(*) n FROM objects').get()?.n)
+    expectIn(finalAt,last,m.archiveReads-objects)
+    const times:number[]=[]
+    for(const [key,n] of pairs) {
+      const t=Number(key.split('/')[0])
+      for(let i=0;i<n;i++) times.push(t)
+    }
+    check(times.length===windows.length,'clock_coverage')
+    // Samples remain in insertion order. Skip consumed runs with path
+    // compression, including when several samples share a timestamp.
+    const next=new Uint32Array(times.length)
+    for(const [from,to] of windows.sort((a,b)=>a[1]-b[1])) {
+      let lo=0,hi=times.length
+      while(lo<hi) {
+        const mid=(lo+hi)>>>1
+        if(times[mid]<from) lo=mid+1
+        else hi=mid
+      }
+      while(next[lo]) {
+        next[lo]=next[next[lo]]||next[lo]
+        lo=next[lo]
+      }
+      check(times[lo]<=to,'clock_coverage')
+      next[lo]=lo+1
+    }
+  }
+  return {take,expectIn,finish,adjacent,epoch,count}
+}
+
+type Clock=ReturnType<typeof activeClock>
+
 function journal(db:DatabaseSync,r:Report,start:number) {
   const {roster,ids}=workload(r)
   const scope=scopeOf(r)
@@ -121,13 +204,16 @@ function journal(db:DatabaseSync,r:Report,start:number) {
   const delays={commitToQuery:[] as number[],responseToQuery:[] as number[],dispatchToQuery:[] as number[],
     arrivalToQuery:[] as number[],pending:[] as number[],commitToSink:[] as number[]}
   const submitted:number[]=[],received:number[]=[]
-  let attempts=0, lag=0, queued=0, skew=0
+  const clock=activeClock(db,r)
+  clock?.expectIn(Date.parse(r.startedAt),start)
+  let attempts=0, lag=0, queued=0, skew=0, span=0
   const prior=new Map<string,Entry>()
   const totals=db.prepare('SELECT (SELECT count(*) FROM arrivals) a,(SELECT count(*) FROM journal) j').get()!
   check(totals.a===r.offered && totals.j===r.audited && r.offered===r.accepted &&
     r.accepted===r.committed && r.committed===r.audited && r.audited===r.sinkVerified &&
     r.verified===r.queryable && r.queryable===r.accepted && r.verified>0,'reconciliation')
   const sql='SELECT a.*,j.owner,j.seq,j.digest,j.commitMs,j.queryMs,j.raw,j.seen '+
+    (clock?',j.queryUTC,j.seenUTC ':'')+
     'FROM arrivals a JOIN journal j USING(idx) ORDER BY j.owner,j.seq'
   for(const s of db.prepare(sql).iterate()) {
     const {idx,due,submitted:arrival,sent,received:end,commitMs,queryMs,seen,raw}=s
@@ -140,7 +226,18 @@ function journal(db:DatabaseSync,r:Report,start:number) {
     const row:Version=JSON.parse(raw)
     check(row.seq===String(s.seq) && row.owner===s.owner && row.digest===s.digest &&
       row.ts===commitMs && s.attempts===(idx%10?1:2),'position_or_attempts')
-    const entry={idx,raw,row,seen,query:queryMs,first:Infinity}
+    clock?.expectIn(arrival,sent)
+    const sentUTC=clock?.take(sent,s.sentUTC)??sent
+    const endUTC=clock?.take(end,s.receivedUTC)??end
+    const queryUTC=clock?s.queryUTC:queryMs,seenUTC=clock?s.seenUTC:seen
+    check(typeof queryUTC==='number' && typeof seenUTC==='number' &&
+      (!clock || natural(queryUTC) && natural(seenUTC)),'clock_endpoint')
+    if(clock) {
+      const offset=sentUTC-sent
+      span=Math.max(span,Math.abs(endUTC-end-offset),Math.abs(queryUTC-queryMs-offset),
+        Math.abs(seenUTC-seen-offset))
+    }
+    const entry={idx,raw,row,sent,seen,seenUTC,query:queryMs,queryUTC,first:Infinity}
     const log=logs.get(row.owner)
     check(log,'unknown_owner')
     validate(entry,JSON.parse(s.receipt),ids,roster,scope,log.at(-1))
@@ -154,30 +251,31 @@ function journal(db:DatabaseSync,r:Report,start:number) {
     attempts+=Number(s.attempts)
     lag=Math.max(lag,arrival-due)
     queued=Math.max(queued,sent-arrival)
-    skew=Math.max(skew,sent-commitMs,commitMs-end)
-    delays.commitToQuery.push(queryMs-commitMs)
+    skew=Math.max(skew,sentUTC-commitMs,commitMs-endUTC)
+    delays.commitToQuery.push(queryUTC-commitMs)
     delays.responseToQuery.push(queryMs-end)
     delays.dispatchToQuery.push(queryMs-sent)
     delays.arrivalToQuery.push(queryMs-due)
-    delays.pending.push(Math.max(queryMs,seen)-commitMs)
-    delays.commitToSink.push(seen-commitMs)
+    delays.pending.push(Math.max(queryUTC,seenUTC)-commitMs)
+    delays.commitToSink.push(seenUTC-commitMs)
   }
   check(delays.pending.length===r.verified && attempts===r.meters.attempts &&
     r.meters.retries===attempts-r.offered,'arrival_count')
   check(submitted.every((t,i)=>!i || t>=submitted[i-1]) &&
     near(lag,r.meters.maxSchedulingLagMs) && near(queued,r.meters.maxQueuedMs) &&
-    near(skew,r.meters.maxClockSkewLowerBoundMs),'clock')
+    (clock?skew===r.meters.maxClockSkewLowerBoundMs:near(skew,r.meters.maxClockSkewLowerBoundMs)),'clock')
+  if(clock) check(Math.max(clock.adjacent,span)===r.meters.maxClockDriftMs,'clock_drift')
   const timings=Object.fromEntries(Object.entries(delays).map(([k,v])=>[k,summary(v)]))
   same(timings,r.timings,'latencies')
   check(timings.commitToQuery.p99===r.p99Ms && timings.pending.max===r.oldestPendingMs,'reported_percentiles')
-  return {scope,logs,submitted,received:received.sort((a,b)=>a-b),attempts,timings,point:ids[0]}
+  return {scope,logs,clock,span,submitted,received:received.sort((a,b)=>a-b),attempts,timings,point:ids[0]}
 }
 
 // The local sender groups one owner's contiguous journal rows, at most 100.
 // Overlapping retransmissions make grouping by first-seen time alone unsound.
 // Reconstruct each listed NDJSON file by byte length, then match its SHA.
-function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
-  const pending=new Map<string,{size:number,seen:number}>()
+function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>,clock:Clock) {
+  const pending=new Map<string,{size:number,seen:number,seenUTC:number}>()
   const lengths=new Set<number>()
   let bytes=0,longest=0,positions=0
   for(const obj of db.prepare('SELECT * FROM objects').iterate()) {
@@ -185,7 +283,7 @@ function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
     check(typeof hash==='string' && hex.test(hash) && key===hash+'.ndjson' && !pending.has(hash) &&
       typeof size==='number' && natural(size) && size>0 && size<=r.fixed.maxFileBytes &&
       typeof seen==='number' && Number.isFinite(seen),'sink_metadata')
-    pending.set(hash,{size,seen})
+    pending.set(hash,{size,seen,seenUTC:clock?.take(seen,obj.seenUTC)??seen})
     lengths.add(size)
     bytes+=size
     longest=Math.max(longest,size)
@@ -205,7 +303,10 @@ function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
         if(!file) continue
         check(size===file.size,'sink_length')
         pending.delete(hash)
-        for(const e of group) e.first=Math.min(e.first,file.seen)
+        for(const e of group) {
+          if(e.seen===file.seen) check(e.seenUTC===file.seenUTC,'sink_utc')
+          e.first=Math.min(e.first,file.seen)
+        }
         positions+=group.length
       }
     }
@@ -223,7 +324,7 @@ function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
 // The hosted coordinator keeps each original compressed object next to SQLite.
 // Authenticate raw bytes before bounded decompression. Never follow a path
 // supplied by an evidence row outside the dedicated inbox.
-function hostedArchive(dir:string,db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
+function hostedArchive(dir:string,db:DatabaseSync,r:Report,logs:Map<string,Entry[]>,clock?:Clock) {
   const inbox=join(dir,'inbox')
   check(existsSync(inbox) && lstatSync(inbox).isDirectory(),'sink_directory')
   const names=new Set(readdirSync(inbox).map(n=>'inbox/'+n))
@@ -233,11 +334,12 @@ function hostedArchive(dir:string,db:DatabaseSync,r:Report,logs:Map<string,Entry
   const hashes:string[]=[]
   let positions=0,bytes=0,charged=0,reads=0
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
-  for(const {key,hash,bytes:size,seen} of db.prepare('SELECT * FROM objects ORDER BY key').iterate()) {
+  for(const {key,hash,bytes:size,seen,seenUTC} of db.prepare('SELECT * FROM objects ORDER BY key').iterate()) {
     check(typeof key==='string' && /^inbox\/[a-z0-9-]+\.json(?:\.gz)?$/i.test(key) && names.delete(key) &&
       typeof hash==='string' && hex.test(hash) && typeof size==='number' && natural(size) && size>0 && size<=(8<<20) &&
       typeof seen==='number' && seen<=Date.parse(r.startedAt)+r.activeMs &&
       (seen>last || cuts.some(c=>Number(c.observed)<=seen && seen<=Number(c.at))),'sink_metadata')
+    clock?.take(seen,seenUTC)
     const path=join(dir,key)
     const stat=lstatSync(path)
     check(stat.isFile() && stat.size===size && bytes+size<=r.fixed.maxArchiveBytes,'sink_length')
@@ -265,6 +367,7 @@ function hostedArchive(dir:string,db:DatabaseSync,r:Report,logs:Map<string,Entry
           // The corresponding canonical row, receipt and digest chain have
           // already been reconstructed independently by journal().
           check(entry && entry.raw===raw,'sink_position')
+          if(r.fixed.version===3 && entry.seen===seen) check(entry.seenUTC===seenUTC,'sink_utc')
           entry.first=Math.min(entry.first,seen)
           positions++
         }
@@ -352,11 +455,15 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
         r.interrupted>=data.began && r.interrupted<=at && at<offerEnd &&
         (!previous || previous.target.commit===data.previous) &&
         data.accepted<=countAt(received,at) && data.offered<=countAt(submitted,at),'interruption')
+      j.clock?.expectIn(r.interrupted,at)
       fault=r.interrupted
       continue
     }
     check(event.kind==='cut' && meter,'cut_event')
     const c:Cut=data
+    const observedUTC=j.clock?.take(c.observed,data.observedUTC)??c.observed
+    j.clock?.expectIn(c.published,c.observed,r.meters.sessions?0:5)
+    j.clock?.expectIn(c.observed,at)
     if (localJournal && (data.confirmation || c.final)) {
       const proof=data.confirmation
       check(proof && Array.isArray(proof.heads) && proof.at>=c.observed && proof.at<=at,
@@ -380,13 +487,13 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
       pages+=Math.ceil((n-from)/100)
       for(let i=from;i<n;i++) {
         const e=rows[i]
-        check(e.query===c.observed,'first_visible_timestamp')
+        check(e.query===c.observed && e.queryUTC===observedUTC,'first_visible_timestamp')
         const {row}=e
         const {id,type,deleted,data,content,h:contentHash}=row
         const common={...head(row),type,id}
         docs.set(id,{...common,deleted,data,content,h:contentHash})
         for(const delta of row.rels) edges.set(id+'/'+delta.ref,{...common,...delta})
-        if(fault!==null && row.ts>=fault) advancingAfterFault++
+        if(fault!==null && (j.clock?e.sent:row.ts)>=fault) advancingAfterFault++
       }
       if(n) same(h,head(rows[n-1].row),'cut_digest')
       else {
@@ -425,6 +532,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   }
   check(previous && final && previous.began>=offerEnd && !meter && projections===count+1 &&
     count===r.cuts && audited===r.verified && fill===r.fillMs,'final_cut')
+  j.clock?.finish(lastAt)
   const m=r.meters
   if (localJournal) {
     check(confirmations>0 && m.status===(2+confirmations)*r.fixed.owners &&
@@ -625,7 +733,7 @@ async function verify(db:DatabaseSync,r:Report,source:string,dir:string) {
   const {start}=single(db,'offer')
   check(near(start,Date.parse(r.startedAt)+r.warmupMs),'start_clock')
   const j=journal(db,r,start)
-  const sink=hosted?hostedArchive(dir,db,r,j.logs):archive(db,r,j.logs)
+  const sink=hosted?hostedArchive(dir,db,r,j.logs,j.clock):archive(db,r,j.logs,j.clock)
   const v=verifyCuts(db,r,start,j)
   checks(r,v)
   const rebuilt=await replay(r,j,v.final)
@@ -637,6 +745,8 @@ async function verify(db:DatabaseSync,r:Report,source:string,dir:string) {
     fillMs:r.fillMs,drainMs:r.drainMs,warmupMs:r.warmupMs,offerMs:r.offerMs,verificationMs:r.verificationMs,
     observedVerifiedPerSecond:r.observedVerifiedPerSecond,backlogStable:r.backlogStable,
     maxClockSkewLowerBoundMs:r.meters.maxClockSkewLowerBoundMs,maxClockDriftMs:r.meters.maxClockDriftMs,
+    ...(j.clock && {clock:fixed.clock,clockSamples:j.clock.count,maxEpochDriftMs:j.clock.epoch,
+      maxAdjacentDriftMs:j.clock.adjacent,maxSpanDriftMs:j.span}),
     sqlComplete:r.sql.complete,denials:r.http.denials,sessionCuts:r.meters.sessions??0,
     cuts:r.cuts,...cuts,sink,replay:rebuilt}
 }
