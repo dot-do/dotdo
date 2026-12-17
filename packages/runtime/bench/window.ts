@@ -18,7 +18,7 @@ const {values}=parseArgs({options:{
   intake:{type:'string',default:'checkpoint'},projectors:{type:'string',default:'1'},
   owners:{type:'string',default:'1'},interval:{type:'string',default:'1000'},
   shards:{type:'string',default:'16'},session:{type:'boolean',default:false},
-  receipt:{type:'boolean',default:false},journal:{type:'boolean',default:false},overlap:{type:'boolean',default:false},
+  frozen:{type:'string'},receipt:{type:'boolean',default:false},journal:{type:'boolean',default:false},overlap:{type:'boolean',default:false},
   campaign:{type:'string',default:'local-20261217-window1'}
 }})
 const rate=Number(values.rate),seconds=Number(values.seconds)
@@ -49,7 +49,8 @@ const token=crypto.randomUUID()
 const space:Space={tenant:'synthetic',env:'local',ns:'bench.example/test',branch:'main',variant:'control',
   order:owners===1?'strict':'vector',owners:Array.from({length:owners},(_,i)=>'writer-'+i)}
 const auth={actor:'writer',session:'window',hash:sha256(token),scopes:[space],write:true,operate:true}
-const source=await bundleWorker(true)
+const source=values.frozen ? readFileSync(0,'utf8') : await bundleWorker(true)
+if(values.frozen) assert.equal(sha256(source),values.frozen,'changed bundle')
 const git=(path:string)=>{
   const root=resolve(import.meta.dirname,path)
   const revision=existsSync(join(root,'.git')) ?
