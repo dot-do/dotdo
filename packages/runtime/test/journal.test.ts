@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {mkdtemp,rm,readdir,rename} from 'node:fs/promises'
+import {mkdtemp,rm,readdir,rename,readFile,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {sha256} from 'digital-objects/durable-contract'
+import {sha256,sealVersion,canonical} from 'digital-objects/durable-contract'
 import {connect} from '../src/client.ts'
 import {validateDefinition} from '../src/definition.ts'
 import {local} from '../src/local.ts'
@@ -78,4 +78,70 @@ for (const intake of ['scan','checkpoint'] as const) test(intake+' journal proje
   await assert.rejects(client.sync(scope,{repair:false}),/missing sink/)
   await rename(join(dir,'absent'),file)
   await client.sync(scope,{repair:false})
+})
+
+test('a managed roll must not stall a new journal cut or acknowledge unpublished sink bytes',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'dotdo-joint-'))
+  const token=crypto.randomUUID()
+  const config=validateDefinition({expires:Date.now()+120000,spaces:[scope],transport:'journal',intake:'checkpoint',
+    principals:[{actor:'writer',session:'joint',hash:sha256(token),scopes:[scope],operate:true,write:true}]})
+  const dev=await local(dir,config,0,true)
+  t.after(async()=>{await dev.close();await rm(dir,{recursive:true,force:true})})
+  const client=connect(dev.url,token)
+  const owner=client.owner(scope,scope.owners[0])
+  const store=join(dir,'archive')
+  const write=(i:number)=>owner.mutate({type:'Book',id:String(i),key:'book'+i,act:'book'+i,event:'save',
+    step:0,data:JSON.stringify({chapter:i})})
+  const first=await write(1)
+  await client.sync(scope)
+  const known=new Set(await readdir(store))
+  const next=await write(2)
+  // Flush without publishing the second row. Withhold only its artifact.
+  await assert.rejects(client.sync(scope,{failBeforeHead:true}),/injected/)
+  const absent=(await readdir(store)).filter(f=>!known.has(f)&&f.endsWith('.ndjson'))
+  assert.equal(absent.length,1)
+  const file=join(store,absent[0])
+  await rename(file,join(dir,'out'))
+  const last=await write(3)
+  const options={managed:true,repair:false,compact:true}
+  await assert.rejects(client.advance(scope,{...options,failBeforeHead:true}),/injected/)
+  assert.equal((await owner.status()).published.digest,first.digest)
+  const {pin,meter}=await client.advance(scope,options)
+  assert.equal(pin.heads[0].digest,last.digest)
+  assert.equal(meter.source.accepted,2)
+  const debt=await owner.status()
+  assert.equal(debt.audited.digest,first.digest)
+  assert.equal(debt.published.digest,last.digest)
+  assert.equal(debt.pending,2)
+  await assert.rejects(client.sync(scope,{repair:false}),/missing sink/)
+  assert.equal((await client.query([scope],{kind:'point',type:'Book',id:'2'},{atLeast:[next]})).rows.length,1)
+  await rename(join(dir,'out'),file)
+  const done=await client.advance(scope,options)
+  assert.equal(done.meter.source.accepted,0)
+  assert.equal((await owner.status()).pending,0)
+
+  // Substitute a self-consistent managed row for a real journal change,
+  // with a missing tail so a comparison only at the final head cannot help.
+  const prior=new Set(await readdir(store))
+  await write(4)
+  await assert.rejects(client.sync(scope,{failBeforeHead:true}),/injected/)
+  const fourth=(await readdir(store)).find(f=>!prior.has(f)&&f.endsWith('.ndjson'))!
+  const {digest,h,schema,...fields}=JSON.parse(await readFile(join(store,fourth),'utf8'))
+  const forged=canonical(sealVersion({...fields,data:'{"chapter":400}'}))+'\n'
+  await rename(join(store,fourth),join(dir,'fourth'))
+  const key=join(store,sha256(forged)+'.ndjson')
+  await writeFile(key,forged,{flag:'wx'})
+  const beforeLast=new Set(await readdir(store))
+  await write(5)
+  await assert.rejects(client.sync(scope,{failBeforeHead:true}),/conflicting|digest chain/)
+  const fifth=(await readdir(store)).find(f=>!beforeLast.has(f)&&f.endsWith('.ndjson'))!
+  await rename(join(store,fifth),join(dir,'fifth'))
+  await assert.rejects(client.advance(scope,options),/conflicting replay/)
+  assert.equal((await owner.status()).published.digest,last.digest)
+  assert.equal((await owner.status()).pending,2)
+  await rm(key)
+  await rename(join(dir,'fourth'),join(store,fourth))
+  await rename(join(dir,'fifth'),join(store,fifth))
+  assert.equal((await client.advance(scope,options)).meter.source.accepted,2)
+  assert.equal((await owner.status()).pending,0)
 })
