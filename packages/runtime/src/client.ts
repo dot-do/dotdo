@@ -41,6 +41,8 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
     query: (scopes: Scope[], query: Query, options: ReadOptions = {}) => call<Answer>('query',{scopes,query,options}),
     setReadPin: (scope: Scope, kind: Query['kind'], commit: string|null, expected: string|null) =>
       call<{kind:string,commit:string|null}>('read-pin',{scope,kind,commit,expected}),
+    telemetry: (scope:Scope,owner:string,egress=false) =>
+      call<import('./telemetry-model.ts').Snapshot>('telemetry',{scope,owner,egress}),
     inventory: (scope: Scope) => call<unknown[]>('inventory',{scope}),
     owner(scope: Scope, owner: string) {
       const run = <T>(op: string, args = {}) => call<T>(op, {scope, owner, ...args})

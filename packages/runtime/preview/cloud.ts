@@ -302,6 +302,7 @@ class Trial {
         ...(definition.projectors ? [{name:'PROJECTORS',type:'durable_object_namespace',class_name:'Projector'}] : []),
         {name:'DEFINITION',type:'json',json:definition},
         {name:'FAULT_TEST',type:'plain_text',text:'preview'},
+        {name:'COLO_URL',type:'plain_text',text:'https://workers.cloudflare.com/cf.json'},
         {name:'TRIAL_ID',type:'plain_text',text:this.name},
       ],
     }

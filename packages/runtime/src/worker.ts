@@ -5,6 +5,7 @@ import type {ProjectionMeter} from './projection/model.ts'
 import {Projection} from './projection/index.ts'
 import {sha256, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, writer, type Definition} from './definition.ts'
+import {sampleTelemetry,probeEgress} from './telemetry.ts'
 import {restore} from './restore.ts'
 import {Registry,registry,resolveOwner,assertWritable} from './registry.ts'
 export {Registry}
@@ -14,12 +15,17 @@ export interface Env {
   OWNERS: DurableObjectNamespace<Owner>
   INDEX: R2Bucket
   DEFINITION: Definition
+  COLO_URL?: string
   FAULT_TEST?: string
   ARCHIVE?: Fetcher
   STREAM?: {send(batch:{payload:string}[]):Promise<void>}
 }
 
 export class Owner extends DurableOwner<Env> {
+  async sample(route:Route,egress=false) {
+    const sample=await this.telemetry(route)
+    return {...sample,egress:egress ? await probeEgress(this.env.COLO_URL) : null}
+  }
   protected override async authorize(route: Route) {
     if (Date.now() >= this.env.DEFINITION.expires) throw Error('expired')
     await registry(this.env).verify(route)
@@ -39,8 +45,22 @@ async function serve(req: Request, env:Env) {
   const who = def.principals.find(p=>p.hash===hash)
   if (!who || !(Date.now()<def.expires)) throw Error('forbidden')
   const op = new URL(req.url).pathname
-  const text = await req.text()
-  if (text.length>512*1024) throw Error('too_large')
+  const checkExpiry=()=>{ if (!(Date.now()<def.expires)) throw Error('forbidden') }
+  const reader=req.body?.getReader()
+  if (!reader) throw Error('invalid_request')
+  const decoder=new TextDecoder('utf-8',{fatal:true})
+  let text='',bytes=0
+  for (;;) {
+    const {done,value}=await reader.read()
+    checkExpiry()
+    if (done) break
+    if ((bytes+=value.length)>512*1024) {
+      void reader.cancel()
+      throw Error('too_large')
+    }
+    text+=decoder.decode(value,{stream:true})
+  }
+  text+=decoder.decode()
   const b = JSON.parse(text)
   if (op==='/v1/query') {
     if (!Array.isArray(b.scopes) || !b.scopes.length) throw Error('forbidden')
@@ -59,9 +79,16 @@ async function serve(req: Request, env:Env) {
         throw Error('unavailable: incomplete roster')
     }
     await registry(env).verifyRead(answer.pins,b.options?.asOf!==undefined)
+    checkExpiry()
     return answer
   }
   const space = allowed(def,who,b.scope)
+  if (op==='/v1/telemetry') {
+    if (!who.operate) throw Error('forbidden')
+    const report=await sampleTelemetry(env,space,b.owner,req.cf?.colo,b.egress===true,who)
+    checkExpiry()
+    return report
+  }
   if (op==='/v1/restore') {
     if (!who.write || !who.operate || (b.input?.stopAfter && env.FAULT_TEST!=='local')) throw Error('forbidden')
     return restore(env,space,b.input)
@@ -69,6 +96,7 @@ async function serve(req: Request, env:Env) {
   if (op==='/v1/read-pin') {
     if (!who.operate) throw Error('forbidden')
     if (b.commit!==null) await new Projection(env.INDEX).pin(space,b.commit)
+    checkExpiry()
     return registry(env).setReadPin(space,b.kind,b.commit,b.expected)
   }
   if (op==='/v1/sync') {
@@ -120,7 +148,9 @@ export default {
   },
   async fetch(req: Request, env:Env) {
     try {
-      return Response.json(await serve(req,env),{headers:{'cache-control':'no-store'}})
+      const result=await serve(req,env)
+      if (!(Date.now()<env.DEFINITION.expires)) throw Error('forbidden')
+      return Response.json(result,{headers:{'cache-control':'no-store'}})
     } catch (e) {
       const message = e instanceof Error ? e.message : ''
       const diagnostic = env.FAULT_TEST==='preview' && !!req.headers.get('authorization') &&
