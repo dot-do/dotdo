@@ -20,7 +20,7 @@ hooks.deregister()
 function mock(t:TestContext,endurance=false) {
   const trace={
     failures:[] as number[], calls:0, created:'2026-12-17T15:00:00.000Z', bulk:[] as string[][], partial:false, malformed:false, wrongAck:false,
-    rejectBucket:false,active:()=>!!(worker || jobs.size || queues.size || consumer || cron || notice),
+    staleConsumerReads:0,consumerRemovals:0,rejectBucket:false,active:()=>!!(worker || jobs.size || queues.size || consumer || cron || notice),
     state:()=>({consumer,cron,notice,bucket,worker})
   }
   const id = (n:number) => String(n).padStart(32,'0')
@@ -148,7 +148,11 @@ function mock(t:TestContext,endurance=false) {
         assert.equal(body.dead_letter_queue,bucket+'-dlq')
         assert(!consumer)
         consumer=true
-      } else if (method==='DELETE') { assert(consumer); consumer=false }
+      } else if (method==='DELETE') { assert(consumer); consumer=false; trace.consumerRemovals++ }
+      if (method==='GET' && !consumer && trace.staleConsumerReads>0) {
+        trace.staleConsumerReads--
+        return ok([{consumer_id:id(99),type:'worker',script:bucket}])
+      }
       return ok(consumer ? [{consumer_id:id(99),type:'worker',script:bucket}] : [])
     }
     if (path.startsWith('/event_notifications/')) {
@@ -201,7 +205,10 @@ test('isolated preview handles pause, replay and callback failure with verified 
       assert(!trace.state().consumer && !trace.state().cron && trace.state().notice)
       await ctx.start()
       assert(trace.state().consumer && trace.state().cron)
+      trace.staleConsumerReads=2
       await ctx.stop()
+      assert.equal(trace.consumerRemovals,1)
+      assert.equal(trace.staleConsumerReads,0)
       assert(!trace.state().consumer && !trace.state().cron)
       const key='inbox/synthetic.json.gz'
       const bytes=gzipSync('example')

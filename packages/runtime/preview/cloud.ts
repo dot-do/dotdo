@@ -468,12 +468,20 @@ class Trial {
       if (current) {
         const path = '/queues/'+current.queue_id+'/consumers'
         const consumers = await this.api<Consumer[]>(path)
-        for (const c of consumers) {
-          guard(c.type==='worker' && (c.script ?? c.script_name)===this.name &&
-            (!c.script_name || c.script_name===this.name) && hexID.test(c.consumer_id),'unrelated consumer')
-          await this.api(path+'/'+c.consumer_id,'DELETE')
+        const owned=(c:Consumer)=>c.type==='worker' && (c.script ?? c.script_name)===this.name &&
+          (!c.script_name || c.script_name===this.name) && hexID.test(c.consumer_id)
+        const removed=new Set(consumers.map(c=>c.consumer_id))
+        guard(removed.size===consumers.length && consumers.every(owned),'unrelated consumer')
+        for (const id of removed) await this.api(path+'/'+id,'DELETE')
+        // A successful detach can remain briefly visible. Only poll the
+        // exact deleted identities, never delete a new attachment here.
+        for (let retry=0;;retry++) {
+          const listed=await this.api<Consumer[]>(path)
+          if (!listed.length) break
+          guard(listed.every(c=>owned(c) && removed.has(c.consumer_id)),'unrelated consumer')
+          guard(retry<4,'attached consumer remains')
+          await delay(250*2**retry)
         }
-        guard(!(await this.api<Consumer[]>(path)).length,'attached consumer remains')
       }
       this.state.cleanup.consumer = true
     }
