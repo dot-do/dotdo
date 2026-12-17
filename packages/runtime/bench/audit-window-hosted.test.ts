@@ -24,12 +24,16 @@ test('only hour-long admissions cover 400 authenticated sink objects',()=>{
 // Deterministic hosted timeline with real Parquet, private compressed rolls,
 // one failed drain, overlapping retransmission and a terminal late duplicate.
 // No deployment, service credentials, external network or wall-clock waits.
-async function fixture(dir:string,variant:'compact'|'control') {
+async function fixture(dir:string,variant:'compact'|'control',every=false) {
   const start=1700000001000
   const id='hosted-'+variant+'-120-'+(start-2000)
   const campaignId='offline-private'
-  const revision={dotdo:'a'.repeat(40),primitives:'b'.repeat(40),driver:digest('driver'),runner:digest('runner'),
+  const revision={dotdo:'a'.repeat(40),primitives:'b'.repeat(40),driver:digest('driver'),runner:every?digest('runner'):
+      '26186dbc835ae7802465533a36a4470852fa89bec2f04f9a12b20e444108f455',
     sustained:digest('sustained'),bundle:digest('bundle')}
+  if (every) Object.assign(revision,{cadence:'every-eligible-v1',frontiers:digest('frontiers'),
+    checker:digest('checker'),wire:digest('wire'),cadenceSha256:digest(JSON.stringify(['every-eligible-v1',
+      revision.runner,digest('frontiers'),revision.bundle,digest('wire'),digest('checker')]))})
   const scope={tenant:'synthetic',env:'preview',ns:'window.bench.example',branch:'main',variant:'control'}
   const owner='writer-0'
   const space={...scope,order:'strict' as const,owners:[owner]}
@@ -162,7 +166,7 @@ async function fixture(dir:string,variant:'compact'|'control') {
       meters.archiveLists+meters.archiveReads
     const http={requests:meters.calls-meters.archiveLists-meters.archiveReads+2+3,mutations:133,bytes:180000,
       queryReads:meters.queryReads,queryBytes:meters.queryBytes,retries:3,mutationRetries:1,transportErrors:3,
-      denials:2,applicationErrors:2,managedPolls:compactArm?3:0}
+      denials:2,applicationErrors:2,managedPolls:compactArm?(every?7:3):0}
     const report={id,campaignId,variant,revision,startedAt:new Date(start-1000).toISOString(),fixed,
       workloadHash:digest(JSON.stringify(fixed)),transport:'pipeline',rate:1,seconds:120,windowSeconds:120,
       planned:120,offered:120,accepted:120,committed:120,audited:120,sinkVerified:120,queryable:120,verified:120,
@@ -275,6 +279,20 @@ async function timed(dir:string,scratch:string,profile:Profile,tamper='') {
   await writeFile(join(scratch,'result.json'),JSON.stringify({...proof,sha256:digest(data),evidenceBytes:data.length}))
   return auditWindow(scratch)
 }
+
+test('all eligible managed overrides are distinguished from legacy follow-up polls',async t=>{
+  for(const arm of ['compact','control'] as const) {
+    const dir=await mkdtemp(join(tmpdir(),'audit-every-'))
+    t.after(()=>rm(dir,{recursive:true,force:true}))
+    const sample=await fixture(dir,arm,true)
+    const result=await auditWindow(dir)
+    assert(result.status==='verified' && result.cadenceSha256,JSON.stringify(result))
+    const http={...sample.http,managedPolls:arm==='control'?1:3}
+    await writeFile(join(dir,'result.json'),JSON.stringify({...sample,http}))
+    const rejected=await auditWindow(dir)
+    assert(rejected.status==='invalid' && rejected.problem==='transport_counters',JSON.stringify(rejected))
+  }
+})
 
 test('hosted control and compact reconcile raw rolls, transport retries, denials and pinned cuts',async t=>{
   for(const variant of ['compact','control'] as const) {

@@ -50,6 +50,26 @@ function summary(values:number[]) {
 }
 const head=({tenant,env,ns,branch,variant,owner,obj,seq,digest,epoch,gen}:Head):Head=>
   ({tenant,env,ns,branch,variant,owner,obj,seq,digest,epoch,gen})
+// H1–H6 sent the managed override on the next ordinary poll after
+// observing new sink bytes. Keep those published runner hashes replayable.
+const legacyHosted=new Set([
+  '91ffbf6c15c13dba4259ffc8488eee1b84e88347aadbcf1b6b532bbc05c00b0f',
+  '1a7e9238a0ba5ebd9b09c5b3dd77b693928f6f56d7ef20bdc00600902feda3bc',
+  '26186dbc835ae7802465533a36a4470852fa89bec2f04f9a12b20e444108f455'
+])
+function hostedCadence(report:Report) {
+  const r=report.revision
+  check(typeof r==='object','hosted_revision')
+  const {runner,cadence,cadenceSha256,frontiers,bundle,wire,checker}=r
+  if(legacyHosted.has(runner)) {
+    check(cadence===undefined && cadenceSha256===undefined,'legacy_protocol')
+    return undefined
+  }
+  check(cadence==='every-eligible-v1' && [runner,frontiers,bundle,wire,checker].every(v=>hex.test(v)) &&
+    cadenceSha256===hash([cadence,runner,frontiers,bundle,wire,checker]),'hosted_protocol')
+  return cadenceSha256
+}
+
 function workload(report:Report) {
   const f=report.fixed
   const hosted=f.format==='pipeline'
@@ -416,6 +436,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   let final=false,lastAt=start,fill:number|null=null,previous:Cut|undefined
   let meter:ProjectionMeter|undefined,projectionAt=0
   let bytes=0,reads=0
+  const every=r.fixed.format==='pipeline' && r.variant==='compact' && !!hostedCadence(r)
   let managedDue=false,managedPolls=0,repairAttempts=0
   const localJournal=r.fixed.format==='local' && r.variant.split('-').includes('journal')
   let confirmations=0,lastConfirmed=start,maxDelay=0
@@ -443,13 +464,14 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
       continue
     }
     check(!final && data.began>=lastAt && data.began<=at,'event_order')
-    // An advance following new sink bytes uses the managed path once.
+    // Every eligible advance is managed in the new protocol.
+    // Legacy windows request it once on observing new sink bytes.
     // Interrupted advances and final syncs bypass the managed override.
     const repair=fault!==null && recovery===null
     const drain=event.kind!=='interruption' && data.final
     const inject=!drain && fault===null && data.began>=midpoint
     if(drain || repair) repairAttempts++
-    if(managedDue && !drain && !inject) {
+    if((every || managedDue) && !drain && !inject) {
       managedPolls++
       if(event.kind==='cut') managedDue=false
     }
@@ -724,7 +746,9 @@ async function verify(db:DatabaseSync,r:Report,source:string,dir:string) {
     ['bundle','sustained','driver'].every(k=>hex.test(revision[k])),'revision')
   workload(r)
   const hosted=fixed.format==='pipeline'
+  const cadenceSha256=hosted?hostedCadence(r):undefined
   const common={...(hosted && {http:hostedCounters(r),runnerSha256:revision.runner}),
+    ...(cadenceSha256 && {cadenceSha256}),
     evidenceSha256:sha256,resultSha256:source,evidenceBytes,workloadHash:r.workloadHash,
     bundleSha256:revision.bundle,driverSha256:revision.driver,sustainedSha256:revision.sustained,
     owners:fixed.owners,projectors:fixed.projectors,offeredRate:rate,seconds:r.seconds,planned:r.planned,
