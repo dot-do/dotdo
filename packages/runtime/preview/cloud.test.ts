@@ -112,7 +112,7 @@ test('isolated preview handles pause, replay and callback failure with verified 
         assert(!consumer)
         consumer=true
       } else if (method==='DELETE') { assert(consumer); consumer=false }
-      return ok(consumer ? [{consumer_id:id(99),type:'worker',script_name:bucket}] : [])
+      return ok(consumer ? [{consumer_id:id(99),type:'worker',script:bucket}] : [])
     }
     if (path.startsWith('/event_notifications/')) {
       if (method==='PUT') { assert.equal(body.rules[0].prefix,'inbox/'); notice=true; return ok() }

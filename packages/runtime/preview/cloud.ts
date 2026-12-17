@@ -53,7 +53,7 @@ const pipeline = '/pipelines/v1/'
 type Resource = {id:string,name:string,status?:string,http?:{enabled:boolean},config?:{bucket:string,path:string}}
 type WorkerSettings = {bindings?:{name:string,type:string,text?:string}[]}
 type Queue = {queue_id:string,queue_name:string}
-type Consumer = {consumer_id:string,script_name:string,type:string}
+type Consumer = {consumer_id:string,script_name?:string,script?:string,type:string}
 function queueId(value:string) {
   if (/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value))
     return value.replaceAll('-','').toLowerCase()
@@ -353,7 +353,8 @@ class Trial {
         const path = '/queues/'+current.queue_id+'/consumers'
         const consumers = await this.api<Consumer[]>(path)
         for (const c of consumers) {
-          guard(c.type==='worker' && c.script_name===this.name && hexID.test(c.consumer_id),'unrelated consumer')
+          guard(c.type==='worker' && (c.script ?? c.script_name)===this.name &&
+            (!c.script_name || c.script_name===this.name) && hexID.test(c.consumer_id),'unrelated consumer')
           await this.api(path+'/'+c.consumer_id,'DELETE')
         }
         guard(!(await this.api<Consumer[]>(path)).length,'attached consumer remains')
