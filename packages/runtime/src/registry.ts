@@ -3,6 +3,7 @@ import {canonical, routeKey, scopeKey, sha256, validateHead, validateRoute, type
 import {MeteredSql} from 'digital-objects/durable-worker'
 import {identity, type Space} from './definition.ts'
 import type {Env} from './worker.ts'
+import {head as position} from './projection/audit.ts'
 import type {Pin} from './projection/model.ts'
 import type {Sample} from './telemetry-model.ts'
 
@@ -20,6 +21,11 @@ export interface Recovery {
   result?: Pin
 }
 
+function maximum(current:Head|null,next:Head|null):Head|null {
+  if (current && next && current.seq===next.seq && current.digest!==next.digest) throw Error('owner_rollback')
+  return next && (!current || BigInt(next.seq)>BigInt(current.seq)) ? next : current
+}
+
 // Registry, observations and projected indexes have different trust and retention boundaries.
 // A restore cannot manufacture its own authority from the recovered owner's SQLite database.
 export class Registry extends DurableObject<Env> {
@@ -31,6 +37,7 @@ export class Registry extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS spaces(scope TEXT PRIMARY KEY, roster TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS routes(k TEXT PRIMARY KEY, route TEXT NOT NULL, name TEXT NOT NULL,
         desired TEXT NOT NULL, created INTEGER NOT NULL, audited TEXT);
+      CREATE TABLE IF NOT EXISTS floors(k TEXT, epoch INTEGER, committed TEXT, published TEXT, PRIMARY KEY(k,epoch)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS read_flags(scope TEXT, kind TEXT, pin TEXT, PRIMARY KEY(scope,kind));
       CREATE TABLE IF NOT EXISTS recoveries(id TEXT PRIMARY KEY, scope TEXT NOT NULL, active INTEGER NOT NULL, record TEXT NOT NULL);
       CREATE UNIQUE INDEX IF NOT EXISTS restoring ON recoveries(scope) WHERE active=0;
@@ -62,10 +69,21 @@ export class Registry extends DurableObject<Env> {
   // Recheck every scope after file reads. A restore can start while a
   // default query is in flight. A prepared generation stays unobservable
   // through explicit pins until the independent activation checks succeed.
-  verifyRead(pins:Pin[],historical:boolean) {
-    for (const {scope,heads} of pins) {
+  verifyRead(pins:Pin[],historical:boolean,kind?:string) {
+    for (const {scope,heads,commit} of pins) {
       if (!historical) {
         this.gate(scope)
+        if (!kind) throw Error('invalid_query_kind')
+        const override=this.readPins([scope],kind)[0]
+        if (override) {
+          if (override!==commit) throw Error('unavailable: rollback changed')
+          continue
+        }
+        for (const h of heads) {
+          const {published}=this.authority(h)
+          if (!published || published.seq!==h.seq || published.digest!==h.digest)
+            throw Error('unavailable: stale projection')
+        }
         continue
       }
       const pending=this.#sql.exec<{record:string}>(
@@ -77,7 +95,7 @@ export class Registry extends DurableObject<Env> {
   }
   writable(route:Route) {
     this.gate(route)
-    this.verify(route)
+    return this.verify(route)
   }
   authorizePublish(space:Space, heads:Head[], restoreId?:string) {
     this.gate(space,restoreId)
@@ -107,13 +125,45 @@ export class Registry extends DurableObject<Env> {
       return initial
     })
   }
-  verify(route: Route) {
-    const entry = this.lookup(this.key(route))
-    if (!entry || routeKey(JSON.parse(entry))!==routeKey(route)) throw Error('fenced')
-    return true
+  private authority(route:Route) {
+    const key=this.key(route)
+    const entry=this.#sql.exec<{route:string,audited:string|null,committed:string|null,published:string|null}>(
+      'SELECT route,audited,committed,published FROM routes LEFT JOIN floors ON routes.k=floors.k AND floors.epoch=? WHERE routes.k=?',
+      route.epoch,key).toArray()[0]
+    if (!entry || routeKey(JSON.parse(entry.route))!==routeKey(route)) throw Error('fenced')
+    // An older installation may have only the last sink audit. Never lower
+    // the floor by migrating the registry or replaying an older receipt.
+    const audited:Head|null=entry.audited && JSON.parse(entry.audited)
+    const published=maximum(audited,entry.published && JSON.parse(entry.published))
+    const committed=maximum(published,entry.committed && JSON.parse(entry.committed))
+    if (committed && routeKey(committed)!==routeKey(route)) throw Error('fenced')
+    return {committed,published}
   }
-  observe(route: Route, seen: number, colo: string, audited?: Head) {
-    this.verify(route)
+  verify(route:Route) { return this.authority(route).committed }
+  // Record the complete published vector in one transaction before a new
+  // default pin is served. Old immutable cuts remain addressable explicitly.
+  recordPublished(space:Space,pin:Pin,restoreId?:string) {
+    this.ctx.storage.transactionSync(()=>{
+      this.gate(space,restoreId)
+      for (const h of pin.heads) {
+        const {published}=this.authority(h)
+        if (published && maximum(published,h)===published) continue
+        this.#sql.exec('INSERT INTO floors(k,epoch,published) VALUES(?,?,?) ON CONFLICT(k,epoch) DO UPDATE SET published=excluded.published',
+          this.key(h),h.epoch,canonical(position(h)))
+      }
+    })
+  }
+  observe(route: Route, seen: number, colo: string, audited?: Head, receipt?:Head, base?:Head|null):Head|null {
+    const floor=this.verify(route)
+    if (receipt) {
+      validateHead(receipt)
+      if (routeKey(receipt)!==routeKey(route)) throw Error('fenced')
+      if (floor && (floor.seq!==base?.seq || floor.digest!==base.digest)) return floor
+      if (!floor && base) throw Error('owner_rollback')
+      if (maximum(floor,receipt)!==floor) this.#sql.exec(
+        'INSERT INTO floors(k,epoch,committed) VALUES(?,?,?) ON CONFLICT(k,epoch) DO UPDATE SET committed=excluded.committed',
+        this.key(route),route.epoch,canonical(position(receipt)))
+    }
     if (audited) {
       validateHead(audited)
       if (routeKey(audited)!==routeKey(route)) throw Error('fenced')
@@ -128,6 +178,7 @@ export class Registry extends DurableObject<Env> {
         sql.exec('UPDATE routes SET audited=? WHERE k=?',canonical(audited),key)
       }
     }
+    return null
   }
   /** Only the operator gateway supplies samples over a private binding.
    * No sample is an authority grant or a proof of consumer progress. */
@@ -183,7 +234,7 @@ export class Registry extends DurableObject<Env> {
     })
     return {kind,commit}
   }
-  readPins(spaces: Space[],kind:string) {
+  readPins(spaces: Scope[],kind:string) {
     return spaces.map(space=>this.#sql.exec<{pin:string|null}>(
       'SELECT pin FROM read_flags WHERE scope=? AND kind=?',scopeKey(space),kind).toArray()[0]?.pin ?? null)
   }
@@ -300,7 +351,8 @@ export class Registry extends DurableObject<Env> {
       const observations = sql.exec('SELECT * FROM observations WHERE k=? ORDER BY seen DESC LIMIT 100',key).toArray()
       const retired = sql.exec<{record:string}>('SELECT record FROM retired WHERE k=? ORDER BY epoch',key)
         .toArray().map(r=>JSON.parse(r.record))
-      return {...record,owner,active:!pending,retired,...(pending && {restore:JSON.parse(pending.record)}),
+      const floors=this.authority(route)
+      return {...record,owner,active:!pending,committedFloor:floors.committed,publishedFloor:floors.published,retired,...(pending && {restore:JSON.parse(pending.record)}),
         route,runtime:'workerd',binding:'OWNERS',requested,jurisdiction:null,serviceLocation:null,
         telemetry:active[0]??null,telemetryHistory,latestEgress,egressHistory,
         audited:record.audited ? JSON.parse(String(record.audited)):null,observations}
@@ -311,7 +363,7 @@ export function registry(env:Env) {
   return env.REGISTRY.getByName('dotdo-routes-v1')
 }
 export async function assertWritable(env:Env, route:Route) {
-  await registry(env).writable(route)
+  return registry(env).writable(route)
 }
 export async function resolveOwner(env:Env, space:Space, owner:string, restoreId?:string) {
   const route = await registry(env).resolve(space,owner,restoreId)

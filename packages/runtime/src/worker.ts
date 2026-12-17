@@ -4,7 +4,7 @@ import type {Projector} from './projection/distributed.ts'
 import type {ProjectionMeter} from './projection/model.ts'
 import {querySession} from './projection/session.ts'
 import {Projection} from './projection/index.ts'
-import {sha256, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
+import {sha256, type Head, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, writer, type Definition} from './definition.ts'
 import {sampleTelemetry,probeEgress} from './telemetry.ts'
 import {restore} from './restore.ts'
@@ -30,7 +30,14 @@ export class Owner extends DurableOwner<Env> {
   }
   protected override async authorize(route: Route) {
     if (Date.now() >= this.env.DEFINITION.expires) throw Error('expired')
-    await registry(this.env).verify(route)
+    const floor=await registry(this.env).verify(route)
+    this.checkCommittedFloor(route,floor)
+  }
+  // A competing gateway may have raised the registry floor while a receipt
+  // was in flight. Verify both positions on the current physical journal.
+  confirm(route:Route,observed:Head,candidate:Head) {
+    this.checkCommittedFloor(route,observed)
+    this.checkCommittedFloor(route,candidate)
   }
   protected override beforeCommit(row: Version) {
     if (this.env.FAULT_TEST && row.event==='test-abort') throw Error('injected_rollback')
@@ -80,13 +87,15 @@ async function serve(req: Request, env:Env) {
       const pins = await registry(env).readPins(spaces,b.query.kind)
       if (pins.some(Boolean)) asOf=await Promise.all(pins.map(async (p,i)=>p ?? (await projection.pin(spaces[i])).commit))
     }
-    const answer = await projection.query(spaces,b.query,{asOf,atLeast})
+    const maxBytes=b.options?.maxBytes
+    if (maxBytes!==undefined && (!Number.isSafeInteger(maxBytes) || maxBytes<=0 || maxBytes>(32<<20))) throw Error('invalid_read_budget')
+    const answer = await projection.query(spaces,b.query,{asOf,atLeast,maxBytes})
     for (const [i,pin] of answer.pins.entries()) {
       const owners = new Set(pin.heads.map(h=>h.owner))
       if (owners.size!==spaces[i].owners.length || spaces[i].owners.some((o:string)=>!owners.has(o)))
         throw Error('unavailable: incomplete roster')
     }
-    await registry(env).verifyRead(answer.pins,b.options?.asOf!==undefined)
+    await registry(env).verifyRead(answer.pins,b.options?.asOf!==undefined,b.query.kind)
     checkExpiry()
     return answer
   }
@@ -117,6 +126,22 @@ async function serve(req: Request, env:Env) {
   }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
   const {route,stub} = await resolveOwner(env,space,b.owner)
+  async function confirm(candidate:Head,base:Head|null) {
+    const controller=registry(env)
+    const colo='ingress:'+(req.cf?.colo||'unknown')
+    for (let attempt=0;attempt<8;attempt++) {
+      const changed=await controller.observe(route,Date.now(),colo,undefined,candidate,base)
+      if (!changed) return
+      await stub.confirm(route,changed,candidate)
+      if (BigInt(changed.seq)>=BigInt(candidate.seq)) {
+        await controller.observe(route,Date.now(),colo)
+        return
+      }
+      base=changed
+    }
+    throw Error('unavailable: retry receipt')
+  }
+  if ((op==='/v1/get'||op==='/v1/links') && writer(space,b.type,b.id)!==route.owner) throw Error('wrong_owner')
   switch (op) {
     case '/v1/batch': {
       if (!who.write || !def.batch) throw Error('forbidden')
@@ -127,9 +152,10 @@ async function serve(req: Request, env:Env) {
         if (input.expectedHead && input.expectedHead.gen!==route.gen) throw Error('stale_generation')
         return {...input,actor:who.actor,session:who.session}
       })
-      await assertWritable(env,route)
+      const base=await assertWritable(env,route)
       const receipts=await stub.mutateBatch(route,commands,b.generation)
-      await registry(env).observe(route,Date.now(),'ingress:'+(req.cf?.colo||'unknown'))
+      const highest=receipts.reduce((a,b)=>BigInt(b.seq)>BigInt(a.seq)?b:a)
+      await confirm(highest,base)
       return receipts
     }
     case '/v1/mutate': {
@@ -137,10 +163,10 @@ async function serve(req: Request, env:Env) {
       const cmd = {...b.command,actor:who.actor,session:who.session}
       if (writer(space,cmd.type,cmd.id)!==route.owner) throw Error('wrong_owner')
       if ((b.generation ?? cmd.expectedHead?.gen ?? 1)!==route.gen) throw Error('stale_generation')
-      await assertWritable(env,route)
+      const base=await assertWritable(env,route)
       const receipt = await stub.mutate(route,cmd)
       // This sample is the ingress colo. Do not infer physical DO placement from it.
-      await registry(env).observe(route,Date.now(),'ingress:' + (req.cf?.colo || 'unknown'))
+      await confirm(receipt,base)
       return receipt
     }
     case '/v1/get': return stub.get(route,b.type,b.id)

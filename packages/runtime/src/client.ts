@@ -22,7 +22,10 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
   async function call<T>(op: string, body: object): Promise<T> {
     const response = await send(new URL('/v1/' + op, url), {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000), headers: {authorization: 'Bearer ' + token, 'content-type':'application/json'},
-      body: JSON.stringify(body)
+      body: JSON.stringify(body,(_key,value:unknown)=>{
+        if (typeof value==='number' && !Number.isFinite(value)) throw Error('invalid_number')
+        return value
+      })
     })
     if (!response.ok) {
       if (response.headers.get('content-type')?.startsWith('text/html')) {

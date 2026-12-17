@@ -204,6 +204,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
   }
   const projection=new Projection(env.INDEX,{projectors:pool,onProjection,parallelReads:env.DEFINITION.parallelReads})
   const pin = await projection.publish(identity(space),heads,accepted,options)
+  await registry(env).recordPublished(space,pin,restoreId)
   if (scan) await scan.save(pin)
   // Idempotent, monotone acks. A failed RPC is repaired by the next sync.
   for (let i=0;i<sources.length;i+=8) {
