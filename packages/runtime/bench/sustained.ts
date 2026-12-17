@@ -9,7 +9,7 @@ import type { Head, Version } from 'digital-objects/durable-contract'
 import { identity, writer } from '../src/definition.ts'
 import { Projection, type Doc, type Edge, type Pin, type Query } from '../src/projection/index.ts'
 import { wireText } from '../test/oracle/history.ts'
-import { checkReceipt, command, digest, evidence, expected, keys, probes, reason, workload, type Trial } from './driver.ts'
+import { checkReceipt, command, digest, evidence, expected, keys, notices, probes, reason, segmentRows, workload, type Trial } from './driver.ts'
 
 type Publication = {compact:boolean,reverse:boolean,repair:boolean,failBeforeHead?:boolean}
 export interface Sustained extends Omit<Trial,'archive'|'sync'|'maxOffered'> {
@@ -58,6 +58,7 @@ function specification(t:Sustained) {
   assert(Number.isSafeInteger(maxCalls) && maxCalls>=count && maxCalls<=20_000_000,'call budget')
   for (const b of [maxEvidenceBytes,maxArchiveBytes]) assert(Number.isSafeInteger(b) &&
     b>=1<<20 && b<=32*1024**3,'byte budget')
+  assert(!t.readSegment || base.format==='pipeline','segment notices require pipeline input')
   assert(base.format==='local' || (base.format==='pipeline' && typeof t.guard==='function'),'hosted guard')
   const {maxCuts:_,...common}=base
   return {...common,version:2,intervalMs,maxOffered:limit,maxCalls,maxArchiveBytes,maxEvidenceBytes,
@@ -197,7 +198,7 @@ export async function runTrial(t:Sustained) {
     delays.enable()
     const meters={calls:0,attempts:0,retries:0,historyPages:0,status:0,query:0,queryReads:0,queryBytes:0,
       metadataBytes:0,footerBytes:0,polls:0,compactions:0,repairAttempts:0,waits:0,missedTicks:0,
-      archiveLists:0,archiveReads:0,archiveBytes:0,duplicates:0,observerMs:0,observerMisses:0,
+      archiveLists:0,archiveReads:0,archiveBytes:0,segmentReads:0,segmentReadBytes:0,duplicates:0,observerMs:0,observerMisses:0,
       maxClockDriftMs:0,maxSchedulingLagMs:0,maxQueuedMs:0,maxInFlight:0,maxOutstanding:0,
       maxPending:0,maxReverseTail:0,lastReverseTail:0,peakRssBytes:0,maxClockSkewLowerBoundMs:0}
     const log=db.prepare('INSERT INTO events VALUES(?,?,?)')
@@ -370,20 +371,36 @@ export async function runTrial(t:Sustained) {
         meters.archiveBytes+=bytes.byteLength
         assert(meters.archiveBytes<=fixed.maxArchiveBytes,'archive byte limit')
         const hash=digest(bytes)
-        if (prior) {
-          assert.equal(hash,prior,'archive changed after publication')
-          continue
-        }
-        for (const {row,raw} of decode(key,bytes,fixed)) {
+        if (prior) assert.equal(hash,prior,'archive changed after publication')
+        const accept=(row:Version,raw:string,at:number)=>{
           const route=heads.get(row.owner)
           const seq=Number(row.seq)
           assert(route && sameRoute(route,row) && seq>0 && seq<=offered && String(seq)===row.seq,'unexpected sink source')
-          if (!sinkRow.run(row.owner,seq,row.digest,raw,seen).changes) {
+          if (!sinkRow.run(row.owner,seq,row.digest,raw,at).changes) {
             const duplicate=db.prepare('SELECT raw FROM journal WHERE owner=? AND seq=?').get(row.owner,seq)
             assert.equal(duplicate?.raw,raw,'conflicting sink replay')
             meters.duplicates++
           }
         }
+        if (t.readSegment) {
+          for (const notice of notices(bytes)) {
+            assert(meters.archiveBytes+notice.bytes<=fixed.maxArchiveBytes,'segment byte limit')
+            guard()
+            meters.segmentReads++
+            const body=await t.readSegment(notice.sha)
+            const received=now()
+            meters.segmentReadBytes+=body.byteLength
+            meters.archiveBytes+=body.byteLength
+            for (const {row,raw} of segmentRows(notice,body)) if (!prior) {
+              verifyWire(row,raw)
+              accept(row,raw,received)
+            }
+            record('segment',{key,notice,received,recheck})
+          }
+        } else if (!prior) {
+          for (const {row,raw} of decode(key,bytes,fixed)) accept(row,raw,seen)
+        }
+        if (prior) continue
         newFile.run(key,hash,bytes.byteLength,seen)
         stored.set(key,hash)
       }
@@ -601,7 +618,7 @@ export async function runTrial(t:Sustained) {
     const result={
       id:t.id,campaignId:t.campaignId,variant:t.variant,revision:t.revision,
       startedAt:new Date(wall).toISOString(),fixed,workloadHash:digest(JSON.stringify(fixed)),
-      rate,seconds,windowSeconds,planned,offered,accepted,committed:authoritative,audited,
+      transport:t.readSegment?'sealed':fixed.format,rate,seconds,windowSeconds,planned,offered,accepted,committed:authoritative,audited,
       sinkVerified:verified,queryable,verified:exact?verified:0,exact,backlogStable,pass,capacityFailure,
       generatorLimited,observerLimited,clockUncertain,finalPending,p99Ms,averages,stableTrend,oldestPendingMs,timings,meters,
       observedVerifiedPerSecond:exact ? 1000*verified/elapsedMs : 0,

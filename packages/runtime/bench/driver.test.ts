@@ -3,6 +3,10 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { gzipSync } from 'node:zlib'
+import type { Version } from 'digital-objects/durable-contract'
+import { sendSealed } from '../src/sealed.ts'
+import { notices, segmentRows, runTrial as screen } from './driver.ts'
 import test, { type TestContext } from 'node:test'
 import { connect } from '../src/client.ts'
 import { posters, start } from '../test/start.ts'
@@ -105,3 +109,70 @@ test('corrupt pinned reverse reads are rejected independently of answer metadata
   assert.equal(result.capacityFailure,false)
   assert(result.failures.some(f=>f.message.includes('timed answer mismatch')))
 })
+
+// Produce envelopes with the real sender, then independently inspect bytes as
+// if read from a private sink. The test never opens a managed service.
+async function sealed(config:Sustained) {
+  const privateFiles=new Map<string,Buffer>()
+  const archive={
+    list:config.archive.list,
+    read:async(key:string)=>{
+      const body=Buffer.from(await config.archive.read(key))
+      const rows=body.toString().trimEnd().split('\n').map(line=>JSON.parse(line) as Version)
+      const output:{payload:string}[]=[]
+      await sendSealed({
+        async put(path,text) {
+          const file=Buffer.from(text)
+          privateFiles.set(path,file)
+          return {size:file.length}
+        },
+        async get(){ throw Error('unexpected producer read') },
+      },{async send(batch){output.push(...batch)}},rows)
+      // An identical redelivery must never turn into another verified change.
+      return gzipSync(JSON.stringify([...output,...output])+'\n')
+    },
+  }
+  const readSegment=async(sha:string)=>{
+    assert.match(sha,/^[0-9a-f]{64}$/)
+    const file=privateFiles.get('segments/'+sha+'.ndjson')
+    assert(file,'missing test segment')
+    return file
+  }
+  return {archive,readSegment,format:'pipeline' as const}
+}
+
+test('short verifier expands compressed notices, rechecks duplicates and rejects changed bytes',async t=>{
+  const config=await trial(t)
+  const {archive,readSegment,format}=await sealed(config)
+  const result=await screen({space:config.space,client:config.client,id:'sealed-short',rate:20,seconds:1,
+    intervalMs:200,format,readSegment,archive:async()=>Promise.all((await archive.list()).map(async key=>
+      ({key,bytes:await archive.read(key)})))})
+  assert(result.exact,JSON.stringify(result.failures))
+  assert.equal(result.verified,20)
+  assert.equal(result.finalProof?.duplicates,20)
+  assert(result.meters.segmentReads>0 && result.meters.segmentReadBytes>0 && result.noticeProof.length)
+  const n=result.noticeProof[0].notices[0]
+  const bytes=await readSegment(n.sha)
+  const changed=Buffer.from(bytes)
+  changed[0]^=1
+  assert.throws(()=>segmentRows(n,changed),/checksum/)
+  assert.throws(()=>segmentRows({...n,route:'0'.repeat(64)},bytes),/route/)
+  assert.throws(()=>segmentRows({...n,digest:'0'.repeat(64)},bytes),/terminal/)
+  const raw=JSON.stringify(n)
+  assert.throws(()=>notices(Buffer.from('{"payload":"a","payload":'+JSON.stringify(raw)+'}')),/wrapper/)
+  for (const payload of [raw+' ',JSON.stringify({...n,sha:'../inbox'}),JSON.stringify({...n,count:0})])
+    assert.throws(()=>notices(Buffer.from(JSON.stringify({payload}))))
+})
+
+test('sustained verifier handles progressive polls and multiple replay batches from sealed evidence',
+  {timeout:30000},async t=>{
+    const config=await trial(t)
+    const result=await runTrial({...config,...await sealed(config),rate:104,seconds:5,intervalMs:500,
+      ramp:[104,208],guard:()=>{}})
+    assert(result.exact,JSON.stringify(result.failures))
+    assert.equal(result.verified,520)
+    assert.equal(result.replay?.publications,2)
+    assert.equal(result.meters.duplicates,520)
+    assert(result.meters.segmentReadBytes>0 && result.meters.segmentReads>0)
+    assert(result.recoveredUnderLoad)
+  })

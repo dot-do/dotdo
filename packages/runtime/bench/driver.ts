@@ -6,7 +6,7 @@ import type { Receipt, Version } from 'digital-objects/durable-contract'
 import type { connect, Input } from '../src/client.ts'
 import { identity, writer, type Space } from '../src/definition.ts'
 import type { Answer, Pin, Query } from '../src/projection/model.ts'
-import { auditHistory, type Model } from '../test/oracle/history.ts'
+import { auditHistory, scopeKey, wireText, type Model } from '../test/oracle/history.ts'
 import { openFileAudit } from '../test/oracle/archive.ts'
 import { verifyShadow } from '../test/oracle/shadow.ts'
 
@@ -19,6 +19,7 @@ export interface Trial {
   rate:number
   seconds:number
   archive:()=>Promise<SinkFile[]>
+  readSegment?:(sha:string)=>Promise<Uint8Array>
   sync?:(options:{compact:boolean,reverse:boolean},phase:'warmup'|'poll'|'drain')=>Promise<Pin>
   format?:'local'|'pipeline'
   intervalMs?:number
@@ -128,10 +129,71 @@ export function checkReceipt(row:Version, receipt:Receipt, cmd:Input, space:Spac
   },'unexpected receipt, route, input hash or position')
 }
 
+// Inspect the wire format independently of the sender and runtime expander.
+// The only value allowed to reach the private object reader is a checked SHA.
+type Notice = {bytes:number,count:number,digest:string,first:string,last:string,
+  prev:string,route:string,schema:'segment/ndjson-v1',sha:string}
+const noticeKeys=['bytes','count','digest','first','last','prev','route','schema','sha']
+const strictText=(bytes:Uint8Array)=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)
+export function notices(bytes:Uint8Array):Notice[] {
+  const limit=16<<20
+  assert(bytes.length>0 && bytes.length<=limit,'notice object length')
+  const body=bytes[0]===31 && bytes[1]===139?gunzipSync(bytes,{maxOutputLength:limit}):bytes
+  const result:Notice[]=[]
+  for (const line of strictText(body).replace(/\n$/,'').split('\n')) {
+    const value=JSON.parse(line)
+    const items=Array.isArray(value)?value:[value]
+    // JSON.parse alone would discard duplicate payload fields. Strip quoted
+    // tokens and verify exactly one name/value pair per object, even in lists.
+    const shape=line.replace(/"(?:[^"\\]|\\.)*"/g,'').replace(/\s/g,'')
+    const single='{:}'
+    assert(items.length && result.length+items.length<=512 && (Array.isArray(value)
+      ? shape==='['+items.map(()=>single).join(',')+']' : shape===single),'invalid notice wrapper')
+    for (const item of items) {
+      assert.deepEqual(Object.keys(item),['payload'])
+      const raw=item.payload
+      assert(typeof raw==='string' && raw.length<=1024,'invalid notice size')
+      const n:Notice=JSON.parse(raw)
+      assert(n && n.schema==='segment/ndjson-v1' && JSON.stringify(n,noticeKeys)===raw,'invalid notice encoding')
+      for (const h of [n.digest,n.prev,n.route,n.sha]) assert(typeof h==='string' && /^[a-f0-9]{64}$/.test(h),'invalid SHA')
+      for (const p of [n.first,n.last]) assert(typeof p==='string' && /^[1-9][0-9]{0,19}$/.test(p)
+        && BigInt(p)<1n<<64n,'invalid position')
+      assert(Number.isSafeInteger(n.bytes) && n.bytes>0 && n.bytes<=8<<20 &&
+        Number.isSafeInteger(n.count) && n.count>0 && n.count<=4096 &&
+        BigInt(n.last)-BigInt(n.first)+1n===BigInt(n.count),'invalid notice bounds')
+      result.push(n)
+    }
+  }
+  return result
+}
+
+export function segmentRows(n:Notice,bytes:Uint8Array) {
+  assert.equal(bytes.length,n.bytes,'segment length')
+  assert.equal(digest(bytes),n.sha,'segment checksum')
+  const text=strictText(bytes)
+  assert(text.endsWith('\n'),'partial segment')
+  const lines=text.slice(0,-1).split('\n')
+  assert.equal(lines.length,n.count,'segment count')
+  let prev=n.prev
+  const rows=lines.map((raw,i)=>{
+    const row:Version=JSON.parse(raw)
+    assert.equal(raw,wireText(row),'unexpected segment encoding')
+    const route=digest(JSON.stringify([scopeKey(row),row.owner,row.gen,row.epoch,row.obj]))
+    assert.equal(route,n.route,'wrong segment route')
+    assert.equal(row.seq,String(BigInt(n.first)+BigInt(i)),'noncontiguous segment')
+    assert.equal(row.prev,prev,'broken segment chain')
+    prev=row.digest
+    return {row,raw}
+  })
+  assert.equal(prev,n.digest,'wrong segment terminal')
+  return rows
+}
+
 export async function runTrial(options:Trial) {
   const {space,client,id,rate,seconds,archive,maxOffered=4096} = options
   const fixed=workload(options)
   const planned=rate*seconds
+  assert(!options.readSegment || fixed.format==='pipeline','segment notices require pipeline input')
   assert(/^[a-z0-9._-]{1,100}$/i.test(id),'invalid trial id')
   assert([1,10,100].includes(fixed.owners) && [1,4,16].includes(fixed.projectors),'screen topology')
   assert(Number.isSafeInteger(maxOffered) && maxOffered>0 && maxOffered<=8192 &&
@@ -148,13 +210,15 @@ export async function runTrial(options:Trial) {
     mutationAttempts:0,retries:0,mutationInputBytes:0,receiptBytes:0,queryAttempts:0,
     queryBytes:0,metadataBytes:0,footerBytes:0,queryReads:0,ranges:0,archiveSnapshots:0,
     archiveReadBytes:0,archiveReads:0,missedTicks:0,maxInFlight:0,maxQueued:0,
-    observerHashWallMs:0,archiveWallMs:0,compactionWallMs:0}
+    observerHashWallMs:0,archiveWallMs:0,compactionWallMs:0,segmentReads:0,segmentReadBytes:0}
   const samples:Sample[]=[]
   const cuts:Cut[]=[]
   const failures:Issue[]=[], waits:Issue[]=[]
   const fail=(stage:string,error:unknown)=>failures.push({stage,at:now(),message:reason(error)})
   const getOwner=(owner:string)=>client.owner(scope,owner)
   const stored=new Map<string,{sha:string,first:number}>()
+  const segments=new Map<string,number>()
+  const noticeProof:{key:string,sha:string,bytes:number,first:number,notices:Notice[]}[]=[]
   let finalFiles:SinkFile[]=[]
   let finalProof:ReturnType<ReturnType<typeof openFileAudit>['finish']>|undefined
   let shadow:Awaited<ReturnType<typeof verifyShadow>>|undefined
@@ -203,10 +267,26 @@ export async function runTrial(options:Trial) {
       const previous=stored.get(f.key)
       if (previous) assert.equal(sha,previous.sha,'sink object changed')
       else stored.set(f.key,{sha,first:seen})
+      if (options.readSegment && (!previous || final)) {
+        const batch=notices(f.bytes)
+        if (!previous) noticeProof.push({key:f.key,sha,bytes:f.bytes.byteLength,first:seen,notices:batch})
+        for (const n of batch) {
+          assert(meters.segmentReads<1024 && meters.segmentReadBytes+n.bytes<=fixed.maxArchiveBytes,
+            'segment admission bound')
+          meters.segmentReads++
+          const body=await options.readSegment(n.sha)
+          const received=now()
+          meters.segmentReadBytes+=body.byteLength
+          segmentRows(n,body)
+          const key='segments/'+n.sha+'.ndjson'
+          if (!segments.has(key)) segments.set(key,received)
+          if (final) finalFiles.push({key,bytes:body})
+        }
+      }
     }
     if (final) {
       assert.equal(stored.size,names.size,'sink lost a previously observed object')
-      finalFiles=files
+      if (!options.readSegment) finalFiles=files
     }
     meters.archiveWallMs+=now()-at
   }
@@ -342,17 +422,18 @@ export async function runTrial(options:Trial) {
       checkReceipt(row,s.receipt,cmd,space)
     }
     stage='sink audit'
-    const audit=openFileAudit(model,fixed.format)
+    const wireFormat=options.readSegment?'local':fixed.format
+    const audit=openFileAudit(model,wireFormat)
     const observed=new Map<string,number>()
     for (const file of finalFiles) {
       audit.accept(file.key,file.bytes)
-      const seen=stored.get(file.key)!.first
+      const seen=options.readSegment ? segments.get(file.key)! : stored.get(file.key)!.first
       const bytes=file.bytes[0]===31 && file.bytes[1]===139 ?
         gunzipSync(file.bytes,{maxOutputLength:fixed.maxArchiveBytes}) : Buffer.from(file.bytes)
       for (const line of bytes.toString().trimEnd().split('\n')) {
         const rows=JSON.parse(line)
         for (const value of Array.isArray(rows)?rows:[rows]) {
-          const row=fixed.format==='pipeline'?JSON.parse(value.payload):value
+          const row=wireFormat==='pipeline'?JSON.parse(value.payload):value
           observed.set(row.digest,Math.min(seen,observed.get(row.digest) ?? Infinity))
         }
       }
@@ -446,5 +527,5 @@ export async function runTrial(options:Trial) {
     timestampSource:'owner transaction row timestamp; response timestamp is a separate client observation',
     unresolved:unresolved.length,observerProcessCpuMicros:process.cpuUsage(cpu),billing:null,
     timings,meters,pointBytes:{first:firstRead,repeated:warmRead,coldCacheVerified:false},shadow,finalProof,
-    cuts,samples,waits,failures }
+    noticeProof,cuts,samples,waits,failures }
 }
