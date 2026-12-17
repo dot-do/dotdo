@@ -21,6 +21,22 @@ test('unfinished evidence is not opened and private SQLite paths stay private',a
   assert.deepEqual((await readdir(dir)).sort(),['evidence.sqlite-wal','result.json'])
 })
 
+test('acknowledged local writes drive the journal while confirmations still cover every cut interval',
+  {timeout:45000},async t=>{
+    const {stdout}=await promisify(execFile)(process.execPath,[join(import.meta.dirname,'window.ts'),
+      '--rate','5','--seconds','6','--interval','500','--shards','1','--session','--overlap',
+      '--receipt','--journal','--campaign','offline-trigger-test'],{timeout:36000})
+    const dir=stdout.split(' {')[0].trim()
+    assert.equal(dirname(dir),tmpdir())
+    assert.match(basename(dir),/^dotdo-window-checkpoint-one-session-receipt-journal-overlap-1-1-5-6-[0-9]+-[A-Za-z0-9]{6}$/)
+    t.after(()=>rm(dir,{recursive:true,force:true}))
+    const result=await auditWindow(dir)
+    assert('replay' in result && result.exact && result.verified===30,JSON.stringify(result))
+    const {meters}=JSON.parse(await readFile(join(dir,'result.json'),'utf8'))
+    assert(meters.hints===30 && meters.receiptPolls>0 && meters.jointPolls>0 && meters.journalPolls>0)
+    assert(meters.maxAuditDelayMs>0 && meters.maxAuditDelayMs<=5000)
+  })
+
 test('independent window audit rebuilds real cuts and rejects altered receipts, timing, objects and replay',
   {timeout:45000},async t=>{
     // Run the public local harness, including its real projector and SQLite.

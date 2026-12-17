@@ -4,6 +4,7 @@ import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { gunzipSync } from 'node:zlib'
+import { PublicationTrigger } from '../src/trigger.ts'
 import { Miniflare } from 'miniflare'
 import type { Head, Version } from 'digital-objects/durable-contract'
 import { identity, writer } from '../src/definition.ts'
@@ -15,6 +16,8 @@ import { checkReceipt, command, digest, evidence, expected, keys, notices, probe
 type Publication = {compact:boolean,reverse:boolean,repair:boolean,failBeforeHead?:boolean}
 export interface Sustained extends Omit<Trial,'archive'|'sync'|'maxOffered'> {
   campaignId:string
+  receipt?:boolean
+  journal?:boolean
   variant:string
   revision:string|Record<string,string>
   evidencePath:string
@@ -59,6 +62,7 @@ function specification(t:Sustained) {
   assert(Number.isSafeInteger(maxCalls) && maxCalls>=count && maxCalls<=20_000_000,'call budget')
   for (const b of [maxEvidenceBytes,maxArchiveBytes]) assert(Number.isSafeInteger(b) &&
     b>=1<<20 && b<=32*1024**3,'byte budget')
+  assert(!t.receipt && !t.journal || (base.format==='local' && !t.sync && intervalMs<=1000),'local publication mode')
   assert(!t.readSegment || base.format==='pipeline','segment notices require pipeline input')
   assert(base.format==='local' || (base.format==='pipeline' && typeof t.guard==='function'),'hosted guard')
   const {maxCuts:_,...common}=base
@@ -197,7 +201,8 @@ export async function runTrial(t:Sustained) {
     const cpu=process.cpuUsage()
     const delays=monitorEventLoopDelay({resolution:10})
     delays.enable()
-    const meters={sessions:0,sessionHits:0,calls:0,attempts:0,retries:0,historyPages:0,status:0,query:0,queryReads:0,queryBytes:0,
+    let trigger:PublicationTrigger|undefined
+    const meters={receiptPolls:0,watchdogPolls:0,hints:0,mergedHints:0,journalPolls:0,jointPolls:0,maxAuditDelayMs:0,sessions:0,sessionHits:0,calls:0,attempts:0,retries:0,historyPages:0,status:0,query:0,queryReads:0,queryBytes:0,
       metadataBytes:0,footerBytes:0,polls:0,compactions:0,repairAttempts:0,waits:0,missedTicks:0,
       archiveLists:0,archiveReads:0,archiveBytes:0,segmentReads:0,segmentReadBytes:0,duplicates:0,observerMs:0,observerMisses:0,
       maxClockDriftMs:0,maxSchedulingLagMs:0,maxQueuedMs:0,maxInFlight:0,maxOutstanding:0,
@@ -248,12 +253,25 @@ export async function runTrial(t:Sustained) {
       WHERE journal.digest=excluded.digest AND journal.raw IS NULL`)
     const stored=new Map<string,string>()
     const newFile=db.prepare('INSERT INTO objects VALUES(?,?,?,?)')
+    let lastManaged=wall
+    let joint=false
     const callsync=async(opts:Publication,phase:'warmup'|'poll'|'drain')=>{
       guard()
       meters.polls++
       if (opts.repair) meters.repairAttempts++
       if (t.sync) return t.sync(opts,phase)
-      const result=await (fixed.format==='pipeline' && phase==='poll' ? client.advance : client.measureSync)(scope,opts)
+      joint=false
+      const journal=t.journal && phase==='poll'
+      if (journal) {
+        // Poll the authenticated journal immediately, without waiting for
+        // archive I/O. Request a managed sweep after 1.8 seconds,
+        // plus during post-fault recovery and the strict final drain.
+        joint=now()-lastManaged>=1800 || interrupted!==null && recovered===null
+        if (joint) meters.jointPolls++
+        else meters.journalPolls++
+      }
+      const result=journal ? await client.advance(scope,{...opts,managed:joint}) :
+        await (fixed.format==='pipeline' && phase==='poll' ? client.advance : client.measureSync)(scope,opts)
       assert(result.meter?.complete,'publication missing meter')
       record('projection',result.meter)
       return result.pin
@@ -281,6 +299,7 @@ export async function runTrial(t:Sustained) {
       const receipt=await attempt()
       rememberReceipt.run(now(),JSON.stringify(receipt),idx)
       accepted++
+      trigger?.observe()
       if (idx%fixed.retryEvery===0) {
         meters.retries++
         assert.deepEqual(await attempt(),receipt,'retry changed receipt')
@@ -470,9 +489,18 @@ export async function runTrial(t:Sustained) {
       meters.lastReverseTail=Math.max(...reads.map(r=>r.a.stats.pendingFiles))
       if (repairing && !final && delta>0 && accepted>beforeInterruption) recovered=observed
       await capture(false)
+      let confirmation:{at:number,heads:Head[]}|undefined
+      if (t.journal && (joint || final)) {
+        const checked=await states()
+        for (const {audited} of checked)
+          assert.deepEqual(audited,target.heads.find(h=>h.owner===audited.owner),'managed sweep behind frozen head')
+        confirmation={at:now(),heads:checked.map(s=>s.audited)}
+        meters.maxAuditDelayMs=Math.max(meters.maxAuditDelayMs,confirmation.at-lastManaged)
+        lastManaged=began
+      }
       observe()
       meters.observerMs+=now()-verifyStart
-      record('cut',{began,published,observed,target,proof,compact,reverse,repairing,final,delta,
+      record('cut',{began,published,observed,target,proof,compact,reverse,repairing,final,delta,confirmation,
         pending:outstanding,offered,accepted,audited,stats:reads.map(r=>r.a.stats)})
       return true
     }
@@ -514,7 +542,15 @@ export async function runTrial(t:Sustained) {
       stage='offer'
       start=now()
       record('offer',{start})
-      const consumer=consume().catch(e=>fail('consumer',e))
+      lastManaged=start
+      if (t.receipt) trigger=new PublicationTrigger({intervalMs:fixed.intervalMs,poll:async()=>{
+        if (failures.length) return
+        const began=now(),observer=meters.observerMs
+        await pulse(false)
+        const elapsed=now()-began,verification=meters.observerMs-observer
+        meters.observerMisses+=Math.floor(elapsed/fixed.intervalMs)-Math.floor(Math.max(0,elapsed-verification)/fixed.intervalMs)
+      }})
+      const consumer=(trigger?.done??consume()).catch(e=>fail('consumer',e))
       try {
         for (let i=0;i<planned && !failures.length;i++) {
           const due=start+i*1000/rate
@@ -544,7 +580,12 @@ export async function runTrial(t:Sustained) {
         offerEnd=now()
         await Promise.allSettled(active)
         stop.abort()
+        if (trigger) void trigger.close()
         await consumer
+        if (trigger) {
+          const {receiptPolls,watchdogPolls,observations,coalesced,missedTicks}=trigger.stats
+          Object.assign(meters,{receiptPolls,watchdogPolls,hints:observations,mergedHints:coalesced,missedTicks})
+        }
       }
       stage='drain'
       const deadline=now()+fixed.pendingBudgetMs
@@ -613,6 +654,7 @@ export async function runTrial(t:Sustained) {
     if (clockUncertain) fail('clock','unreliable commit clock')
     if (!recoveredUnderLoad) fail('interruption','no verified recovery during open-loop writes')
     if (p99Ms!==null && p99Ms>fixed.p99BudgetMs) fail('freshness','p99 exceeded')
+    if (meters.maxAuditDelayMs>fixed.pendingBudgetMs) fail('audit age','managed confirmation interval exceeded')
     if (oldestPendingMs!==null && oldestPendingMs>fixed.pendingBudgetMs) fail('freshness','oldest pending exceeded')
     const observerLimited=meters.observerMisses>Math.max(1,.01*(cuts+meters.missedTicks))
     if (observerLimited) fail('observer','verifier caused more than 1% of polls to be missed')
@@ -623,7 +665,7 @@ export async function runTrial(t:Sustained) {
     const stableTrend=seconds<3600 || (averages[0]!==null && averages[1]!==null &&
       averages[1]<=averages[0]+Math.max(1,rate*fixed.intervalMs/1000))
     if (!stableTrend) fail('backlog','steady-state outstanding work grew by over a poll batch')
-    const backlogStable=exact && stableTrend && finalPending===0 && meters.lastReverseTail===0 &&
+    const backlogStable=exact && meters.maxAuditDelayMs<=fixed.pendingBudgetMs && stableTrend && finalPending===0 && meters.lastReverseTail===0 &&
       oldestPendingMs!==null && oldestPendingMs<=fixed.pendingBudgetMs && meters.compactions>=2
     const pass=exact && backlogStable && !failures.length && verified===planned && offered===planned
     const rejected=failures.some(f=>f.stage==='mutation' && f.message==='backlog_full')

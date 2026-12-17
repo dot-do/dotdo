@@ -308,6 +308,8 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   let meter:ProjectionMeter|undefined,projectionAt=0
   let bytes=0,reads=0
   let managedDue=false,managedPolls=0,repairAttempts=0
+  const localJournal=r.fixed.format==='local' && r.variant.split('-').includes('journal')
+  let confirmations=0,lastConfirmed=start,maxDelay=0
   const seen=r.fixed.format==='pipeline'
     ? db.prepare('SELECT seen FROM objects ORDER BY seen').all().map(row=>Number(row.seen)) : []
   const events=db.prepare("SELECT at,kind,value FROM events WHERE kind NOT IN ('configuration','result') ORDER BY rowid")
@@ -355,6 +357,16 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
     }
     check(event.kind==='cut' && meter,'cut_event')
     const c:Cut=data
+    if (localJournal && (data.confirmation || c.final)) {
+      const proof=data.confirmation
+      check(proof && Array.isArray(proof.heads) && proof.at>=c.observed && proof.at<=at,
+        'managed_confirmation_clock')
+      const roster=(v:Head[])=>[...v].sort((a,b)=>a.owner.localeCompare(b.owner))
+      same(roster(proof.heads),roster(c.target.heads),'managed_confirmation')
+      maxDelay=Math.max(maxDelay,proof.at-lastConfirmed)
+      lastConfirmed=c.began
+      confirmations++
+    }
     check(c.began<=projectionAt && projectionAt<=c.published && c.published<=c.observed &&
       c.observed<=at && hex.test(c.target.commit) && c.offered<=countAt(submitted,at) &&
       c.accepted<=countAt(received,at),'cut_clock')
@@ -414,6 +426,15 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   check(previous && final && previous.began>=offerEnd && !meter && projections===count+1 &&
     count===r.cuts && audited===r.verified && fill===r.fillMs,'final_cut')
   const m=r.meters
+  if (localJournal) {
+    check(confirmations>0 && m.status===(2+confirmations)*r.fixed.owners &&
+      m.jointPolls+m.journalPolls===m.polls-2 && near(m.maxAuditDelayMs,maxDelay) &&
+      m.jointPolls>=confirmations-1 && m.jointPolls<=confirmations,'managed_counters')
+  }
+  if (r.fixed.format==='local' && r.variant.split('-').includes('receipt')) {
+    check(m.hints===r.accepted && m.receiptPolls+m.watchdogPolls===m.polls-2 &&
+      m.mergedHints<=m.hints && m.receiptPolls<=m.hints,'trigger_counters')
+  }
   check(maintenance===m.compactions && pages===m.historyPages && lag===m.maxPending &&
     m.polls===projections+waits+Number(fault!==null) && m.waits===waits &&
     m.query===6*count+3+Number(fault!==null) && m.queryReads>=reads && m.queryBytes>=bytes &&
@@ -539,13 +560,13 @@ function hostedChecks(r:Report,v:ReturnType<typeof verifyCuts>) {
 }
 
 const phases=new Set(['warmup','mutation','offer','consumer','drain','debt','sink recheck','replay',
-  'failure audit','generator','clock','interruption','freshness','observer','window','backlog'])
+  'failure audit','audit age','generator','clock','interruption','freshness','observer','window','backlog'])
 function checks(r:Report,v:ReturnType<typeof verifyCuts>) {
   const {fixed:f,meters:m,seconds}=r
   const [early,late]=v.averages
   const stable=seconds<3600 || (early!==null && late!==null &&
     late<=early+Math.max(1,r.rate*f.intervalMs/1000))
-  const backlog=stable && r.finalPending===0 && v.tail===0 && r.oldestPendingMs!==null &&
+  const backlog=stable && (m.maxAuditDelayMs??0)<=f.pendingBudgetMs && r.finalPending===0 && v.tail===0 && r.oldestPendingMs!==null &&
     r.oldestPendingMs<=f.pendingBudgetMs && v.maintenance>=2
   const generator=m.maxSchedulingLagMs>250 || m.maxQueuedMs>250 || r.failures.some(x=>x.stage==='offer')
   const observer=m.observerMisses>Math.max(1,.01*(r.cuts+m.missedTicks))
