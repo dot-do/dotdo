@@ -24,7 +24,10 @@ import {transient} from './limits.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import type {Query} from '../src/projection/model.ts'
 
-const choice=process.argv[3]??'acceptance'
+import {compactServing} from './compact.ts'
+const requested=process.argv[3]??'acceptance'
+const partitioned=requested==='acceptance-compact' || requested==='branches-compact'
+const choice=partitioned?requested.slice(0,-'-compact'.length):requested
 assert(process.argv[2]==='--semantics' && process.argv.length<=4 &&
   ['acceptance','branches','control','checkpoint','direct','sealed','series','journal','compact','compare'].includes(choice))
 const variants=choice==='compare'?['control','journal','compact']:choice==='series'?['control','direct','sealed']:[choice]
@@ -47,7 +50,7 @@ const grants=branches?[reviews[0]]:screen?[benchmark]:[live,sample]
 const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('hex')
 const viewer=scenario==='acceptance'?randomBytes(32).toString('hex'):undefined
 const expires=Date.now()+15*60*1000
-const definition={spaces,expires,...(screen && {projectors:1 as const}),
+const definition={spaces,expires,...(partitioned && compactServing),...(screen && {projectors:1 as const}),
   ...(['journal','compact'].includes(scenario) && {transport:'journal' as const}),
   ...(scenario==='compact' && {overlap:true,shards:1 as const,parallelReads:4 as const}),
   ...(scenario==='direct' && {transport:'direct' as const}),
@@ -63,13 +66,13 @@ const limits={clientRequests:300,queryReads:20000,attemptedMutations:50,requestB
   marginalEstimateCeilingUSD:1}
 // Conservative pilot envelope at marginal list rates. Limits cover the small fixed
 // fixture, including stopped-consumer retries, replay, warmup and teardown.
-const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + (branches?8:7)*limits.seconds*.128*12.50 +
+const estimatedUSD = (500*.30 + 500*10000*.02 + 25000*.15 + ((branches?8:7)+(partitioned?spaces.length:0))*limits.seconds*.128*12.50 +
   50000*1 + 500000*.001 + 30000*4.50 + 180000*.36 + 3000*.40)/1e6 +
   .02*(.04+.03) + .1*(.20+.0185)
 assert(estimatedUSD<limits.marginalEstimateCeilingUSD,'pilot estimate exceeds ceiling')
 const stats={retries:0,requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
 const events:{time:string,stage:string,details:unknown}[]=[]
-const report={scenario,campaign,...(viewer && {rollbackSchema:1}),started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
+const report={scenario,campaign,...(partitioned && {serving:compactServing}),...(viewer && {rollbackSchema:1}),started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,estimatedUSD,stats,events}
 let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
 let receipt=''
 async function record(stage:string,details:unknown={}) {
@@ -128,7 +131,7 @@ async function run(ctx:Preview) {
   const owner=app.owner(live,route('Edition',id))
   const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
   await record('preview ready',{name:ctx.name})
-  await delay(viewer?60000:15000)
+  await delay(viewer||partitioned?60000:15000)
   if (branches) {
     await rehearseBranches(fixture,reviews,record,{reader:app,inbox:ctx})
     return

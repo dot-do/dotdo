@@ -201,6 +201,27 @@ for (const file of names.filter(s=>s.startsWith('pilot-'))) {
     ? stages.includes('independent sink and shadow parity') && stages.includes('rollback, continuing writes and restoration verified')
     : scenario==='branches'?stages.includes('branch history and pinned graph verified'):result?.pass===true && result.exact===true)
   if(ok && scenario==='acceptance' && p.rollbackSchema!==undefined) verifyRollback(p)
+  if(p.serving!==undefined) {
+    assert(['acceptance','branches'].includes(scenario))
+    assert.deepEqual(p.serving,{projectors:1,intake:'checkpoint',transport:'journal',shards:1,parallelReads:4,overlap:true})
+    if(ok) {
+      const admitted=load('window-h19.json')
+      assert(p.primitives===admitted.primitives && i.events.some((e:string)=>e.endsWith(' verified 3 private SQLite namespaces')) &&
+        i.events.some((e:string)=>e.endsWith(' bundle '+admitted.independent.bundleSha256)))
+      if(scenario==='acceptance')assert.equal(p.rollbackSchema,1)
+      else {
+        const latest=p.events.at(-2),prior=p.events.at(-3)
+        assert.equal(latest.stage,'branch history and pinned graph verified')
+        assert.equal(prior.stage,'generation retry verified')
+        const {proof,shadows,restored,retry}=latest.details
+        assert(proof.complete && proof.unique===16 && !proof.missing.length && proof.files.length>0)
+        assert.deepEqual(shadows.map((s:{queries:number})=>s.queries),[6,6,13,13,6,13,6,6,13])
+        for(const s of shadows)assert(s.commits.length===1 && hex(s.commits[0]) && s.owners===2)
+        assert.deepEqual(restored,prior.details.restored)
+        assert.deepEqual(retry,prior.details.retry)
+      }
+    }
+  }
   const group=counts[scenario]??={passed:0,rejected:0}
   group[status(ok)]++
   const price=p.estimatedUSD??(id==='1797521637566' ? 0.38873 : NaN)
@@ -317,6 +338,55 @@ const topology=names.filter(s=>s.startsWith('matrix-')).map(file=>{
   return {file,trials:runs.length,matched:legacy?0:[...cells.values()].filter(c=>c.arms.size===2).length,
     passed,verified,completeCoverage:covered===18,scored:false}
 })
+// Require H19's verified one-owner admission, including the matching
+// short pair, the independent owner witness and the original grant clock.
+const approvedHour=load('window-h19.json')
+const hourPilot=load('pilot-1797545228064.json')
+const hour=approvedHour.independent
+assert(controlPlanes.has('hosted-hour-4') && controlPlanes.has('hosted-pair-9'))
+// The workload digest contains duration, reserve and limits. It must match
+// across the short pair and differ across durations.
+for(const file of ['window-h17.json','window-h18.json']) {
+  const short=load(file)
+  assert(short.controllerSHA256===approvedHour.controllerSHA256 && short.independent.seconds===120 &&
+    short.independent.workloadHash!==hour.workloadHash)
+  for(const k of ['runnerSha256','cadenceSha256','stallWitnessSha256','bundleSha256','driverSha256','sustainedSha256'])
+    assert(hex(hour[k]) && short.independent[k]===hour[k])
+}
+assert(hex(approvedHour.controllerSHA256) && hour.seconds===3600 && hour.pass && hour.exact &&
+  hour.verified===3600 && hour.attempts===3960 && hour.replay.positions===3600 && hour.replay.matchingCommit &&
+  hour.maintenance>=2 && hour.recoveryMs>0 && hour.resumedUnderLoad && hour.postFaultRows>0 &&
+  hour.tail===0 && hour.proofs===hour.cuts*6 && hour.p99Ms<=45000 && hour.oldestPendingMs<=90000 &&
+  hour.elapsedMs>=3899995 && hour.warmupMs+hour.offerMs+hour.drainMs+hour.verificationMs<=3900000 && hour.maxDispatchQueueMs<=250)
+const front=hourPilot.events.find((e:{stage:string})=>e.stage==='owner frontiers').details
+assert(front.pass && front.samples===hour.cuts+1 && front.maxPendingAgeMs<=90000 &&
+  front.latePending-front.earlyPending<=15 && hourPilot.events.at(-1).details.passed===true)
+assert.deepEqual(hour.timings.commitToQuery,hourPilot.events.find((e:{stage:string})=>e.stage==='bounded window').details.timings.commitToQuery)
+
+// Host-side inventory is invisible in the deployment bundle. Require a
+// per-arm physical scan record even when both arms use receipt publication.
+function checkArchive(plan:Record<string,any>,r:Record<string,any>) {
+  const mode=plan.archiveMode
+  if(!mode) {
+    assert(!r.archiveInventory && !r.id.includes('-lanes'))
+    return
+  }
+  const lanes=r.candidate?2:1,i=r.archiveInventory
+  const variant=(lanes===2||mode==='lanes-only'?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
+  assert(['lanes','lanes-only'].includes(mode) && plan.archiveHandles===8192 && i.mode===mode &&
+    i.lanes===lanes && i.handles===8192 && r.variant===variant && r.childSignal===null && r.childStatus===(r.pass?0:1) &&
+    r.id.startsWith([variant,1,1,plan.rate,plan.seconds,''].join('-')) && hex(i.bindingSha256))
+  const n=count(i.completed)
+  assert(n>0 && n===i.attempts && n===i.hashBarriers && n===i.statBarriers && n===i.elapsedMs.n &&
+    i.parallelCompleted===(lanes===2?n:0) && i.inlineCompleted===(lanes===1?n:0) &&
+    [i.failures,i.cancelled,i.rejected,i.timeouts,i.incomplete].every(x=>x===0) &&
+    i.peakQueue===1 && count(i.peakReserved)<=8192 && count(i.peakRssBytes)>0 &&
+    (lanes===2 ? i.peakReserved===8192 && i.poolStarts===1+count(i.poolRestarts) : !i.poolStarts && !i.poolRestarts))
+  const {p50,p95,p99,max}=i.elapsedMs
+  assert(0<=p50 && p50<=p95 && p95<=p99 && p99<=max && max<25000 && i.perLane.length===lanes)
+  for(const k of ['files','bytes'])assert.equal(i[k],i.perLane.reduce((a:number,b:Record<string,number>)=>a+count(b[k]),0))
+  for(const k of ['archive','archiveLane','archivePool','archiveStats','service','local','profile'])assert(hex(plan.frozen[k]))
+}
 const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
   const {plan,runs}=load(file)
   assert(plan.campaign+'.json'===file && !plan.scored && hex(plan.frozen.worker) &&
@@ -328,6 +398,7 @@ const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
     assert(r.pair===1+Math.floor(i/2) && r.candidate===(i%4===1 || i%4===2) &&
       r.workload===runs[0].workload && hex(r.workload))
     assert(r.verified===expected && r.accepted===expected && r.attempts===expected+Math.ceil(expected/10))
+    checkArchive(plan,r)
     if(r.pass)assert(r.recovered && r.backlog && !r.failures.length && r.compactions>=2)
     if(plan.seconds===3600) {
       const match=names.filter(n=>/^window-w\d+\.json$/.test(n)).map(load).filter(w=>w.id===r.id)
@@ -337,6 +408,20 @@ const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
         a.resultSha256===r.resultSha256 && a.workloadHash===r.workload && a.verified===r.verified &&
         a.bundleSha256===plan.frozen.worker && a.driverSha256===plan.frozen.driver &&
         a.sustainedSha256===plan.frozen.sustained && a.pass===r.pass && a.p99Ms===r.p99Ms)
+      if(plan.archiveMode) {
+        const label=names.filter(n=>/^window-w\d+\.json$/.test(n)).find(n=>load(n).id===w.id)!.slice(7,-5)
+        assert(names.includes('overlap-'+label+'.json'))
+        const witness=load('overlap-'+label+'.json')
+        assert(witness.planSha256===hash(JSON.stringify(plan)) && witness.id===w.id &&
+          !witness.sources.changes.length && !witness.sources.harness.childHashMismatches.length &&
+          !witness.sources.planHashMismatchesAtChildRefs.length && w.variant===r.variant &&
+          witness.sources.harness.sourceSha256===witness.sources.frozen.sourceSha256)
+        const keys=Object.keys(plan.frozen).filter(k=>!['dotdo','primitives','worker'].includes(k)).sort()
+        assert(keys.length===15 && keys.every(k=>hex(plan.frozen[k])))
+        assert.equal(r.archiveInventory.bindingSha256,hash(JSON.stringify([plan.archiveMode,w.variant,
+          r.candidate?2:1,8192,w.dotdo,w.primitives,plan.frozen.worker,...keys.map(k=>[k,plan.frozen[k]])])))
+        assert.deepEqual(r.archiveInventory,a.archiveInventory)
+      }
       if(plan.diagnostics)assert(a.stallWitnessSha256===plan.frozen.witness && w.reported.stalls)
     }
   }

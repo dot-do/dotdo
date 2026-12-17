@@ -9,11 +9,12 @@ import {writer} from '../src/definition.ts'
 import {start} from '../test/start.ts'
 import {branchSpaces, rehearseBranches} from './branches.ts'
 
-test('public branch rehearsal recovers across a staged workerd restart and audits both generations', async t => {
+for(const profile of ['scan','compact'] as const)
+test(profile+' public branch rehearsal recovers across a staged workerd restart and audits both generations', async t => {
   const dir = await mkdtemp(join(tmpdir(),'dotdo-rehearsal-'))
   const spaces = branchSpaces()
   const [live] = spaces
-  const open = () => start(dir, spaces, [live])
+  const open = () => start(dir, spaces, [live],profile)
   let dev = await open()
   t.after(async () => { await dev.close(); await rm(dir,{recursive:true,force:true}) })
 

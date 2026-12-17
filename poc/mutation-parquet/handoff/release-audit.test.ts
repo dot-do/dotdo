@@ -43,6 +43,11 @@ test('release audit detects inconsistent custody, switch order, phase and pairin
   reject('latency-1797537737311',l=>{l.description.p95.ratio*=2})
   reject('latency-1797528302072',l=>{l.measured[1].p50++})
   reject('live-1797540058157',l=>{l.partial=false})
+  reject('window-h19',w=>{w.independent.replay.positions--})
+  reject('window-h19',w=>{w.independent.timings.commitToQuery.p95--})
+  reject('window-h18',w=>{w.controllerSHA256='a'.repeat(64)})
+  reject('receipt-1797549457798',r=>{r.runs[0].archiveInventory.hashBarriers--})
+  reject('receipt-1797549457798',r=>{r.runs[1].childSignal='SIGTERM'})
   reject('window-h10',w=>{w.independent.verified--})
   reject('aborted-1797538728981',a=>{a.admitted=131})
   reject('pilot-1797538113596',p=>{

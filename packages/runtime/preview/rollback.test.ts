@@ -10,11 +10,12 @@ import {auditHistory} from '../test/oracle/history.ts'
 import {posters,start} from '../test/start.ts'
 import {rehearseRollback} from './rollback.ts'
 
-test('shadow checks bind the override and replacement to independent audited cuts',async t=>{
+for(const profile of ['scan','compact'] as const)
+test(profile+' shadow checks bind the override and replacement to independent audited cuts',async t=>{
   const root=await mkdtemp(join(tmpdir(),'dotdo-rollback-'))
   const live:Space={...posters,owners:['east','west'],order:'vector'}
   const sample={...live,ns:'sample.invalid/test'},hidden={...live,tenant:'hidden'}
-  const dev=await start(root,[live,sample,hidden],[live])
+  const dev=await start(root,[live,sample,hidden],[live],profile)
   t.after(async()=>{await dev.close();await rm(root,{recursive:true,force:true})})
   const operator=connect(dev.url,dev.admin),reader=connect(dev.url,dev.read)
   const target='https://schema.org.ai/Dataset'
