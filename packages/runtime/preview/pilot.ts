@@ -183,8 +183,9 @@ async function run(ctx:Preview) {
   const recovered=await exportRecovery(ctx.url,admin,(await owner.status()).committed,recoveredFile,{send,limit:1})
   assert.equal(recovered.pages,2)
   assert.equal(recovered.pin.digest,restartProof.committed.digest)
-  await verifyRecovery(recoveredFile,recovered)
-  const recoveredSale=JSON.parse((await readFile(recoveredFile,'utf8')).trimEnd().split('\n')[1]).page.receipts[0]
+  const recoveredSale=await verifyRecovery(recoveredFile,recovered,{actor:'clerk',type:'Edition',id,
+    act:order.act,key:order.key,step:order.step,event:'reserve',reserve:{order:order.order}})
+  assert.deepEqual(recoveredSale?.result,{order:order.order,print:40})
   await record('operator receipt and history exported before retry',recovered)
   const [retry,other]=await Promise.allSettled([provider.reserve('Edition',id,order),
     provider.reserve('Edition',id,{...order,key:'door',act:'door',order:'order:door-40'})])
@@ -192,7 +193,7 @@ async function run(ctx:Preview) {
   assert.equal(other.status,'rejected')
   assert.match(String(other.reason),/sold_out/)
   const sale=retry.value
-  assert.deepEqual(sale,recoveredSale)
+  assert.deepEqual(recoveredSale,sale)
   assert.equal(sale.digest,restartProof.committed.digest)
   assert.deepEqual(sale.result,{order:order.order,print:40})
   await assert.rejects(provider.reserve('Edition',id,{...order,order:'altered'}),/idempotency_conflict/)

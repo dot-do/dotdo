@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {constants} from 'node:fs'
 import {link,open,unlink} from 'node:fs/promises'
 import {dirname,join} from 'node:path'
-import {canonical,validateHead,verifyReceiptPage,ZERO,type Head,type ReceiptPage,type Version} from 'digital-objects/durable-contract'
+import {canonical,sha256,validateHead,verifyReceiptPage,ZERO,type Head,type ReceiptPage,type Version,type Command,type OwnerReceipt} from 'digital-objects/durable-contract'
 import {connect} from './client.ts'
 
 // Node-only operator API. The seal is useful only if retained separately
@@ -41,8 +41,24 @@ function chain(pin:Head) {
   }
 }
 
-/** Check a private, sealed journal and its associated receipt results offline. */
-export async function verifyRecovery(path:string,seal:RecoverySeal) {
+type Intent=Omit<Command,'session'>
+
+// A valid document result can look like a corrupted reservation result.
+// Only the independently retained operation establishes which was intended.
+function matchIntent(intent:Intent,receipt:OwnerReceipt,row:Version) {
+  requireProof(intent.actor===row.actor && intent.step===row.step && intent.act===row.act &&
+    intent.type===row.type && intent.id===row.id && intent.event===row.event && !('session' in intent))
+  const input=sha256(canonical(intent))
+  requireProof(receipt.inputHash===input || receipt.inputHash===sha256(canonical({...intent,session:row.session})))
+  if (intent.reserve) {
+    requireProof('print' in receipt.result && receipt.result.order===intent.reserve.order)
+  } else requireProof(!('print' in receipt.result))
+}
+
+/** Check a private, sealed journal and optionally resolve one retained command. */
+export async function verifyRecovery(path:string,seal:RecoverySeal,intent?:Intent) {
+  intent=structuredClone(intent)
+  let found:OwnerReceipt|undefined
   requireProof(seal.format==='owner-recovery-v1' && seal.bytes>0 && seal.bytes<=maximum &&
     Number.isSafeInteger(seal.pages) && seal.pages>0 && /^[a-f0-9]{64}$/.test(seal.sha256))
   const proof=chain(head(seal.pin))
@@ -71,6 +87,12 @@ export async function verifyRecovery(path:string,seal:RecoverySeal) {
         try { item=JSON.parse(text) } catch { throw Error('invalid_recovery_evidence') }
         requireProof(++pages<=seal.pages && text===canonical(item))
         proof.append(item)
+        if (intent) for (const [i,r] of item.page.receipts.entries()) {
+          if (r.key!==intent.key || r.act!==intent.act || r.step!==intent.step) continue
+          requireProof(!found)
+          matchIntent(intent,r,item.rows[i])
+          found=r
+        }
         parts=[]
         size=0
         pos=lf+1
@@ -78,6 +100,8 @@ export async function verifyRecovery(path:string,seal:RecoverySeal) {
     }
     requireProof(bytes===seal.bytes && !size && pages===seal.pages && proof.position().done &&
       hash.digest('hex')===seal.sha256)
+    requireProof(!intent || !!found)
+    return found
   } finally {
     await file.close()
   }
@@ -89,7 +113,30 @@ export async function exportRecovery(url:string,token:string,at:Head,path:string
   const pin=head(at)
   const {tenant,env,ns,branch,variant,owner}=pin
   const scope={tenant,env,ns,branch,variant}
-  const {limit=100,send=fetch}=options
+  const {limit=100,send:transport=fetch}=options
+  const send:typeof fetch=async(url,init)=>{
+    const response=await transport(url,init)
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw Error(response.status===403?'forbidden':'receipt_export_unavailable')
+    }
+    const reader=response.body?.getReader()
+    if (!reader) throw Error('invalid_recovery_evidence')
+    let size=0
+    const bytes=Buffer.allocUnsafe(pageBytes)
+    for (;;) {
+      const {value,done}=await reader.read()
+      if (done) break
+      size+=value.length
+      if (!value.length || size>pageBytes) {
+        await reader.cancel()
+        throw Error('recovery_export_budget')
+      }
+      bytes.set(value,size-value.length)
+    }
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,size))
+    return new Response(text)
+  }
   if (!Number.isSafeInteger(limit)||limit<1||limit>100) throw Error('invalid_limit')
   const client=connect(url,token,send).owner(scope,owner)
   const tmp=join(dirname(path),'.recovery-'+randomUUID())
@@ -104,10 +151,6 @@ export async function exportRecovery(url:string,token:string,at:Head,path:string
         const res=await send(new URL('/v1/receipt-page',url),{method:'POST',redirect:'error',
           headers:{authorization:'Bearer '+token,'content-type':'application/json'},
           body:JSON.stringify({scope,owner,pin,after,limit}),signal:AbortSignal.timeout(30000)})
-        if (!res.ok) {
-          await res.body?.cancel()
-          throw Error(res.status===403?'forbidden':'receipt_export_unavailable')
-        }
         const page=await res.json() as ReceiptPage
         requireProof(Array.isArray(page.receipts)&&page.receipts.length<=limit)
         const rows=page.receipts.length ? await client.history(after,page.receipts.length) : []

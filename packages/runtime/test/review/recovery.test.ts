@@ -5,6 +5,7 @@ import {mkdtemp,stat,readFile,writeFile,readdir,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {createHash} from 'node:crypto'
 import {connect} from '../../src/client.ts'
+import {canonical,sha256} from 'digital-objects/durable-contract'
 import {exportRecovery,verifyRecovery} from '../../src/recovery.ts'
 import {start,posters} from '../start.ts'
 
@@ -38,6 +39,11 @@ test('operator can recover lost sale evidence, never another grant, tail, genera
   assert.equal(manifest.pages,2)
   assert.equal((await stat(file)).mode&0o077,0)
   await verifyRecovery(file,manifest)
+  const intent={...sale,actor:'clerk'}
+  assert.deepEqual((await verifyRecovery(file,manifest,intent))?.result,{order:'order:7',print:8})
+  await assert.rejects(verifyRecovery(file,manifest,{...intent,key:'wrong'}))
+  await assert.rejects(verifyRecovery(file,manifest,{...intent,actor:'another'}))
+  await assert.rejects(verifyRecovery(file,manifest,{...intent,reserve:{order:'order:9'}}))
   const original=await readFile(file,'utf8')
   const pages=original.trimEnd().split('\n').map(line=>JSON.parse(line))
   assert.deepEqual(pages[1].page.receipts[0],await owner.mutate(sale))
@@ -45,6 +51,25 @@ test('operator can recover lost sale evidence, never another grant, tail, genera
   await assert.rejects(exportRecovery(dev.url,dev.admin,pin,file),/EEXIST/)
   assert.equal(await readFile(file,'utf8'),original)
   await assert.rejects(verifyRecovery(file,{...manifest,sha256:'0'.repeat(64)}))
+  const {evidenceHash,...changed}=pages[1].page
+  changed.receipts[0].result={type:edition.type,id:edition.id}
+  pages[1].page={...changed,evidenceHash:sha256(canonical(changed))}
+  const forged=pages.map(canonical).join('\n')+'\n'
+  await writeFile(file,forged)
+  const forgedSeal={...manifest,bytes:Buffer.byteLength(forged),sha256:sha256(forged)}
+  await assert.rejects(verifyRecovery(file,forgedSeal,intent))
+  for (const target of ['receipt-page','history']) {
+    const bad=join(dir,'oversize')
+    let cancelled=false
+    await assert.rejects(exportRecovery(dev.url,dev.admin,pin,bad,{send:async(url,init)=>{
+      if (!String(url).endsWith('/'+target)) return fetch(url,init)
+      return new Response(new ReadableStream({
+        pull(controller){controller.enqueue(new Uint8Array(65536))},
+        cancel(){cancelled=true}
+      }))
+    }}),/recovery_export_budget/)
+    assert(cancelled)
+  }
   for(const data of [original.replace('order-7','other-7'),original.slice(0,-1),
       original.split('\n').reverse().join('\n'),original+original]) {
     await writeFile(file,data)
