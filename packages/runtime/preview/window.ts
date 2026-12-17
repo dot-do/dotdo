@@ -117,7 +117,9 @@ async function execute(ctx:Preview) {
   revision.bundle=upload
   revision.cadenceSha256=cadenceBinding(revision)
   await record('preview ready',{name:ctx.name,revision})
-  await sleep(15000)
+  // H5/H7 exhausted first-call retries during route and binding propagation.
+  // Both arms use the same allowance within the original expiring grant.
+  await sleep(60000)
   witness=new PollWitness()
   const app=connect(ctx.url,key,transport(false))
   const observer=connect(ctx.url,key,transport(true)).owner(identity(space),space.owners[0])

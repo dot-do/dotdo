@@ -1,0 +1,233 @@
+{
+  "scenario": "endurance-control",
+  "campaignId": "hosted-pair-5",
+  "started": "2026-12-17T18:33:34.867Z",
+  "limits": {
+    "seconds": 900,
+    "clientRequests": 600,
+    "attemptedMutations": 180,
+    "requestBytes": 4194304,
+    "queryReads": 4000,
+    "controllerRequests": 720,
+    "controllerBytes": 67108864,
+    "maxEvidenceBytes": 536870912,
+    "rate": 1,
+    "intervalMs": 15000,
+    "maxArchiveBytes": 67108864,
+    "offerSeconds": 120,
+    "cpuMs": 1000
+  },
+  "meters": {
+    "workerRequests": 700,
+    "doRequests": 18000,
+    "activeGBSeconds": 345.6,
+    "sqlWrites": 25000,
+    "sqlReads": 300000,
+    "r2A": 8000,
+    "r2B": 40000,
+    "queueOps": 5000,
+    "transformGB": 0.1,
+    "jsonSinkGB": 0.1,
+    "r2GBMonths": 0.2,
+    "sqlGBMonths": 0.2
+  },
+  "estimatedUSD": 0.14963,
+  "dotdo": "9a537dfba6a16c25a4a7c3fec010b725dd6c4f1f",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "stats": {
+    "requests": 3,
+    "mutations": 0,
+    "bytes": 555,
+    "queryReads": 0,
+    "queryBytes": 0,
+    "retries": 2,
+    "mutationRetries": 0,
+    "denials": 0,
+    "applicationErrors": 1,
+    "transportErrors": 3,
+    "managedPolls": 0
+  },
+  "events": [
+    {
+      "time": "2026-12-17T18:33:34.896Z",
+      "stage": "started",
+      "details": {
+        "limits": {
+          "seconds": 900,
+          "clientRequests": 600,
+          "attemptedMutations": 180,
+          "requestBytes": 4194304,
+          "queryReads": 4000,
+          "controllerRequests": 720,
+          "controllerBytes": 67108864,
+          "maxEvidenceBytes": 536870912,
+          "rate": 1,
+          "intervalMs": 15000,
+          "maxArchiveBytes": 67108864,
+          "offerSeconds": 120,
+          "cpuMs": 1000
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T18:34:07.629Z",
+      "stage": "preview ready",
+      "details": {
+        "nameHash": "50fb4ea1a53dd6cc5b02aa9c21399ab3a619116204511251e8c48e612276d5c8",
+        "revision": {
+          "dotdo": "9a537dfba6a16c25a4a7c3fec010b725dd6c4f1f",
+          "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "3577cb39494b3326b805af505dd2f6fad1d59f8ff436de2265f8221085e72a35",
+          "frontiers": "67ee29a095c333d4e4565a75248926983db52d5160868d892190297828ea9ef3",
+          "cadence": "every-eligible-v1",
+          "cadenceSha256": "65ac727befc6774c839629b0df65f93534287597c5e618b19b74bd4b2404104d",
+          "wire": "05c4b8bfd25588d7120442c325900d3fa1090265d7efcbeb3559965351d6e3d9",
+          "checker": "65feead921bc64e514ec2501f7a9e1fe6af401150df5004756540f6d63859294",
+          "runner": "ff6230d0c61d61e7a24a27a6161827aa5befa1b77acca963467a319d043943a2",
+          "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd"
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T18:34:44.976Z",
+      "stage": "transport observations",
+      "details": {
+        "timeouts": {},
+        "statuses": {
+          "telemetry-404": 1,
+          "telemetry-409": 2
+        },
+        "terminalGets": 0,
+        "terminalGetMs": 0,
+        "initialGets": 0,
+        "initialGetMs": 0
+      }
+    },
+    {
+      "time": "2026-12-17T18:34:44.980Z",
+      "stage": "rejected",
+      "details": {
+        "message": "incomplete endurance trial"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "profile": "endurance",
+    "created": [
+      {
+        "kind": "bucket",
+        "nameHash": "50fb4ea1a53dd6cc5b02aa9c21399ab3a619116204511251e8c48e612276d5c8"
+      },
+      {
+        "kind": "streams",
+        "nameHash": "af048d1d782bb2c5bb97d1f24212efbae2756f5c08f57cb16cb6a863e7f5b118",
+        "idHash": "057ccb275ee9f4ccf9dfd40627f75f4153dda97bd8220edbd1ca961df46f4679"
+      },
+      {
+        "kind": "sinks",
+        "nameHash": "c7810db7e74163f7f5f918d7d42c49ac2485fa78d3962bd5ea86ec1a66e01b26",
+        "idHash": "ff906944904ce2d5eb177d67ffed35bb34d10c7cd2b73b076e1e19e8aae451cf"
+      },
+      {
+        "kind": "pipelines",
+        "nameHash": "0866f00be073b271c3c1b9b0e5bc67e1aab2d6d234da3c6393423fe1d3c0ccba",
+        "idHash": "90b12d2458ba5a184bc8607e441a03dc21c9fe096e571aaf4bb1edcbfceb1e38"
+      },
+      {
+        "kind": "dlq",
+        "nameHash": "9c44100d250478cd93d70d5a0be1d90787101177a8a713f4c583fefbd0d55e27",
+        "idHash": "fe36ad16d4020b15ca83df247fd81966f342840f0b33d02dd0283f1ff36c6c42"
+      },
+      {
+        "kind": "queue",
+        "nameHash": "44b43d3881d1a4743620fe405774204ac50458d145214d482f7e5485e1e27d1a",
+        "idHash": "94ded54353061dd3decd0e6422a036abd350023c9e5bfeaf63e78fa56a3795fd"
+      },
+      {
+        "kind": "worker",
+        "nameHash": "50fb4ea1a53dd6cc5b02aa9c21399ab3a619116204511251e8c48e612276d5c8"
+      }
+    ],
+    "namespaceHashes": [
+      "bab06976b670d21060bb0d614d96cc46926eeaf76817e92abffdef8f3fc0298e",
+      "1d6ce5011bc325add54541cbd77a17851fb5b9ba1172eee9a9cf63beaffc9046",
+      "9ec7f5628c966f37ed6a7a4bbb7b1052e90de7ae6180adc49472dffcc70e21ee"
+    ],
+    "started": "2026-12-17T18:33:46.788Z",
+    "expires": 1797533314867,
+    "verified": "2026-12-17T18:34:44.964Z",
+    "bucketCreated": "2026-12-17T18:33:51.067Z",
+    "purge": {
+      "count": 0,
+      "bytes": 0,
+      "remaining": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 3,
+      "beforeCleanup": 26,
+      "objectsDeleted": 0,
+      "objectBytes": 0
+    },
+    "controlRequests": 67,
+    "bytesRead": 0,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T18:33:46.789Z allocated isolated preview ID",
+      "2026-12-17T18:33:50.793Z verified isolated names",
+      "2026-12-17T18:33:50.799Z creating bucket",
+      "2026-12-17T18:33:51.497Z created bucket",
+      "2026-12-17T18:33:53.383Z inventory page 1 count 0 bucket",
+      "2026-12-17T18:33:53.391Z creating streams",
+      "2026-12-17T18:33:55.327Z created streams",
+      "2026-12-17T18:33:55.332Z creating sinks",
+      "2026-12-17T18:33:56.673Z created sinks",
+      "2026-12-17T18:33:56.680Z creating pipelines",
+      "2026-12-17T18:33:57.977Z created pipelines",
+      "2026-12-17T18:33:58.299Z creating dlq",
+      "2026-12-17T18:33:59.235Z created dlq",
+      "2026-12-17T18:33:59.243Z creating queue",
+      "2026-12-17T18:34:00.036Z created queue",
+      "2026-12-17T18:34:01.386Z inbox notification verified",
+      "2026-12-17T18:34:01.947Z creating worker",
+      "2026-12-17T18:34:03.145Z created worker",
+      "2026-12-17T18:34:04.194Z verified 3 private SQLite namespaces",
+      "2026-12-17T18:34:07.621Z authenticated preview reachable, anonymous 403, bundle 2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+      "2026-12-17T18:34:24.262Z endurance cleanup starting",
+      "2026-12-17T18:34:25.838Z stopped consumer",
+      "2026-12-17T18:34:25.844Z verified absent consumer",
+      "2026-12-17T18:34:27.849Z verified absent notifications",
+      "2026-12-17T18:34:29.232Z verified absent worker",
+      "2026-12-17T18:34:29.512Z verified absent classes",
+      "2026-12-17T18:34:34.267Z verified absent pipelines",
+      "2026-12-17T18:34:35.905Z verified absent streams",
+      "2026-12-17T18:34:37.213Z verified absent sinks",
+      "2026-12-17T18:34:38.032Z verified absent queue",
+      "2026-12-17T18:34:39.469Z verified absent dlq",
+      "2026-12-17T18:34:42.720Z inventory page 1 count 0 bucket",
+      "2026-12-17T18:34:42.728Z verified inventory 0 bytes 0 absent 0",
+      "2026-12-17T18:34:43.086Z inventory page 1 count 0 bucket",
+      "2026-12-17T18:34:44.955Z verified absent bucket",
+      "2026-12-17T18:34:44.964Z cleanup verified"
+    ],
+    "inventorySHA256": "e59e515cbbed208fa7b2cf3d2ee0204fbf022975a13a8f213edfa82495e60b7a",
+    "pilotSHA256": "e9722693f9228fdad9f5acb4bc245e5012f352452db0edf312225be5367bbca3"
+  }
+}
