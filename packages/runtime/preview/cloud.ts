@@ -215,8 +215,10 @@ class Trial {
       if (this.refreshed) throw new AccountUnavailable('controller HTTP 401 after refresh')
       this.refreshed=true
       await this.save('control plane HTTP 401')
+      const began=performance.now()
       const fresh=await session()
       guard(fresh.account===this.auth.account,'unexpected controller account')
+      await this.save('control plane session refreshed in '+Math.round(performance.now()-began)+' ms')
       this.auth.token=fresh.token
       this.stopped=false
       // Reconcile from inventory instead of reissuing a write with unclear outcome.

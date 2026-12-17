@@ -65,6 +65,18 @@ function fixture(t:TestContext) {
   return {run,args,dir,save,calls,root,pilot,inv,options,pilotPath,invPath,ready,now}
 }
 
+test('only a single completed refresh is eligible for a live reading',async t=>{
+  for(const state of [401,429,'refreshed']) {
+    const f=fixture(t)
+    f.inv.events.splice(1,0,iso(f.now-12000)+' control plane HTTP '+(state==='refreshed'?401:state))
+    if(state==='refreshed')f.inv.events.splice(2,0,iso(f.now-11000)+' control plane session refreshed in 1000 ms')
+    f.save()
+    if(state==='refreshed')await f.run()
+    else await assert.rejects(f.run())
+    assert.equal(f.calls.length,state==='refreshed'?1:0)
+  }
+})
+
 test('one concurrent caller wins the private claim and only the active script is queried',async t=>{
   const f=fixture(t)
   const both=await Promise.allSettled([f.run(),f.run()])

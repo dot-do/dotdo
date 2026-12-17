@@ -1,17 +1,10 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import type {Session,Pair} from './cloud.ts'
-const fingerprint = '8646c1593d4c9231e9c550befb9fd152b955ea1ca153c63fb08a8e7ddb62ceff'
+import type {Pair} from './cloud.ts'
+export {session} from './session-process.ts'
 const digest = (data:string) => createHash('sha256').update(data).digest('hex')
 const host = 'https://api.cloudflare.com/client/v4'
 const hexID = /^[a-f0-9]{32}$/
-
-export async function session():Promise<Session> {
-  const source = new URL('../../../poc/mutation-parquet/transport/pipeline-session.mjs',import.meta.url)
-  const result = await (await import(source.href)).session()
-  assert(digest(result.account) === fingerprint && result.token, 'Semantics.dev account verification failed')
-  return result
-}
 
 // The R2 sink takes an access key pair, never a Wrangler OAuth bearer.
 // https://developers.cloudflare.com/r2/api/tokens/#get-s3-api-credentials-from-an-api-token

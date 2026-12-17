@@ -48,7 +48,13 @@ const rates=audit.exact ? Object.fromEntries(['accepted','committed','audited','
   assert.equal(run[k],audit.verified)
   return [k,run[k]*1000/run.elapsedMs]
 })) : null
-const proof={id,variant,campaignId,startedAt,dotdo:revision.dotdo,primitives:revision.primitives,
+// The private configuration records the control plane separately from the
+// deployed bundle. Bind the exact session and controller sources for replays.
+const controllerKeys=['controller','access','sessionProcess','sessionHelper']
+const controller=controllerKeys.map(k=>revision[k])
+if(controller.some(Boolean))assert(controller.every(v=>typeof v==='string' && /^[0-9a-f]{64}$/.test(v)))
+const proof={...(controller.every(Boolean)?{controllerSHA256:createHash('sha256').update(JSON.stringify(controller)).digest('hex')}:{}),
+  id,variant,campaignId,startedAt,dotdo:revision.dotdo,primitives:revision.primitives,
   transport:run.fixed.format,intervalMs:run.fixed.intervalMs,independent:audit,reported:observation,
   ratesIncludingWarmupDrainAndReplay:rates,allInUSD:null,capacity:null}
 const text=JSON.stringify(proof,null,2)+'\n'

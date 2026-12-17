@@ -61,6 +61,7 @@ function rejectedPrefix(p:ReturnType<typeof load>,r:ReturnType<typeof load>) {
   rejected.add(r.id)
   return false
 }
+const controlPlanes=new Map<string,string>()
 function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
   if(aborted.has(p.inventory.pilotSHA256))return rejectedPrefix(p,result)
   const window=hosted.get(result.id)
@@ -74,6 +75,17 @@ function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
   assert.equal(proof.driverSha256,result.revision.driver)
   assert.equal(proof.sustainedSha256,result.revision.sustained)
   assert.equal(proof.runnerSha256,result.revision.runner)
+  const parts=['controller','access','sessionProcess','sessionHelper'].map(k=>result.revision[k])
+  if(window.controllerSHA256!==undefined || parts.some(Boolean)) {
+    assert(parts.every(hex) && window.controllerSHA256===hash(JSON.stringify(parts)))
+    const ready=p.events.find((e:{stage:string})=>e.stage==='preview ready')
+    assert.deepEqual(result.revision,ready.details.revision)
+    const binding=hash(JSON.stringify([window.controllerSHA256,proof.bundleSha256,proof.driverSha256,
+      proof.sustainedSha256,proof.runnerSha256,proof.cadenceSha256,proof.stallWitnessSha256,proof.workloadHash]))
+    const key=window.campaignId
+    assert(!controlPlanes.has(key) || controlPlanes.get(key)===binding,'different controller or workload within campaign')
+    controlPlanes.set(key,binding)
+  }
   assert.equal(proof.stallWitnessSha256,result.revision.stallWitness)
   assert.equal(proof.maxDispatchQueueMs,result.maxDispatchQueueMs)
   assert.equal(proof.evidenceSha256,result.sha256)

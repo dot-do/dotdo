@@ -40,6 +40,10 @@ const dir=await mkdtemp(join(tmpdir(),'dotdo-window-'+id+'-'))
 const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
 const filename=join(tmpdir(),'dotdo-pilot-'+start+'.json')
 const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),
+  controller:sha256(await readFile(join(import.meta.dirname,'cloud.ts'),'utf8')),
+  access:sha256(await readFile(join(import.meta.dirname,'access.ts'),'utf8')),
+  sessionProcess:sha256(await readFile(join(import.meta.dirname,'session-process.ts'),'utf8')),
+  sessionHelper:sha256(await readFile(join(import.meta.dirname,'../../../poc/mutation-parquet/transport/pipeline-session.mjs'),'utf8')),
   driver:sha256(await readFile(join(import.meta.dirname,'../bench/driver.ts'),'utf8')),
   sustained:sha256(await readFile(join(import.meta.dirname,'../bench/sustained.ts'),'utf8')),
   frontiers:sha256(await readFile(join(import.meta.dirname,'frontiers.ts'),'utf8')),

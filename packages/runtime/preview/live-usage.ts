@@ -65,6 +65,9 @@ function active(io:IO,seed:string,time:string) {
   check(Object.keys(inv.created).length===7 && Array.isArray(inv.events) &&
     inv.events.some((v:string)=>v.endsWith(' authenticated preview reachable, anonymous 403, bundle '+r.bundle)) &&
     !inv.events.some((v:string)=>/controller HTTP|cleanup|stopped consumer/i.test(v)))
+  const auth=inv.events.filter((v:string)=>v.includes('control plane HTTP') || v.includes('control plane session'))
+  check(auth.length===0 || auth.length===2 && auth[0].endsWith(' control plane HTTP 401') &&
+    / control plane session refreshed in \d+ ms$/.test(auth[1]))
   // An expiring grant alone doesn't prove the runner is still operating.
   const last=inv.events.at(-1)
   check(typeof last==='string' && /^\S+ inventory page 1 count [1-9]\d* inbox$/.test(last))
