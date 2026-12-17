@@ -5,9 +5,10 @@ import {
 import {identity, writer, type Space} from './definition.ts'
 import {sync} from './intake.ts'
 import {checkRestoreArchive,type Growth} from './restore-archive.ts'
-import {Projection, type Pin, type Query} from './projection/index.ts'
+import {checkRestoreProjection,logical,restoreReader} from './restore-projection.ts'
+import {Projection, type Pin} from './projection/index.ts'
 import {Files} from './projection/files.ts'
-import {head} from './projection/audit.ts'
+import {head,latest,pinOf} from './projection/audit.ts'
 import {check} from './projection/model.ts'
 import {registry, resolveOwner, type Recovery} from './registry.ts'
 import type {Env} from './worker.ts'
@@ -52,26 +53,6 @@ async function readArchive(env:Env, space:Space, hash:string, cut:Head) {
   return rows
 }
 
-// Compare live, deleted and unlinked records independently of sequence numbers
-// and physical identity, which change at the restore boundary.
-async function logical(env:Env, space:Space, commit:string, owner:string) {
-  const projection = new Projection(env.INDEX)
-  const probes:Query[] = [
-    {kind:'where',where:{},includeDeleted:true},
-    {kind:'outgoing',includeDeleted:true},
-    {kind:'incoming',includeDeleted:true},
-  ]
-  const answers:string[][] = []
-  for (const query of probes) {
-    const result = await projection.query([space],query,{asOf:[commit]})
-    answers.push(result.rows.filter(row=>row.owner===owner).map(row=>'data' in row
-      ? canonical([row.type,row.id,row.deleted,row.data,row.content,row.h])
-      : canonical([row.type,row.id,row.deleted,row.verb,row.ref])).sort())
-  }
-  check(canonical(answers[1])===canonical(answers[2]),'restore_edge_mismatch')
-  return sha256(canonical(answers))
-}
-
 // A strict restore scan shares its file budget with every namespace using
 // this sink. Do not expose another tenant's status, identity or document data.
 // This verifies quiescence at observation time, not a lock on other scopes.
@@ -104,10 +85,19 @@ async function drainedCut(env:Env,space:Space) {
 
 async function prepare(env:Env, space:Space, id:string, expected:Head, commit:string) {
   const control = registry(env)
-  const projection = new Projection(env.INDEX)
-  const pin = await projection.pin(space,commit)
+  const reader=restoreReader(env.INDEX)
+  const projection = new Projection(reader)
+  // An archived source alone is insufficient. Rebuild a lost or regressed
+  // projection separately before retiring a healthy writer.
+  const live=await latest(new Files(reader),space)
+  check(live,'unavailable: unpublished scope')
+  const tip=pinOf(live.value)
+  const pin=tip.commit===commit ? tip : await projection.pin(space,commit)
   const source = pin.heads.find(h=>h.owner===expected.owner)
   check(source && source.gen<=expected.gen,'invalid_recovery_cut')
+  // Verify an existing route before resolveOwner could allocate one.
+  await control.writable(expected)
+  check(Object.values(await control.readOverrides(space)).every(pin=>pin===null),'rollback_active')
   const {route,stub} = await resolveOwner(env,space,expected.owner)
   check(routeKey(route)===routeKey(expected),'fenced')
   const status = await stub.inspect(route)
@@ -121,23 +111,29 @@ async function prepare(env:Env, space:Space, id:string, expected:Head, commit:st
   const bytes = canonical(rows)
   check(new TextEncoder().encode(bytes).length<=maxBytes,'restore_budget')
   const archive = sha256(bytes)
-  await new Files(env.INDEX,maxBytes).immutable(archiveName(archive),bytes,archive)
-  const replay = routeKey(source)===routeKey(expected) ? archive : await control.archived(source)
-  const verified=await readArchive(env,space,archive,expected)
-  const selected=await readArchive(env,space,replay,source)
+  const same=routeKey(source)===routeKey(expected)
+  const replay = same ? archive : await control.archived(source)
+  const selected=same ? rows.slice(0,Number(source.seq)) : await readArchive(env,space,replay,source)
+  if (same) validateJournal(space,selected,source)
   preserveOrders(rows,selected)
   const growth=replacementBudget(selected,id,expected)
   // A legacy owner may have repaired an invalid intermediate version
   // before this cut. Replay imports every version, so check the full prefix
   // before a durable intent can block writes or fence a healthy source.
   await stub.assertClaimReplay(route,selected)
-  await logical(env,space,commit,expected.owner)
   // A route change drops the checkpoint for all owners. Verify the exact
   // shared cold scan and reserve room for replacement delivery before fencing.
   check(env.ARCHIVE ? env.DEFINITION.transport!=='sealed' : env.STREAM,'restore_archive_unavailable')
   const cut=await drainedCut(env,space)
-  await checkRestoreArchive(env,cut.heads,growth,{expected,verified})
+  await checkRestoreProjection(reader,live.value,cut.heads,source,commit)
+  await control.verifyRead([tip],false,'where')
+  await checkRestoreArchive(env,cut.heads,growth,{expected,verified:rows})
   check((await drainedCut(env,space)).signature===cut.signature,'restore_requires_drain')
+  check((await projection.pin(space)).commit===tip.commit,'unavailable: stale projection')
+  // Only now persist and independently reread the entire retiring journal,
+  // including any discarded suffix, before installing the recovery intent.
+  await new Files(env.INDEX,maxBytes).immutable(archiveName(archive),bytes,archive)
+  await readArchive(env,space,archive,expected)
   return control.beginRecovery(space,{id,commit,expected,source,archive,replay})
 }
 
@@ -283,9 +279,9 @@ export async function restore(env:Env,space:Space,input:RestoreRequest):Promise<
   }
   if (input.stopAfter==='published') throw Error('injected_published')
   check(job.result && job.staged,'restore_incomplete')
-  const before = await logical(env,space,job.commit,job.expected.owner)
-  const after = await logical(env,space,job.result.commit,job.expected.owner)
-  check(before===after,'invalid_restore_base')
+  const before = await logical(env.INDEX,space,job.commit,job.expected.owner)
+  const after = await logical(env.INDEX,space,job.result.commit,job.expected.owner)
+  check(before.digest===after.digest,'invalid_restore_base')
   // Staging may have finished on an earlier attempt. Revalidate the complete
   // forensic history (including the discarded suffix) and the replay source
   // before reopening, even when restoring from a previous generation.
