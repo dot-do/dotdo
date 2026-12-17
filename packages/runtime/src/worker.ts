@@ -1,5 +1,7 @@
 import {DurableOwner} from 'digital-objects/durable-worker'
-import {canonical, sha256, type Route, type Version} from 'digital-objects/durable-contract'
+import {deliver,sync} from './intake.ts'
+import {Projection} from './projection/index.ts'
+import {sha256, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, writer, type Definition} from './definition.ts'
 import {Registry,registry,resolveOwner} from './registry.ts'
 export {Registry}
@@ -22,11 +24,7 @@ export class Owner extends DurableOwner<Env> {
     if (this.env.FAULT_TEST === 'local' && row.event==='test-abort') throw Error('injected_rollback')
   }
   protected override async deliver(_route:Route, rows:Version[]) {
-    if (this.env.ARCHIVE) {
-      const r = await this.env.ARCHIVE.fetch('https://archive.local/batches',{method:'POST',body:rows.map(canonical).join('\n')+'\n'})
-      if (!r.ok) throw Error('delivery_failed')
-    } else if (this.env.STREAM) await this.env.STREAM.send(rows.map(row=>({payload:canonical(row)})))
-    else throw Error('sink_unavailable')
+    await deliver(this.env,rows)
   }
 }
 async function serve(req: Request, env:Env) {
@@ -40,7 +38,24 @@ async function serve(req: Request, env:Env) {
   const text = await req.text()
   if (text.length>512*1024) throw Error('too_large')
   const b = JSON.parse(text)
+  if (op==='/v1/query') {
+    if (!Array.isArray(b.scopes) || !b.scopes.length) throw Error('forbidden')
+    const spaces = b.scopes.map((s:Scope)=>allowed(def,who,s))
+    const {asOf,atLeast} = b.options || {}
+    const answer = await new Projection(env.INDEX).query(spaces,b.query,{asOf,atLeast})
+    for (const [i,pin] of answer.pins.entries()) {
+      const owners = new Set(pin.heads.map(h=>h.owner))
+      if (owners.size!==spaces[i].owners.length || spaces[i].owners.some((o:string)=>!owners.has(o)))
+        throw Error('unavailable: incomplete roster')
+    }
+    return answer
+  }
   const space = allowed(def,who,b.scope)
+  if (op==='/v1/sync') {
+    if (!who.operate) throw Error('forbidden')
+    const {compact,reverse,failBeforeHead,repair} = b.options || {}
+    return sync(env,space,{compact,reverse,failBeforeHead:env.FAULT_TEST==='local' && failBeforeHead},repair!==false)
+  }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
   const {route,stub} = await resolveOwner(env,space,b.owner)
   switch (op) {
@@ -66,7 +81,7 @@ export default {
       return Response.json(await serve(req,env),{headers:{'cache-control':'no-store'}})
     } catch (e) {
       const message = e instanceof Error ? e.message : ''
-      const error = /^(?:[a-z_]{2,64}|unavailable: [a-z ,]+)$/.test(message) ? message : 'invalid_request'
+      const error = env.FAULT_TEST==='local' ? message : /^(?:[a-z_]{2,64}|unavailable: [a-z ,]+)$/.test(message) ? message : 'invalid_request'
       return new Response(error,{status:error==='forbidden'?403:error.startsWith('unavailable')?503:409})
     }
   }

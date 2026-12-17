@@ -1,5 +1,7 @@
 import type { Command, Head, Receipt, Scope, Version, Delta } from 'digital-objects/durable-contract'
 
+import type {Answer, Pin, Query, ReadOptions, PublishOptions} from './projection/model.ts'
+
 export type Input = Omit<Command, 'actor'|'session'>
 export interface OwnerStatus {
   receipts: number
@@ -13,13 +15,16 @@ export interface OwnerStatus {
 export function connect(url: string, token: string, send: typeof fetch = fetch) {
   async function call<T>(op: string, body: object): Promise<T> {
     const response = await send(new URL('/v1/' + op, url), {
-      method: 'POST', headers: {authorization: 'Bearer ' + token, 'content-type':'application/json'},
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000), headers: {authorization: 'Bearer ' + token, 'content-type':'application/json'},
       body: JSON.stringify(body)
     })
     if (!response.ok) throw Error(await response.text())
     return response.json() as Promise<T>
   }
   return {
+    sync: (scope: Scope, options: PublishOptions & {repair?:boolean} = {}) => call<Pin>('sync',{scope,options}),
+    query: (scopes: Scope[], query: Query, options: ReadOptions = {}) => call<Answer>('query',{scopes,query,options}),
+    inventory: (scope: Scope) => call<unknown[]>('inventory',{scope}),
     owner(scope: Scope, owner: string) {
       const run = <T>(op: string, args = {}) => call<T>(op, {scope, owner, ...args})
       return {

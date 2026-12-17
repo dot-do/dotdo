@@ -7,8 +7,8 @@
 | Gate | Owner | Depends on | State | Evidence required to close |
 |---|---|---|---|---|
 | 0 · Research checkpoint | Orchestrator | — | Verified locally | dotdo `3eb5d156` plus the handoff runner and native launcher fix, primitives `ff3be3b`. Node 22.23.3 and bundled workerd 2026-07-14. All 95 POC tests, five analytics tests, three scorer tests, 5,000-change parity, replay repair, Git fsck and offline Basin comparison passed. These cover the prototypes. |
-| 1 · Contracts and failing consumer | Integration | 0 | Red reproduced | Executable receipt/retry test with a recorded initial failure. Shared wire, query, authority and ordering contracts, lossless fixtures and compatibility matrix. |
-| 2 · SQLite owner | Primitives | 1 | Implementing | Restart and concurrent retry, forced rollback, link removal, immutable history, backlog cap, alarm recovery, external generation and owner fencing. |
+| 1 · Contracts and failing consumer | Integration | 0 | Contract tests green | Executable receipt/retry test with a recorded initial failure. Shared wire, query, authority and ordering contracts, lossless fixtures and compatibility matrix. |
+| 2 · SQLite owner | Primitives | 1 | SQLite + public restart green, restore integration pending | Restart and concurrent retry, forced rollback, link removal, immutable history, backlog cap, alarm recovery, external generation and owner fencing. |
 | 3 · Global index and local intake | Projection | 1 | Implementing | One complete scoped cut from multiple owners, exact incoming reads under lag, gap and suffix repair, empty-bucket rebuild and compaction. |
 | 4 · Public runtime | Integration | 2, 3 | Waiting | Clean `dotdo dev`, `DB(schema, {provider})` and CLI in the same test, fresh and pinned reads, process restart, two tenants, no local ClickHouse dependency. |
 | 5 · Cloud path | Transport | 2, 3 | Waiting | Public command through managed DO, private stream, actual R2 sink, automatic replay and published read. Independent sink audit, fault injection, optional Basin parity and cleanup receipt. |
@@ -23,7 +23,7 @@
 - Wire format at primitives 264d0cf. Contract tests cover raw data, UInt64, chain, link deltas, unknown schema, invalid text, isolation and packed legacy overflow. Independent review flagged unpaired surrogates and cross-type legacy rel collisions. Reject invalid text and restrict legacy rels to scopes with disjoint IDs across types.
 - Inventory `node poc/mutation-parquet/handoff/inventory.ts --semantics` at 15:22:14Z, 9 GETs, 263 scripts / 108 DO namespaces / 43 buckets / 8 streams / 8 sinks / 10 pipelines / 24 queues. No resources created, no SQL or R2 key pair in shell. Existing Iceberg fixture untouched.
 - Owner agent owns durable-worker, projection owns runtime/src/projection and tests, verification owns independent oracle. Integration owns gateway, local sink, deployment, routing and evidence.
-- Reproduction command, failed assertion or bottleneck, exact next experiment
+- 387b5e42 / 5d68000: `cd packages/runtime && node --test test/reserve.test.ts` now passes on workerd and real SQLite, plus eight owner recovery and 57 legacy tests in primitives. d368b71 adds the expectedHead field for conditional promotion. Scope order is strict only with one owner, otherwise an explicit source vector. Owner get reads current, atLeast requires proof and asOf pins one commit per granted scope. Re-run the contract and lost response tests with projection enabled next.
 - Assigned files, open dependencies, integration and review status
 - Cloud resources created, retained or removed, measured usage, estimated outstanding spend and remaining approved scope
 - Evidence location, correctness audit, freshness, latency, throughput, cost, confidence and rollback point
