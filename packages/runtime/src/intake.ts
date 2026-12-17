@@ -3,7 +3,8 @@ import type {Env} from './worker.ts'
 import type {Space} from './definition.ts'
 import {identity} from './definition.ts'
 import {registry,resolveOwner} from './registry.ts'
-import {Projection, type PublishOptions} from './projection/index.ts'
+import {projectors} from './projection/distributed.ts'
+import {Projection, type PublishOptions, type ProjectionMeter} from './projection/index.ts'
 
 import {checkpoint,type Scan} from './checkpoint.ts'
 import {decode} from './decode.ts'
@@ -112,7 +113,8 @@ async function collect(env:Env,space:Space,heads:Head[]) {
   return {accepted,gaps,scan}
 }
 
-export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string) {
+export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string,
+  onProjection?:(meter:ProjectionMeter)=>void) {
   const sources = await Promise.all(space.owners.map(owner=>resolveOwner(env,space,owner,restoreId)))
   const heads = await Promise.all(sources.map(async ({route,stub})=>{
     await stub.sweep(route)
@@ -130,7 +132,11 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
   }
   if (gaps.length) throw Error('unavailable: missing sink intervals')
   await registry(env).authorizePublish(space,heads,restoreId)
-  const pin = await new Projection(env.INDEX).publish(identity(space),heads,accepted,options)
+  const count=env.DEFINITION.projectors
+  if (count && !env.PROJECTORS) throw Error('missing_projectors')
+  const pool=count ? projectors(env.PROJECTORS!,count) : undefined
+  const projection=new Projection(env.INDEX,{projectors:pool,onProjection})
+  const pin = await projection.publish(identity(space),heads,accepted,options)
   if (scan) await scan.save(pin)
   for (const {stub,route} of sources) {
     const head = pin.heads.find(h=>h.owner===route.owner)!

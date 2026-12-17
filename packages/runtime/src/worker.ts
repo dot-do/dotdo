@@ -1,5 +1,7 @@
 import {DurableOwner} from 'digital-objects/durable-worker'
 import {deliver,sync} from './intake.ts'
+import type {Projector} from './projection/distributed.ts'
+import type {ProjectionMeter} from './projection/model.ts'
 import {Projection} from './projection/index.ts'
 import {sha256, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, writer, type Definition} from './definition.ts'
@@ -7,6 +9,7 @@ import {restore} from './restore.ts'
 import {Registry,registry,resolveOwner,assertWritable} from './registry.ts'
 export {Registry}
 export interface Env {
+  PROJECTORS?: DurableObjectNamespace<Projector>
   REGISTRY: DurableObjectNamespace<Registry>
   OWNERS: DurableObjectNamespace<Owner>
   INDEX: R2Bucket
@@ -71,7 +74,10 @@ async function serve(req: Request, env:Env) {
   if (op==='/v1/sync') {
     if (!who.operate) throw Error('forbidden')
     const {compact,reverse,failBeforeHead,repair} = b.options || {}
-    return sync(env,space,{compact,reverse,failBeforeHead:!!env.FAULT_TEST && failBeforeHead},repair!==false)
+    let meter:ProjectionMeter|undefined
+    const pin=await sync(env,space,{compact,reverse,failBeforeHead:!!env.FAULT_TEST && failBeforeHead},
+      repair!==false,undefined,m=>{meter=m})
+    return b.meter===true ? {pin,meter} : pin
   }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
   const {route,stub} = await resolveOwner(env,space,b.owner)

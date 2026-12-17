@@ -19,6 +19,7 @@ export interface Principal {
   operate: boolean
 }
 export interface Definition {
+  projectors?: 1|4|16
   intake?: 'scan' | 'checkpoint'
   spaces: Space[]
   principals: Principal[]
@@ -30,6 +31,8 @@ export function identity(s: Scope): Scope {
   return {tenant,env,ns,branch,variant}
 }
 export function validateDefinition(d: Definition) {
+  if (d.projectors!==undefined && ![1,4,16].includes(d.projectors)) throw Error('invalid_projectors')
+  if (d.intake!==undefined && !['scan','checkpoint'].includes(d.intake)) throw Error('invalid_intake')
   const spaces = new Set<string>()
   for (const space of d.spaces) {
     validateScope(space)

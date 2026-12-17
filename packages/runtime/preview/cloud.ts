@@ -293,12 +293,13 @@ class Trial {
     const metadata = {
       main_module:'index.mjs',compatibility_date:'2026-07-14',compatibility_flags:['nodejs_compat'],
       limits:{cpu_ms:10000},observability:{enabled:false},
-      migrations:{new_tag:'v1',steps:[{new_sqlite_classes:['Owner','Registry']}]},
+      migrations:{new_tag:'v1',steps:[{new_sqlite_classes:['Owner','Registry',...(definition.projectors?['Projector']:[])]}]},
       bindings:[
         {name:'INDEX',type:'r2_bucket',bucket_name:this.name},
         {name:'STREAM',type:'pipelines',stream},
         {name:'OWNERS',type:'durable_object_namespace',class_name:'Owner'},
         {name:'REGISTRY',type:'durable_object_namespace',class_name:'Registry'},
+        ...(definition.projectors ? [{name:'PROJECTORS',type:'durable_object_namespace',class_name:'Projector'}] : []),
         {name:'DEFINITION',type:'json',json:definition},
         {name:'FAULT_TEST',type:'plain_text',text:'preview'},
         {name:'TRIAL_ID',type:'plain_text',text:this.name},
@@ -314,7 +315,7 @@ class Trial {
     await retry(async()=>{
       guard(await this.verifyWorker(),'worker absent')
       const classes = await this.namespaces()
-      guard(classes.length===2 && classes.every(c=>c.use_sqlite && hexID.test(c.id)),'expected two SQLite namespaces')
+      guard(classes.length===(definition.projectors?3:2) && classes.every(c=>c.use_sqlite && hexID.test(c.id)),'unexpected SQLite namespaces')
     })
     await this.api(this.script+'/subdomain','POST',{enabled:true,previews_enabled:false})
     await retry(async()=>{
@@ -478,7 +479,7 @@ export async function withPreview<T>(definition:Definition, run:(ctx:Preview)=>P
   validateDefinition(definition)
   const lifetime = definition.expires - Date.now()
   guard(lifetime > 60_000 && lifetime <= 30*60_000,'expected 1–30 minute preview authorization')
-  const source = await bundleWorker()
+  const source = await bundleWorker(!!definition.projectors)
   const auth = await session()
   const pair = await credentials(auth.account)
   const trial = new Trial(auth,{account:'Semantics.dev',seed:randomBytes(12).toString('hex'),started:now(),

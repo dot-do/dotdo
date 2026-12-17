@@ -1,6 +1,6 @@
 import type { Command, Head, Receipt, Scope, Version, Delta } from 'digital-objects/durable-contract'
 
-import type {Answer, Pin, Query, ReadOptions, PublishOptions} from './projection/model.ts'
+import type {Answer, Pin, Query, ReadOptions, PublishOptions, ProjectionMeter} from './projection/model.ts'
 
 export type Input = Omit<Command, 'actor'|'session'>
 export interface RestoreRequest {
@@ -35,6 +35,8 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
   }
   return {
     restore: (scope:Scope,input:RestoreRequest) => call<Pin>('restore',{scope,input}),
+    measureSync: (scope:Scope,options:PublishOptions & {repair?:boolean} = {}) =>
+      call<{pin:Pin,meter:ProjectionMeter}>('sync',{scope,options,meter:true}),
     sync: (scope: Scope, options: PublishOptions & {repair?:boolean} = {}) => call<Pin>('sync',{scope,options}),
     query: (scopes: Scope[], query: Query, options: ReadOptions = {}) => call<Answer>('query',{scopes,query,options}),
     setReadPin: (scope: Scope, kind: Query['kind'], commit: string|null, expected: string|null) =>
