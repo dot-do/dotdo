@@ -3,7 +3,7 @@
 // cannot satisfy reads. A screen contains three alternating pairs.
 import assert from 'node:assert/strict'
 import {spawnSync,execFileSync} from 'node:child_process'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,dirname} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
@@ -11,6 +11,7 @@ import {pathToFileURL} from 'node:url'
 import {sha256} from 'digital-objects/durable-contract'
 import {bundleWorker} from '../src/local.ts'
 import {auditWindow} from './audit-window.ts'
+import {fingerprint,laneVariant,settleChild} from './archive-profile.ts'
 import type {ProjectionMeter} from '../src/projection/model.ts'
 
 export function publications(dir:string) {
@@ -35,50 +36,54 @@ export function publications(dir:string) {
 }
 
 if(import.meta.main) {
-  const [mode,duration,offered,diagnostic]=process.argv.slice(2)
-  const diagnostics=diagnostic==='--diagnostics'
-  assert(process.argv.length===(diagnostics?6:5) && mode==='--local' && /^(30|120|3600)$/.test(duration) && /^(1|2)$/.test(offered))
+  const [mode,duration,offered,...options]=process.argv.slice(2)
+  const diagnostics=options.includes('--diagnostics')
+  const archiveMode=options.includes('--lanes-only')?'lanes-only':options.includes('--lanes')?'lanes':undefined
+  assert(options.length===Number(diagnostics)+Number(!!archiveMode) &&
+    mode==='--local' && /^(30|120|3600)$/.test(duration) && /^(1|2)$/.test(offered))
   const seconds=Number(duration)
   const campaign='receipt-'+Date.now()
-  const archiveHandles=Number(process.env.DOTDO_ARCHIVE_HANDLES??0)
+  const archiveHandles=archiveMode ? 8192 : Number(process.env.DOTDO_ARCHIVE_HANDLES??0)
   assert(Number.isInteger(archiveHandles) && archiveHandles>=0 && archiveHandles<=8192)
   const filename=join(tmpdir(),campaign+'.json')
   const source=await bundleWorker(true)
   const here=import.meta.dirname
   const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:here,encoding:'utf8'}).trim()
-  const hash=(file:string)=>sha256(readFileSync(join(here,file),'utf8'))
-  const fingerprint=()=>({driver:hash('driver.ts'),sustained:hash('sustained.ts'),runner:hash('window.ts'),
-    client:hash('../src/client.ts'),trigger:hash('../src/trigger.ts'),audit:hash('audit-window.ts'),
-    archive:hash('../src/archive-inventory.ts'),local:hash('../src/local.ts'),pair:hash('receipt-pairs.ts'),
-    witness:hash('stall-witness.ts'),service:hash('../src/archive.ts')})
   const frozen={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),worker:sha256(source),...fingerprint()}
   const runs:unknown[]=[]
   const pairs=seconds===30 ? 3 : 1
   const plan={campaign,seconds,diagnostics,rate:Number(offered),intervalMs:1000,pairs,frozen,archiveHandles,node:process.version,scored:false,
+    ...(archiveMode && {archiveMode}),
     description:'Local workerd, one owner and projector, alternating isolated roots. Full publication, retries and strict replay. Unpriced.'}
   const save=(flag:string)=>writeFileSync(filename,JSON.stringify({plan,runs},null,2)+'\n',{flag,mode:0o600,flush:true})
   save('wx')
   console.log(filename)
   let workload:string|undefined
   for (let i=0;i<pairs;i++) for(const candidate of i%2?[true,false]:[false,true]) {
-    const options=candidate?['--receipt','--journal','--shards','1','--session','--overlap']:[]
+    const lanes=archiveMode && candidate ? 2 : 1
+    const options=candidate || archiveMode==='lanes-only'?['--receipt','--journal','--shards','1','--session','--overlap']:[]
+    if(archiveMode) options.push('--archive-mode',archiveMode,'--archive-lanes',String(lanes))
     if(diagnostics) options.push('--diagnostics')
     const current=fingerprint()
     for(const k of Object.keys(current) as (keyof typeof current)[]) assert.equal(current[k],frozen[k],'measurement code changed')
-    const child=spawnSync(process.execPath,['window.ts','--campaign',campaign,'--seconds',duration,
+    const child=spawnSync(process.execPath,['window.ts','--paired','--campaign',campaign,'--seconds',duration,
       '--rate',offered,'--frozen',frozen.worker,...options],
-      {cwd:here,input:source,encoding:'utf8',timeout:(seconds+540)*1000})
-    const dir=child.stdout.split(' {')[0].trim()
+      {cwd:here,input:source,encoding:'utf8',timeout:(seconds+540)*1000,
+        env:{...process.env,DOTDO_ARCHIVE_HANDLES:String(archiveHandles),DOTDO_ARCHIVE_LANES:String(lanes)}})
+    const dir=child.stdout?.split(' {')[0].trim()
     if(child.error || !dir || dirname(dir)!==tmpdir()) throw Error('missing trial directory')
     console.log(dir)
+    const variant=archiveMode ? laneVariant(archiveMode,lanes) :
+      candidate?'checkpoint-one-session-receipt-journal-overlap':'checkpoint'
+    const {result,hash}=settleChild(dir,campaign,variant,child)
     const audit=await auditWindow(dir)
     if (!('resultSha256' in audit) || !audit.exact || !('observedVerifiedPerSecond' in audit)) {
       runs.push({pair:i+1,candidate,audit})
       save('w')
       throw Error('trial rejected by independent verifier')
     }
-    const result=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'))
-    assert.equal(result.campaignId,campaign)
+    assert.equal(audit.resultSha256,hash,'changed trial output')
+    assert.equal(child.status,audit.pass?0:1)
     if(diagnostics) {
       assert.equal(result.revision.stallWitness,frozen.witness)
       assert(result.stalls && !result.scored)
@@ -90,9 +95,15 @@ if(import.meta.main) {
     assert.equal(audit.workloadHash,workload)
     assert.equal(audit.offeredRate,plan.rate)
     assert.equal(audit.seconds,seconds)
-    assert.equal(result.variant,candidate?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')
+    if(archiveMode) {
+      assert.deepEqual(fingerprint(),current,'measurement code changed during trial')
+      for(const [key,hash] of Object.entries(current)) assert.equal(result.revision[key],hash,key)
+      assert(audit.archiveInventory?.mode===archiveMode && audit.archiveInventory.lanes===lanes &&
+        audit.archiveInventory.handles===archiveHandles,'unverified inventory')
+    }
     const {id,meters:m,sql,http}=result
     const stats={pair:i+1,candidate,id,accepted:audit.accepted,verified:audit.verified,pass:audit.pass,
+      ...(archiveMode && {variant,archiveInventory:audit.archiveInventory,childStatus:child.status,childSignal:child.signal}),
       failures:audit.failures,backlog:audit.backlogStable,p50Ms:audit.timings.commitToQuery.p50,
       p95Ms:audit.timings.commitToQuery.p95,p99Ms:audit.p99Ms,oldestPendingMs:audit.oldestPendingMs,
       elapsedMs:audit.elapsedMs,verifiedPerSecond:audit.observedVerifiedPerSecond,recovered:audit.resumedUnderLoad,
@@ -103,6 +114,5 @@ if(import.meta.main) {
     runs.push(stats)
     save('w')
     console.log({id,p50Ms:stats.p50Ms,p95Ms:stats.p95Ms,p99Ms:stats.p99Ms,pass:audit.pass,reads:m.queryReads})
-    assert.equal(child.status,audit.pass?0:1)
   }
 }

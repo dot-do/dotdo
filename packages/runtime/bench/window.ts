@@ -8,7 +8,8 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {sha256} from 'digital-objects/durable-contract'
 import {runTrial} from './sustained.ts'
-import {bundleWorker,local} from '../src/local.ts'
+import {bundleWorker,local,type ArchiveScan} from '../src/local.ts'
+import {fingerprint,laneVariant} from './archive-profile.ts'
 import {connect} from '../src/client.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import type {Space} from '../src/definition.ts'
@@ -19,6 +20,7 @@ const {values}=parseArgs({options:{
   owners:{type:'string',default:'1'},interval:{type:'string',default:'1000'},
   shards:{type:'string',default:'16'},session:{type:'boolean',default:false},
   coalesce:{type:'string'},
+  'archive-mode':{type:'string'},'archive-lanes':{type:'string'},paired:{type:'boolean',default:false},
   diagnostics:{type:'boolean',default:false},frozen:{type:'string'},receipt:{type:'boolean',default:false},journal:{type:'boolean',default:false},overlap:{type:'boolean',default:false},
   campaign:{type:'string',default:'local-20261217-window1'}
 }})
@@ -27,6 +29,7 @@ const owners=Number(values.owners),projectors=Number(values.projectors) as 1|4|1
 const intervalMs=Number(values.interval)
 const intake=values.intake as 'checkpoint'|'scan'
 const campaignId=values.campaign!
+assert(!values.paired || (values.frozen && /^receipt-[0-9]{13}$/.test(campaignId)),'invalid paired trial')
 assert([1,4,16].includes(projectors) && [1,10,100].includes(owners))
 assert(['scan','checkpoint'].includes(intake) && /^[A-Za-z0-9-]{1,60}$/.test(campaignId))
 const ramp=[1,2,5,10,20,50,100,200,500,1000]
@@ -41,9 +44,17 @@ const {receipt,journal,overlap}=values
 assert(values.coalesce===undefined || receipt && ['0','20'].includes(values.coalesce),'--coalesce requires --receipt and 0 or 20')
 const coalesceMs=values.coalesce===undefined ? undefined : Number(values.coalesce)
 assert(!journal || (intake==='checkpoint' && intervalMs<=1000),'journal sweep cadence')
+const archiveMode=values['archive-mode'],laneCount=values['archive-lanes']
+const lanes=laneCount==='2'?2:1
 const variant=intake+(shards===1?'-one':'')+(readSession?'-session':'')+
   (receipt?'-receipt':'')+(journal?'-journal':'')+(overlap?'-overlap':'')+
-  (coalesceMs===undefined?'':'-coalesce'+coalesceMs)
+  (coalesceMs===undefined?'':'-coalesce'+coalesceMs)+(archiveMode?'-lanes'+lanes:'')
+if(archiveMode!==undefined) {
+  assert((archiveMode==='lanes' || archiveMode==='lanes-only') && laneCount===String(lanes) &&
+    process.env.DOTDO_ARCHIVE_LANES===laneCount && process.env.DOTDO_ARCHIVE_HANDLES==='8192' &&
+    owners===1 && projectors===1 && intervalMs===1000 && [1,2].includes(rate) &&
+    [30,120,3600].includes(seconds) && variant===laneVariant(archiveMode,lanes),'invalid archive trial')
+} else assert(laneCount===undefined && (process.env.DOTDO_ARCHIVE_LANES??'1')==='1','unlabelled archive mode')
 const id=[variant,owners,projectors,rate,seconds,Date.now()].join('-')
 const dir=await mkdtemp(join(tmpdir(),'dotdo-window-'+id+'-'))
 const root=join(dir,'state')
@@ -63,12 +74,23 @@ const git=(path:string)=>{
   assert(/^[a-f0-9]{40}$/.test(revision),'unidentified source archive')
   return revision
 }
-const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),bundle:sha256(source),
+const dotdo=git('../../..'),primitives=git('../../../../primitives.org.ai'),bundle=sha256(source)
+const hashes:Record<string,string>=archiveMode ? fingerprint() : {
   driver:sha256(await readFile(join(import.meta.dirname,'driver.ts'),'utf8')),
-  sustained:sha256(await readFile(join(import.meta.dirname,'sustained.ts'),'utf8')),
+  sustained:sha256(await readFile(join(import.meta.dirname,'sustained.ts'),'utf8'))}
+const revision={dotdo,primitives,bundle,...hashes,
+  ...(archiveMode && {archiveMode,archiveLanes:String(lanes),archiveHandles:'8192',
+    archiveBinding:sha256(JSON.stringify([archiveMode,variant,lanes,8192,dotdo,primitives,bundle,
+      ...Object.keys(hashes).sort().map(k=>[k,hashes[k]])]))}),
   ...(values.diagnostics && {stallWitness:sha256(await readFile(join(import.meta.dirname,'stall-witness.ts'),'utf8'))})}
 console.log(dir,revision)
-const dev=await local(root,{intake,projectors,shards,overlap,transport:journal?'journal':'full',spaces:[space],principals:[auth],expires:Date.now()+(seconds+900)*1000},0,true,source)
+// One scan per managed publication, plus at most one repair rescan. A third
+// sample is an overflow witness and invalidates the trial in the referee.
+const scans:ArchiveScan[]=[]
+const dev=await local(root,{intake,projectors,shards,overlap,transport:journal?'journal':'full',spaces:[space],principals:[auth],expires:Date.now()+(seconds+900)*1000},0,true,source,
+  archiveMode ? {archiveLanes:lanes,archiveDiagnostics:true,onArchiveScan:(scan:ArchiveScan)=>{
+    if(scans.length<3) scans.push(scan)
+  }} : undefined)
 const http={requests:0,bytes:0,denials:0,applicationErrors:0}
 const client=connect(dev.url,token,async(url,init)=>{
   http.requests++
@@ -98,9 +120,10 @@ const metrics=async()=>{
   return samples
 }
 let next=Date.now()+60000
-try {
+async function measure() {
   const before=await metrics()
   const result=await runTrial({campaignId,variant,diagnostics:values.diagnostics,readSession,receipt,coalesceMs,journal,id,rate,seconds,intervalMs,space,projectors,
+    ...(archiveMode && {inventory:{take:()=>scans.splice(0),stats:()=>dev.archiveStats()}}),
     ramp,client,archive,revision,recoveryHours:24,evidencePath,guard({offered,calls,archiveBytes}) {
       if (Date.now()>=next) {
         console.log(new Date().toISOString(),{offered,calls,archiveBytes})
@@ -113,11 +136,20 @@ try {
   for await (const chunk of (await import('node:fs')).createReadStream(evidencePath)) hash.update(chunk)
   const proof={...result,evidencePath:'evidence.sqlite',sha256:hash.digest('hex'),sql,http,storage:await inventory(),
     environment:'Miniflare and local fsync archive, local evidence DB. No hosted bill or capacity estimate.'}
-  await writeFile(join(dir,'result.json'),JSON.stringify(proof,null,2)+'\n',{mode:0o600,flag:'wx'})
-  console.log(JSON.stringify({id,pass:result.pass,verified:result.verified,p99:result.p99Ms,pending:result.oldestPendingMs,
-    exact:result.exact,cuts:result.cuts,recovered:result.recoveredUnderLoad,sql:sql.complete,failures:result.failures.slice(0,4)}))
-  if(!result.pass) process.exitCode=1
-} finally {
+  return proof
+}
+// A failed host close, state removal or final snapshot leaves no result to
+// admit. The pair launcher also waits for normal process exit before sealing.
+const result=await measure().finally(async()=>{
   await dev.close()
   await rm(root,{force:true,recursive:true})
+})
+if(result.inventory) {
+  assert.deepEqual(dev.archiveStats(),result.inventory.stats,'archive activity during teardown')
+  assert.equal(scans.length,0,'unattributed archive scan')
 }
+console.log(JSON.stringify({id,pass:result.pass,verified:result.verified,p99:result.p99Ms,pending:result.oldestPendingMs,
+  exact:result.exact,cuts:result.cuts,recovered:result.recoveredUnderLoad,sql:result.sql.complete,failures:result.failures.slice(0,4)}))
+if(!result.pass) process.exitCode=1
+await writeFile(join(dir,values.paired?'result.pending':'result.json'),JSON.stringify(result,null,2)+'\n',
+  {mode:0o600,flag:'wx',flush:true})

@@ -9,6 +9,7 @@ import type {Head,Receipt,Scope,Version} from 'digital-objects/durable-contract'
 import type {Doc,Edge,Pin,ProjectionMeter,Query,Stats} from '../src/projection/model.ts'
 import type {Bucket} from '../src/projection/files.ts'
 import type {summarizeTrial} from '../src/telemetry-model.ts'
+import type {ArchiveScan} from '../src/local.ts'
 import type {Result} from './sustained.ts'
 
 // Offline referee for bench/window.ts and preview/window.ts. Nothing from the measured driver,
@@ -151,6 +152,7 @@ function activeClock(db:DatabaseSync,r:Report) {
   // Different observations can have the same coarse clock value. Consume
   // one sample per dispatch, receipt, observed cut and newly read object.
   const pairs=new Map<string,number>()
+  const anchors:{at:number,offset:number}[]=[]
   for(const {mono,utc} of db.prepare('SELECT mono,utc FROM samples ORDER BY rowid').iterate()) {
     check(typeof mono==='number' && mono>=last && mono<=wall+r.activeMs &&
       typeof utc==='number' && natural(utc) && utc>0,'clock_sequence')
@@ -162,6 +164,7 @@ function activeClock(db:DatabaseSync,r:Report) {
     }
     adjacent=Math.max(adjacent,Math.abs(utc-mono-offset))
     epoch=Math.max(epoch,Math.abs(utc-mono))
+    if(r.inventory) anchors.push({at:mono,offset:utc-mono})
     last=mono
     offset=utc-mono
   }
@@ -211,7 +214,18 @@ function activeClock(db:DatabaseSync,r:Report) {
       next[lo]=lo+1
     }
   }
-  return {take,expectIn,finish,adjacent,epoch,count}
+  const bindScan=(at:number,utc:number)=>{
+    let lo=0,hi=anchors.length
+    while(lo<hi) {
+      const mid=(lo+hi)>>>1
+      if(anchors[mid].at<=at) lo=mid+1
+      else hi=mid
+    }
+    check(lo>0 && lo<anchors.length && natural(utc) &&
+      Math.abs(utc-at-anchors[lo-1].offset)<=r.fixed.maxClockDriftMs &&
+      Math.abs(utc-at-anchors[lo].offset)<=r.fixed.maxClockDriftMs,'archive_clock')
+  }
+  return {take,expectIn,finish,adjacent,epoch,count,bindScan}
 }
 
 type Clock=ReturnType<typeof activeClock>
@@ -424,8 +438,154 @@ function countAt(times:number[],at:number) {
   return lo
 }
 
+// Separate from the independent sink observer. A managed publication invokes
+// /inventory once, or twice when intake repairs gaps. A journal-only poll
+// must never invoke it. The fault may fire after either kind of publication.
+type ArchiveReport=Pick<Report,'revision'|'variant'|'id'|'inventory'|'rate'|'seconds'|'stalls'|
+  'observerProcessCpuMicros'|'cuts'|'startedAt'|'evidenceBytes'|'transport'> & {
+  fixed:Pick<Report['fixed'],'format'|'version'|'intervalMs'|'owners'|'projectors'|'maxOffered'|'maxCalls'|
+    'maxArchiveBytes'|'maxEvidenceBytes'|'maxFileBytes'|'maxInflight'|'recoveryHours'|'ramp'|'maxClockDriftMs'>
+  meters:Pick<Report['meters'],'calls'|'archiveBytes'|'maxInFlight'|'segmentReads'|'segmentReadBytes'|'polls'|
+    'jointPolls'|'journalPolls'|'repairAttempts'|'archiveLists'|'sessions'|'receiptPolls'|'watchdogPolls'|
+    'hints'|'mergedHints'|'status'|'maxAuditDelayMs'>
+}
+function archiveProfile(r:ArchiveReport) {
+  const rev=r.revision
+  check(typeof rev==='object','revision')
+  if(!r.inventory && !r.variant.includes('-lanes') && !r.id.includes('-lanes') &&
+    !['archiveMode','archiveLanes','archiveHandles','archiveBinding','archivePool','archiveLane','archiveStats','profile']
+      .some(k=>Object.hasOwn(rev,k))) return
+  const mode=rev.archiveMode,lanes=Number(rev.archiveLanes)
+  const journal=mode==='lanes-only' || lanes===2
+  const label=(journal?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
+  const prefix=label+'-1-1-'+r.rate+'-'+r.seconds+'-'
+  check(r.inventory && r.fixed.format==='local' && r.fixed.version===3 && r.fixed.intervalMs===1000 &&
+    r.fixed.owners===1 && r.fixed.projectors===1 && [1,2].includes(r.rate) && [30,120,3600].includes(r.seconds) &&
+    (mode==='lanes' || mode==='lanes-only') && (lanes===1 || lanes===2) && String(lanes)===rev.archiveLanes &&
+    rev.archiveHandles==='8192' && r.variant===label && r.id.startsWith(prefix) &&
+    /^[0-9]{13}$/.test(r.id.slice(prefix.length)),'archive_profile')
+  const {fixed:f,meters:m}=r
+  check(r.transport==='local' && f.maxOffered===100_000 && f.maxCalls===500_000 &&
+    f.maxArchiveBytes===(512<<20) && f.maxEvidenceBytes===(1<<30) && f.maxFileBytes===(16<<20) &&
+    f.maxInflight===256 && f.recoveryHours===24 && r.evidenceBytes<=f.maxEvidenceBytes &&
+    natural(m.calls) && m.calls<=f.maxCalls && natural(m.archiveBytes) && m.archiveBytes<=f.maxArchiveBytes &&
+    natural(m.maxInFlight) && m.maxInFlight<=f.maxInflight && m.segmentReads===0 && m.segmentReadBytes===0,
+    'archive_limits')
+  same(f.ramp,[1,2,5,10,20,50,100,200,500,1000],'archive_ramp')
+  const files=['driver','sustained','runner','client','trigger','audit','archive','local','pair','witness',
+    'service','profile','archiveStats','archivePool','archiveLane']
+  check(files.every(k=>hex.test(rev[k])) && (!r.stalls || rev.stallWitness===rev.witness),'archive_sources')
+  const bindingSha256=hash([mode,label,lanes,8192,rev.dotdo,rev.primitives,rev.bundle,...files.sort().map(k=>[k,rev[k]])])
+  check(bindingSha256===rev.archiveBinding,'archive_binding')
+  return {mode,lanes,journal,bindingSha256}
+}
+
+export function archiveVerifier(db:DatabaseSync,r:ArchiveReport,clock:Pick<NonNullable<Clock>,'bindScan'>|undefined) {
+  const profile=archiveProfile(r)
+  if(!profile) return
+  check(r.inventory && clock,'archive_profile')
+  const {mono,stats}=r.inventory,{lanes,journal}=profile
+  const wall=Date.parse(r.startedAt)
+  const nonnegative=(x:number)=>Number.isFinite(x) && x>=0
+  check(nonnegative(mono) && stats.lanes===lanes && stats.handles===8192,'archive_mode')
+  const bins=Array.from({length:lanes},()=>({seen:[] as number[],prefix:[0],files:0,bytes:0}))
+  for(const row of db.prepare('SELECT hash,bytes,seen FROM objects ORDER BY seen').iterate()) {
+    const bucket=bins[lanes===2 && parseInt(String(row.hash)[0],16)>=8 ? 1 : 0]
+    bucket.seen.push(Number(row.seen))
+    bucket.prefix.push(bucket.prefix.at(-1)!+Number(row.bytes))
+  }
+  const perLane=bins.map(()=>({files:0,bytes:0}))
+  let joint=0,journalOnly=0,empty=0,files=0,bytes=0,totalMs=0,maxMs=0,rescans=0
+  const elapsed:number[]=[]
+  const verify=(sweep:{decision:number,completed:number,scans:ArchiveScan[]},
+    began:number,deadline:number,lastConfirmed:number,repair:boolean,phase:'warmup'|'poll'|'drain')=>{
+    check(sweep && nonnegative(sweep.decision) && nonnegative(sweep.completed) &&
+      began<=sweep.decision && sweep.decision<=sweep.completed &&
+      sweep.completed<=deadline && Array.isArray(sweep.scans),'archive_timing')
+    const poll=journal && phase==='poll'
+    const managed=!poll || repair || sweep.decision-lastConfirmed>=1800
+    if(poll) { if(managed) joint++; else journalOnly++ }
+    const n=sweep.scans.length
+    check(managed ? n===1 || n===2 && phase!=='warmup' : n===0,'archive_cadence')
+    if(n===2) rescans++
+    let previous=sweep.decision
+    for(const scan of sweep.scans) {
+      // The host aborts at the deadline. Use the entire monotonic interval
+      // including queue time, with no allowance for UTC rounding.
+      check(nonnegative(scan.elapsedMs) && scan.elapsedMs<25_000,'archive_deadline')
+      const start=wall+(scan.startPerfMs-mono),end=wall+(scan.endPerfMs-mono)
+      check(nonnegative(scan.startPerfMs) && nonnegative(scan.endPerfMs) &&
+        previous<=start && start<=end && end<=sweep.completed &&
+        scan.elapsedMs===scan.endPerfMs-scan.startPerfMs &&
+        Math.abs(scan.endUTC-scan.startUTC-scan.elapsedMs)<=r.fixed.maxClockDriftMs,'archive_timing')
+      clock.bindScan(start,scan.startUTC)
+      clock.bindScan(end,scan.endUTC)
+      previous=end
+      check(scan.ok===true && scan.ordinal===elapsed.length+1 && scan.files<=8192 &&
+        (phase!=='warmup' || scan.files===0) && scan.perLane.length===lanes,'archive_completion')
+      let size=0,count=0
+      for(const [i,b] of bins.entries()) {
+        const unit=scan.perLane[i],lower=countAt(b.seen,start)
+        // Everything observed before this scan must exist. New objects can
+        // arrive before the independent observer captures the next cut.
+        check(natural(unit.files) && natural(unit.bytes) && unit.files>=Math.max(lower,b.files) &&
+          unit.bytes>=Math.max(b.prefix[lower]+unit.files-lower,b.bytes+unit.files-b.files) && unit.files<=b.seen.length &&
+          unit.bytes<=b.prefix.at(-1)! && (unit.files===b.files)===(unit.bytes===b.bytes) &&
+          (unit.files!==lower || unit.bytes===b.prefix[lower]),'archive_files')
+        b.files=unit.files
+        b.bytes=unit.bytes
+        perLane[i].files+=unit.files
+        perLane[i].bytes+=unit.bytes
+        count+=unit.files
+        size+=unit.bytes
+      }
+      check(scan.files===count && scan.bytes===size,'archive_totals')
+      files+=count
+      bytes+=size
+      if(!count) empty++
+      totalMs+=scan.elapsedMs
+      maxMs=Math.max(maxMs,scan.elapsedMs)
+      elapsed.push(scan.elapsedMs)
+    }
+    return managed
+  }
+  const captured=(at:number)=>{
+    for(const b of bins) {
+      const upper=countAt(b.seen,at)
+      check(b.files<=upper && b.bytes<=b.prefix[upper] &&
+        (b.files!==upper || b.bytes===b.prefix[upper]),'archive_capture')
+    }
+  }
+  const finish=()=>{
+    const {peakReserved,peakQueue,poolStarts,poolRestarts,queueMs,listMs,hashMs,statMs,processCpuMicros,peakRssBytes}=stats
+    const n=elapsed.length,m=r.meters
+    check(n>empty && n===m.polls-journalOnly+rescans && joint===m.jointPolls && journalOnly===m.journalPolls &&
+      m.repairAttempts===m.polls-1 && m.archiveLists===r.cuts+2 && m.sessions===(journal?r.cuts:0) &&
+      (journal || !m.receiptPolls && !m.watchdogPolls && !m.hints && !m.mergedHints && m.status===2 &&
+        m.maxAuditDelayMs===0),'archive_counters')
+    check(stats.attempts===n && stats.completed===n && stats.hashBarriers===n && stats.statBarriers===n &&
+      stats.empty===empty && stats.inlineCompleted===(lanes===1?n:0) && stats.parallelCompleted===(lanes===2?n:0) &&
+      [stats.failures,stats.timeouts,stats.cancelled,stats.rejected,stats.incomplete].every(x=>x===0),'archive_barriers')
+    check(stats.files===files && stats.bytes===bytes && stats.totalMs===totalMs &&
+      stats.maxMs===maxMs && queueMs+listMs+hashMs+statMs<=totalMs+.002,'archive_totals')
+    same(perLane,stats.perLane,'archive_groups')
+    check([peakReserved,poolStarts,poolRestarts,peakRssBytes].every(natural) && peakReserved<=8192 &&
+      peakQueue===1 && (lanes===1 ? !poolStarts && !poolRestarts :
+        poolStarts===poolRestarts+1 && poolStarts<=n && peakReserved===8192) &&
+      [queueMs,listMs,hashMs,statMs,processCpuMicros].every(nonnegative) && peakRssBytes>0 &&
+      processCpuMicros<=r.observerProcessCpuMicros.user+r.observerProcessCpuMicros.system+2*n,'archive_budget')
+    return {mode:profile.mode,bindingSha256:profile.bindingSha256,lanes,handles:8192,attempts:n,completed:n,
+      inlineCompleted:stats.inlineCompleted,parallelCompleted:stats.parallelCompleted,
+      failures:0,timeouts:0,cancelled:0,rejected:0,incomplete:0,
+      hashBarriers:n,statBarriers:n,empty,files,bytes,perLane,joint,journalOnly,rescans,peakReserved,peakQueue,
+      poolStarts,poolRestarts,queueMs,listMs,hashMs,statMs,processCpuMicros,peakRssBytes,totalMs,elapsedMs:summary(elapsed)}
+  }
+  return {verify,captured,finish}
+}
+
 function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof journal>) {
   const {logs,submitted,received,point,scope}=j
+  const inventory=archiveVerifier(db,r,j.clock)
   const docs=new Map<string,Doc>(),edges=new Map<string,Edge>()
   const cursors=new Map<string,number>()
   const midpoint=start+r.seconds*500
@@ -446,6 +606,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   for(const event of events.iterate()) {
     const at=Number(event.at)
     const data=JSON.parse(String(event.value))
+    check(inventory || data.sweep===undefined,'archive_profile')
     if(event.kind==='projection') {
       check(!meter && data.complete && data.source.owners===logs.size &&
         data.dispatches===data.partitions.length,'publication')
@@ -453,6 +614,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
       projections++
       if(projections===1) {
         check(data.source.accepted===0 && at<=start,'warmup')
+        projectionAt=at
         continue
       }
       meter=data
@@ -461,6 +623,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
     }
     if(event.kind==='offer') {
       check(projections===1 && at>=start && data.start===start,'offer')
+      inventory?.verify(data.sweep,Date.parse(r.startedAt),projectionAt,start,false,'warmup')
       continue
     }
     check(!final && data.began>=lastAt && data.began<=at,'event_order')
@@ -470,6 +633,12 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
     const repair=fault!==null && recovery===null
     const drain=event.kind!=='interruption' && data.final
     const inject=!drain && fault===null && data.began>=midpoint
+    if(inventory) {
+      const until=event.kind==='cut' ? projectionAt : event.kind==='interruption' ? r.interrupted! : at
+      const managed=inventory.verify(data.sweep,data.began,until,lastConfirmed,repair,drain?'drain':'poll')
+      check(!!data.confirmation===(event.kind==='cut' && localJournal && managed),'archive_confirmation')
+      if(event.kind==='cut') inventory.captured(at)
+    }
     if(drain || repair) repairAttempts++
     if((every || managedDue) && !drain && !inject) {
       managedPolls++
@@ -580,6 +749,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   check(fault===r.interrupted && recovery===r.recovered && r.recoveredUnderLoad===
     (recovery!==null && recovery<offerEnd),'recovery')
   return {final:previous,proofs:count*6,reads,bytes,maintenance,averages,tail,managedPolls,repairAttempts,
+    ...(inventory && {archiveInventory:inventory.finish()}),
     resumedUnderLoad:r.recoveredUnderLoad,interrupted:fault!==null,
     recoveryMs:recovery!==null ? recovery-fault! : null,postFaultRows:advancingAfterFault}
 }
@@ -745,6 +915,7 @@ async function verify(db:DatabaseSync,r:Report,source:string,dir:string) {
   check(typeof revision==='object' && ['dotdo','primitives'].every(k=>/^[a-f0-9]{40}$/.test(revision[k])) &&
     ['bundle','sustained','driver'].every(k=>hex.test(revision[k])),'revision')
   workload(r)
+  if(!r.exact) archiveProfile(r)
   check((revision.stallWitness!==undefined)===(r.stalls!==undefined) &&
     (r.maxDispatchQueueMs!==undefined)===(r.stalls!==undefined),'diagnostic_revision')
   if(r.stalls) {
@@ -809,12 +980,13 @@ async function fileHash(path:string) {
 
 export async function auditWindow(dir:string) {
   const file=join(dir,'evidence.sqlite'), report=join(dir,'result.json')
-  const active=()=>['-shm','-wal','-journal'].some(s=>existsSync(file+s))
+  const active=()=>existsSync(join(dir,'result.pending')) || ['-shm','-wal','-journal'].some(s=>existsSync(file+s))
   if (!existsSync(report) || active()) return {status:'unfinished' as const,pass:false,exact:false,scored:false}
   try {
     check(statSync(report).size<=4<<20,'report_size')
     const source=readFileSync(report)
     const r:Report=JSON.parse(source.toString('utf8'))
+    if(r.inventory) check(!existsSync(join(dir,'state')),'archive_cleanup')
     check(r.evidencePath==='evidence.sqlite' && statSync(file).size===r.evidenceBytes &&
       r.evidenceBytes<=1<<30 && await fileHash(file)===r.sha256,'database_hash')
     check(!active(),'active_database')

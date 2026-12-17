@@ -41,6 +41,8 @@ const pinned:Record<string,string>={
   audit:'bench/audit-window.ts',archive:'src/archive-inventory.ts',local:'src/local.ts',
   client:'src/client.ts',trigger:'src/trigger.ts',
   witness:'bench/stall-witness.ts',service:'src/archive.ts',
+  profile:'bench/archive-profile.ts',archiveStats:'src/archive-stats.ts',
+  archivePool:'src/archive-lanes.ts',archiveLane:'src/archive-lane.ts',
 }
 const refs=({dotdo,primitives}:Refs)=>({dotdo,primitives})
 
@@ -76,6 +78,8 @@ function manifest(revision:Refs,paired:boolean) {
   visit(sibling+'package.json')
   visit(pinned.runner)
   if(paired) visit(pinned.pair)
+  // A new URL passed to Worker is invisible to TypeScript import discovery.
+  if(files[pinned.archivePool] || files[pinned.profile]) visit(pinned.archiveLane)
   const entries=Object.keys(files).sort().map(k=>[k,files[k]])
   return {files,sha256:digest(entries),count:entries.length}
 }
@@ -84,12 +88,15 @@ function provenance(revision:Frozen,frozen?:Frozen) {
   const child=manifest(revision,!!frozen)
   const mismatches=(m:ReturnType<typeof manifest>,expected:Frozen,keys:string[]) =>
     keys.filter(k=>m.files[pinned[k]]!==expected[k])
-  const childHashMismatches=mismatches(child,revision,['driver','sustained'])
+  const childHashMismatches=mismatches(child,revision,revision.archiveMode ? Object.keys(pinned) : ['driver','sustained'])
+  if(revision.archiveMode) check(!childHashMismatches.length,'archive_host_sources')
   const harness={...refs(revision),sourceFiles:child.count,sourceSha256:child.sha256,childHashMismatches}
   if(!frozen) return {harness}
   const plan=isDeepStrictEqual(refs(revision),refs(frozen))?child:manifest(frozen,true)
-  const keys=Object.keys(pinned).filter(k=>!['witness','service'].includes(k) ||
-    !!plan.files[pinned.witness])
+  const keys=Object.keys(pinned).filter(k=>
+    (!['witness','service'].includes(k) || !!plan.files[pinned.witness]) &&
+    (!['profile','archiveStats','archivePool','archiveLane'].includes(k) || !!plan.files[pinned.profile]))
+  if(revision.archiveMode) check(plan.sha256===child.sha256 && keys.length===Object.keys(pinned).length,'archive_build')
   if(revision.stallWitness) check(revision.stallWitness===frozen.witness,'witness')
   check(!mismatches(plan,frozen,keys).length,'frozen_sources')
   check(frozen.worker===revision.bundle && frozen.driver===revision.driver &&
@@ -201,6 +208,9 @@ async function audit(label:string,dir:string,pair?:string) {
     r.pass===a.pass && r.verified===a.verified && isDeepStrictEqual(r.timings,a.timings),'summary')
   const receipt=pair?json(pair):undefined
   check(!!receipt===r.campaignId.startsWith('receipt-'),'expected_pair')
+  const mode=receipt?.data.plan.archiveMode
+  check(!!mode===!!r.inventory && !!mode===!!a.archiveInventory && !!mode===!!r.revision.archiveMode &&
+    !!mode===r.variant.includes('-lanes'),'archive_profile')
   if(receipt) {
     const {plan,runs}=receipt.data
     check(!!plan.diagnostics===!!r.stalls && !!plan.diagnostics===!!r.revision.stallWitness,'diagnostic_mode')
@@ -212,6 +222,31 @@ async function audit(label:string,dir:string,pair?:string) {
       plan.intervalMs===w.intervalMs && !!plan.frozen && matches.length===1 && matches[0].dbSha256===r.sha256 &&
       matches[0].resultSha256===sha && matches[0].pass===a.pass && matches[0].workload===a.workloadHash,
       'pair_receipt')
+    if(mode) {
+      const entry=matches[0],v=a.archiveInventory
+      const lanes=entry.candidate?2:1
+      const journal=mode==='lanes-only' || lanes===2
+      const label=(journal?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
+      const revision=r.revision
+      const binding=digest([mode,label,lanes,8192,revision.dotdo,revision.primitives,revision.bundle,
+        ...Object.keys(pinned).sort().map(k=>[k,revision[k]])])
+      check((mode==='lanes-only' || mode==='lanes') && typeof entry.candidate==='boolean' &&
+        entry.childSignal===null && entry.childStatus===(r.pass?0:1) &&
+        !existsSync(join(dir,'result.pending')) && !existsSync(join(dir,'state')) &&
+        plan.archiveHandles===8192 && revision.archiveMode===mode && revision.archiveHandles==='8192' &&
+        revision.archiveLanes===String(lanes) && r.variant===label && entry.variant===label &&
+        r.id.startsWith(label+'-1-1-'+r.rate+'-3600-') && revision.archiveBinding===binding &&
+        v.bindingSha256===binding && v.mode===mode &&
+        v.lanes===lanes && v.handles===8192 && isDeepStrictEqual(entry.archiveInventory,v) &&
+        entry.p50Ms===a.timings.commitToQuery.p50 && entry.p95Ms===a.timings.commitToQuery.p95 &&
+        entry.p99Ms===a.timings.commitToQuery.p99 && entry.oldestPendingMs===a.oldestPendingMs &&
+        entry.verified===a.verified && entry.elapsedMs===a.elapsedMs,'archive_receipt')
+      for(const key of ['lanes','handles','attempts','completed','inlineCompleted','parallelCompleted',
+        'failures','timeouts','cancelled','rejected','incomplete','hashBarriers','statBarriers','empty','files','bytes',
+        'perLane','peakReserved','peakQueue','poolStarts','poolRestarts','queueMs','listMs','hashMs','statMs',
+        'processCpuMicros','peakRssBytes','totalMs'])
+        check(isDeepStrictEqual(v[key],r.inventory.stats[key]),'archive_counters')
+    }
   }
   const sources=provenance(r.revision,receipt?.data.plan.frozen)
   await verifyFile(file,r.evidenceBytes,r.sha256)
@@ -220,6 +255,19 @@ async function audit(label:string,dir:string,pair?:string) {
   try {
     db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY')
     measurement=observe(db,r)
+    if(mode) {
+      const times:number[]=[]
+      for(const event of db.prepare("SELECT value FROM events WHERE kind IN ('offer','cut','sink-lag','interruption') ORDER BY rowid").iterate()) {
+        const {sweep}=JSON.parse(String(event.value))
+        for(const scan of sweep.scans) {
+          check(scan.ok===true && scan.ordinal===times.length+1 && scan.elapsedMs>=0 && scan.elapsedMs<25_000 &&
+            scan.elapsedMs===scan.endPerfMs-scan.startPerfMs,'archive_scan')
+          times.push(scan.elapsedMs)
+        }
+      }
+      check(times.length===a.archiveInventory.completed &&
+        isDeepStrictEqual(quantiles(times),a.archiveInventory.elapsedMs),'archive_elapsed')
+    }
   } finally { db.close() }
   await verifyFile(file,r.evidenceBytes,r.sha256)
   check(json(result).sha===sha,'changed_result')

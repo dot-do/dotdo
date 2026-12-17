@@ -11,7 +11,8 @@ import {threadedArchive} from './archive-thread.ts'
 import {next,source} from './projection/fixtures.ts'
 
 const count=3000,handles=3072,period=10,pairs=10
-type Service=Awaited<ReturnType<typeof archive>>
+type Archive=Awaited<ReturnType<typeof archive>>
+type Service=(request:Request)=>ReturnType<Archive>
 const get=(service:Service)=>service(new Request('https://archive.local/inventory'))
 
 // Measure the full response including JSON consumption. Keep absolute timer

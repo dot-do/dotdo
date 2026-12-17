@@ -10,6 +10,7 @@ import { Miniflare } from 'miniflare'
 import type { Head, Version } from 'digital-objects/durable-contract'
 import { identity, writer } from '../src/definition.ts'
 import type {Answer} from '../src/projection/model.ts'
+import type {ArchiveScan,ArchiveStats} from '../src/local.ts'
 import { Projection, type Doc, type Edge, type Pin, type Query } from '../src/projection/index.ts'
 import { wireText } from '../test/oracle/history.ts'
 import { checkReceipt, command, digest, evidence, expected, keys, notices, probes, reason, segmentRows, workload, type Trial } from './driver.ts'
@@ -18,6 +19,7 @@ type Publication = {compact:boolean,reverse:boolean,repair:boolean,failBeforeHea
 export interface Sustained extends Omit<Trial,'archive'|'sync'|'maxOffered'> {
   campaignId:string
   diagnostics?:boolean
+  inventory?:{take:()=>ArchiveScan[],stats:()=>ArchiveStats}
   receipt?:boolean
   coalesceMs?:number
   journal?:boolean
@@ -66,6 +68,7 @@ function specification(t:Sustained) {
   for (const b of [maxEvidenceBytes,maxArchiveBytes]) assert(Number.isSafeInteger(b) &&
     b>=1<<20 && b<=32*1024**3,'byte budget')
   assert(!t.receipt && !t.journal || (base.format==='local' && !t.sync && intervalMs<=1000),'local publication mode')
+  assert(!t.inventory || (base.format==='local' && !t.sync && /-lanes[12]$/.test(t.variant)),'local inventory mode')
   assert(t.coalesceMs===undefined || t.receipt && [0,20].includes(t.coalesceMs) &&
     t.variant.endsWith('-coalesce'+t.coalesceMs),'unlabeled or invalid receipt delay')
   assert(!t.readSegment || base.format==='pipeline','segment notices require pipeline input')
@@ -301,6 +304,8 @@ export async function runTrial(t:Sustained) {
     const newFile=db.prepare('INSERT INTO objects VALUES(?,?,?,?,?)')
     let lastManaged=wall
     let joint=false
+    let sweep:{decision:number,completed:number,scans:ArchiveScan[]}|undefined
+    const inventoryProof=()=>sweep ? {sweep} : {}
     const callsync=async(opts:Publication,phase:'warmup'|'poll'|'drain')=>{
       guard()
       meters.polls++
@@ -308,16 +313,24 @@ export async function runTrial(t:Sustained) {
       if (t.sync) return t.sync(opts,phase)
       joint=false
       const journal=t.journal && phase==='poll'
+      const decision=journal || t.inventory ? now() : 0
       if (journal) {
         // Poll the authenticated journal immediately, without waiting for
         // archive I/O. Request a managed sweep after 1.8 seconds,
         // plus during post-fault recovery and the strict final drain.
-        joint=now()-lastManaged>=1800 || interrupted!==null && recovered===null
+        joint=decision-lastManaged>=1800 || interrupted!==null && recovered===null
         if (joint) meters.jointPolls++
         else meters.journalPolls++
       }
-      const result=journal ? await client.advance(scope,{...opts,managed:joint}) :
-        await (fixed.format==='pipeline' && phase==='poll' ? client.advance : client.measureSync)(scope,opts)
+      let result
+      try {
+        result=journal ? await client.advance(scope,{...opts,managed:joint}) :
+          await (fixed.format==='pipeline' && phase==='poll' ? client.advance : client.measureSync)(scope,opts)
+      } finally {
+        // A failed midpoint publish can still have verified a complete inventory.
+        // Consume the service observations before the next single-flight call.
+        if(t.inventory) sweep={decision,completed:now(),scans:t.inventory.take()}
+      }
       assert(result.meter?.complete,'publication missing meter')
       record('projection',result.meter)
       return result.pin
@@ -525,7 +538,7 @@ export async function runTrial(t:Sustained) {
         publishedEnd?.()
         if (reason(e).includes('missing sink intervals')) {
           meters.waits++
-          record('sink-lag',{began,final})
+          record('sink-lag',{began,final,...inventoryProof()})
           return false
         }
         if (!inject || !reason(e).includes('injected_publication_failure')) throw e
@@ -534,7 +547,7 @@ export async function runTrial(t:Sustained) {
         assert(pin)
         const {a}=await query(requests[0],pin,true)
         assert.equal(evidence(a.rows),truth()[0],'interrupted cut changed')
-        record('interruption',{began,previous:pin.commit,offered,accepted})
+        record('interruption',{began,previous:pin.commit,offered,accepted,...inventoryProof()})
         return false
       }
       publishedEnd?.()
@@ -576,7 +589,7 @@ export async function runTrial(t:Sustained) {
       observe()
       meters.observerMs+=now()-verifyStart
       record('cut',{began,published,observed,observedUTC,target,proof,compact,reverse,repairing,final,delta,confirmation,
-        pending:outstanding,offered,accepted,audited,stats:reads.map(r=>r.a.stats)})
+        pending:outstanding,offered,accepted,audited,stats:reads.map(r=>r.a.stats),...inventoryProof()})
       return true
     }
 
@@ -616,7 +629,7 @@ export async function runTrial(t:Sustained) {
       await capture(false)
       stage='offer'
       start=now()
-      record('offer',{start})
+      record('offer',{start,...inventoryProof()})
       lastManaged=start
       if (t.receipt) trigger=new PublicationTrigger({intervalMs:fixed.intervalMs,coalesceMs:t.coalesceMs,poll:async()=>{
         if (failures.length) return
@@ -765,6 +778,7 @@ export async function runTrial(t:Sustained) {
     const elapsedMs=now()-wall
     const result={
       id:t.id,campaignId:t.campaignId,variant:t.variant,revision:t.revision,
+      ...(t.inventory && {inventory:{mono,stats:t.inventory.stats()}}),
       startedAt:new Date(wall).toISOString(),fixed,workloadHash:digest(JSON.stringify(fixed)),
       transport:t.readSegment?'sealed':fixed.format,rate,seconds,windowSeconds,planned,offered,accepted,committed:authoritative,audited,
       sinkVerified:verified,queryable,verified:exact?verified:0,exact,backlogStable,pass,capacityFailure,

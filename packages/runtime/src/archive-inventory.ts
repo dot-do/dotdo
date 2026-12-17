@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto'
+import {isMainThread} from 'node:worker_threads'
 import {closeSync,constants,fstatSync,lstatSync,openSync,readSync,type BigIntStats} from 'node:fs'
 import {join} from 'node:path'
 import {setImmediate} from 'node:timers/promises'
@@ -19,7 +20,33 @@ export function checkedSize(file:BigIntStats) {
 }
 
 type Handle={fd:number,stamp:BigIntStats}
-let retained=0
+// Share the same host ceiling across source and built module instances.
+const budgetKey=Symbol.for('dotdo.local.inventory.handles.v1')
+const host=globalThis as typeof globalThis & {[budgetKey]?:{retained:number,leased:boolean}}
+const budget=host[budgetKey]??={retained:0,leased:false}
+
+export function archiveHandleLimit() {
+  const n=Number(process.env.DOTDO_ARCHIVE_HANDLES??0)
+  if(!Number.isInteger(n) || n<0 || n>maxFiles) throw Error('invalid_archive_handles')
+  return n
+}
+
+// The hosting thread owns one lease across both lanes, including while
+// workers are shutting down. Worker-local counters only subdivide that grant.
+// Existing inline handles count against it and cannot grow during the lease.
+export function reserveArchiveHandles(limit:number) {
+  if(!isMainThread || budget.leased || !Number.isInteger(limit) || limit<0 || limit>maxFiles) throw Error('archive_unavailable')
+  const slots=Math.max(0,limit-budget.retained)
+  budget.retained+=slots
+  budget.leased=true
+  let live=true
+  return {slots,release(){
+    if(!live) return
+    live=false
+    budget.retained-=slots
+    budget.leased=false
+  }}
+}
 
 /** Optional reuse of open descriptors, never a cache of file validity.
  * All inventories independently hash all bytes. A second stat pass after
@@ -30,15 +57,24 @@ export class Inventory {
   #handles=new Map<string,Handle>()
   #limit:number
   #timer?:NodeJS.Timeout
-  constructor() {
-    const n=Number(process.env.DOTDO_ARCHIVE_HANDLES??0)
-    if (!Number.isInteger(n) || n<0 || n>maxFiles) throw Error('invalid_archive_handles')
-    this.#limit=n
+  #ceiling:number
+  #peak=0
+  constructor(shared=false) {
+    this.#limit=shared && !isMainThread?0:archiveHandleLimit()
+    this.#ceiling=shared?this.#limit:maxFiles
+  }
+
+  get peakRetained() { return this.#peak }
+
+  close() {
+    clearTimeout(this.#timer)
+    this.#timer=undefined
+    for(const [key,handle] of this.#handles) this.#remove(key,handle)
   }
 
   #remove(key:string,handle:Handle) {
     this.#handles.delete(key)
-    retained--
+    budget.retained--
     closeSync(handle.fd)
   }
 
@@ -62,9 +98,10 @@ export class Inventory {
     }
     try {
       if (!sameFile(stamp,fstatSync(fd,{bigint:true}))) throw Error('changed')
-      if (stamp.ino && this.#handles.size<this.#limit && retained<maxFiles) {
+      if (stamp.ino && !budget.leased && this.#handles.size<this.#limit && budget.retained<this.#ceiling) {
         this.#handles.set(key,{fd,stamp})
-        retained++
+        budget.retained++
+        this.#peak=Math.max(this.#peak,this.#handles.size)
       }
       return fd
     } catch(e) { closeSync(fd);throw e }
@@ -89,7 +126,7 @@ export class Inventory {
     }
   }
 
-  async verify(dir:string,files:string[]) {
+  async verify(dir:string,files:string[],afterHash?:(bytes:number)=>Promise<void>,check?:()=>void) {
     if (files.length>maxFiles) throw Error('archive_budget')
     const seen=new Set(files)
     for (const [name,handle] of this.#handles) if (!seen.has(name)) this.#remove(name,handle)
@@ -97,16 +134,18 @@ export class Inventory {
     const buffer=Buffer.allocUnsafe(64<<10)
     // Limit synchronous work between turns even on a long directory scan.
     try {
-      let bytes=0
+      let bytes=0,total=0
       for (const [i,key] of files.entries()) {
         const stamp=this.#hash(join(dir,key),key,buffer)
         stamps.push(stamp)
         bytes+=Number(stamp.size)
-        if (i%32===31 || bytes>=1<<20) { await setImmediate();bytes=0 }
+        total+=Number(stamp.size)
+        if (i%32===31 || bytes>=1<<20) { await setImmediate();check?.();bytes=0 }
       }
+      if(afterHash) await afterHash(total)
       for (const [i,key] of files.entries()) {
         if (!sameFile(stamps[i],lstatSync(join(dir,key),{bigint:true}))) throw Error('changed')
-        if (i%64===63) await setImmediate()
+        if (i%64===63) { await setImmediate();check?.() }
       }
     } finally {
       clearTimeout(this.#timer)
