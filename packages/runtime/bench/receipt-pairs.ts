@@ -39,17 +39,20 @@ if(import.meta.main) {
   assert(process.argv.length===5 && mode==='--local' && /^(30|120|3600)$/.test(duration) && /^(1|2)$/.test(offered))
   const seconds=Number(duration)
   const campaign='receipt-'+Date.now()
+  const archiveHandles=Number(process.env.DOTDO_ARCHIVE_HANDLES??0)
+  assert(Number.isInteger(archiveHandles) && archiveHandles>=0 && archiveHandles<=8192)
   const filename=join(tmpdir(),campaign+'.json')
   const source=await bundleWorker(true)
   const here=import.meta.dirname
   const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:here,encoding:'utf8'}).trim()
   const hash=(file:string)=>sha256(readFileSync(join(here,file),'utf8'))
   const fingerprint=()=>({driver:hash('driver.ts'),sustained:hash('sustained.ts'),runner:hash('window.ts'),
-    client:hash('../src/client.ts'),trigger:hash('../src/trigger.ts'),audit:hash('audit-window.ts')})
+    client:hash('../src/client.ts'),trigger:hash('../src/trigger.ts'),audit:hash('audit-window.ts'),
+    archive:hash('../src/archive-inventory.ts'),local:hash('../src/local.ts'),pair:hash('receipt-pairs.ts')})
   const frozen={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),worker:sha256(source),...fingerprint()}
   const runs:unknown[]=[]
   const pairs=seconds===30 ? 3 : 1
-  const plan={campaign,seconds,rate:Number(offered),intervalMs:1000,pairs,frozen,scored:false,
+  const plan={campaign,seconds,rate:Number(offered),intervalMs:1000,pairs,frozen,archiveHandles,node:process.version,scored:false,
     description:'Local workerd, one owner and projector, alternating isolated roots. Full publication, retries and strict replay. Unpriced.'}
   const save=(flag:string)=>writeFileSync(filename,JSON.stringify({plan,runs},null,2)+'\n',{flag,mode:0o600,flush:true})
   save('wx')
