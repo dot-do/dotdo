@@ -55,6 +55,7 @@ async function serve(req: Request, env:Env) {
       if (owners.size!==spaces[i].owners.length || spaces[i].owners.some((o:string)=>!owners.has(o)))
         throw Error('unavailable: incomplete roster')
     }
+    await registry(env).verifyRead(answer.pins,b.options?.asOf!==undefined)
     return answer
   }
   const space = allowed(def,who,b.scope)
