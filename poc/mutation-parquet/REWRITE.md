@@ -2,6 +2,8 @@
 
 17 December 2026 · Proposed implementation plan · [Experiments and commands](README.md)
 
+**[Start the orchestrator](handoff/START.md)** · [Execution guide](handoff/EXECUTION.md) · [Gate ledger](handoff/STATE.md) · [Measure optimization results](handoff/SCORE.md)
+
 **Start with one working transaction and follow it to a verified cross-object read.** Build the durable part of `digital-objects` alongside the new dotdo runtime. Keep the existing `ai-database` entry point. Use the current Parquet codecs behind a narrow interface. No coordinated rewrite of three packages is needed.
 
 The first demo runs one business locally with two SQLite owners, one namespace, two branches and a second unauthorized tenant. Two writers link documents to the same external URL. Run a query, edit and unlink one record, replay an old batch, restart, then query again. Show the source versions the answer covers. Repeat via real Pipelines and R2 in an isolated preview. No ClickHouse process is required.
