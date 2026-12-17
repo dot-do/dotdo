@@ -21,7 +21,16 @@ export async function readRoll(body:ReadableStream<Uint8Array>,gzip:boolean,maxB
     size+=value.byteLength
   }
   if (size!==stored) throw Error('incomplete_roll')
-  const decoded=gzip?gunzipSync(raw,{maxOutputLength:maxBytes}):raw
+  let decoded:Uint8Array=raw
+  if (gzip) {
+    // zlib accepts a zero byte as padding and can silently ignore another
+    // member after it. Require the engine to consume the entire R2 object.
+    // @types/node 22 omits the synchronous info overload.
+    const {engine,buffer}=gunzipSync(raw,{maxOutputLength:maxBytes,info:true}) as unknown as
+      {engine:{bytesWritten:number},buffer:Uint8Array}
+    if (engine?.bytesWritten!==stored) throw Error('incomplete_roll')
+    decoded=buffer
+  }
   if (decoded.byteLength>maxBytes) throw Error('archive_budget')
   const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(decoded)
   return {text,bytes:decoded.byteLength}
