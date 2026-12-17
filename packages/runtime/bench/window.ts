@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {mkdtemp,readFile,readdir,rm,writeFile,stat,statfs} from 'node:fs/promises'
-import {join} from 'node:path'
+import {join,resolve} from 'node:path'
+import {existsSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {parseArgs} from 'node:util'
 import {execFileSync} from 'node:child_process'
@@ -45,7 +46,14 @@ const space:Space={tenant:'synthetic',env:'local',ns:'bench.example/test',branch
   order:owners===1?'strict':'vector',owners:Array.from({length:owners},(_,i)=>'writer-'+i)}
 const auth={actor:'writer',session:'window',hash:sha256(token),scopes:[space],write:true,operate:true}
 const source=await bundleWorker(true)
-const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
+const git=(path:string)=>{
+  const root=resolve(import.meta.dirname,path)
+  const revision=existsSync(join(root,'.git')) ?
+    execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim() :
+    readFileSync(join(root,'.dotdo-archive-revision'),'utf8').trim()
+  assert(/^[a-f0-9]{40}$/.test(revision),'unidentified source archive')
+  return revision
+}
 const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),bundle:sha256(source),
   driver:sha256(await readFile(join(import.meta.dirname,'driver.ts'),'utf8')),
   sustained:sha256(await readFile(join(import.meta.dirname,'sustained.ts'),'utf8'))}

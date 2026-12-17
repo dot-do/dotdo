@@ -45,6 +45,7 @@ try {
     const tar=join(dir,target+'.tar')
     run(source,'git',['archive','--format=tar','-o',tar,rev,...paths],'git archive '+target+' '+rev)
     run(out,'tar',['-xf',tar],'extract '+target)
+    writeFileSync(join(out,'.dotdo-archive-revision'),rev+'\n',{mode:0o600,flag:'wx'})
   }
   const sibling=join(dir,'primitives.org.ai')
   const runtime=join(dir,'dotdo/packages/runtime')
