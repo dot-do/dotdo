@@ -40,6 +40,9 @@ export class Registry extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS samples(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
         started INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS sample_time ON samples(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
+      CREATE TABLE IF NOT EXISTS egress_history(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
+        started INTEGER NOT NULL, ordinal INTEGER NOT NULL, colo TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS egress_time ON egress_history(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
     `)
   }
   private key(r: Pick<Route,'owner'|'tenant'|'env'|'ns'|'branch'|'variant'>) {
@@ -156,6 +159,16 @@ export class Registry extends DurableObject<Env> {
       sql.exec(`DELETE FROM samples WHERE k=? AND epoch=? AND id IN
         (SELECT id FROM samples WHERE k=? AND epoch=?
           ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
+      // Routine load samples and failed probes must not prune successful
+      // observations. Keep their own bounded history under each epoch.
+      if (sample.egress?.status==='observed') {
+        const {seen,colo} = sample.egress
+        if (!colo || !/^[A-Z]{3}$/.test(colo) || !Number.isSafeInteger(seen)) throw Error('invalid_telemetry')
+        sql.exec('INSERT OR IGNORE INTO egress_history VALUES(?,?,?,?,?,?,?)',key,epoch,id,seen,since,ordinal,colo)
+        sql.exec(`DELETE FROM egress_history WHERE k=? AND epoch=? AND id IN
+          (SELECT id FROM egress_history WHERE k=? AND epoch=?
+            ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
+      }
     })
     return {id,registrySql:sql.snapshot()}
   }
@@ -279,14 +292,17 @@ export class Registry extends DurableObject<Env> {
         id,seen,epoch:committed.epoch,seq:committed.seq,instance:sql.instance,ordinal:usage.sample,
         ingress,egress,pending,oldestPendingMs,
       }))
-      const latestEgress = active.flatMap(s=>s.egress?.status==='observed'?[s.egress]:[])
-        .sort((a,b)=>b.seen-a.seen)[0] ?? null
+      const egressHistory = sql.exec<{id:string,epoch:number,seen:number,colo:string}>(`
+        SELECT id,epoch,seen,colo FROM egress_history WHERE k=?
+        ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
+        .toArray().map(r=>({...r,status:'observed',source:'cf.json'}))
+      const latestEgress = egressHistory.find(s=>s.epoch===route.epoch) ?? null
       const observations = sql.exec('SELECT * FROM observations WHERE k=? ORDER BY seen DESC LIMIT 100',key).toArray()
       const retired = sql.exec<{record:string}>('SELECT record FROM retired WHERE k=? ORDER BY epoch',key)
         .toArray().map(r=>JSON.parse(r.record))
       return {...record,owner,active:!pending,retired,...(pending && {restore:JSON.parse(pending.record)}),
         route,runtime:'workerd',binding:'OWNERS',requested,jurisdiction:null,serviceLocation:null,
-        telemetry:active[0]??null,telemetryHistory,latestEgress,
+        telemetry:active[0]??null,telemetryHistory,latestEgress,egressHistory,
         audited:record.audited ? JSON.parse(String(record.audited)):null,observations}
     })
   }

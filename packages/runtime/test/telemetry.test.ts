@@ -22,6 +22,7 @@ type Entry = {
   telemetry:Omit<Snapshot,'registrySql'>|null
   telemetryHistory:{id:string,epoch:number,ordinal:number}[]
   latestEgress:Egress|null
+  egressHistory:Egress[]
   serviceLocation:null
   jurisdiction:null
   retired:{desired:string}[]
@@ -181,6 +182,7 @@ test('opt-in egress uses a fixed fresh GET and keeps failures, late duplicates a
       if (requests.length===1) return Response.json({colo:'LHR',ignored:'private-response'})
       if (requests.length===2) return Response.json({colo:'bad'})
       if (requests.length===3) return Response.json({colo:'FOO',padding:'x'.repeat(16384)})
+      if (requests.length===4) return new Response('',{status:302,headers:{Location:'https://redirect.invalid/'}})
       return Response.json({colo:'CDG'})
     }})
   t.after(()=>mf.dispose())
@@ -201,9 +203,10 @@ test('opt-in egress uses a fixed fresh GET and keeps failures, late duplicates a
   assert.equal(observed.egress?.colo,'LHR')
   assert.equal((await sample(true)).egress?.status,'unavailable')
   assert.equal((await sample(true)).egress?.status,'unavailable')
+  assert.equal((await sample(true)).egress?.status,'unavailable')
   assert.equal((await listing()).latestEgress?.colo,'LHR')
   const recent = await sample(true)
-  assert.equal(requests.length,4)
+  assert.equal(requests.length,5)
   for (const request of requests) {
     assert.equal(request.url,endpoint)
     assert.equal(request.method,'GET')
@@ -216,13 +219,17 @@ test('opt-in egress uses a fixed fresh GET and keeps failures, late duplicates a
   await assert.rejects(post('replay',{...observed,committed:{...observed.committed,epoch:2}}),/fenced/)
   const entry = await listing()
   assert.equal(entry.telemetry?.id,recent.id)
-  assert.equal(entry.telemetryHistory.length,5)
+  assert.equal(entry.telemetryHistory.length,6)
   assert.equal(entry.latestEgress?.colo,'CDG')
   assert.doesNotMatch(JSON.stringify(entry),/private-response|never-forward/)
   for (let i=0;i<32;i++) await sample()
   const now = await listing()
   assert.equal(now.telemetryHistory.length,32)
+  assert.equal(now.latestEgress?.colo,'CDG')
+  assert.deepEqual(now.egressHistory.map(e=>e.colo),['CDG','LHR'])
   await post('replay',observed)
-  assert.deepEqual((await listing()).telemetryHistory,now.telemetryHistory)
-  assert.equal(requests.length,4)
+  const retried = await listing()
+  assert.deepEqual(retried.telemetryHistory,now.telemetryHistory)
+  assert.deepEqual(retried.egressHistory,now.egressHistory)
+  assert.equal(requests.length,5)
 })
