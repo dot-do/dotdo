@@ -169,7 +169,10 @@ test('only one recovery acquires a scope and corrupted recovery bytes cannot reo
   const owner = posters.owners[0]
   const seed = await client.owner(posters,owner).mutate(create('first'))
   const first = await client.sync(posters)
-  const expected = await client.owner(posters,owner).mutate(checkout)
+  // Race two independently eligible cuts. A pre-sale cut is ineligible
+  // regardless of which intent reaches the registry first.
+  const expected = await client.owner(posters,owner).mutate({type,id:'first',act:'edit',step:0,key:'edit',
+    event:'update',content:'second eligible cut'})
   const second = await client.sync(posters)
   const requests = [first,second].map(pin=>({owner,expected,commit:pin.commit}))
   const results = await Promise.allSettled(requests.map(r=>client.restore(posters,{...r,stopAfter:'fenced'})))
