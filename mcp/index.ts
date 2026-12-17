@@ -3,14 +3,14 @@
 // Plus: do (basic sandbox), sandbox (full $ context sandbox)
 
 // Server exports
-export { createMCPServer } from './server'
-export type { MCPServerOptions, MCPServer, MCPTool } from './server'
+export { createMCPServer } from './server.js'
+export type { MCPServerOptions, MCPServer, MCPTool } from './server.js'
 
 // Tool exports
-export { searchTool, createSearchTool } from './search'
-export { fetchTool, createFetchTool } from './fetch'
-export { doTool } from './do'
-export { createSandboxTool, sandboxToolMetadata } from './tools/sandbox'
+export { searchTool, createSearchTool } from './search.js'
+export { fetchTool, createFetchTool } from './fetch.js'
+export { doTool } from './do.js'
+export { createSandboxTool, sandboxToolMetadata } from './tools/sandbox.js'
 
 // Sandbox exports
 export {
@@ -29,7 +29,7 @@ export {
   setGlobalResourceEnforcer,
   // Internal helper for tests
   _resetDeprecationWarnings
-} from './sandbox'
+} from './sandbox.js'
 export type {
   Sandbox,
   SandboxOptions,
@@ -40,11 +40,11 @@ export type {
   ResourceUsage,
   RateLimitConfig,
   ConcurrencyLimitConfig
-} from './sandbox'
+} from './sandbox.js'
 
 // Discovery exports
-export { ToolRegistry, ToolCategory, createDefaultRegistry } from './discovery'
-export type { ToolMetadata } from './discovery'
+export { ToolRegistry, ToolCategory, createDefaultRegistry } from './discovery.js'
+export type { ToolMetadata } from './discovery.js'
 
 // Type exports and store abstractions (local definitions to avoid @dotdo/do dependency)
 // See types.ts for the store adapter pattern documentation (do-7jse)
@@ -66,7 +66,7 @@ export type {
   // Query builder types
   QueryBuilder,
   QueryFactory
-} from './types'
+} from './types.js'
 
 // Mock store factories for testing (do-7jse)
 export {
@@ -74,4 +74,4 @@ export {
   createMockThingsStore,
   createMockRelationshipsStore,
   createMockEventsStore
-} from './types'
+} from './types.js'

@@ -2,10 +2,9 @@
  * Doctor Command - Validate schema and data integrity
  */
 
-import { existsSync, statSync } from 'fs'
-import type { ParsedArgs } from '../types'
-import { print, printError, printSuccess, printWarning, colorize } from '../types'
-import { getContext } from '../db-context'
+import { existsSync } from 'fs'
+import { print, printError, printSuccess, printWarning, colorize } from '../types.ts'
+import { getContext } from '../db-context.ts'
 
 /**
  * Diagnostic checks for database health
@@ -22,12 +21,10 @@ interface DiagnosticResult {
  *
  * Usage:
  *   db doctor
- *   db doctor --fix
  */
-export async function doctorCommand(args: ParsedArgs): Promise<number> {
+export async function doctorCommand(): Promise<number> {
   const ctx = getContext()
   const results: DiagnosticResult[] = []
-  const autoFix = args.options.fix === true
 
   print(colorize('Running diagnostics...', 'bold'))
   print('')
@@ -139,22 +136,6 @@ export async function doctorCommand(args: ParsedArgs): Promise<number> {
         details: error instanceof Error ? error.message : String(error)
       })
     }
-  }
-
-  // Check 6: Remote configuration
-  if (ctx.hasRemote()) {
-    results.push({
-      name: 'Remote sync',
-      status: 'pass',
-      message: `Configured: ${ctx.getRemote()}`
-    })
-  } else {
-    results.push({
-      name: 'Remote sync',
-      status: 'warn',
-      message: 'Not configured',
-      details: 'Set HEADLESSLY_DB_REMOTE for sync features'
-    })
   }
 
   // Print results

@@ -6,15 +6,15 @@
 // Types moved to types.ts per do-stc2d.1 to break circular dependencies
 
 import type { StorableData } from '../utils/types'
-import { createLogger } from '../utils/logger'
+import { createLogger } from '../utils/logger.js'
 
 // Create a scoped logger for Things store deprecation warnings (using local db logger)
 const logger = createLogger('[db/things]')
 import type { StorageAdapter } from '../storage/storage'
 import type { ThingId } from '../utils/branded-types'
-import { toThingId } from '../utils/branded-types'
-import { generateId } from '../utils/id'
-import { DbNotFoundError } from '../utils/errors'
+import { toThingId } from '../utils/branded-types.js'
+import { generateId } from '../utils/id.js'
+import { DbNotFoundError } from '../utils/errors.js'
 import {
   validateThingInput,
   validateThingUpdate,
@@ -25,8 +25,8 @@ import {
   createValidationContext,
   type ValidationContext,
   type ValidationConfig,
-} from '../schema/validation'
-import { applyCursorPagination } from '../query/pagination'
+} from '../schema/validation.js'
+import { applyCursorPagination } from '../query/pagination.js'
 import type { CursorPaginationOptions, CursorPaginatedResult } from '../query/pagination'
 
 // Re-export types from types.ts for backward compatibility

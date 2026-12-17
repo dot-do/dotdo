@@ -2,11 +2,10 @@
  * Stats Command - Show database statistics
  */
 
-import { existsSync, statSync, readdirSync } from 'fs'
-import { join } from 'path'
-import type { ParsedArgs } from '../types'
-import { print, printError, printJson, colorize, printTable } from '../types'
-import { getContext } from '../db-context'
+import { existsSync, statSync } from 'fs'
+import type { ParsedArgs } from '../types.ts'
+import { print, printError, printJson, colorize, printTable } from '../types.ts'
+import { getContext } from '../db-context.ts'
 
 /**
  * Show database statistics
@@ -143,7 +142,6 @@ async function showTypeStats(
     path: dataPath,
     exists,
     size: 0,
-    count: 0,
     lastModified: null as string | null
   }
 
@@ -152,8 +150,6 @@ async function showTypeStats(
     stats.size = stat.size
     stats.lastModified = stat.mtime.toISOString()
 
-    // In real implementation, would read parquet metadata for row count
-    // stats.count = getRowCount(dataPath)
   }
 
   // JSON output
@@ -168,13 +164,11 @@ async function showTypeStats(
 
   if (!exists) {
     print(colorize('No data file exists yet', 'yellow'))
-    print(`Run \`db create ${typeName} <data>\` to add data`)
     return 0
   }
 
   print(`Path:          ${dataPath}`)
   print(`Size:          ${formatBytes(stats.size)}`)
-  print(`Records:       ${stats.count || '(parquet scan needed)'}`)
   print(`Last modified: ${stats.lastModified}`)
 
   return 0

@@ -21,8 +21,8 @@
  * ```
  */
 
-import type { MCPTool } from '../server'
-import type { ThingsStore, RelationshipsStore, EventsStore } from '../types'
+import type { MCPTool } from '../server.js'
+import type { ThingsStore, RelationshipsStore, EventsStore } from '../types.js'
 
 export interface FetchParams {
   $id: string

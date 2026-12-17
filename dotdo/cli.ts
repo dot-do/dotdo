@@ -594,18 +594,18 @@ export function createProgram(): Command {
 
   doCommand
     .command('inspect <id>')
-    .description('Inspect a Durable Object\'s state and metadata')
+    .description('Show local bindings for a Durable Object. Instance state is unknown offline.')
     .option('-n, --namespace <name>', 'Namespace/binding name')
     .option('-c, --config <file>', 'Path to wrangler config file')
     .option('--json', 'Output as JSON')
-    .option('--storage', 'Show storage contents', true)
+    .option('--storage', 'Reserved for online inspection')
     .action(async (id, options, command) => {
       const config = (command.parent?.parent as CommandWithConfig | undefined)?._dotdoConfig || {}
       const globalJson = (command.parent?.parent as CommandWithConfig | undefined)?._jsonOutput
       const verbose = config.verbose || options.verbose
       const json = options.json || globalJson
 
-      if (verbose) {
+      if (verbose && !json) {
         logger.debug('[dotdo do inspect] Options:', options)
       }
 

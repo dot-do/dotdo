@@ -18,7 +18,7 @@
  */
 
 import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config'
-import { workspaceAliases } from '../vitest.config'
+import { workspaceAliases } from '../vitest.aliases'
 
 export default defineWorkersConfig({
   // Inherit workspace aliases for package resolution
@@ -26,13 +26,14 @@ export default defineWorkersConfig({
     alias: workspaceAliases,
   },
   test: {
-    // Include ALL mcp tests
+    // CLI uses Node's process and readline APIs.
     include: [
       'tests/**/*.test.ts',
     ],
 
     // Exclude only non-test files
     exclude: [
+      'tests/cli.test.ts',
       '**/node_modules/**',
     ],
 

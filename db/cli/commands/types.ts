@@ -2,9 +2,9 @@
  * Types Command - List entity types
  */
 
-import type { ParsedArgs } from '../types'
-import { print, printError, printJson, colorize, printTable } from '../types'
-import { getContext } from '../db-context'
+import type { ParsedArgs } from '../types.ts'
+import { print, printError, printJson, colorize, printTable } from '../types.ts'
+import { getContext } from '../db-context.ts'
 
 /**
  * List all entity types in the schema
@@ -52,7 +52,6 @@ export async function typesCommand(args: ParsedArgs): Promise<number> {
     }
 
     print('')
-    print(colorize('Use `db query <Type>` to query entities', 'dim'))
 
     return 0
   } catch (error) {

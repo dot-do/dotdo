@@ -235,7 +235,27 @@ describe('CLI Commands', () => {
         })
 
         expect(result.id).toBe('test-do-123')
-        expect(result.exists).toBe(true)
+        expect(result.exists).toBeNull()
+        expect(result.storage).toBeUndefined()
+      } finally {
+        output.restore()
+      }
+    })
+
+    it('reads actual TOML and JSONC bindings without inferring instance state', async () => {
+      const { doInspect } = await import('../commands/do-inspect')
+      const output = captureConsole()
+      try {
+        for (const [extension, source] of [
+          ['toml', 'name="worker"\n[[durable_objects.bindings]]\nclass_name="Counter"\nname="DO"'],
+          ['jsonc', '{"url":"https://example.org", // Worker\n"durable_objects":{"bindings":[{"name":"DO","class_name":"Counter"},]}}'],
+        ] as const) {
+          const config = join(testDir, 'wrangler.' + extension)
+          writeFileSync(config, source)
+          const result = await doInspect({ id: '123', namespace: 'DO', config, json: true })
+          expect(result.metadata?.bindings).toEqual([{ id: 'binding:DO', name: 'DO', className: 'Counter' }])
+          expect(result.exists).toBeNull()
+        }
       } finally {
         output.restore()
       }
@@ -274,7 +294,8 @@ describe('CLI Commands', () => {
         expect(output.logs.length).toBeGreaterThan(0)
         const parsed = JSON.parse(output.logs[0])
         expect(parsed.id).toBe('test-do-789')
-        expect(parsed.exists).toBe(true)
+        expect(parsed.exists).toBeNull()
+        expect(parsed).not.toHaveProperty("storage")
       } finally {
         output.restore()
       }

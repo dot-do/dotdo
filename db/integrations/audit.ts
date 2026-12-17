@@ -1,7 +1,7 @@
 // Audit Logging - Comprehensive audit trail for security and compliance (do-xebw)
 
 import type { SqlStorage, SQLiteAdapter } from '../storage/sqlite'
-import { createMigration, type Migration } from '../utils/migrations'
+import { createMigration, type Migration } from '../utils/migrations.js'
 
 /**
  * Audit log levels for categorizing log severity

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Router, providers, type ProviderConfig } from '../router'
 
 describe('Router', () => {
@@ -57,18 +57,29 @@ describe('Router', () => {
     })
   })
 
+  it('requires a provider executor and respects a specific provider', async () => {
+    await expect(new Router().execute('no adapter')).rejects.toThrow(/executor/)
+    const router = new Router({
+      providers: [{ provider: 'openai', model: 'custom' }],
+      executor: async (prompt, options) => ({ result: [options.provider, options.model, prompt].join('/') }),
+    })
+    expect(await router.execute('hello', { provider: 'openai' })).toEqual({
+      result: 'openai/custom/hello', provider: 'openai',
+    })
+    expect(router.getActiveRequests().openai).toBe(0)
+  })
+
   describe('fallback chain', () => {
     it('should support fallback chain on provider failure', async () => {
+      const mockExecute = vi.fn()
+        .mockRejectedValueOnce(new Error('Provider unavailable'))
+        .mockResolvedValueOnce({ result: 'Success', provider: 'openai' })
       const router = new Router({
+        executor: mockExecute,
         fallback: ['anthropic', 'openai', 'google']
       })
 
       // Mock first provider failing
-      const mockExecute = vi.fn()
-        .mockRejectedValueOnce(new Error('Provider unavailable'))
-        .mockResolvedValueOnce({ result: 'Success', provider: 'openai' })
-
-      router._setExecutor(mockExecute)
 
       const result = await router.execute('test prompt', { model: 'claude-3-opus' })
       expect(result.provider).toBe('openai')
@@ -76,16 +87,14 @@ describe('Router', () => {
     })
 
     it('should try all providers in fallback chain', async () => {
-      const router = new Router({
-        fallback: ['anthropic', 'openai', 'google']
-      })
-
       const mockExecute = vi.fn()
         .mockRejectedValueOnce(new Error('Anthropic unavailable'))
         .mockRejectedValueOnce(new Error('OpenAI unavailable'))
         .mockResolvedValueOnce({ result: 'Success', provider: 'google' })
-
-      router._setExecutor(mockExecute)
+      const router = new Router({
+        executor: mockExecute,
+        fallback: ['anthropic', 'openai', 'google']
+      })
 
       const result = await router.execute('test prompt')
       expect(result.provider).toBe('google')
@@ -93,14 +102,12 @@ describe('Router', () => {
     })
 
     it('should throw error when all providers fail', async () => {
-      const router = new Router({
-        fallback: ['anthropic', 'openai']
-      })
-
       const mockExecute = vi.fn()
         .mockRejectedValue(new Error('Provider unavailable'))
-
-      router._setExecutor(mockExecute)
+      const router = new Router({
+        executor: mockExecute,
+        fallback: ['anthropic', 'openai']
+      })
 
       await expect(router.execute('test prompt')).rejects.toThrow('All providers failed')
     })
@@ -134,67 +141,62 @@ describe('Router', () => {
   })
 
   describe('rate limit handling', () => {
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
     it('should detect rate limit errors', async () => {
-      const router = new Router()
-
       const mockExecute = vi.fn()
         .mockRejectedValueOnce(new Error('Rate limit exceeded'))
         .mockResolvedValueOnce({ result: 'Success', retries: 1 })
+      const router = new Router({ executor: mockExecute })
 
-      router._setExecutor(mockExecute)
-
-      const result = await router.execute('test prompt')
+      const pending = router.execute('test prompt')
+      await vi.runAllTimersAsync()
+      const result = await pending
       expect(result.retries).toBeGreaterThan(0)
     })
 
     it('should retry with exponential backoff on rate limits', async () => {
-      const router = new Router({ maxRetries: 3 })
-      const delays: number[] = []
-
       const mockExecute = vi.fn()
         .mockRejectedValueOnce(new Error('Rate limit exceeded'))
         .mockRejectedValueOnce(new Error('Rate limit exceeded'))
         .mockResolvedValueOnce({ result: 'Success' })
-
-      router._setExecutor(mockExecute)
-      router._onDelay((delay: number) => delays.push(delay))
-
-      await router.execute('test prompt')
-
-      // Should have exponential delays
-      expect(delays.length).toBeGreaterThan(0)
-      expect(delays[1]).toBeGreaterThan(delays[0])
+      const router = new Router({ executor: mockExecute, maxRetries: 3 })
+      const pending = router.execute('test prompt')
+      await vi.advanceTimersByTimeAsync(999)
+      expect(mockExecute).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(mockExecute).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(1)
+      await expect(pending).resolves.toMatchObject({ retries: 2 })
     })
 
     it('should give up after max retries', async () => {
-      const router = new Router({ maxRetries: 2 })
-
       const mockExecute = vi.fn()
         .mockRejectedValue(new Error('Rate limit exceeded'))
+      const router = new Router({ executor: mockExecute, maxRetries: 2 })
 
-      router._setExecutor(mockExecute)
-
-      await expect(router.execute('test prompt')).rejects.toThrow('Max retries exceeded')
+      const rejection = expect(router.execute('test prompt')).rejects.toThrow('Max retries exceeded')
+      await vi.runAllTimersAsync()
+      await rejection
     })
   })
 
   describe('load balancing', () => {
     it('should support round-robin load balancing', async () => {
-      const router = new Router({
-        loadBalancing: 'round-robin',
-        providers: [
-          { provider: 'openai', apiKey: 'key1' },
-          { provider: 'anthropic', apiKey: 'key2' }
-        ]
-      })
-
       const providers: string[] = []
       const mockExecute = vi.fn().mockImplementation((prompt, options) => {
         providers.push(options.provider)
         return Promise.resolve({ result: 'Success', provider: options.provider })
       })
-
-      router._setExecutor(mockExecute)
+      const router = new Router({
+        executor: mockExecute,
+        loadBalancing: 'round-robin',
+        fallback: ['openai', 'anthropic'],
+        providers: [
+          { provider: 'openai', apiKey: 'key1' },
+          { provider: 'anthropic', apiKey: 'key2' }
+        ]
+      })
 
       await router.execute('test 1')
       await router.execute('test 2')
@@ -206,16 +208,15 @@ describe('Router', () => {
     })
 
     it('should support random load balancing', async () => {
+      const mockExecute = vi.fn().mockResolvedValue({ result: 'Success' })
       const router = new Router({
+        executor: mockExecute,
         loadBalancing: 'random',
         providers: [
           { provider: 'openai', apiKey: 'key1' },
           { provider: 'anthropic', apiKey: 'key2' }
         ]
       })
-
-      const mockExecute = vi.fn().mockResolvedValue({ result: 'Success' })
-      router._setExecutor(mockExecute)
 
       await router.execute('test')
 
@@ -250,12 +251,9 @@ describe('Router', () => {
 
   describe('health checks', () => {
     it('should track provider health status', async () => {
-      const router = new Router({ fallback: ['anthropic'] }) // Only one provider, no fallback
-
       const mockExecute = vi.fn()
         .mockRejectedValue(new Error('Provider down'))
-
-      router._setExecutor(mockExecute)
+      const router = new Router({ executor: mockExecute, fallback: ['anthropic'] }) // Only one provider, no fallback
 
       await expect(router.execute('test')).rejects.toThrow('All providers failed')
 
@@ -264,7 +262,11 @@ describe('Router', () => {
     })
 
     it('should skip unhealthy providers in rotation', async () => {
+      const mockExecute = vi.fn().mockImplementation((prompt, options) => {
+        return Promise.resolve({ result: 'Success', provider: options.provider })
+      })
       const router = new Router({
+        executor: mockExecute,
         loadBalancing: 'round-robin',
         providers: [
           { provider: 'openai', apiKey: 'key1' },
@@ -274,12 +276,6 @@ describe('Router', () => {
 
       // Mark one provider as unhealthy
       router._markUnhealthy('openai')
-
-      const mockExecute = vi.fn().mockImplementation((prompt, options) => {
-        return Promise.resolve({ result: 'Success', provider: options.provider })
-      })
-
-      router._setExecutor(mockExecute)
 
       const result = await router.execute('test')
 

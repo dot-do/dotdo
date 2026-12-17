@@ -2,7 +2,7 @@
 // Added per do-rljr.8
 
 import type { JsonValue } from '../utils/types'
-import { DEFAULT_PAGINATION_LIMIT } from '../utils/constants'
+import { DEFAULT_PAGINATION_LIMIT } from '../utils/constants.js'
 
 /**
  * Cursor-based pagination options

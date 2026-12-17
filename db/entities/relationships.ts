@@ -6,7 +6,7 @@
 
 import type { StorableData } from '../utils/types'
 import type { StorageAdapter } from '../storage/storage'
-import { applyCursorPagination } from '../query/pagination'
+import { applyCursorPagination } from '../query/pagination.js'
 
 // Re-export types from types.ts for backward compatibility
 export type {

@@ -28,6 +28,8 @@ export interface ModelInfo {
 }
 
 export interface RouterConfig {
+  /** The application owns provider I/O. Selection and pricing work without an executor. */
+  executor?: (prompt: string, options: ExecuteOptions & { provider: Provider }, config?: ProviderConfig) => Promise<ExecuteResult>
   providers?: ProviderConfig[]
   fallback?: Provider[]
   maxCostPerRequest?: number
@@ -245,6 +247,7 @@ const CAPABILITY_MODELS: Record<Capability, string> = {
  * ```typescript
  * // Create once at startup
  * const router = new Router({
+ *   executor: executeProvider,
  *   providers: [...],
  *   loadBalancing: 'least-loaded'
  * })
@@ -264,9 +267,6 @@ export class Router {
   private currentProviderIndex: number = 0
   private healthStatus: Map<Provider, ProviderHealth>  // Instance-level for circuit breaker
   private activeRequests: Map<Provider, number> = new Map()  // Instance-level for load balancing
-  private executor?: (prompt: string, options: ExecuteOptions) => Promise<ExecuteResult>
-  private delayCallback?: (delay: number) => void
-
   constructor(config: RouterConfig = {}) {
     this.config = {
       maxRetries: 3,
@@ -277,27 +277,9 @@ export class Router {
     this.providerConfigs = new Map()
     this.healthStatus = new Map()
 
-    // Initialize provider configs
-    if (config.providers) {
-      config.providers.forEach(pc => {
-        this.providerConfigs.set(pc.provider, pc)
-        this.healthStatus.set(pc.provider, {
-          healthy: true,
-          lastCheck: Date.now(),
-          consecutiveFailures: 0
-        })
-        this.activeRequests.set(pc.provider, 0)
-      })
-    } else {
-      // Initialize default providers
-      Object.values(providers).forEach(provider => {
-        this.healthStatus.set(provider, {
-          healthy: true,
-          lastCheck: Date.now(),
-          consecutiveFailures: 0
-        })
-        this.activeRequests.set(provider, 0)
-      })
+    for (const pc of config.providers ?? []) this.providerConfigs.set(pc.provider, pc)
+    for (const provider of this.providerConfigs.size ? this.providerConfigs.keys() : Object.values(providers)) {
+      this._markHealthy(provider)
     }
   }
 
@@ -357,113 +339,45 @@ export class Router {
    * Execute prompt with automatic fallback and retry
    */
   async execute(prompt: string, options: ExecuteOptions = {}): Promise<ExecuteResult> {
-    // If load balancing is configured and no specific provider requested, use load balancing
-    // In this mode, we only try the selected provider (no fallback chain)
-    if (this.config.loadBalancing && !options.provider && this.providerConfigs.size > 0) {
-      const provider = this._selectProviderForLoadBalancing()
-      const maxRetries = this.config.maxRetries || 3
-      let totalRetries = 0
+    const { executor, fallback, maxRetries = 3 } = this.config
+    if (!executor) throw new Error('Configure a router executor before calling execute()')
+    const selected = options.provider ?? (this.providerConfigs.size ? this._selectProviderForLoadBalancing() : undefined)
+    const chain: Provider[] = selected
+      ? [selected, ...(!options.provider && fallback ? fallback.filter(p => p !== selected) : [])]
+      : fallback ?? ['anthropic', 'openai', 'google']
+    let lastError: Error | undefined
+    let retries = 0
 
-      for (let attempt = 0; attempt < maxRetries; attempt++) {
+    for (const provider of chain) {
+      if (provider !== options.provider && this.healthStatus.get(provider)?.healthy === false) continue
+      const config = this.providerConfigs.get(provider)
+      const request = { ...options, provider }
+      if (!request.model && config?.model) request.model = config.model
+      for (let attempt = 0; ; attempt++) {
         try {
-          const result = await this._executeWithProvider(prompt, {
-            ...options,
-            provider
-          })
-
+          this.activeRequests.set(provider, (this.activeRequests.get(provider) ?? 0) + 1)
+          let result: ExecuteResult
+          try {
+            result = await executor(prompt, request, config)
+          } finally {
+            this.activeRequests.set(provider, this.activeRequests.get(provider)! - 1)
+          }
           this._markHealthy(provider)
-
-          const executeResult: ExecuteResult = {
-            ...result,
-            provider
-          }
-          if (totalRetries > 0) {
-            executeResult.retries = totalRetries
-          }
-          return executeResult
+          return { ...result, provider, ...(retries && { retries }) }
         } catch (error) {
-          totalRetries++
-
-          if (this._isRateLimitError(error as Error)) {
-            if (totalRetries >= maxRetries) {
-              throw new Error('Max retries exceeded')
-            }
-
-            const delay = Math.pow(2, attempt) * 1000
-            if (this.delayCallback) {
-              this.delayCallback(delay)
-            }
-            await this._sleep(delay)
-            continue
+          lastError = error instanceof Error ? error : new Error(String(error))
+          retries++
+          if (!/rate limit/i.test(lastError.message)) {
+            if (options.provider || (selected && !fallback)) throw error
+            this._markUnhealthy(provider)
+            break
           }
-
-          throw error
+          if (retries >= maxRetries) throw new Error('Max retries exceeded', { cause: lastError })
+          await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt))
         }
       }
     }
-
-    // Fallback chain mode
-    const fallbackChain = this.config.fallback || ['anthropic', 'openai', 'google']
-    const maxRetries = this.config.maxRetries || 3
-
-    let lastError: Error | null = null
-    let totalRetries = 0
-
-    // Try each provider in fallback chain
-    for (const provider of fallbackChain) {
-      // Skip unhealthy providers
-      const health = this.healthStatus.get(provider)
-      if (health && !health.healthy) {
-        continue
-      }
-
-      // Try with retries for rate limits
-      for (let attempt = 0; attempt < maxRetries; attempt++) {
-        try {
-          const result = await this._executeWithProvider(prompt, {
-            ...options,
-            provider
-          })
-
-          // Mark provider as healthy
-          this._markHealthy(provider)
-
-          const executeResult: ExecuteResult = {
-            ...result,
-            provider
-          }
-          if (totalRetries > 0) {
-            executeResult.retries = totalRetries
-          }
-          return executeResult
-        } catch (error) {
-          lastError = error as Error
-          totalRetries++
-
-          // Check if it's a rate limit error
-          if (this._isRateLimitError(error as Error)) {
-            // Check if we've exceeded max retries across all providers
-            if (totalRetries >= maxRetries) {
-              throw new Error('Max retries exceeded')
-            }
-
-            // Exponential backoff
-            const delay = Math.pow(2, attempt) * 1000
-            if (this.delayCallback) {
-              this.delayCallback(delay)
-            }
-            await this._sleep(delay)
-            continue
-          }
-
-          // Other errors, try next provider
-          this._markUnhealthy(provider)
-          break
-        }
-      }
-    }
-
-    throw new Error(`All providers failed: ${lastError?.message}`)
+    throw new Error('All providers failed: ' + (lastError?.message ?? 'no healthy providers'), { cause: lastError })
   }
 
   /**
@@ -496,38 +410,6 @@ export class Router {
   }
 
   // Internal methods
-
-  private async _executeWithProvider(
-    prompt: string,
-    options: ExecuteOptions
-  ): Promise<ExecuteResult> {
-    const provider = options.provider
-
-    // Track active request for least-loaded load balancing
-    if (provider) {
-      const current = this.activeRequests.get(provider) || 0
-      this.activeRequests.set(provider, current + 1)
-    }
-
-    try {
-      if (this.executor) {
-        return await this.executor(prompt, options)
-      }
-
-      // Default implementation (placeholder)
-      // Real implementation would call actual provider APIs
-      return {
-        result: `Response from ${options.provider}: ${prompt}`,
-        provider: options.provider
-      }
-    } finally {
-      // Decrement active request counter
-      if (provider) {
-        const current = this.activeRequests.get(provider) || 0
-        this.activeRequests.set(provider, Math.max(0, current - 1))
-      }
-    }
-  }
 
   private _selectProviderForLoadBalancing(): Provider {
     const healthyProviders = Array.from(this.providerConfigs.keys()).filter(provider => {
@@ -570,10 +452,6 @@ export class Router {
     return selectedProvider
   }
 
-  private _isRateLimitError(error: Error): boolean {
-    return error.message.includes('Rate limit') || error.message.includes('rate limit')
-  }
-
   private _markHealthy(provider: Provider): void {
     this.healthStatus.set(provider, {
       healthy: true,
@@ -591,19 +469,6 @@ export class Router {
     })
   }
 
-  private async _sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms))
-  }
-
-  // Test helper methods (prefixed with _ to indicate internal/test use)
-
-  _setExecutor(executor: (prompt: string, options: ExecuteOptions) => Promise<ExecuteResult>): void {
-    this.executor = executor
-  }
-
-  _onDelay(callback: (delay: number) => void): void {
-    this.delayCallback = callback
-  }
 }
 
 /**
@@ -624,7 +489,7 @@ export class Router {
  *   { provider: 'anthropic', apiKey: process.env.ANTHROPIC_API_KEY },
  *   { provider: 'openai', apiKey: process.env.OPENAI_API_KEY },
  *   { provider: 'google', apiKey: process.env.GOOGLE_API_KEY }
- * ])
+ * ], executeProvider)
  *
  * const result = await router.execute('Generate a haiku about code')
  * ```
@@ -632,6 +497,6 @@ export class Router {
  * @stable
  * @since 1.0.0
  */
-export function configureProviders(configs: ProviderConfig[]): Router {
-  return new Router({ providers: configs })
+export function configureProviders(configs: ProviderConfig[], executor?: RouterConfig['executor']): Router {
+  return new Router({ providers: configs, executor })
 }

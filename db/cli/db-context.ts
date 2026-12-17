@@ -4,6 +4,7 @@
  * Manages database instance lifecycle and configuration.
  */
 
+import ts from 'typescript'
 import { resolve, join } from 'path'
 import { existsSync, readFileSync } from 'fs'
 
@@ -19,12 +20,6 @@ export interface DBConfig {
   dbPath: string
   /** Path to schema file */
   schemaPath: string
-  /** Remote endpoint for sync operations */
-  remote?: string
-  /** API key for remote operations */
-  apiKey?: string
-  /** Default output format */
-  format?: 'json' | 'table' | 'csv'
 }
 
 /**
@@ -49,11 +44,9 @@ export interface SchemaInfo {
  * Handles:
  * - Finding and loading .db directory
  * - Loading schema from index.ts
- * - Managing remote configuration
  */
 export class DBContext {
   private config: DBConfig
-  private schemaInfo: SchemaInfo | null = null
 
   constructor(config: Partial<DBConfig> = {}) {
     // Find .db directory
@@ -62,9 +55,6 @@ export class DBContext {
     this.config = {
       dbPath,
       schemaPath: config.schemaPath ?? join(dbPath, 'index.ts'),
-      remote: config.remote ?? process.env.HEADLESSLY_DB_REMOTE,
-      apiKey: config.apiKey ?? process.env.HEADLESSLY_API_KEY,
-      format: config.format ?? 'json'
     }
   }
 
@@ -117,91 +107,45 @@ export class DBContext {
     return this.config.schemaPath
   }
 
-  /**
-   * Get data directory path for parquet files
-   */
-  getDataPath(): string {
-    return this.config.dbPath
-  }
-
-  /**
-   * Get remote endpoint
-   */
-  getRemote(): string | undefined {
-    return this.config.remote
-  }
-
-  /**
-   * Check if remote is configured
-   */
-  hasRemote(): boolean {
-    return Boolean(this.config.remote && this.config.apiKey)
-  }
-
-  /**
-   * Load schema information
-   *
-   * Reads the schema from .db/index.ts and extracts type definitions.
-   * This is a simplified parser that extracts type names from the schema.
-   */
+  /** Inspect schema literals without running any code from the project. */
   async loadSchema(): Promise<SchemaInfo> {
-    if (this.schemaInfo) {
-      return this.schemaInfo
-    }
-
-    if (!existsSync(this.config.schemaPath)) {
-      throw new Error(`Schema file not found: ${this.config.schemaPath}`)
-    }
-
-    const source = readFileSync(this.config.schemaPath, 'utf-8')
-
-    // Parse schema types from source
-    // Look for patterns like: TypeName: { field: 'type', ... }
-    const schema: Record<string, Record<string, string>> = {}
     const types: string[] = []
-
-    // Simple regex-based extraction of type names
-    // This is a basic implementation - for full parsing, use AST tools
-    const typePattern = /^\s*(\w+):\s*\{/gm
-    let match
-
-    while ((match = typePattern.exec(source)) !== null) {
-      const typeName = match[1]
-      // Skip common non-type patterns
-      if (['export', 'import', 'const', 'let', 'var', 'function'].includes(typeName)) {
-        continue
+    const schema: SchemaInfo['schema'] = Object.create(null)
+    const collect = (expr: ts.Expression) => {
+      if (ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === 'DB') {
+        expr = expr.arguments[0] ?? expr
       }
-      types.push(typeName)
-      schema[typeName] = {} // Would need full parsing for field details
+      if (ts.isAsExpression(expr) || ts.isSatisfiesExpression(expr)) expr = expr.expression
+      if (!ts.isObjectLiteralExpression(expr)) return
+      for (const field of expr.properties) {
+        if (!ts.isPropertyAssignment(field) || !ts.isObjectLiteralExpression(field.initializer)) continue
+        if (!ts.isIdentifier(field.name) && !ts.isStringLiteral(field.name)) continue
+        const type = field.name.text
+        if (!/^[a-zA-Z_$][\w$]*$/.test(type)) throw new Error('Invalid type name ' + type)
+        types.push(type)
+        schema[type] = Object.fromEntries(field.initializer.properties.flatMap(prop =>
+          ts.isPropertyAssignment(prop) && ts.isStringLiteralLike(prop.initializer)
+          && (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name))
+            ? [[prop.name.text, prop.initializer.text]] : []))
+      }
     }
-
-    // Also look for schema imports to find modular schema files
-    const importPattern = /import\s*\{\s*(\w+Schema)\s*\}\s*from\s*['"]\.\/schema\/(\w+)['"]/g
-    while ((match = importPattern.exec(source)) !== null) {
-      const schemaFile = join(this.config.dbPath, 'schema', `${match[2]}.ts`)
-      if (existsSync(schemaFile)) {
-        const moduleSource = readFileSync(schemaFile, 'utf-8')
-        let moduleMatch
-        const moduleTypePattern = /^\s*(\w+):\s*\{/gm
-        while ((moduleMatch = moduleTypePattern.exec(moduleSource)) !== null) {
-          const typeName = moduleMatch[1]
-          if (!['export', 'import', 'const', 'let', 'var', 'function'].includes(typeName)) {
-            if (!types.includes(typeName)) {
-              types.push(typeName)
-            }
-            schema[typeName] = {}
+    const inspect = (path: string) => {
+      const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest)
+      for (const node of file.statements) {
+        if (ts.isExportAssignment(node)) collect(node.expression)
+        if (ts.isVariableStatement(node)) {
+          for (const decl of node.declarationList.declarations) {
+            if (ts.isIdentifier(decl.name) && /schema$/i.test(decl.name.text) && decl.initializer) collect(decl.initializer)
           }
+        }
+        if (path === this.config.schemaPath && ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+          const match = /^\.\/schema\/([\w-]+)(?:\.ts)?$/.exec(node.moduleSpecifier.text)
+          if (match) inspect(join(this.config.dbPath, 'schema', match[1] + '.ts'))
         }
       }
     }
-
-    this.schemaInfo = {
-      types: types.sort(),
-      schema,
-      sourcePath: this.config.schemaPath
-    }
-
-    return this.schemaInfo
+    inspect(this.config.schemaPath)
+    return { types: types.sort(), schema, sourcePath: this.config.schemaPath }
   }
 
   /**

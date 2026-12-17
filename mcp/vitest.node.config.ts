@@ -15,7 +15,7 @@
 import { defineConfig } from 'vitest/config'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
-import { workspaceAliases } from '../vitest.config'
+import { workspaceAliases } from '../vitest.aliases'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -26,6 +26,13 @@ export default defineConfig({
   test: {
     root: resolve(__dirname),
     include: [
+      'tests/cli.test.ts',
+      'tests/server.test.ts',
+      'tests/tools-array-mutation.test.ts',
+      'tests/store-adapters.test.ts',
+      'tests/discovery.test.ts',
+      'tests/fetch.test.ts',
+      'tests/search.test.ts',
       'tests/sandbox*.test.ts',
     ],
     exclude: [

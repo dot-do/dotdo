@@ -1,8 +1,8 @@
 // fetch tool - MCP tool that fetches a single Thing by $id with enrichments
 // See do-7rf.2.3
 
-export { createFetchTool, type FetchParams, type FetchToolDeps, type EnrichedThing } from './tools/fetch'
-import type { MCPTool } from './server'
+export { createFetchTool, type FetchParams, type FetchToolDeps, type EnrichedThing } from './tools/fetch.js'
+import type { MCPTool } from './server.js'
 
 /**
  * Default fetch tool export - NOT DIRECTLY USABLE

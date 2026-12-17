@@ -3,9 +3,9 @@
  */
 
 import { readFileSync, existsSync } from 'fs'
-import type { ParsedArgs } from '../types'
-import { print, printError, printSuccess, spinner, colorize } from '../types'
-import { getContext } from '../db-context'
+import type { ParsedArgs } from '../types.ts'
+import { print, printError, colorize } from '../types.ts'
+import { getContext } from '../db-context.ts'
 
 /**
  * Import data from JSON, NDJSON, CSV, or TSV files
@@ -16,6 +16,10 @@ import { getContext } from '../db-context'
  *   db import Contact contacts.csv --format csv
  */
 export async function importCommand(args: ParsedArgs): Promise<number> {
+  if (args.options['dry-run'] !== true) {
+    printError('Only import preview is supported. Use --dry-run.')
+    return 1
+  }
   const ctx = getContext()
 
   if (!ctx.isInitialized()) {
@@ -68,7 +72,6 @@ export async function importCommand(args: ParsedArgs): Promise<number> {
       }
     }
 
-    const s = spinner(`Importing ${typeName} from ${filePath}...`)
 
     // Read and parse file
     const content = readFileSync(filePath, 'utf-8')
@@ -88,41 +91,19 @@ export async function importCommand(args: ParsedArgs): Promise<number> {
         records = parseCsv(content, '\t')
         break
       default:
-        s.fail()
         printError(`Unknown format: ${format}`)
         return 1
     }
 
-    s.stop()
 
     if (records.length === 0) {
       printError('No records found in file')
       return 1
     }
 
-    // Dry run option
-    if (args.options['dry-run']) {
-      print(colorize(`Would import ${records.length} records`, 'yellow'))
-      print('Sample record:')
-      print(JSON.stringify(records[0], null, 2))
-      return 0
-    }
-
-    // Placeholder for actual implementation
-    // In real implementation, this would:
-    // 1. Validate each record against schema
-    // 2. Generate IDs if missing
-    // 3. Batch write to parquet file
-
-    const imported = records.length
-    const errors = 0
-
-    if (errors > 0) {
-      printSuccess(`Imported ${imported} ${typeName} (${errors} errors)`)
-    } else {
-      printSuccess(`Imported ${imported} ${typeName}`)
-    }
-
+    print(colorize(`Would import ${records.length} records`, 'yellow'))
+    print('Sample record:')
+    print(JSON.stringify(records[0], null, 2))
     return 0
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)

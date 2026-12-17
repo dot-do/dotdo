@@ -1,6 +1,6 @@
 // sandbox tool - Execute code in a secure sandbox with $ context injection
-import type { MCPTool } from '../server'
-import { createSandbox, type SandboxOptions, type SandboxResult, type SandboxPermissions, type ResourceLimits } from '../sandbox'
+import type { MCPTool } from '../server.js'
+import { createSandbox, type SandboxOptions, type SandboxResult, type SandboxPermissions, type ResourceLimits } from '../sandbox.js'
 import type { WorkflowContext } from '@dotdo/do'
 
 export interface SandboxParams {

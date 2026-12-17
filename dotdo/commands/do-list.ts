@@ -1,13 +1,7 @@
-/**
- * DO List Command - do-tqkb
- *
- * List Durable Objects via wrangler or direct API.
- * Shows namespaces and their associated objects.
- */
-
-import { resolve } from 'path'
-import { existsSync, readFileSync } from 'fs'
-import { findWrangler } from './utils'
+/** Read Durable Object bindings from a local Wrangler configuration. */
+import { parse as parseToml } from 'smol-toml'
+import { parse as parseJson, type ParseError } from 'jsonc-parser'
+import { existsSync, readFileSync } from 'node:fs'
 
 export const name = 'do-list'
 export const description = 'List Durable Objects'
@@ -37,83 +31,16 @@ export interface DurableObjectInfo {
   hasStorage: boolean
 }
 
-/**
- * Parse wrangler.toml/jsonc to find DO bindings
- */
-function parseWranglerConfig(configPath?: string): DurableObjectNamespace[] {
-  const paths = configPath
-    ? [configPath]
-    : [
-        resolve(process.cwd(), 'wrangler.toml'),
-        resolve(process.cwd(), 'wrangler.jsonc'),
-        resolve(process.cwd(), 'wrangler.json'),
-      ]
-
-  for (const path of paths) {
-    if (!existsSync(path)) continue
-
-    try {
-      const content = readFileSync(path, 'utf-8')
-
-      if (path.endsWith('.toml')) {
-        // Parse TOML - basic parser for DO bindings
-        const namespaces: DurableObjectNamespace[] = []
-        const doBindingRegex = /\[\[durable_objects\.bindings\]\]\s*name\s*=\s*"([^"]+)"\s*class_name\s*=\s*"([^"]+)"(?:\s*script_name\s*=\s*"([^"]+)")?/g
-
-        let match: RegExpExecArray | null
-        while ((match = doBindingRegex.exec(content)) !== null) {
-          const bindingName = match[1] ?? ''
-          const className = match[2] ?? ''
-          namespaces.push({
-            id: `binding:${bindingName}`,
-            name: bindingName,
-            className: className,
-            scriptName: match[3],
-          })
-        }
-
-        // Also check for new format
-        const newFormatRegex = /name\s*=\s*"([^"]+)"[\s\S]*?class_name\s*=\s*"([^"]+)"/g
-        while ((match = newFormatRegex.exec(content)) !== null) {
-          const bindingName = match[1] ?? ''
-          const className = match[2] ?? ''
-          const existing = namespaces.find((n) => n.name === bindingName)
-          if (!existing) {
-            namespaces.push({
-              id: `binding:${bindingName}`,
-              name: bindingName,
-              className: className,
-            })
-          }
-        }
-
-        return namespaces
-      } else {
-        // Parse JSON/JSONC
-        // Remove comments for JSONC
-        const jsonContent = content.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
-        const config = JSON.parse(jsonContent)
-
-        const bindings: Array<{ name: string; class_name: string; script_name?: string }> = config.durable_objects?.bindings || []
-        return bindings.map((binding) => ({
-          id: `binding:${binding.name}`,
-          name: binding.name,
-          className: binding.class_name,
-          scriptName: binding.script_name,
-        }))
-      }
-    } catch (error) {
-      // Config parsing failed - continue to next path
-      // This is expected when a config file has invalid syntax or format
-      // Debug log for troubleshooting config issues
-      if (process.env.DEBUG) {
-        const message = error instanceof Error ? error.message : String(error)
-        console.debug(`[do-list] Failed to parse ${path}: ${message}`)
-      }
-    }
-  }
-
-  return []
+export function readBindings({ config, namespace }: DoListOptions): DurableObjectNamespace[] {
+  const path = config ?? ['wrangler.toml', 'wrangler.jsonc', 'wrangler.json'].find(file => existsSync(file))
+  if (!path) return []
+  const source = readFileSync(path, 'utf8')
+  const errors: ParseError[] = []
+  const parsed = path.endsWith('.toml') ? parseToml(source) : parseJson(source, errors, { allowTrailingComma: true })
+  if (errors.length) throw new Error('Invalid Wrangler configuration in ' + path)
+  const bindings: { name: string; class_name: string; script_name?: string }[] = parsed?.durable_objects?.bindings ?? []
+  return bindings.filter(b => !namespace || b.name === namespace || b.class_name === namespace)
+    .map(b => ({ id: 'binding:' + b.name, name: b.name, className: b.class_name, scriptName: b.script_name }))
 }
 
 /**
@@ -161,19 +88,8 @@ function formatTable(namespaces: DurableObjectNamespace[]): string {
  * Main do list command function
  */
 export async function doList(options: DoListOptions = {}): Promise<DurableObjectNamespace[]> {
-  const { namespace, json = false, config, verbose = false } = options
-
-  if (verbose) {
-    console.log('[do list] Options:', options)
-  }
-
-  // Parse local config to find DO bindings
-  const namespaces = parseWranglerConfig(config)
-
-  // Filter by namespace if specified
-  const filtered = namespace
-    ? namespaces.filter((ns) => ns.name === namespace || ns.className === namespace)
-    : namespaces
+  const { json } = options
+  const filtered = readBindings(options)
 
   // Output
   if (json) {

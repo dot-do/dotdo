@@ -2,8 +2,8 @@
 // Implements do-7rf.2.2
 // Decoupled from @dotdo/db (do-7jse)
 
-import type { ThingsStore, Thing, StorableData, QueryBuilder, QueryFactory } from './types'
-import type { MCPTool } from './server'
+import type { ThingsStore, Thing, StorableData, QueryBuilder, QueryFactory } from './types.js'
+import type { MCPTool } from './server.js'
 
 export interface SearchParams {
   // Type filter
