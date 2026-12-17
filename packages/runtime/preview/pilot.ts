@@ -10,6 +10,7 @@ import {DB} from 'ai-database'
 import {createDurableProvider} from 'ai-database/durable'
 import {sha256, type Version} from 'digital-objects/durable-contract'
 import {connect} from '../src/client.ts'
+import {exportRecovery,verifyRecovery} from '../src/recovery.ts'
 import {identity,writer,type Space} from '../src/definition.ts'
 import {openFileAudit} from '../test/oracle/archive.ts'
 import {auditHistory} from '../test/oracle/history.ts'
@@ -178,12 +179,20 @@ async function run(ctx:Preview) {
   assert.notEqual(restartProof.previous,restartProof.current)
   assert.equal(restartProof.receipts,2)
   await record('owner restarted after discarded response',restartProof)
+  const recoveredFile=join(tmpdir(),'dotdo-owner-'+earliest+'.ndjson')
+  const recovered=await exportRecovery(ctx.url,admin,(await owner.status()).committed,recoveredFile,{send,limit:1})
+  assert.equal(recovered.pages,2)
+  assert.equal(recovered.pin.digest,restartProof.committed.digest)
+  await verifyRecovery(recoveredFile,recovered)
+  const recoveredSale=JSON.parse((await readFile(recoveredFile,'utf8')).trimEnd().split('\n')[1]).page.receipts[0]
+  await record('operator receipt and history exported before retry',recovered)
   const [retry,other]=await Promise.allSettled([provider.reserve('Edition',id,order),
     provider.reserve('Edition',id,{...order,key:'door',act:'door',order:'order:door-40'})])
   if (retry.status==='rejected') throw retry.reason
   assert.equal(other.status,'rejected')
   assert.match(String(other.reason),/sold_out/)
   const sale=retry.value
+  assert.deepEqual(sale,recoveredSale)
   assert.equal(sale.digest,restartProof.committed.digest)
   assert.deepEqual(sale.result,{order:order.order,print:40})
   await assert.rejects(provider.reserve('Edition',id,{...order,order:'altered'}),/idempotency_conflict/)

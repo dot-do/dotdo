@@ -111,6 +111,22 @@ Use [the branch client](src/branches.ts) and [worked rehearsal](preview/BRANCHES
 3. Each owner command commits independently. `BranchInterrupted.confirmed` gives a lower bound. On a dropped reply, restart or sink lag, reapply the exact saved plan with the same actor to recover receipts. If another writer changed the head, sync, compare actual histories and replan. Do not blindly compensate another writer's edit.
 4. `planUndo(client, promotion)` proposes guarded compensating writes against the promoted head. Apply it like any other plan. Verify both directions of the graph at the new and old pins and check unaffected variants.
 
+## Export an owner's recovery evidence
+
+Use a private operator machine with Node 22.19+ and a private, access-controlled filesystem supporting hard links and directory sync. Connections require both write and operate grants on this space. Supply an independently captured owner head on the current incarnation. An audited historical head on that same route also works. Use an authenticated HTTPS origin for hosted recovery.
+
+```ts
+import { exportRecovery, verifyRecovery } from '@dotdo/runtime/recovery'
+
+const status = await client.owner(scope, owner).status()
+const seal = await exportRecovery(url, operatorToken, status.committed, newFile)
+await verifyRecovery(newFile, seal)
+```
+
+Preserve the returned seal in a separate trusted store, anchored to the audited source position. Protect the file like the primary data and never commit it. The export contains canonical versions with actor and session metadata, the original keys, input hashes and receipt results. It excludes bearer tokens. Retain original command inputs independently to verify the input hashes. An untrusted replacement of both file and seal cannot be detected by their checksums alone.
+
+Pages carry up to 100 positions with a 2 MiB source payload bound. The file is limited to 512 MiB. The tool verifies contiguous versions, route, results, page hash and terminal digest, flushes and rereads the new file, then links it without replacing any existing file. Interrupted exports may leave a private temporary file. A failure after linking requires inspection of the new path. Never use a file with no trusted seal for automatic recovery. The operator can reconcile a missing reply against the exact position, then safely retry the original command on its original generation. This export is evidence for reconciliation. It does not install a replacement owner or replay external effects.
+
 ## Generation restore
 
 This is a bounded logical rollback of **one owner**. Other owners keep their current histories. A read pin alone is sufficient for a query rollback.

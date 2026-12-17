@@ -156,6 +156,7 @@ async function serve(req: Request, env:Env) {
     return b.meter===true ? {pin,meter} : pin
   }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
+  if (op==='/v1/receipt-page' && (!who.operate || !who.write)) throw Error('forbidden')
   const {route,stub} = await resolveOwner(env,space,b.owner)
   async function confirm(candidate:Head,base:Head|null) {
     const controller=registry(env)
@@ -213,6 +214,7 @@ async function serve(req: Request, env:Env) {
     }
     case '/v1/get': return stub.get(route,b.type,b.id)
     case '/v1/links': return stub.links(route,b.type,b.id)
+    case '/v1/receipt-page': return stub.receiptPage(route,b.pin,b.after,b.limit)
     case '/v1/history': return stub.history(route,b.after,b.limit)
     case '/v1/status': return stub.inspect(route)
     default: throw Error('invalid_request')

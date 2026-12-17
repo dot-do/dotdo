@@ -14,6 +14,7 @@ const consumer = `
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { connect } from '@dotdo/runtime'
+import { exportRecovery, verifyRecovery } from '@dotdo/runtime/recovery'
 import { writer, type Space } from '@dotdo/runtime/definition'
 import { applyPlan, planFork, type BranchPlan } from '@dotdo/runtime/branches'
 import { DB } from 'ai-database'
@@ -36,6 +37,9 @@ const journal: Version[] = await client.owner(live,writer(live,'Edition',id)).hi
 assert.equal(journal.length,2)
 journal.forEach(verifyVersion)
 assert.equal(journal[1].digest,receipt.digest)
+const seal = await exportRecovery(session.url,session.token,receipt,'last-print.ndjson')
+await verifyRecovery('last-print.ndjson',seal)
+assert.equal(seal.pin.seq,'2')
 const pin = await client.sync(live)
 assert.equal((await provider.snapshot({atLeast:[receipt]}).list('Edition',{where:{remaining:0}})).length,1)
 const plan: BranchPlan = await planFork(client,pin,test)

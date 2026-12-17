@@ -31,6 +31,7 @@
   "exports": {
     ".": "./dist/client.js",
     "./definition": "./dist/definition.js",
+    "./recovery": "./dist/recovery.js",
     "./branches": "./dist/branches.js"
   },
   "files": [
