@@ -3,6 +3,7 @@
  * Core package - every DO has analytics built-in
  */
 
+import { InvalidAnalyticsQuery } from './usage.ts'
 import type {
   AnalyticsQuery,
   AnalyticsResult,
@@ -72,7 +73,7 @@ export class Analytics {
     for (const [key, value] of Object.entries({ orgId, doId })) {
       if (value === undefined) continue
       if (filters[key] !== undefined && filters[key] !== value) {
-        throw new Error('Query conflicts with configured ' + (key === 'orgId' ? 'organization' : 'doId'))
+        throw new InvalidAnalyticsQuery('Query conflicts with configured ' + (key === 'orgId' ? 'organization' : 'doId'))
       }
       filters[key] = value
     }
@@ -125,7 +126,7 @@ export class Analytics {
     const { view, cached } = entry
     if (!force && cached && Date.now() < cached.expiresAt) return cached.result
 
-    entry.pending = this.query(view.query)
+    entry.pending = this.query(view.query).then(result => structuredClone(result))
     try {
       const result = await entry.pending
       view.lastRefreshed = new Date()
@@ -225,3 +226,4 @@ export function analyticsQuery(): AnalyticsQueryBuilder {
 
 export type { AnalyticsQuery, AnalyticsResult, MaterializedView, Period } from '@dotdo/types'
 export { R2SqlEngine, type R2SqlOptions, type R2SqlResult } from './r2-sql.ts'
+export { SQLiteUsage, InvalidAnalyticsQuery, type UsageStorage } from './usage.ts'

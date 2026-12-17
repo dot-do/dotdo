@@ -104,3 +104,14 @@ test('reusing a query builder cannot change a previously built query', () => {
   assert.deepEqual(first.filters, { orgId })
   assert.deepEqual(first.period, period)
 })
+
+test('cached results are independent of the engine and its input dates', async t => {
+  const { analytics, engine } = fixture()
+  const original = { data: [{ count: 1 }], period: structuredClone(period), computedAt: new Date() }
+  t.mock.method(engine, 'query', async () => original)
+  analytics.registerMaterializedView({ name: 'counts', query: { ...query, period: original.period }, refreshInterval: 60000 })
+  const first = await analytics.getMaterialized('counts')
+  original.data[0].count = 99
+  original.period.start.setTime(0)
+  assert.deepEqual(await analytics.getMaterialized('counts'), first)
+})

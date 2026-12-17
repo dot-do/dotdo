@@ -4,6 +4,12 @@ Real-time queries use the configured organization and Durable Object. Historical
 
 `getMaterialized(name)` caches a real-time result for the registered view's `refreshInterval` in milliseconds. Concurrent readers share one query and receive separate copies. The cache belongs to one `Analytics` instance. Use `refreshMaterializedView(name)` to refresh early or register the view again to discard its cached result.
 
+## Local usage
+
+`SQLiteUsage` records usage by organization and event ID. Replaying a matching event is safe. Conflicting values fail. Queries use half-open periods and UTC time buckets. Organization meters aggregate across objects. An individual object reads its own events.
+
+The old `usage_events` table had no organization column. An empty table is renamed to `usage_events_legacy` on first use. If it contains data, initialization stops without changing the table. Before enabling the new meter, preserve that table under a different name and replay the events with verified organization and object IDs, original event IDs and timestamps.
+
 ## Optional historical queries on Cloudflare
 
 `R2SqlEngine` implements the historical `QueryEngine` interface using the Basin SQL HTTP endpoint. It expects a private, append-only Iceberg table in Basin Catalog. An ordinary R2 prefix of Parquet files cannot be used directly. Other engines can still serve real-time or local queries.
