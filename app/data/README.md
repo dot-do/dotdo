@@ -203,9 +203,11 @@ When WebSocket fails to connect or disconnects:
 WebSocket (failed) → Automatic fallback to REST → Reconnection attempts
 ```
 
+In-flight writes reject on a server error or disconnect. Only new requests fall back to REST, so a lost reply cannot cause an automatic second write.
+
 ## Testing
 
-All features are thoroughly tested with 19 test cases covering:
+The data client tests cover the following behavior.
 - REST operations (GET, POST, PUT, DELETE, LIST)
 - WebSocket connection and sync
 - Real-time broadcasts
@@ -223,4 +225,3 @@ npm test app/tests/data.test.ts
 
 - [TanStack Query Documentation](https://tanstack.com/query)
 - [WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket)
-- [@dotdo/rpc](/rpc) - RPC client used for REST fallback

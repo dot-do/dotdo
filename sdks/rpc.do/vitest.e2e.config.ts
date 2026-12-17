@@ -19,8 +19,10 @@
  */
 
 import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config'
+import { workspaceAliases } from '../../vitest.aliases'
 
 export default defineWorkersConfig({
+  resolve: { alias: workspaceAliases },
   test: {
     // Include only E2E tests
     include: [
@@ -74,7 +76,7 @@ export default defineWorkersConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      include: ['src/**/*.ts'],
+      include: ['**/*.ts'],
       exclude: [
         '**/*.test.ts',
         '**/__tests__/**',

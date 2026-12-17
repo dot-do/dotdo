@@ -47,69 +47,10 @@ export type {
 } from './types'
 
 import { createClient } from 'sdk.do'
-import type { PlatformContext, FunctionsService, WorkflowsService, AgentsService, DatabaseService } from './types'
+import type { PlatformContext } from './types'
 
-/**
- * Default platform API URL
- */
-const PLATFORM_API_URL = 'https://apis.do'
-
-/**
- * Platform service keys that should be enumerable
- */
-const PLATFORM_SERVICES = ['Functions', 'Workflows', 'Agents', 'Database'] as const
-
-/**
- * Create a typed platform context proxy
- *
- * The proxy provides typed access to platform services while maintaining
- * compatibility with the underlying RPC client from sdk.do.
- *
- * @param baseUrl - Base URL for the platform API (default: https://apis.do)
- * @returns Typed PlatformContext proxy
- */
-function createPlatformContext(baseUrl: string = PLATFORM_API_URL): PlatformContext {
-  // Create the underlying RPC client
-  const client = createClient({ url: baseUrl })
-
-  // Create service proxies that delegate to the client
-  // Each service is a nested proxy on the client
-  const services: Record<string, unknown> = {}
-
-  for (const serviceName of PLATFORM_SERVICES) {
-    services[serviceName] = (client as Record<string, unknown>)[serviceName]
-  }
-
-  // Create a proxy that exposes services as enumerable properties
-  // The services are dynamically created proxies from createClient,
-  // so we need to cast through unknown for TypeScript
-  return new Proxy(services as unknown as PlatformContext, {
-    get(target, prop) {
-      if (typeof prop === 'string' && prop in target) {
-        return target[prop as keyof PlatformContext]
-      }
-      // Fall through to underlying client for other properties
-      return (client as Record<string, unknown>)[prop as string]
-    },
-
-    // Make platform services enumerable
-    ownKeys() {
-      return [...PLATFORM_SERVICES]
-    },
-
-    // Required for ownKeys to work correctly
-    getOwnPropertyDescriptor(target, prop) {
-      if (typeof prop === 'string' && PLATFORM_SERVICES.includes(prop as typeof PLATFORM_SERVICES[number])) {
-        return {
-          configurable: true,
-          enumerable: true,
-          value: target[prop as keyof PlatformContext],
-        }
-      }
-      return undefined
-    },
-  })
-}
+const client = createClient<PlatformContext>({ url: 'https://apis.do' })
+const { Functions, Workflows, Agents, Database } = client
 
 /**
  * The typed $ platform context for accessing platform services.
@@ -134,4 +75,7 @@ function createPlatformContext(baseUrl: string = PLATFORM_API_URL): PlatformCont
  * const { rows } = await $.Database.query('SELECT * FROM users')
  * ```
  */
-export const $: PlatformContext = createPlatformContext()
+// Own properties enumerate the four public services. Forward dynamic paths to RPC.
+export const $: PlatformContext = new Proxy({ Functions, Workflows, Agents, Database }, {
+  get: (services, key) => Reflect.get(key in services ? services : client, key),
+})

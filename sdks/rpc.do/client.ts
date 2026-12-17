@@ -13,9 +13,9 @@
  *
  * - Flat APIs: `client.greet('World')`
  * - Nested APIs: `client.users.create({ name: 'Alice' })`
- * - ID-based entity access: `$.Customer('id').notify()`
- * - Event handlers: `$.on.Customer.signup(handler)`
- * - Scheduling DSL: `$.every.Monday.at('9am')(handler)`
+ * - ID-based access for capitalized entity types (custom transports): `$.Customer('id').notify()`
+ * - Event handlers with registerEvent: `$.on.Customer.signup(handler)`
+ * - Scheduling with registerSchedule: `$.every.Monday.at('9am')(handler)`
  *
  * @example Basic usage
  * ```typescript
@@ -40,10 +40,10 @@
  * ```
  */
 
-import type { RPCClientOptions, RPCResponse, SerializedError } from './types'
+import type { RPCClientOptions } from './types'
 import type { Transport } from './transport/types'
-import { FetchTransport, generateCorrelationId, CORRELATION_ID_HEADER } from './transport/fetch'
-import { fromSerializedError, RPCError } from './errors'
+import { FetchTransport } from './transport/fetch'
+import { fromSerializedError } from './errors'
 
 // Import shared proxy utilities from @dotdo/utils
 // These provide the core proxy patterns used across the codebase
@@ -52,29 +52,27 @@ import {
   createEventProxy,
   createScheduleProxy,
   PROMISE_PROPS,
-} from '@dotdo/utils'
+  type EventProxyOptions,
+  type ScheduleProxyOptions,
+} from '@dotdo/utils/proxy'
 
 /**
  * Extended options for createClient with transport support
  * When transport is provided, url becomes optional
  */
-export interface CreateClientOptions {
-  /** Base URL of the RPC endpoint (optional when transport is provided) */
-  url?: string
-  /** Request timeout in milliseconds (default: 30000) */
-  timeout?: number
-  /** Optional correlation ID to use for all requests */
-  correlationId?: string
+export interface CreateClientOptions extends Partial<RPCClientOptions> {
   /** Custom transport for RPC communication */
   transport?: Transport
+  /** Application-owned event handler registration for $.on */
+  registerEvent?: EventProxyOptions['onRegister']
+  /** Application-owned scheduling for $.every */
+  registerSchedule?: ScheduleProxyOptions['onRegister']
 }
 
-/**
- * Context for managing event handlers, schedules, and proxy caching
- */
 interface ClientContext {
-  handlers: Map<string, ((...args: unknown[]) => unknown)[]>
-  schedules: Map<string, { cron: string; handler: (...args: unknown[]) => unknown }>
+  on: unknown
+  every: unknown
+  bindEntities: boolean
   /** Cache for nested proxies keyed by path string */
   proxyCache: Map<string, unknown>
   /** Cache for reflection results (_types, _schema, md) */
@@ -97,115 +95,6 @@ const TOP_LEVEL_KEYS = ['on', 'every', '_types', '_schema', 'md', 'send', 'try',
 const CACHEABLE_METHODS = new Set(['_types', '_schema', 'md'])
 
 /**
- * Internal helper to create a method invoker function using transport
- */
-function createTransportInvoker(
-  transport: Transport,
-  methodPath: string[],
-  boundId?: string
-): (...args: unknown[]) => Promise<unknown> {
-  return async (...args: unknown[]) => {
-    const method = methodPath.join('.')
-    // If we have a bound ID, prepend it to params
-    const params = boundId !== undefined ? [boundId, ...args] : args
-
-    const response = await transport.send({
-      method,
-      args: params,
-    })
-
-    // Handle error responses
-    if (response.error) {
-      throw fromSerializedError(response.error)
-    }
-
-    return response.result
-  }
-}
-
-/**
- * Internal helper to create a method invoker function (legacy fetch-based)
- */
-function createMethodInvoker(
-  url: string,
-  timeout: number,
-  methodPath: string[],
-  baseCorrelationId?: string
-): (...args: unknown[]) => Promise<unknown> {
-  return async (...args: unknown[]) => {
-    const method = methodPath.join('.')
-    const correlationId = baseCorrelationId || generateCorrelationId()
-
-    const response = await fetch(`${url}/rpc`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        [CORRELATION_ID_HEADER]: correlationId,
-      },
-      body: JSON.stringify({ method, args }),
-      signal: AbortSignal.timeout(timeout),
-    })
-
-    if (!response.ok) {
-      throw new RPCError(`RPC error: ${response.status}`, 'RPC_ERROR', response.status)
-    }
-
-    return response.json()
-  }
-}
-
-/**
- * Generate cache key for proxy lookup
- */
-function getCacheKey(path: string[], boundId?: string): string {
-  const pathKey = path.join('.')
-  return boundId !== undefined ? `${pathKey}:${boundId}` : pathKey
-}
-
-/**
- * Create a nested proxy for event handlers ($.on.Entity.action)
- * Uses shared createEventProxy utility with caching
- */
-function createOnProxyForContext(context: ClientContext): unknown {
-  return createEventProxy({
-    onRegister: (path, handler) => {
-      const eventPath = path.join('.')
-      const handlers = context.handlers.get(eventPath)
-      if (handlers) {
-        handlers.push(handler)
-      } else {
-        context.handlers.set(eventPath, [handler])
-      }
-    },
-    cache: context.proxyCache,
-  })
-}
-
-/**
- * Create a schedule builder for $.every DSL
- * Uses shared createScheduleProxy utility with caching
- */
-function createScheduleBuilderForContext(context: ClientContext): unknown {
-  return createScheduleProxy({
-    onRegister: (parts, handler) => {
-      const cron = buildCron(parts)
-      const id = `schedule-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      context.schedules.set(id, { cron, handler })
-    },
-    cache: context.proxyCache,
-  })
-}
-
-/**
- * Build a cron expression from schedule parts (placeholder implementation)
- */
-function buildCron(parts: string[]): string {
-  // This is a placeholder - real implementation would convert
-  // ['Monday', 'at:9am'] to '0 9 * * 1'
-  return parts.join(' ')
-}
-
-/**
  * Create an inspect function for a given path
  */
 function createInspectFunction(path: string[]): () => string {
@@ -217,49 +106,26 @@ function createInspectFunction(path: string[]): () => string {
   }
 }
 
-/**
- * Create a cached method invoker that caches results for reflection methods
- */
-function createCachedInvoker(
+async function invoke(
   transport: Transport,
   context: ClientContext,
-  methodPath: string[],
+  path: string[],
+  args: unknown[],
   boundId?: string
-): (...args: unknown[]) => Promise<unknown> {
-  const method = methodPath.join('.')
-  const isCacheable = methodPath.length === 1 && CACHEABLE_METHODS.has(method)
-
-  return async (...args: unknown[]) => {
-    // Check cache for reflection methods
-    if (isCacheable && args.length === 0) {
-      const cached = context.reflectionCache.get(method)
-      if (cached !== undefined) {
-        return cached
-      }
-    }
-
-    // If we have a bound ID, prepend it to params
-    const params = boundId !== undefined ? [boundId, ...args] : args
-
-    const response = await transport.send({
-      method,
-      args: params,
-    })
-
-    // Handle error responses
-    if (response.error) {
-      throw fromSerializedError(response.error)
-    }
-
-    const result = response.result
-
-    // Cache reflection results
-    if (isCacheable && args.length === 0) {
-      context.reflectionCache.set(method, result)
-    }
-
-    return result
+): Promise<unknown> {
+  const method = path.join('.')
+  const cacheable = path.length === 1 && args.length === 0 && CACHEABLE_METHODS.has(method)
+  if (cacheable && context.reflectionCache.has(method)) {
+    return context.reflectionCache.get(method)
   }
+
+  const response = await transport.send({
+    method,
+    args: boundId === undefined ? args : [boundId, ...args],
+  })
+  if (response.error) throw fromSerializedError(response.error)
+  if (cacheable) context.reflectionCache.set(method, response.result)
+  return response.result
 }
 
 /**
@@ -301,27 +167,20 @@ function createNestedProxyWithTransport(
         return inspectFn
       }
 
-      // Don't intercept other symbols or promise methods (client should not be thenable)
-      if (typeof prop === 'symbol') {
-        return undefined
-      }
-
-      if (PROMISE_PROPS.has(prop as string)) {
-        return undefined // Not a promise
-      }
+      if (typeof prop === 'symbol' || PROMISE_PROPS.has(prop)) return undefined
 
       // Special namespace: $.on for event handlers
       if (path.length === 0 && prop === 'on') {
-        return createOnProxyForContext(context)
+        return context.on
       }
 
       // Special namespace: $.every for scheduling
       if (path.length === 0 && prop === 'every') {
-        return createScheduleBuilderForContext(context)
+        return context.every
       }
 
       // Return a nested proxy for property access
-      return createNestedProxyWithTransport(transport, context, [...path, prop as string], boundId)
+      return createNestedProxyWithTransport(transport, context, [...path, prop], boundId)
     },
 
     // Handle Object.keys($) and for...in enumeration
@@ -346,25 +205,13 @@ function createNestedProxyWithTransport(
     },
 
     apply(_, __, args: unknown[]) {
-      // Check if this is an ID-binding call ($.EntityType('id'))
-      // This happens when path has one element (the entity type name) and
-      // the first arg looks like an ID (string)
-      const firstPathElement = path[0]
-      if (
-        path.length === 1 &&
-        args.length === 1 &&
-        typeof args[0] === 'string' &&
-        firstPathElement !== undefined &&
-        !firstPathElement.startsWith('$') && // Not a special method
-        !firstPathElement.startsWith('_') // Not a reflection method
-      ) {
-        const entityId = args[0] as string
-        // Return a proxy bound to this entity ID (not cached - IDs are dynamic)
-        return createNestedProxyWithTransport(transport, context, [firstPathElement], entityId)
+      // Reserve capitalized names for Entity('id').method(). Calls like greet('World')
+      // must reach the transport immediately.
+      if (context.bindEntities && path.length === 1 && /^[A-Z]/.test(path[0]!) && args.length === 1 && typeof args[0] === 'string') {
+        return createNestedProxyWithTransport(transport, context, path, args[0])
       }
 
-      // When called as a function, invoke the RPC method using cached invoker
-      return createCachedInvoker(transport, context, path, boundId)(...args)
+      return invoke(transport, context, path, args, boundId)
     },
   })
 
@@ -377,31 +224,15 @@ function createNestedProxyWithTransport(
 }
 
 /**
- * Create a nested proxy that tracks the property path (legacy version)
- * Uses shared createDeepRPCProxy utility
- */
-function createLegacyNestedProxy(
-  url: string,
-  timeout: number,
-  correlationId?: string
-): unknown {
-  return createDeepRPCProxy({
-    invoke: async (path, args) => {
-      return createMethodInvoker(url, timeout, path, correlationId)(...args)
-    }
-  })
-}
-
-/**
  * Creates a typed proxy client that forwards method calls via RPC.
  *
  * The client intercepts method calls and sends them as JSON-RPC requests to the
  * specified URL. It supports:
  * - Flat APIs: `client.greet('World')`
  * - Nested APIs: `client.users.create({ name: 'Alice' })`
- * - ID-based entity access: `$.Customer('id').method()`
- * - Event handlers: `$.on.Customer.signup(handler)`
- * - Scheduling DSL: `$.every.Monday.at('9am')(handler)`
+ * - ID-based access for capitalized entity types (custom transports): `$.Customer('id').method()`
+ * - Event handlers with registerEvent: `$.on.Customer.signup(handler)`
+ * - Scheduling with registerSchedule: `$.every.Monday.at('9am')(handler)`
  * - Configurable timeout via AbortSignal
  *
  * @example
@@ -428,35 +259,30 @@ function createLegacyNestedProxy(
  * @since 0.0.1
  */
 export function createClient<T extends object>(
-  urlOrOptions: string | RPCClientOptions,
+  urlOrOptions: string | CreateClientOptions,
   options?: CreateClientOptions
 ): T {
-  // Handle overloaded signatures
-  if (typeof urlOrOptions === 'string') {
-    // createClient('http://test', { transport: ... })
-    const url = urlOrOptions
-    const opts = options ?? {}
-    const transport = opts.transport
+  const config = typeof urlOrOptions === 'string'
+    ? { ...options, url: urlOrOptions }
+    : { ...urlOrOptions, ...options }
 
-    if (transport) {
-      const context: ClientContext = {
-        handlers: new Map(),
-        schedules: new Map(),
-        proxyCache: new Map(),
-        reflectionCache: new Map(),
-      }
-      return createNestedProxyWithTransport(transport, context) as T
-    }
+  const transport = config.transport ?? (config.url && new FetchTransport({ ...config, url: config.url }))
+  if (!transport) throw new Error('A url or transport is required')
 
-    // Fall back to legacy fetch-based client
-    const timeout = opts.timeout ?? 30000
-    const correlationId = opts.correlationId
-    return createLegacyNestedProxy(url, timeout, correlationId) as T
-  }
-
-  // createClient({ url: 'http://test', ... })
-  const { url, timeout = 30000, correlationId } = urlOrOptions
-  return createLegacyNestedProxy(url, timeout, correlationId) as T
+  const proxyCache = new Map<string, unknown>()
+  return createNestedProxyWithTransport(transport, {
+    on: createEventProxy({
+      cache: proxyCache,
+      onRegister: config.registerEvent ?? (() => { throw new Error('$.on requires registerEvent') }),
+    }),
+    every: createScheduleProxy({
+      cache: proxyCache,
+      onRegister: config.registerSchedule ?? (() => { throw new Error('$.every requires registerSchedule') }),
+    }),
+    bindEntities: config.transport !== undefined,
+    proxyCache,
+    reflectionCache: new Map(),
+  }) as T
 }
 
 /**
@@ -486,7 +312,5 @@ export function createClient<T extends object>(
 export function createProxy(
   handler: (path: string[], args: unknown[]) => Promise<unknown>
 ): object {
-  return createDeepRPCProxy({
-    invoke: handler
-  }) as object
+  return createDeepRPCProxy<object>({ invoke: handler })
 }

@@ -79,9 +79,15 @@ await alice.updatePreferences({ theme: 'dark' })
 
 ### Event Handlers
 
-Register handlers for events using the `$.on` namespace:
+Provide registration functions from your application's event bus and scheduler. The client passes each path and callback to the matching function. Calling a registration without its function throws immediately.
 
 ```typescript
+const $ = createClient({
+  transport,
+  registerEvent: (path, handler) => eventBus.on(path.join('.'), handler),
+  registerSchedule: (parts, handler) => scheduler.register(parts, handler),
+})
+
 // Handle customer signup events
 $.on.Customer.signup(async (event) => {
   console.log('New customer:', event.name)
@@ -100,7 +106,7 @@ $.on.Order.shipped(async (event) => {
 
 ### Scheduling
 
-Schedule recurring tasks using the fluent `$.every` DSL:
+Use `$.every` with the same client. The scheduler receives parts such as `['Monday', 'at:9am']`.
 
 ```typescript
 // Run every Monday at 9am
