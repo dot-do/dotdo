@@ -7,7 +7,7 @@
     "node": ">=22.19"
   },
   "scripts": {
-    "test": "node --test test/*.test.ts test/*/*.test.ts preview/*.test.ts",
+    "test": "node --test --test-concurrency=2 test/*.test.ts test/*/*.test.ts preview/*.test.ts bench/*.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "dev": "node src/cli.ts dev"

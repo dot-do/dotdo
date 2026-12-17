@@ -2,6 +2,7 @@ import {DurableOwner} from 'digital-objects/durable-worker'
 import {deliver,sync} from './intake.ts'
 import type {Projector} from './projection/distributed.ts'
 import type {ProjectionMeter} from './projection/model.ts'
+import {querySession} from './projection/session.ts'
 import {Projection} from './projection/index.ts'
 import {sha256, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, writer, type Definition} from './definition.ts'
@@ -63,9 +64,15 @@ async function serve(req: Request, env:Env) {
   }
   text+=decoder.decode()
   const b = JSON.parse(text)
-  if (op==='/v1/query') {
+  if (op==='/v1/query' || op==='/v1/query-session') {
     if (!Array.isArray(b.scopes) || !b.scopes.length) throw Error('forbidden')
     const spaces = b.scopes.map((s:Scope)=>allowed(def,who,s))
+    if (op==='/v1/query-session') {
+      const session=await querySession(env.INDEX,spaces,b.queries,b.options,def.parallelReads)
+      await registry(env).verifyRead(session.answers[0].pins,true)
+      checkExpiry()
+      return session
+    }
     let {asOf,atLeast} = b.options || {}
     const projection = new Projection(env.INDEX,{parallelReads:def.parallelReads})
     if (asOf===undefined) {
