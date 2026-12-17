@@ -59,6 +59,7 @@ test('offline tarballs expose the typed client, Worker provider, DB adapter and 
   {timeout:90_000},async t => {
   const dir = await mkdtemp(join(tmpdir(),'dotdo-pack-'))
   const env = { PATH:[dirname(process.execPath),process.env.PATH].join(delimiter),
+    NPM_CONFIG_UPDATE_NOTIFIER:'false', NPM_CONFIG_OFFLINE:'true',
     HOME:dir, TMPDIR:dir, LANG:'en_US.UTF-8', WRANGLER_SEND_METRICS:'false' }
   const run = (cmd:string,args:string[],cwd=dir) => {
     try {
@@ -77,6 +78,7 @@ test('offline tarballs expose the typed client, Worker provider, DB adapter and 
   run(process.execPath,[tsc,'-p','tsconfig.build.json','--outDir',join(stage,'dist')],runtime)
   await writeFile(join(dir,'package.json'), JSON.stringify({private:true,type:'module'}))
   const names = ['digital-objects','ai-database','@dotdo/runtime']
+  const external: [string,string][] = []
   const link = async (from:string,to:string) => {
     await mkdir(dirname(to),{recursive:true})
     await symlink(await realpath(from),to,'dir')
@@ -96,15 +98,22 @@ test('offline tarballs expose the typed client, Worker provider, DB adapter and 
     const pkg = JSON.parse(await readFile(join(dest,'package.json'),'utf8'))
     for (const dependency of Object.keys(pkg.dependencies)) {
       if (!names.includes(dependency))
-        await link(join(source,'node_modules',dependency),join(dest,'node_modules',dependency))
+        external.push([join(source,'node_modules',dependency),join(dest,'node_modules',dependency)])
     }
   }
-  for (const dep of ['@types/node','@cloudflare/workers-types']) {
-    await link(join(runtime,'node_modules',dep),join(modules,dep))
-  }
   const args = ['--noEmit','--module','NodeNext','--target','ES2023','--strict','--types']
+  await link(join(runtime,'node_modules/@types/node'),join(modules,'@types/node'))
+  await t.test('isolated durable re-export needs only the packed contracts and Node types',async () => {
+    // Linking a parser back into pnpm's store would expose hoisted dev-only declarations.
+    await writeFile(join(dir,'upstream.ts'),"export { createDurableProvider } from 'ai-database/durable'\n")
+    run(process.execPath,[tsc,...args,'node','upstream.ts'])
+  })
+
+  for (const [from,to] of external) await link(from,to)
+  await link(join(runtime,'node_modules/@cloudflare/workers-types'),join(modules,'@cloudflare/workers-types'))
   await writeFile(join(dir,'consumer.ts'),consumer)
-  run(process.execPath,[tsc,...args,'node','consumer.ts'])
+  const files = run(process.execPath,[tsc,...args,'node','--listFiles','consumer.ts'])
+  assert.doesNotMatch(files,/[/\\]node_modules[/\\]mdxld[/\\]/,'DB declarations must stay independent of the Markdown parser')
   await writeFile(join(dir,'worker.ts'),`
     import type { createSnapshot } from 'digital-objects'
     import type { DurableOwner } from 'digital-objects/durable-worker'
