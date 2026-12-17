@@ -11,6 +11,12 @@ node bench/local.ts --variant checkpoint --owners 1 --projectors 1 --rate 10 --s
 
 The CLI runs a short screen. Its `driver.ts` output records every sample and cut with the first and repeated point-read stats. Cache state is unknown. The separate `sustained.ts` runner records streaming evidence to SQLite. Both return `scored: false`. Only independently metered, bracketed campaigns can be submitted to [the paired scorer](../../../poc/mutation-parquet/handoff/SCORE.md).
 
+## Multi-owner screening
+
+Use `node bench/matrix.ts --local --complete` for 1,000 positions at 50/s in **each** cell of the one, ten and 100 owner matrix with one, four and sixteen projectors. Each topology alternates the order of full archive and checkpoint trials. Both arms receive the same compiled Worker and require the same workload hash. Record all trials, including rejected ones. The six-second `--local` smoke test delivers only 300 positions. In its 100-owner cell this covers create and one update per owner. It leaves unlink, relink and delete unexercised.
+
+The longer profile takes twenty seconds of offers per trial. At 100 owners, every owner has two keys and must have both keys in each of five phases. At ten and one owner it repeats complete cycles. Accept phase coverage only for exact trials with a matched command receipt, verified query and sink observation for every position. The driver validates payloads and edge changes against actual journal rows. The summary recounts owner and slot coverage from these samples, separately reports all five rates, footer traffic, request counts, peak client RSS and first and repeated point reads. A fresh process does not certify a cold provider cache. This is a topology and operation screen. Use the sustained procedure below for capacity evidence.
+
 ## Running a sustained trial
 
 Use `runTrial(config)` from `sustained.ts` with a fresh synthetic namespace, a dedicated archive and a single consumer. Keep the authorization valid for the entire run. Fault injection has to be enabled in that isolated endpoint. Use `local(dir,definition,0,true)` for local trials. A preview must be a disposable test deployment. Never enable these faults on a shared or production route.
