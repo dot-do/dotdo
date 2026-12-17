@@ -25,6 +25,7 @@
     "eslint": "^9.18.0",
     "js-yaml": "4.1.1",
     "jsonc-parser": "3.3.1",
+    "miniflare": "4.20250906.0",
     "smol-toml": "1.6.0",
     "turbo": "^2.4.0",
     "typescript": "^5.7.3",

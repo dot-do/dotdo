@@ -25,3 +25,6 @@ jobs:
       - run: pnpm exec vitest run --root db --config vitest.node.config.ts tests/cli.test.ts
       - run: pnpm exec vitest run --root app --config vitest.node.config.ts tests/admin.test.ts tests/data.test.ts
       - run: pnpm exec vitest run --config mcp/vitest.node.config.ts mcp/tests/{cli,server,tools-array-mutation,store-adapters,discovery,fetch,search}.test.ts
+      - run: pnpm exec vitest run --root integrations --config vitest.config.ts --pool=forks
+      - run: pnpm exec vitest run --root do --config vitest.config.ts --pool=forks tests/factory-mobility.test.ts
+      - run: pnpm exec vitest run --root sdks/rpc.do --config vitest.e2e.config.ts
