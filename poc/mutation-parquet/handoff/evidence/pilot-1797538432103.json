@@ -1,0 +1,2091 @@
+{
+  "scenario": "endurance-compact",
+  "campaignId": "hosted-pair-7",
+  "started": "2026-12-17T20:13:52.103Z",
+  "limits": {
+    "seconds": 900,
+    "clientRequests": 600,
+    "attemptedMutations": 180,
+    "requestBytes": 4194304,
+    "queryReads": 4000,
+    "controllerRequests": 720,
+    "controllerBytes": 67108864,
+    "maxEvidenceBytes": 536870912,
+    "rate": 1,
+    "intervalMs": 15000,
+    "maxArchiveBytes": 67108864,
+    "offerSeconds": 120,
+    "cpuMs": 1000
+  },
+  "meters": {
+    "workerRequests": 700,
+    "doRequests": 18000,
+    "activeGBSeconds": 345.6,
+    "sqlWrites": 25000,
+    "sqlReads": 300000,
+    "r2A": 8000,
+    "r2B": 40000,
+    "queueOps": 5000,
+    "transformGB": 0.1,
+    "jsonSinkGB": 0.1,
+    "r2GBMonths": 0.2,
+    "sqlGBMonths": 0.2
+  },
+  "estimatedUSD": 0.14963,
+  "dotdo": "6f5a69ea5a35d64a56a282794fb4146c58453849",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "stats": {
+    "requests": 178,
+    "mutations": 132,
+    "bytes": 99428,
+    "queryReads": 90,
+    "queryBytes": 237483,
+    "retries": 0,
+    "mutationRetries": 0,
+    "denials": 2,
+    "applicationErrors": 2,
+    "transportErrors": 0,
+    "managedPolls": 8
+  },
+  "events": [
+    {
+      "time": "2026-12-17T20:13:52.136Z",
+      "stage": "started",
+      "details": {
+        "limits": {
+          "seconds": 900,
+          "clientRequests": 600,
+          "attemptedMutations": 180,
+          "requestBytes": 4194304,
+          "queryReads": 4000,
+          "controllerRequests": 720,
+          "controllerBytes": 67108864,
+          "maxEvidenceBytes": 536870912,
+          "rate": 1,
+          "intervalMs": 15000,
+          "maxArchiveBytes": 67108864,
+          "offerSeconds": 120,
+          "cpuMs": 1000
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T20:14:18.286Z",
+      "stage": "preview ready",
+      "details": {
+        "nameHash": "db2d946df25882aff71a3122172fc531c6ef8598fb683d871aa5b36ebb7981f7",
+        "revision": {
+          "dotdo": "6f5a69ea5a35d64a56a282794fb4146c58453849",
+          "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "14c47b6db37600972226e3b8e426ba62fe7c80669b157a04504b0f93a9dadd65",
+          "frontiers": "67ee29a095c333d4e4565a75248926983db52d5160868d892190297828ea9ef3",
+          "cadence": "every-eligible-v1",
+          "cadenceSha256": "5a49408f0949405b3f8caaf21c56d218d80a796708a3efe7073b2eb481f05646",
+          "stallWitness": "4b832697e572d2fd5b0c79d317220510a33fd7d1193b5d115b298aaf124201c7",
+          "wire": "05c4b8bfd25588d7120442c325900d3fa1090265d7efcbeb3559965351d6e3d9",
+          "checker": "65feead921bc64e514ec2501f7a9e1fe6af401150df5004756540f6d63859294",
+          "runner": "27c0e3133bcfdca512dfeb0c1fec18efa32338ef8c66079e596fe35d06251633",
+          "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd"
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T20:17:57.442Z",
+      "stage": "transport observations",
+      "details": {
+        "timeouts": {},
+        "statuses": {
+          "telemetry-200": 2,
+          "status-200": 12,
+          "query-403": 2,
+          "sync-200": 2,
+          "query-200": 2,
+          "mutate-200": 132,
+          "advance-200": 8,
+          "query-session-200": 9,
+          "history-200": 7,
+          "advance-409": 1,
+          "sync-503": 1
+        },
+        "terminalGets": 11,
+        "terminalGetMs": 5689.036667999986,
+        "initialGets": 11,
+        "initialGetMs": 6416.100958000054
+      }
+    },
+    {
+      "time": "2026-12-17T20:17:57.450Z",
+      "stage": "bounded window",
+      "details": {
+        "id": "hosted-compact-120-1797538432103",
+        "campaignId": "hosted-pair-7",
+        "variant": "compact",
+        "revision": {
+          "dotdo": "6f5a69ea5a35d64a56a282794fb4146c58453849",
+          "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "14c47b6db37600972226e3b8e426ba62fe7c80669b157a04504b0f93a9dadd65",
+          "frontiers": "67ee29a095c333d4e4565a75248926983db52d5160868d892190297828ea9ef3",
+          "cadence": "every-eligible-v1",
+          "cadenceSha256": "5a49408f0949405b3f8caaf21c56d218d80a796708a3efe7073b2eb481f05646",
+          "stallWitness": "4b832697e572d2fd5b0c79d317220510a33fd7d1193b5d115b298aaf124201c7",
+          "wire": "05c4b8bfd25588d7120442c325900d3fa1090265d7efcbeb3559965351d6e3d9",
+          "checker": "65feead921bc64e514ec2501f7a9e1fe6af401150df5004756540f6d63859294",
+          "runner": "27c0e3133bcfdca512dfeb0c1fec18efa32338ef8c66079e596fe35d06251633",
+          "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd"
+        },
+        "startedAt": "2026-12-17T20:15:18.992Z",
+        "fixed": {
+          "version": 3,
+          "format": "pipeline",
+          "owners": 1,
+          "order": "strict",
+          "projectors": 1,
+          "intervalMs": 15000,
+          "slots": 4,
+          "phases": [
+            "create",
+            "update",
+            "unlink",
+            "relink",
+            "delete"
+          ],
+          "payload": "384 ASCII bytes, alternating integer/string tier",
+          "hot": "https://schema.org.ai/Dataset",
+          "repo": "https://github.com/vercel/next.js",
+          "grants": "one private namespace and an explicit unauthorized control",
+          "schedule": "fixed monotonic arrivals, balanced slots, same-key FIFO, no catch-up credit",
+          "retryEvery": 10,
+          "compactEvery": 4,
+          "deferredReverseEvery": 3,
+          "warmup": "empty sync, roster and access check",
+          "drain": "final compact sync, archive and full shadow",
+          "endpoint": "last of six pinned authorized probe replies, from owner row time and request bounds",
+          "reads": [
+            "all docs",
+            "all outgoing",
+            "all incoming",
+            "hot incoming",
+            "typed equality",
+            "point"
+          ],
+          "p99BudgetMs": 45000,
+          "pendingBudgetMs": 90000,
+          "maxInflight": 256,
+          "maxArchiveBytes": 67108864,
+          "maxSchedulingLagMs": 250,
+          "clock": "utc-endpoints-v1",
+          "maxOffered": 120,
+          "maxCalls": 600,
+          "maxEvidenceBytes": 536870912,
+          "recoveryHours": 24,
+          "ramp": [
+            1,
+            2,
+            5,
+            10
+          ],
+          "ownersHash": "af0408c9b63b51b352907f73f2e37b3d388894958ce66849827c82181f77e6be",
+          "replay": "fresh Miniflare R2 from independently read sink, batches of 512, final six pinned reads",
+          "interruption": "reject publication before head after midpoint, resume with repair and compaction",
+          "offerSeconds": 120,
+          "reserveSeconds": 0,
+          "maxClockDriftMs": 10,
+          "maxFileBytes": 16777216
+        },
+        "workloadHash": "9235fef2f7655a07ef70f1b25f160744b4a3a5ac3bcc71ea0adfb8a490156d01",
+        "transport": "pipeline",
+        "rate": 1,
+        "seconds": 120,
+        "windowSeconds": 120,
+        "planned": 120,
+        "offered": 120,
+        "accepted": 120,
+        "committed": 120,
+        "audited": 120,
+        "sinkVerified": 120,
+        "queryable": 120,
+        "verified": 120,
+        "exact": true,
+        "backlogStable": true,
+        "pass": true,
+        "capacityFailure": false,
+        "generatorLimited": false,
+        "observerLimited": false,
+        "clockUncertain": false,
+        "finalPending": 0,
+        "p99Ms": 34077,
+        "averages": [
+          3.5,
+          3.3333333333333335
+        ],
+        "stableTrend": true,
+        "oldestPendingMs": 54260,
+        "timings": {
+          "commitToQuery": {
+            "n": 120,
+            "p50": 12200,
+            "p95": 29186,
+            "p99": 34077,
+            "max": 34902
+          },
+          "responseToQuery": {
+            "n": 120,
+            "p50": 12058.39111328125,
+            "p95": 29094.281494140625,
+            "p99": 33965.323974609375,
+            "max": 34719.781494140625
+          },
+          "dispatchToQuery": {
+            "n": 120,
+            "p50": 12309.1572265625,
+            "p95": 29304.412353515625,
+            "p99": 34308.81591796875,
+            "max": 35309.078125
+          },
+          "arrivalToQuery": {
+            "n": 120,
+            "p50": 12310.556640625,
+            "p95": 29310.556640625,
+            "p99": 34310.556640625,
+            "max": 35310.556640625
+          },
+          "pending": {
+            "n": 120,
+            "p50": 26474,
+            "p95": 48324,
+            "p99": 53380,
+            "max": 54260
+          },
+          "commitToSink": {
+            "n": 120,
+            "p50": 26474,
+            "p95": 48324,
+            "p99": 53380,
+            "max": 54260
+          }
+        },
+        "meters": {
+          "receiptPolls": 0,
+          "watchdogPolls": 0,
+          "hints": 0,
+          "mergedHints": 0,
+          "journalPolls": 0,
+          "jointPolls": 0,
+          "maxAuditDelayMs": 0,
+          "sessions": 9,
+          "sessionHits": 109,
+          "calls": 199,
+          "attempts": 132,
+          "retries": 12,
+          "historyPages": 7,
+          "status": 2,
+          "query": 58,
+          "queryReads": 90,
+          "queryBytes": 237483,
+          "metadataBytes": 25508,
+          "footerBytes": 121562,
+          "polls": 12,
+          "compactions": 3,
+          "repairAttempts": 3,
+          "waits": 1,
+          "missedTicks": 0,
+          "archiveLists": 11,
+          "archiveReads": 22,
+          "archiveBytes": 51536,
+          "segmentReads": 0,
+          "segmentReadBytes": 0,
+          "duplicates": 45,
+          "observerMs": 13715.998291015625,
+          "observerMisses": 0,
+          "clockSamples": 404,
+          "maxEpochDriftMs": 1.512939453125,
+          "maxClockDriftMs": 1.014404296875,
+          "maxSchedulingLagMs": 2.630615234375,
+          "maxQueuedMs": 4.58349609375,
+          "maxInFlight": 1,
+          "maxOutstanding": 36,
+          "maxPending": 4,
+          "maxReverseTail": 1,
+          "lastReverseTail": 0,
+          "peakRssBytes": 172244992,
+          "maxClockSkewLowerBoundMs": 0
+        },
+        "observedVerifiedPerSecond": 0.7593253215932831,
+        "warmupMs": 3395.951904296875,
+        "fillMs": 17671.64599609375,
+        "offerMs": 120001.33422851562,
+        "drainMs": 27305.31396484375,
+        "verificationMs": 7332.415771484375,
+        "activeMs": 158035.01586914062,
+        "elapsedMs": 158035.03002929688,
+        "cuts": 9,
+        "interrupted": 1797538583127.3657,
+        "recovered": 1797538602698.5085,
+        "recoveredUnderLoad": true,
+        "stalls": {
+          "schema": 1,
+          "timeOrigin": 1797538431712.909,
+          "periodMs": 50,
+          "thresholdMs": 100,
+          "keep": 8,
+          "main": {
+            "start": {
+              "perfMs": 87311.262042,
+              "utc": 1797538519024
+            },
+            "end": {
+              "perfMs": 245312.193042,
+              "utc": 1797538677026
+            },
+            "ticks": 3124,
+            "maxGapMs": 203.67674999998417,
+            "gaps": {
+              "count": 1,
+              "totalMs": 203.67674999998417,
+              "maxMs": 203.67674999998417,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 244750.310583,
+                    "utc": 1797538676464
+                  },
+                  "end": {
+                    "perfMs": 244953.987333,
+                    "utc": 1797538676667
+                  },
+                  "ms": 203.67674999998417
+                }
+              ]
+            }
+          },
+          "peer": {
+            "start": {
+              "perfMs": 87310.805292,
+              "utc": 1797538519024
+            },
+            "end": {
+              "perfMs": 245312.764417,
+              "utc": 1797538677026
+            },
+            "ticks": 3113,
+            "maxGapMs": 55.30129199998919,
+            "gaps": {
+              "count": 0,
+              "totalMs": 0,
+              "maxMs": 0,
+              "top": []
+            }
+          },
+          "correlation": {
+            "complete": true,
+            "mixed": {
+              "count": 0,
+              "totalMs": 0,
+              "maxMs": 0,
+              "top": []
+            },
+            "mainOnly": {
+              "count": 1,
+              "totalMs": 203.67674999998417,
+              "maxMs": 203.67674999998417,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 244750.310583,
+                    "utc": 1797538676464
+                  },
+                  "end": {
+                    "perfMs": 244953.987333,
+                    "utc": 1797538676667
+                  },
+                  "ms": 203.67674999998417
+                }
+              ]
+            }
+          },
+          "phases": {
+            "sample": {
+              "count": 404,
+              "totalMs": 13.074176000081934,
+              "maxMs": 3.134166000003461,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 198928.870792,
+                    "utc": 1797538630642
+                  },
+                  "end": {
+                    "perfMs": 198932.004958,
+                    "utc": 1797538630645
+                  },
+                  "ms": 3.134166000003461
+                },
+                {
+                  "start": {
+                    "perfMs": 174418.699583,
+                    "utc": 1797538606132
+                  },
+                  "end": {
+                    "perfMs": 174418.954042,
+                    "utc": 1797538606132
+                  },
+                  "ms": 0.2544589999888558
+                },
+                {
+                  "start": {
+                    "perfMs": 153677.58325,
+                    "utc": 1797538585391
+                  },
+                  "end": {
+                    "perfMs": 153677.82875,
+                    "utc": 1797538585391
+                  },
+                  "ms": 0.24549999998998828
+                },
+                {
+                  "start": {
+                    "perfMs": 90023.738958,
+                    "utc": 1797538521737
+                  },
+                  "end": {
+                    "perfMs": 90023.939708,
+                    "utc": 1797538521737
+                  },
+                  "ms": 0.20075000000360887
+                },
+                {
+                  "start": {
+                    "perfMs": 170986.090792,
+                    "utc": 1797538602699
+                  },
+                  "end": {
+                    "perfMs": 170986.2765,
+                    "utc": 1797538602699
+                  },
+                  "ms": 0.18570800000452437
+                },
+                {
+                  "start": {
+                    "perfMs": 124477.347708,
+                    "utc": 1797538556190
+                  },
+                  "end": {
+                    "perfMs": 124477.524833,
+                    "utc": 1797538556190
+                  },
+                  "ms": 0.17712500000197906
+                },
+                {
+                  "start": {
+                    "perfMs": 172697.033458,
+                    "utc": 1797538604410
+                  },
+                  "end": {
+                    "perfMs": 172697.208708,
+                    "utc": 1797538604410
+                  },
+                  "ms": 0.17525000000023283
+                },
+                {
+                  "start": {
+                    "perfMs": 217158.531167,
+                    "utc": 1797538648872
+                  },
+                  "end": {
+                    "perfMs": 217158.675875,
+                    "utc": 1797538648872
+                  },
+                  "ms": 0.14470799997798167
+                }
+              ]
+            },
+            "record": {
+              "count": 23,
+              "totalMs": 3.1110410000546835,
+              "maxMs": 0.4626250000001164,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 107776.640792,
+                    "utc": 1797538539490
+                  },
+                  "end": {
+                    "perfMs": 107777.103417,
+                    "utc": 1797538539490
+                  },
+                  "ms": 0.4626250000001164
+                },
+                {
+                  "start": {
+                    "perfMs": 182847.1605,
+                    "utc": 1797538614560
+                  },
+                  "end": {
+                    "perfMs": 182847.581667,
+                    "utc": 1797538614561
+                  },
+                  "ms": 0.42116699999314733
+                },
+                {
+                  "start": {
+                    "perfMs": 123947.4205,
+                    "utc": 1797538555660
+                  },
+                  "end": {
+                    "perfMs": 123947.652625,
+                    "utc": 1797538555661
+                  },
+                  "ms": 0.23212500000954606
+                },
+                {
+                  "start": {
+                    "perfMs": 235356.944417,
+                    "utc": 1797538667070
+                  },
+                  "end": {
+                    "perfMs": 235357.158083,
+                    "utc": 1797538667071
+                  },
+                  "ms": 0.21366599999601021
+                },
+                {
+                  "start": {
+                    "perfMs": 237981.953542,
+                    "utc": 1797538669695
+                  },
+                  "end": {
+                    "perfMs": 237982.15575,
+                    "utc": 1797538669696
+                  },
+                  "ms": 0.2022080000024289
+                },
+                {
+                  "start": {
+                    "perfMs": 109701.501125,
+                    "utc": 1797538541414
+                  },
+                  "end": {
+                    "perfMs": 109701.651333,
+                    "utc": 1797538541415
+                  },
+                  "ms": 0.150208000006387
+                },
+                {
+                  "start": {
+                    "perfMs": 216703.2465,
+                    "utc": 1797538648417
+                  },
+                  "end": {
+                    "perfMs": 216703.372292,
+                    "utc": 1797538648417
+                  },
+                  "ms": 0.12579199997708201
+                },
+                {
+                  "start": {
+                    "perfMs": 198280.139375,
+                    "utc": 1797538629993
+                  },
+                  "end": {
+                    "perfMs": 198280.258708,
+                    "utc": 1797538629994
+                  },
+                  "ms": 0.11933300000964664
+                }
+              ]
+            },
+            "sql": {
+              "count": 371,
+              "totalMs": 125.39899900005548,
+              "maxMs": 8.23604200000409,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 129679.630958,
+                    "utc": 1797538561393
+                  },
+                  "end": {
+                    "perfMs": 129687.867,
+                    "utc": 1797538561401
+                  },
+                  "ms": 8.23604200000409
+                },
+                {
+                  "start": {
+                    "perfMs": 128864.921792,
+                    "utc": 1797538560578
+                  },
+                  "end": {
+                    "perfMs": 128870.7965,
+                    "utc": 1797538560584
+                  },
+                  "ms": 5.874708000003011
+                },
+                {
+                  "start": {
+                    "perfMs": 147680.794792,
+                    "utc": 1797538579394
+                  },
+                  "end": {
+                    "perfMs": 147686.392833,
+                    "utc": 1797538579399
+                  },
+                  "ms": 5.5980409999901894
+                },
+                {
+                  "start": {
+                    "perfMs": 147676.243708,
+                    "utc": 1797538579389
+                  },
+                  "end": {
+                    "perfMs": 147680.665958,
+                    "utc": 1797538579394
+                  },
+                  "ms": 4.42225000000326
+                },
+                {
+                  "start": {
+                    "perfMs": 141677.095167,
+                    "utc": 1797538573390
+                  },
+                  "end": {
+                    "perfMs": 141681.447167,
+                    "utc": 1797538573394
+                  },
+                  "ms": 4.352000000013504
+                },
+                {
+                  "start": {
+                    "perfMs": 90675.784417,
+                    "utc": 1797538522389
+                  },
+                  "end": {
+                    "perfMs": 90679.021083,
+                    "utc": 1797538522392
+                  },
+                  "ms": 3.236665999997058
+                },
+                {
+                  "start": {
+                    "perfMs": 184678.134875,
+                    "utc": 1797538616391
+                  },
+                  "end": {
+                    "perfMs": 184680.93625,
+                    "utc": 1797538616394
+                  },
+                  "ms": 2.8013750000100117
+                },
+                {
+                  "start": {
+                    "perfMs": 121676.129333,
+                    "utc": 1797538553389
+                  },
+                  "end": {
+                    "perfMs": 121678.717708,
+                    "utc": 1797538553392
+                  },
+                  "ms": 2.5883749999920838
+                }
+              ]
+            },
+            "arrival": {
+              "count": 120,
+              "totalMs": 1.285161999927368,
+              "maxMs": 0.1617919999989681,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 194678.4385,
+                    "utc": 1797538626392
+                  },
+                  "end": {
+                    "perfMs": 194678.600292,
+                    "utc": 1797538626392
+                  },
+                  "ms": 0.1617919999989681
+                },
+                {
+                  "start": {
+                    "perfMs": 100677.06725,
+                    "utc": 1797538532390
+                  },
+                  "end": {
+                    "perfMs": 100677.186583,
+                    "utc": 1797538532390
+                  },
+                  "ms": 0.11933300000964664
+                },
+                {
+                  "start": {
+                    "perfMs": 122677.284417,
+                    "utc": 1797538554390
+                  },
+                  "end": {
+                    "perfMs": 122677.334625,
+                    "utc": 1797538554390
+                  },
+                  "ms": 0.050208000000566244
+                },
+                {
+                  "start": {
+                    "perfMs": 169676.008292,
+                    "utc": 1797538601389
+                  },
+                  "end": {
+                    "perfMs": 169676.044958,
+                    "utc": 1797538601389
+                  },
+                  "ms": 0.036665999999968335
+                },
+                {
+                  "start": {
+                    "perfMs": 93676.742458,
+                    "utc": 1797538525390
+                  },
+                  "end": {
+                    "perfMs": 93676.778,
+                    "utc": 1797538525390
+                  },
+                  "ms": 0.03554200001235586
+                },
+                {
+                  "start": {
+                    "perfMs": 165677.447292,
+                    "utc": 1797538597391
+                  },
+                  "end": {
+                    "perfMs": 165677.479458,
+                    "utc": 1797538597391
+                  },
+                  "ms": 0.03216599998995662
+                },
+                {
+                  "start": {
+                    "perfMs": 105676.953667,
+                    "utc": 1797538537390
+                  },
+                  "end": {
+                    "perfMs": 105676.981583,
+                    "utc": 1797538537390
+                  },
+                  "ms": 0.027916000006371178
+                },
+                {
+                  "start": {
+                    "perfMs": 92677.353,
+                    "utc": 1797538524390
+                  },
+                  "end": {
+                    "perfMs": 92677.368583,
+                    "utc": 1797538524390
+                  },
+                  "ms": 0.015583000000333413
+                }
+              ]
+            },
+            "send": {
+              "count": 120,
+              "totalMs": 0.8860419999109581,
+              "maxMs": 0.06799999999930151,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 195677.797583,
+                    "utc": 1797538627391
+                  },
+                  "end": {
+                    "perfMs": 195677.865583,
+                    "utc": 1797538627391
+                  },
+                  "ms": 0.06799999999930151
+                },
+                {
+                  "start": {
+                    "perfMs": 133677.793458,
+                    "utc": 1797538565391
+                  },
+                  "end": {
+                    "perfMs": 133677.843542,
+                    "utc": 1797538565391
+                  },
+                  "ms": 0.05008399998769164
+                },
+                {
+                  "start": {
+                    "perfMs": 121680.457208,
+                    "utc": 1797538553393
+                  },
+                  "end": {
+                    "perfMs": 121680.478708,
+                    "utc": 1797538553393
+                  },
+                  "ms": 0.021499999988009222
+                },
+                {
+                  "start": {
+                    "perfMs": 153677.858792,
+                    "utc": 1797538585391
+                  },
+                  "end": {
+                    "perfMs": 153677.8735,
+                    "utc": 1797538585391
+                  },
+                  "ms": 0.014707999973325059
+                },
+                {
+                  "start": {
+                    "perfMs": 156677.674167,
+                    "utc": 1797538588391
+                  },
+                  "end": {
+                    "perfMs": 156677.688542,
+                    "utc": 1797538588391
+                  },
+                  "ms": 0.014374999998835847
+                },
+                {
+                  "start": {
+                    "perfMs": 129679.702958,
+                    "utc": 1797538561393
+                  },
+                  "end": {
+                    "perfMs": 129679.717042,
+                    "utc": 1797538561393
+                  },
+                  "ms": 0.014084000009461306
+                },
+                {
+                  "start": {
+                    "perfMs": 141681.698042,
+                    "utc": 1797538573395
+                  },
+                  "end": {
+                    "perfMs": 141681.712083,
+                    "utc": 1797538573395
+                  },
+                  "ms": 0.014040999987628311
+                },
+                {
+                  "start": {
+                    "perfMs": 92678.3795,
+                    "utc": 1797538524391
+                  },
+                  "end": {
+                    "perfMs": 92678.3935,
+                    "utc": 1797538524391
+                  },
+                  "ms": 0.014000000010128133
+                }
+              ]
+            },
+            "attempt": {
+              "count": 132,
+              "totalMs": 1.1609199999074917,
+              "maxMs": 0.15087499999208376,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 181199.370625,
+                    "utc": 1797538612913
+                  },
+                  "end": {
+                    "perfMs": 181199.5215,
+                    "utc": 1797538612913
+                  },
+                  "ms": 0.15087499999208376
+                },
+                {
+                  "start": {
+                    "perfMs": 171367.543,
+                    "utc": 1797538603081
+                  },
+                  "end": {
+                    "perfMs": 171367.636083,
+                    "utc": 1797538603081
+                  },
+                  "ms": 0.09308299998519942
+                },
+                {
+                  "start": {
+                    "perfMs": 110677.634792,
+                    "utc": 1797538542391
+                  },
+                  "end": {
+                    "perfMs": 110677.700917,
+                    "utc": 1797538542391
+                  },
+                  "ms": 0.06612499999755528
+                },
+                {
+                  "start": {
+                    "perfMs": 130953.708583,
+                    "utc": 1797538562667
+                  },
+                  "end": {
+                    "perfMs": 130953.772292,
+                    "utc": 1797538562667
+                  },
+                  "ms": 0.06370899999456014
+                },
+                {
+                  "start": {
+                    "perfMs": 100980.745833,
+                    "utc": 1797538532694
+                  },
+                  "end": {
+                    "perfMs": 100980.78675,
+                    "utc": 1797538532694
+                  },
+                  "ms": 0.04091700000572018
+                },
+                {
+                  "start": {
+                    "perfMs": 140862.661917,
+                    "utc": 1797538572576
+                  },
+                  "end": {
+                    "perfMs": 140862.694875,
+                    "utc": 1797538572576
+                  },
+                  "ms": 0.03295799999614246
+                },
+                {
+                  "start": {
+                    "perfMs": 160946.849917,
+                    "utc": 1797538592660
+                  },
+                  "end": {
+                    "perfMs": 160946.882875,
+                    "utc": 1797538592660
+                  },
+                  "ms": 0.03295799999614246
+                },
+                {
+                  "start": {
+                    "perfMs": 121240.968708,
+                    "utc": 1797538552954
+                  },
+                  "end": {
+                    "perfMs": 121240.999917,
+                    "utc": 1797538552954
+                  },
+                  "ms": 0.03120899999339599
+                }
+              ]
+            },
+            "receipt": {
+              "count": 120,
+              "totalMs": 2.3815029999241233,
+              "maxMs": 0.14533400000073016,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 183079.185208,
+                    "utc": 1797538614792
+                  },
+                  "end": {
+                    "perfMs": 183079.330542,
+                    "utc": 1797538614793
+                  },
+                  "ms": 0.14533400000073016
+                },
+                {
+                  "start": {
+                    "perfMs": 171841.34875,
+                    "utc": 1797538603555
+                  },
+                  "end": {
+                    "perfMs": 171841.400458,
+                    "utc": 1797538603555
+                  },
+                  "ms": 0.05170799998450093
+                },
+                {
+                  "start": {
+                    "perfMs": 99959.049667,
+                    "utc": 1797538531672
+                  },
+                  "end": {
+                    "perfMs": 99959.100458,
+                    "utc": 1797538531672
+                  },
+                  "ms": 0.050791000001481734
+                },
+                {
+                  "start": {
+                    "perfMs": 121240.796,
+                    "utc": 1797538552954
+                  },
+                  "end": {
+                    "perfMs": 121240.834375,
+                    "utc": 1797538552954
+                  },
+                  "ms": 0.03837500000372529
+                },
+                {
+                  "start": {
+                    "perfMs": 118945.076125,
+                    "utc": 1797538550658
+                  },
+                  "end": {
+                    "perfMs": 118945.113792,
+                    "utc": 1797538550658
+                  },
+                  "ms": 0.03766699999687262
+                },
+                {
+                  "start": {
+                    "perfMs": 174980.534417,
+                    "utc": 1797538606694
+                  },
+                  "end": {
+                    "perfMs": 174980.57125,
+                    "utc": 1797538606694
+                  },
+                  "ms": 0.03683300002012402
+                },
+                {
+                  "start": {
+                    "perfMs": 197035.4545,
+                    "utc": 1797538628749
+                  },
+                  "end": {
+                    "perfMs": 197035.491208,
+                    "utc": 1797538628749
+                  },
+                  "ms": 0.03670799999963492
+                },
+                {
+                  "start": {
+                    "perfMs": 196131.619792,
+                    "utc": 1797538627845
+                  },
+                  "end": {
+                    "perfMs": 196131.650583,
+                    "utc": 1797538627845
+                  },
+                  "ms": 0.030790999997407198
+                }
+              ]
+            },
+            "retry": {
+              "count": 12,
+              "totalMs": 2691.272041000004,
+              "maxMs": 309.489625000002,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 121240.957458,
+                    "utc": 1797538552954
+                  },
+                  "end": {
+                    "perfMs": 121550.447083,
+                    "utc": 1797538553263
+                  },
+                  "ms": 309.489625000002
+                },
+                {
+                  "start": {
+                    "perfMs": 91017.254208,
+                    "utc": 1797538522730
+                  },
+                  "end": {
+                    "perfMs": 91322.588,
+                    "utc": 1797538523035
+                  },
+                  "ms": 305.3337920000049
+                },
+                {
+                  "start": {
+                    "perfMs": 181199.353875,
+                    "utc": 1797538612913
+                  },
+                  "end": {
+                    "perfMs": 181480.0765,
+                    "utc": 1797538613193
+                  },
+                  "ms": 280.7226249999949
+                },
+                {
+                  "start": {
+                    "perfMs": 151051.553542,
+                    "utc": 1797538582765
+                  },
+                  "end": {
+                    "perfMs": 151320.566958,
+                    "utc": 1797538583034
+                  },
+                  "ms": 269.0134160000016
+                },
+                {
+                  "start": {
+                    "perfMs": 200884.113208,
+                    "utc": 1797538632597
+                  },
+                  "end": {
+                    "perfMs": 201095.825083,
+                    "utc": 1797538632809
+                  },
+                  "ms": 211.71187500000815
+                },
+                {
+                  "start": {
+                    "perfMs": 110892.022583,
+                    "utc": 1797538542605
+                  },
+                  "end": {
+                    "perfMs": 111103.369042,
+                    "utc": 1797538542816
+                  },
+                  "ms": 211.3464590000076
+                },
+                {
+                  "start": {
+                    "perfMs": 100980.729708,
+                    "utc": 1797538532694
+                  },
+                  "end": {
+                    "perfMs": 101178.28025,
+                    "utc": 1797538532891
+                  },
+                  "ms": 197.55054199999722
+                },
+                {
+                  "start": {
+                    "perfMs": 190888.79675,
+                    "utc": 1797538622602
+                  },
+                  "end": {
+                    "perfMs": 191080.045958,
+                    "utc": 1797538622793
+                  },
+                  "ms": 191.2492079999938
+                }
+              ]
+            },
+            "publish": {
+              "count": 11,
+              "totalMs": 23273.82045699998,
+              "maxMs": 3885.600416000001,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 165675.518292,
+                    "utc": 1797538597389
+                  },
+                  "end": {
+                    "perfMs": 169561.118708,
+                    "utc": 1797538601274
+                  },
+                  "ms": 3885.600416000001
+                },
+                {
+                  "start": {
+                    "perfMs": 120675.123542,
+                    "utc": 1797538552388
+                  },
+                  "end": {
+                    "perfMs": 123947.680167,
+                    "utc": 1797538555661
+                  },
+                  "ms": 3272.5566249999974
+                },
+                {
+                  "start": {
+                    "perfMs": 195676.336042,
+                    "utc": 1797538627390
+                  },
+                  "end": {
+                    "perfMs": 198280.26875,
+                    "utc": 1797538629994
+                  },
+                  "ms": 2603.9327079999784
+                },
+                {
+                  "start": {
+                    "perfMs": 210674.992333,
+                    "utc": 1797538642388
+                  },
+                  "end": {
+                    "perfMs": 212941.746583,
+                    "utc": 1797538644655
+                  },
+                  "ms": 2266.754249999998
+                },
+                {
+                  "start": {
+                    "perfMs": 180674.907042,
+                    "utc": 1797538612388
+                  },
+                  "end": {
+                    "perfMs": 182847.611458,
+                    "utc": 1797538614561
+                  },
+                  "ms": 2172.704415999993
+                },
+                {
+                  "start": {
+                    "perfMs": 105676.447458,
+                    "utc": 1797538537389
+                  },
+                  "end": {
+                    "perfMs": 107777.115417,
+                    "utc": 1797538539490
+                  },
+                  "ms": 2100.6679589999985
+                },
+                {
+                  "start": {
+                    "perfMs": 214908.50675,
+                    "utc": 1797538646622
+                  },
+                  "end": {
+                    "perfMs": 216703.385083,
+                    "utc": 1797538648417
+                  },
+                  "ms": 1794.8783330000006
+                },
+                {
+                  "start": {
+                    "perfMs": 233573.014083,
+                    "utc": 1797538665286
+                  },
+                  "end": {
+                    "perfMs": 235357.173708,
+                    "utc": 1797538667071
+                  },
+                  "ms": 1784.1596250000002
+                }
+              ]
+            },
+            "query": {
+              "count": 9,
+              "totalMs": 6035.465374000036,
+              "maxMs": 1425.2478330000013,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 169561.128875,
+                    "utc": 1797538601274
+                  },
+                  "end": {
+                    "perfMs": 170986.376708,
+                    "utc": 1797538602700
+                  },
+                  "ms": 1425.2478330000013
+                },
+                {
+                  "start": {
+                    "perfMs": 137273.312958,
+                    "utc": 1797538568986
+                  },
+                  "end": {
+                    "perfMs": 138011.730458,
+                    "utc": 1797538569725
+                  },
+                  "ms": 738.4175000000105
+                },
+                {
+                  "start": {
+                    "perfMs": 212941.762583,
+                    "utc": 1797538644655
+                  },
+                  "end": {
+                    "perfMs": 213594.475875,
+                    "utc": 1797538645308
+                  },
+                  "ms": 652.7132920000004
+                },
+                {
+                  "start": {
+                    "perfMs": 198280.28525,
+                    "utc": 1797538629994
+                  },
+                  "end": {
+                    "perfMs": 198932.089,
+                    "utc": 1797538630645
+                  },
+                  "ms": 651.803750000021
+                },
+                {
+                  "start": {
+                    "perfMs": 182847.637917,
+                    "utc": 1797538614561
+                  },
+                  "end": {
+                    "perfMs": 183435.501333,
+                    "utc": 1797538615149
+                  },
+                  "ms": 587.8634160000074
+                },
+                {
+                  "start": {
+                    "perfMs": 107777.185625,
+                    "utc": 1797538539490
+                  },
+                  "end": {
+                    "perfMs": 108347.469208,
+                    "utc": 1797538540060
+                  },
+                  "ms": 570.2835829999967
+                },
+                {
+                  "start": {
+                    "perfMs": 123947.705792,
+                    "utc": 1797538555661
+                  },
+                  "end": {
+                    "perfMs": 124478.44375,
+                    "utc": 1797538556191
+                  },
+                  "ms": 530.7379580000124
+                },
+                {
+                  "start": {
+                    "perfMs": 216703.402208,
+                    "utc": 1797538648417
+                  },
+                  "end": {
+                    "perfMs": 217158.79525,
+                    "utc": 1797538648872
+                  },
+                  "ms": 455.3930419999815
+                }
+              ]
+            },
+            "history": {
+              "count": 9,
+              "totalMs": 940.8484170000011,
+              "maxMs": 160.7800419999985,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 138011.902083,
+                    "utc": 1797538569725
+                  },
+                  "end": {
+                    "perfMs": 138172.682125,
+                    "utc": 1797538569886
+                  },
+                  "ms": 160.7800419999985
+                },
+                {
+                  "start": {
+                    "perfMs": 183435.791875,
+                    "utc": 1797538615149
+                  },
+                  "end": {
+                    "perfMs": 183574.82775,
+                    "utc": 1797538615288
+                  },
+                  "ms": 139.0358750000014
+                },
+                {
+                  "start": {
+                    "perfMs": 170986.673042,
+                    "utc": 1797538602700
+                  },
+                  "end": {
+                    "perfMs": 171125.109667,
+                    "utc": 1797538602838
+                  },
+                  "ms": 138.4366250000021
+                },
+                {
+                  "start": {
+                    "perfMs": 124478.832042,
+                    "utc": 1797538556192
+                  },
+                  "end": {
+                    "perfMs": 124608.831542,
+                    "utc": 1797538556322
+                  },
+                  "ms": 129.99950000000536
+                },
+                {
+                  "start": {
+                    "perfMs": 108347.865042,
+                    "utc": 1797538540061
+                  },
+                  "end": {
+                    "perfMs": 108476.805542,
+                    "utc": 1797538540190
+                  },
+                  "ms": 128.94049999999697
+                },
+                {
+                  "start": {
+                    "perfMs": 198932.526958,
+                    "utc": 1797538630646
+                  },
+                  "end": {
+                    "perfMs": 199058.197292,
+                    "utc": 1797538630771
+                  },
+                  "ms": 125.67033399999491
+                },
+                {
+                  "start": {
+                    "perfMs": 213594.861458,
+                    "utc": 1797538645308
+                  },
+                  "end": {
+                    "perfMs": 213712.772958,
+                    "utc": 1797538645426
+                  },
+                  "ms": 117.91149999998743
+                },
+                {
+                  "start": {
+                    "perfMs": 217159.226542,
+                    "utc": 1797538648873
+                  },
+                  "end": {
+                    "perfMs": 217159.266083,
+                    "utc": 1797538648873
+                  },
+                  "ms": 0.03954100000555627
+                }
+              ]
+            },
+            "source": {
+              "count": 120,
+              "totalMs": 13.602034000025014,
+              "maxMs": 4.96766700000444,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 108468.857458,
+                    "utc": 1797538540182
+                  },
+                  "end": {
+                    "perfMs": 108473.825125,
+                    "utc": 1797538540187
+                  },
+                  "ms": 4.96766700000444
+                },
+                {
+                  "start": {
+                    "perfMs": 108474.055208,
+                    "utc": 1797538540187
+                  },
+                  "end": {
+                    "perfMs": 108474.89775,
+                    "utc": 1797538540188
+                  },
+                  "ms": 0.8425419999985024
+                },
+                {
+                  "start": {
+                    "perfMs": 108475.53675,
+                    "utc": 1797538540188
+                  },
+                  "end": {
+                    "perfMs": 108475.843917,
+                    "utc": 1797538540189
+                  },
+                  "ms": 0.30716700000630226
+                },
+                {
+                  "start": {
+                    "perfMs": 199053.203875,
+                    "utc": 1797538630767
+                  },
+                  "end": {
+                    "perfMs": 199053.398417,
+                    "utc": 1797538630767
+                  },
+                  "ms": 0.19454199998290278
+                },
+                {
+                  "start": {
+                    "perfMs": 183571.6835,
+                    "utc": 1797538615285
+                  },
+                  "end": {
+                    "perfMs": 183571.876125,
+                    "utc": 1797538615285
+                  },
+                  "ms": 0.19262499999604188
+                },
+                {
+                  "start": {
+                    "perfMs": 171119.670125,
+                    "utc": 1797538602833
+                  },
+                  "end": {
+                    "perfMs": 171119.853667,
+                    "utc": 1797538602833
+                  },
+                  "ms": 0.18354199998429976
+                },
+                {
+                  "start": {
+                    "perfMs": 213708.783792,
+                    "utc": 1797538645422
+                  },
+                  "end": {
+                    "perfMs": 213708.959375,
+                    "utc": 1797538645422
+                  },
+                  "ms": 0.17558300000382587
+                },
+                {
+                  "start": {
+                    "perfMs": 171117.882583,
+                    "utc": 1797538602831
+                  },
+                  "end": {
+                    "perfMs": 171118.051417,
+                    "utc": 1797538602831
+                  },
+                  "ms": 0.1688340000109747
+                }
+              ]
+            },
+            "capture": {
+              "count": 9,
+              "totalMs": 12768.336876999994,
+              "maxMs": 3294.97325000001,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 171125.398333,
+                    "utc": 1797538602839
+                  },
+                  "end": {
+                    "perfMs": 174420.371583,
+                    "utc": 1797538606134
+                  },
+                  "ms": 3294.97325000001
+                },
+                {
+                  "start": {
+                    "perfMs": 235780.820833,
+                    "utc": 1797538667494
+                  },
+                  "end": {
+                    "perfMs": 237981.865542,
+                    "utc": 1797538669695
+                  },
+                  "ms": 2201.044709000009
+                },
+                {
+                  "start": {
+                    "perfMs": 124609.141958,
+                    "utc": 1797538556322
+                  },
+                  "end": {
+                    "perfMs": 126093.069375,
+                    "utc": 1797538557806
+                  },
+                  "ms": 1483.9274170000135
+                },
+                {
+                  "start": {
+                    "perfMs": 183575.127708,
+                    "utc": 1797538615288
+                  },
+                  "end": {
+                    "perfMs": 184822.331333,
+                    "utc": 1797538616536
+                  },
+                  "ms": 1247.2036249999946
+                },
+                {
+                  "start": {
+                    "perfMs": 108476.995583,
+                    "utc": 1797538540190
+                  },
+                  "end": {
+                    "perfMs": 109701.2395,
+                    "utc": 1797538541414
+                  },
+                  "ms": 1224.2439169999998
+                },
+                {
+                  "start": {
+                    "perfMs": 199058.521375,
+                    "utc": 1797538630772
+                  },
+                  "end": {
+                    "perfMs": 200257.7375,
+                    "utc": 1797538631971
+                  },
+                  "ms": 1199.2161249999772
+                },
+                {
+                  "start": {
+                    "perfMs": 213713.6575,
+                    "utc": 1797538645427
+                  },
+                  "end": {
+                    "perfMs": 214908.334417,
+                    "utc": 1797538646622
+                  },
+                  "ms": 1194.6769170000043
+                },
+                {
+                  "start": {
+                    "perfMs": 138172.828375,
+                    "utc": 1797538569886
+                  },
+                  "end": {
+                    "perfMs": 138739.188875,
+                    "utc": 1797538570452
+                  },
+                  "ms": 566.3604999999807
+                }
+              ]
+            },
+            "sink": {
+              "count": 165,
+              "totalMs": 2.085374999922351,
+              "maxMs": 0.18008399999234825,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 184820.928833,
+                    "utc": 1797538616534
+                  },
+                  "end": {
+                    "perfMs": 184821.108917,
+                    "utc": 1797538616534
+                  },
+                  "ms": 0.18008399999234825
+                },
+                {
+                  "start": {
+                    "perfMs": 200257.28075,
+                    "utc": 1797538631971
+                  },
+                  "end": {
+                    "perfMs": 200257.338167,
+                    "utc": 1797538631971
+                  },
+                  "ms": 0.05741700000362471
+                },
+                {
+                  "start": {
+                    "perfMs": 214907.551167,
+                    "utc": 1797538646621
+                  },
+                  "end": {
+                    "perfMs": 214907.602,
+                    "utc": 1797538646621
+                  },
+                  "ms": 0.050833000015700236
+                },
+                {
+                  "start": {
+                    "perfMs": 237981.118625,
+                    "utc": 1797538669695
+                  },
+                  "end": {
+                    "perfMs": 237981.167875,
+                    "utc": 1797538669695
+                  },
+                  "ms": 0.04925000001094304
+                },
+                {
+                  "start": {
+                    "perfMs": 172699.030125,
+                    "utc": 1797538604412
+                  },
+                  "end": {
+                    "perfMs": 172699.076875,
+                    "utc": 1797538604412
+                  },
+                  "ms": 0.046750000008614734
+                },
+                {
+                  "start": {
+                    "perfMs": 172209.241333,
+                    "utc": 1797538603922
+                  },
+                  "end": {
+                    "perfMs": 172209.283083,
+                    "utc": 1797538603922
+                  },
+                  "ms": 0.04174999997485429
+                },
+                {
+                  "start": {
+                    "perfMs": 173763.957583,
+                    "utc": 1797538605477
+                  },
+                  "end": {
+                    "perfMs": 173763.998167,
+                    "utc": 1797538605477
+                  },
+                  "ms": 0.04058400000212714
+                },
+                {
+                  "start": {
+                    "perfMs": 174419.814583,
+                    "utc": 1797538606133
+                  },
+                  "end": {
+                    "perfMs": 174419.85225,
+                    "utc": 1797538606133
+                  },
+                  "ms": 0.03766699999687262
+                }
+              ]
+            },
+            "object": {
+              "count": 11,
+              "totalMs": 0.5817070000630338,
+              "maxMs": 0.10050000000046566,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 237981.7545,
+                    "utc": 1797538669695
+                  },
+                  "end": {
+                    "perfMs": 237981.855,
+                    "utc": 1797538669695
+                  },
+                  "ms": 0.10050000000046566
+                },
+                {
+                  "start": {
+                    "perfMs": 172699.559667,
+                    "utc": 1797538604413
+                  },
+                  "end": {
+                    "perfMs": 172699.631417,
+                    "utc": 1797538604413
+                  },
+                  "ms": 0.07175000000279397
+                },
+                {
+                  "start": {
+                    "perfMs": 236988.716917,
+                    "utc": 1797538668702
+                  },
+                  "end": {
+                    "perfMs": 236988.782125,
+                    "utc": 1797538668702
+                  },
+                  "ms": 0.06520799998543225
+                },
+                {
+                  "start": {
+                    "perfMs": 172209.992917,
+                    "utc": 1797538603923
+                  },
+                  "end": {
+                    "perfMs": 172210.053458,
+                    "utc": 1797538603923
+                  },
+                  "ms": 0.06054100001347251
+                },
+                {
+                  "start": {
+                    "perfMs": 214908.272125,
+                    "utc": 1797538646622
+                  },
+                  "end": {
+                    "perfMs": 214908.323667,
+                    "utc": 1797538646622
+                  },
+                  "ms": 0.05154200000106357
+                },
+                {
+                  "start": {
+                    "perfMs": 174420.312667,
+                    "utc": 1797538606133
+                  },
+                  "end": {
+                    "perfMs": 174420.3615,
+                    "utc": 1797538606134
+                  },
+                  "ms": 0.048833000008016825
+                },
+                {
+                  "start": {
+                    "perfMs": 173764.387042,
+                    "utc": 1797538605478
+                  },
+                  "end": {
+                    "perfMs": 173764.434542,
+                    "utc": 1797538605478
+                  },
+                  "ms": 0.04750000001513399
+                },
+                {
+                  "start": {
+                    "perfMs": 184822.280958,
+                    "utc": 1797538616536
+                  },
+                  "end": {
+                    "perfMs": 184822.324208,
+                    "utc": 1797538616536
+                  },
+                  "ms": 0.04325000001699664
+                }
+              ]
+            }
+          },
+          "unfinished": 0
+        },
+        "maxDispatchQueueMs": 11.35302734375,
+        "replay": {
+          "count": 120,
+          "publications": 1,
+          "pin": {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "window.bench.example",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "window.bench.example",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "120",
+                "digest": "365d20fa6e7c3c6da21c3ebe942c253a05408e36505060a5a1f5a06788c947f6",
+                "objectSHA256": "181f6b6fd7000ba4d7bddb1e2af467d9eb5f5e9dc2b806466be004c6e8441e27"
+              }
+            ],
+            "commit": "26f74bcaf0da69a016298a830e1b0a07b557d451793cd82a31da6d75f2240903"
+          },
+          "bytes": 27490,
+          "writes": {
+            "reads": 3,
+            "bytes": 2932,
+            "putAttempts": 7,
+            "putBytes": 21526
+          }
+        },
+        "observerProcessCpuMicros": {
+          "user": 1738316,
+          "system": 661366
+        },
+        "eventLoopP99Ms": 11.452415,
+        "evidencePath": "evidence.sqlite",
+        "failures": [],
+        "scored": false,
+        "evidenceBytes": 659456,
+        "sha256": "9532bfab58106ceee25a3e0cc3085b4803d78b719528b7fdbd4c975c2f2ac44a",
+        "http": {
+          "requests": 178,
+          "mutations": 132,
+          "bytes": 99428,
+          "queryReads": 90,
+          "queryBytes": 237483,
+          "retries": 0,
+          "mutationRetries": 0,
+          "denials": 2,
+          "applicationErrors": 2,
+          "transportErrors": 0,
+          "managedPolls": 8
+        },
+        "sql": {
+          "complete": false,
+          "issues": [
+            "owner_restarted",
+            "registry_restarted"
+          ],
+          "owners": 1,
+          "ownerSql": null,
+          "registrySql": null,
+          "usage": null,
+          "receipts": 120,
+          "pendingBefore": 0,
+          "pendingAfter": 0,
+          "oldestObservedMs": 0,
+          "peakPendingPerWake": 0
+        },
+        "environment": "Semantics.dev disposable managed stream. Local independent replay. Owner frontiers SHA-256 4063fb80a5910e988365c6aec9455cb29d5b18aeb5ffc18907ea3c9642db390c"
+      }
+    },
+    {
+      "time": "2026-12-17T20:17:57.479Z",
+      "stage": "owner frontiers",
+      "details": {
+        "schema": 1,
+        "scored": false,
+        "benchmarkPass": true,
+        "resultSha256": "648ecda0db6395c64e5a26fac5bc2314ab0947023909ca0e288f1e4d7de9d140",
+        "evidenceSha256": "9532bfab58106ceee25a3e0cc3085b4803d78b719528b7fdbd4c975c2f2ac44a",
+        "frontiersSha256": "4063fb80a5910e988365c6aec9455cb29d5b18aeb5ffc18907ea3c9642db390c",
+        "requests": 178,
+        "frontierRequests": 10,
+        "frontierRetries": 0,
+        "bytes": 99428,
+        "frontierBytes": 1310,
+        "samples": 10,
+        "failedSamples": 0,
+        "probeMs": 1478.553955078125,
+        "cadenceSha256": "5a49408f0949405b3f8caaf21c56d218d80a796708a3efe7073b2eb481f05646",
+        "polls": {
+          "managedPolls": 8,
+          "polls": 12,
+          "attempts": 12
+        },
+        "covered": 120,
+        "maxPending": 34,
+        "maxAuditAgeMs": 51614,
+        "maxPendingAgeMs": 51614,
+        "earlyPending": 25.5,
+        "latePending": 18,
+        "stable": true,
+        "pass": true,
+        "reason": null
+      }
+    },
+    {
+      "time": "2026-12-17T20:18:19.316Z",
+      "stage": "verified teardown",
+      "details": {
+        "passed": true
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "profile": "endurance",
+    "created": [
+      {
+        "kind": "bucket",
+        "nameHash": "db2d946df25882aff71a3122172fc531c6ef8598fb683d871aa5b36ebb7981f7"
+      },
+      {
+        "kind": "streams",
+        "nameHash": "bf7fdf5e446d749f7224df61eea6954a49871d06dd9c74e6dc3926b1be3c4ab7",
+        "idHash": "04c475963d793d79dad9086cd2b49ce7530768975532671bf06b769425e7db9b"
+      },
+      {
+        "kind": "sinks",
+        "nameHash": "c6866bbb061a09f802726f73da5dce57faab07fb112ca52016027f3de08bbf08",
+        "idHash": "9c9ad6eb2461cfb63c2ac8130e8c5742a2aef65e9e0e4b7adebf00f89010fe37"
+      },
+      {
+        "kind": "pipelines",
+        "nameHash": "1e55f4bbce40ea74e6d1ab585f8bd6b14b16004cdc643129974b220d6aa5a5f7",
+        "idHash": "891cbc2820f67da8beca1b18d885d2265698b97accdc232fd68e3cb96041a88f"
+      },
+      {
+        "kind": "dlq",
+        "nameHash": "6d85b8eb11900ab5018b2a057e3d206f0a112ad5a005c263aea79f2f73dc1139",
+        "idHash": "f82503b8263600e90b047908bd0ad8fa2c19bc1dfa4b98b6de1d2bb90a8bcd4c"
+      },
+      {
+        "kind": "queue",
+        "nameHash": "683fff29a150116ccdbe3d3a3c18675e24605eef403b51818e99194efa0711ac",
+        "idHash": "3979ff835474bf07e64b811b29bd4a28c0181535c8836f521434a278d7537d94"
+      },
+      {
+        "kind": "worker",
+        "nameHash": "db2d946df25882aff71a3122172fc531c6ef8598fb683d871aa5b36ebb7981f7"
+      }
+    ],
+    "namespaceHashes": [
+      "93ada9163d6a8dae2e2903773b96740ff71373c5f126d9e4762b070a43b67155",
+      "66676f3c5fbb9e5cdee0c2fde6d4466f43382ceeef0f7e2213997e5afb16cfb1",
+      "3c84855a895316b16e81b1c973f01d7744c10a1452d1d9f7b558e58309ebb49b"
+    ],
+    "started": "2026-12-17T20:13:59.031Z",
+    "expires": 1797539332103,
+    "verified": "2026-12-17T20:18:19.310Z",
+    "bucketCreated": "2026-12-17T20:14:01.812Z",
+    "purge": {
+      "count": 57,
+      "bytes": 135079,
+      "remaining": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 2,
+      "beforeCleanup": 59,
+      "objectsDeleted": 57,
+      "objectBytes": 135079,
+      "objectsConfirmed": 57
+    },
+    "controlRequests": 102,
+    "bytesRead": 51536,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T20:13:59.031Z allocated isolated preview ID",
+      "2026-12-17T20:14:01.500Z verified isolated names",
+      "2026-12-17T20:14:01.506Z creating bucket",
+      "2026-12-17T20:14:02.304Z created bucket",
+      "2026-12-17T20:14:04.961Z inventory page 1 count 0 bucket",
+      "2026-12-17T20:14:04.967Z creating streams",
+      "2026-12-17T20:14:07.109Z created streams",
+      "2026-12-17T20:14:07.116Z creating sinks",
+      "2026-12-17T20:14:08.605Z created sinks",
+      "2026-12-17T20:14:08.612Z creating pipelines",
+      "2026-12-17T20:14:09.996Z created pipelines",
+      "2026-12-17T20:14:10.518Z creating dlq",
+      "2026-12-17T20:14:11.783Z created dlq",
+      "2026-12-17T20:14:11.789Z creating queue",
+      "2026-12-17T20:14:12.789Z created queue",
+      "2026-12-17T20:14:14.353Z inbox notification verified",
+      "2026-12-17T20:14:15.029Z creating worker",
+      "2026-12-17T20:14:15.969Z created worker",
+      "2026-12-17T20:14:16.565Z verified 3 private SQLite namespaces",
+      "2026-12-17T20:14:18.277Z authenticated preview reachable, anonymous 403, bundle 2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+      "2026-12-17T20:15:22.379Z inventory page 1 count 0 inbox",
+      "2026-12-17T20:15:41.407Z inventory page 1 count 0 inbox",
+      "2026-12-17T20:15:57.191Z inventory page 1 count 1 inbox",
+      "2026-12-17T20:16:10.445Z inventory page 1 count 1 inbox",
+      "2026-12-17T20:16:43.328Z inventory page 1 count 5 inbox",
+      "2026-12-17T20:16:56.062Z inventory page 1 count 6 inbox",
+      "2026-12-17T20:17:11.356Z inventory page 1 count 7 inbox",
+      "2026-12-17T20:17:26.093Z inventory page 1 count 8 inbox",
+      "2026-12-17T20:17:29.221Z inventory page 1 count 8 inbox",
+      "2026-12-17T20:17:48.180Z inventory page 1 count 11 inbox",
+      "2026-12-17T20:17:50.574Z inventory page 1 count 11 inbox",
+      "2026-12-17T20:17:57.487Z endurance cleanup starting",
+      "2026-12-17T20:17:59.214Z stopped consumer",
+      "2026-12-17T20:17:59.220Z verified absent consumer",
+      "2026-12-17T20:18:01.679Z verified absent notifications",
+      "2026-12-17T20:18:04.502Z verified absent worker",
+      "2026-12-17T20:18:04.766Z verified absent classes",
+      "2026-12-17T20:18:07.600Z verified absent pipelines",
+      "2026-12-17T20:18:08.851Z verified absent streams",
+      "2026-12-17T20:18:10.148Z verified absent sinks",
+      "2026-12-17T20:18:11.030Z verified absent queue",
+      "2026-12-17T20:18:11.808Z verified absent dlq",
+      "2026-12-17T20:18:15.560Z inventory page 1 count 57 bucket",
+      "2026-12-17T20:18:15.567Z verified inventory 57 bytes 135079 absent 0",
+      "2026-12-17T20:18:15.994Z deleting exact page 57 bytes 135079 sha256 c66515ab410de3e48fd0afeb9337a238bc1b9f64ac729cea598b271be2b706b8",
+      "2026-12-17T20:18:16.501Z confirmed exact page 57 bytes 135079",
+      "2026-12-17T20:18:16.988Z inventory page 1 count 0 bucket",
+      "2026-12-17T20:18:19.301Z verified absent bucket",
+      "2026-12-17T20:18:19.310Z cleanup verified"
+    ],
+    "inventorySHA256": "bfe36b769a53cf10f37bc631aabfe06f4b76f2c2a1e3ac1073d199e3e03c4716",
+    "pilotSHA256": "2f0d7edb7e7cc5b0c5145af7573bbc61d0e8e3b766ae4d097d99a6c05b150a3a"
+  }
+}
