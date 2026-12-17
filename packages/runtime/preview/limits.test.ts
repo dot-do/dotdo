@@ -1,6 +1,27 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {admission,guard,transient} from './limits.ts'
+import {admission,controllerPlan,guard,transient,validHourlyCalls} from './limits.ts'
+
+test('hourly admission grows only the inventory and controller envelopes',()=>{
+  assert.deepEqual(controllerPlan(120),{requests:720,total:1400,rolls:125})
+  assert.deepEqual(controllerPlan(3600),{requests:1200,total:1880,rolls:400})
+  const short=admission(120),hour=admission(3600)
+  assert.equal(short.limits.controllerRequests,720)
+  assert(!('maxRolls' in short.limits) && !('controllerTotalRequests' in short.limits))
+  assert.equal(hour.limits.maxRolls,400)
+  assert.equal(hour.limits.controllerRequestsPerFiveMinutes,1100)
+  assert.equal(hour.limits.controllerTotalRequests,1880)
+  assert.equal(hour.limits.cpuMs,1000)
+  assert(Math.abs(hour.estimatedUSD-.734054)<1e-10)
+  assert(Math.abs(short.estimatedUSD-.149630)<1e-10)
+  assert.throws(()=>controllerPlan(900))
+  const early=Array(1100).fill(1)
+  assert(validHourlyCalls(early,1100,1,4000000))
+  assert(!validHourlyCalls([...early,300001],1101,1,4000000))
+  assert(validHourlyCalls([...early,300002],1101,1,4000000))
+  assert(!validHourlyCalls([2,1],2,1,4000000))
+  assert(!validHourlyCalls(Array.from({length:1201},(_,i)=>1+i*1000),1201,1,4000000))
+})
 
 test('retry only ambiguous platform failures while preserving the original response',async()=>{
   for (const [status,text,expected] of [[500,'preview: internal error; reference = redacted',true],

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { validateDefinition, type Definition } from '../src/definition.ts'
 import { credentials, session } from './access.ts'
+import { controllerPlan, validHourlyCalls } from './limits.ts'
 import { bundleWorker } from '../src/local.ts'
 
 export interface InboxObject { key:string, etag:string, size:number, last_modified:string }
@@ -29,6 +30,7 @@ export type Pair = {access_key_id:string,secret_access_key:string}
 type Kind = 'streams'|'sinks'|'pipelines'|'queue'|'dlq'|'worker'|'bucket'
 interface State {
   profile?:'endurance'
+  hourlyCalls?:number[]
   purge?:{count:number,bytes:number,remaining:string,pending?:{page:string[],tail:string}}
   account:'Semantics.dev'
   seed:string
@@ -104,6 +106,7 @@ class Trial {
   readonly bucket:string
   readonly account:string
   private get endurance() { return this.state.profile==='endurance' }
+  private get plan() { return controllerPlan(this.state.hourlyCalls ? 3600 : 120) }
   private writes=Promise.resolve()
   private cleaning = false
   private refreshed = false
@@ -115,8 +118,16 @@ class Trial {
   constructor(auth:Session,state:State) {
     guard(state.account === 'Semantics.dev' && /^[a-f0-9]{24}$/.test(state.seed),'invalid preview inventory')
     guard(state.profile===undefined || state.profile==='endurance','unknown preview profile')
+    if (state.hourlyCalls!==undefined) {
+      const started=Date.parse(state.started)
+      const count=state.counts.beforeCleanup??state.requests
+      guard(state.profile==='endurance' && state.expires-started>=3600_000 &&
+        count<=state.requests && validHourlyCalls(state.hourlyCalls,count,started,state.expires-1),
+        'invalid hourly controller receipt')
+    }
     if (state.profile==='endurance') {
-      guard(Number.isSafeInteger(state.requests) && state.requests>=0 && state.requests<=1400 &&
+      const plan=controllerPlan(state.hourlyCalls?3600:120)
+      guard(Number.isSafeInteger(state.requests) && state.requests>=0 && state.requests<=plan.total &&
         Number.isSafeInteger(state.expires) && state.expires-Date.parse(state.started)<=73*60_000,
         'invalid endurance receipt')
     }
@@ -163,7 +174,14 @@ class Trial {
       await delay(wait+1)
     }
     if (this.endurance) {
-      guard(this.state.requests<(this.cleaning?1400:720),'controller request limit')
+      guard(this.state.requests<(this.cleaning?this.plan.total:this.plan.requests),'controller request limit')
+      const {hourlyCalls,started,expires}=this.state
+      if (hourlyCalls && !this.cleaning) {
+        const next=Date.now()
+        guard(validHourlyCalls([...hourlyCalls,next],this.state.requests+1,Date.parse(started),expires-1),
+          'controller five-minute limit or clock regression')
+        hourlyCalls.push(next)
+      }
       this.state.requests++
       await this.save('')
       if (!this.cleaning) this.check()
@@ -534,6 +552,10 @@ class Trial {
           (info?.total_count==null || info.total_count===files.length),'incomplete object inventory')
       }
     } while (cursor)
+    if (this.state.hourlyCalls && prefix==='inbox/') {
+      guard(files.length<=this.plan.rolls,'sink roll limit')
+      this.state.counts.peakRolls=Math.max(this.state.counts.peakRolls??0,files.length)
+    }
     return files
   }
 
@@ -653,7 +675,7 @@ class Trial {
         await this.save('verified absent '+kind)
       } catch (e) {
         // Only log sanitized API statuses. Do not persist platform response bodies.
-        const msg = e instanceof Error && /^(GET|PUT|POST|DELETE) [a-z_]+ HTTP \d+ code \d+$/.test(e.message) ? ' '+e.message : ''
+        const msg = e instanceof Error && /^(GET|PUT|POST|DELETE) [a-z0-9_]+ HTTP \d+ code \d+$/.test(e.message) ? ' '+e.message : ''
         failures.push(kind+msg+(e instanceof AccountUnavailable?' control plane unavailable':''))
       }
     }
@@ -710,24 +732,26 @@ class Trial {
 // For a multi-arm invocation every trial gets a separate account inventory,
 // private resources and expiring grants, but the same in-memory Worker bundle.
 const builds=new Map<boolean,Promise<string>>()
-export async function withPreview<T>(definition:Definition, run:(ctx:Preview)=>Promise<T>,profile?:'endurance'):Promise<T> {
-  guard(profile===undefined || profile==='endurance','unknown preview profile')
+export async function withPreview<T>(definition:Definition, run:(ctx:Preview)=>Promise<T>,profile?:'endurance'|'endurance-hour'):Promise<T> {
+  guard(profile===undefined || profile==='endurance' || profile==='endurance-hour','unknown preview profile')
   if (profile) definition=structuredClone(definition)
   validateDefinition(definition)
   const lifetime = definition.expires - Date.now()
-  if (profile==='endurance') {
+  if (profile) {
     const [space]=definition.spaces
     guard(definition.spaces.length===1 && space.owners.length===1 && definition.projectors===1 &&
       space.tenant==='synthetic' && space.env==='preview' && space.ns==='window.bench.example',
       'expected isolated single-owner endurance space')
     guard(lifetime>60_000 && lifetime<=73*60_000,'expected 1–73 minute endurance authorization')
+    if (profile==='endurance-hour') guard(lifetime>=3600_000,'hourly authorization too short')
   } else guard(lifetime > 60_000 && lifetime <= 30*60_000,'expected 1–30 minute preview authorization')
   const partitioned=!!definition.projectors
   if (!builds.has(partitioned)) builds.set(partitioned,bundleWorker(partitioned))
   const source = await builds.get(partitioned)!
   const auth = await session()
   const pair = await credentials(auth.account)
-  const trial = new Trial(auth,{profile,account:'Semantics.dev',seed:randomBytes(12).toString('hex'),started:now(),
+  const trial = new Trial(auth,{profile:profile?'endurance':undefined,
+    ...(profile==='endurance-hour' && {hourlyCalls:[]}),account:'Semantics.dev',seed:randomBytes(12).toString('hex'),started:now(),
     requests:0,bytesRead:0,expires:definition.expires,counts:{},created:{},cleanup:{},events:[],failures:[]})
   await trial.save('allocated isolated preview ID',true)
   console.error('Semantics.dev preview inventory',trial.receipt)

@@ -46,9 +46,10 @@ function fixture(seconds=3600) {
       {stage:'bounded window',time:iso(end-2000),details:result},
       {stage:'verified teardown',time:iso(end+50),details:{passed:false}}]}
   const state={account:'Semantics.dev',profile:'endurance',seed,
+    ...(seconds===3600 && {hourlyCalls:Array.from({length:700},(_,i)=>begin+1000+i*5000)}),
     started:iso(begin+500),expires:begin+profile.limits.seconds*1000,verified:iso(end),
     counts:{objectsDeleted:1100,objectsConfirmed:1093,objectsReconciled:7,objectBytes:50000,
-      beforeCleanup:700,anonymousRequests:1},
+      beforeCleanup:700,anonymousRequests:1,...(seconds===3600 && {peakRolls:2})},
     purge:{count:1100,bytes:50000,remaining:digest('[]')},requests:810,bytesRead:2000,
     namespaces:[hex(11),hex(12),hex(13)],failures:[],
     created:{...created,bucket:{name:worker,created:iso(begin+1000)},worker:{name:worker}},
@@ -80,7 +81,9 @@ test('two minutes and one hour share the exact admission and never become a comp
     for (const change of [
       (a:any)=>delete a.inventory.profile,(a:any)=>a.inventory.cleanup.worker=false,
       (a:any)=>a.inventory.namespaceHashes.pop(),(a:any)=>a.inventory.expires++,
-      (a:any)=>a.inventory.counts.beforeCleanup=721,(a:any)=>a.inventory.controlRequests=1401,
+      (a:any)=>a.inventory.counts.beforeCleanup=a.limits.controllerRequests+1,
+      (a:any)=>a.inventory.controlRequests=a.limits.controllerRequests+681,
+      (a:any)=>a.inventory.bytesRead++,
       (a:any)=>a.inventory.purge.pending={page:[]},(a:any)=>a.limits.cpuMs=10000,
       (a:any)=>a.inventory.counts.objectsConfirmed++,(a:any)=>a.stats.requests++,
       (a:any)=>a.events[2].details.fixed.projectors=4,(a:any)=>a.events[2].details.revision.bundle=digest('other'),
@@ -90,6 +93,25 @@ test('two minutes and one hour share the exact admission and never become a comp
       assert.throws(()=>confirmEndurance(invalid))
       assert.throws(()=>analyze(invalid))
     }
+  }
+})
+
+test('hourly evidence needs a complete bounded call timeline and roll counts',()=>{
+  const {archive}=fixture()
+  const inv=archive.inventory
+  const at=Date.parse(inv.started)
+  inv.controlRequests=1880
+  inv.counts.beforeCleanup=1200
+  inv.hourlyCalls=Array.from({length:1200},(_,i)=>at+Math.floor(i/1100)*300001)
+  confirmEndurance(archive)
+  for(const change of [
+    (a:any)=>a.hourlyCalls.pop(),(a:any)=>a.hourlyCalls[1100]=at+300000,
+    (a:any)=>a.hourlyCalls[0]=at-1,(a:any)=>a.hourlyCalls[1199]=a.expires,
+    (a:any)=>delete a.hourlyCalls,(a:any)=>a.counts.peakRolls=401,(a:any)=>a.counts.peakRolls=1
+  ]) {
+    const copy=structuredClone(archive)
+    change(copy.inventory)
+    assert.throws(()=>confirmEndurance(copy))
   }
 })
 

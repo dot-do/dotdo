@@ -2,7 +2,7 @@
 // No credentials, filesystem access or mutable campaign state.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {admission,guard} from './limits.ts'
+import {admission,controllerPlan,guard,validHourlyCalls} from './limits.ts'
 
 type Json=Record<string,any>
 const digest=(text:string)=>createHash('sha256').update(text).digest('hex')
@@ -30,7 +30,10 @@ export function captureEndurance(pilotText:string,inventoryText:string) {
   })
   const namespaces:string[]=receipt.namespaces??[]
   assert(namespaces.every(id))
+  const {hourlyCalls}=receipt
+  assert(hourlyCalls===undefined || (Array.isArray(hourlyCalls) && hourlyCalls.every(counter)))
   const inventory={account:receipt.account,profile:receipt.profile,created,
+    ...(hourlyCalls!==undefined && {hourlyCalls}),
     namespaceHashes:namespaces.map(digest),started:receipt.started,expires:receipt.expires,
     verified:receipt.verified,bucketCreated:receipt.created.bucket?.created,purge:receipt.purge,
     counts:receipt.counts,controlRequests:receipt.requests,bytesRead:receipt.bytesRead,
@@ -78,10 +81,15 @@ export function confirmEndurance(pilot:Json) {
     inv.namespaceHashes.length===3 && new Set(inv.namespaceHashes).size===3 &&
     inv.namespaceHashes.every(sha),'incomplete resource identities')
   const counts=inv.counts
+  const plan=controllerPlan(limits.offerSeconds)
   assert(counter(inv.controlRequests) && counter(counts.beforeCleanup) &&
     counts.beforeCleanup<=limits.controllerRequests && counts.beforeCleanup<inv.controlRequests &&
-    inv.controlRequests<=1400 && counter(inv.bytesRead) && inv.bytesRead<=limits.controllerBytes,
+    inv.controlRequests<=plan.total && counter(inv.bytesRead) && inv.bytesRead<=limits.controllerBytes,
     'invalid controller budget')
+  if (limits.offerSeconds===3600) {
+    assert(validHourlyCalls(inv.hourlyCalls,counts.beforeCleanup,start,Math.min(end,inv.expires-1)) &&
+      counter(counts.peakRolls) && counts.peakRolls<=plan.rolls,'invalid hourly controller timeline')
+  } else assert(inv.hourlyCalls===undefined,'unexpected hourly controller')
   const purge=inv.purge
   assert(purge && !purge.pending && purge.remaining===digest('[]') &&
     counter(purge.count) && purge.count<=12_000 && purge.count===counts.objectsDeleted &&
@@ -102,6 +110,13 @@ export function confirmEndurance(pilot:Json) {
     [revision.driver,revision.sustained,revision.runner].every(sha),'endurance revision mismatch')
   const bounded=event('bounded window')
   const result=bounded.details, fixed=result.fixed, meters=result.meters
+  if (result.exact) {
+    assert(counter(meters.archiveLists) && counter(meters.archiveReads) &&
+      meters.archiveReads+meters.archiveLists<=counts.beforeCleanup && meters.archiveReads<=2*plan.rolls &&
+      inv.bytesRead===meters.archiveBytes,'archive controller counters')
+    if (limits.offerSeconds===3600) assert(counts.peakRolls>0 && counts.peakRolls<=meters.archiveReads &&
+      meters.archiveReads<=2*counts.peakRolls,'hourly roll counters')
+  }
   assert(Date.parse(bounded.time)>=start && Date.parse(bounded.time)<=end &&
     ['verified teardown','rejected'].includes(pilot.events.at(-1).stage),'endurance event window')
   assert.deepEqual(result.revision,revision,'changed window revision')

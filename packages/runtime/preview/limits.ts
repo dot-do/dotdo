@@ -9,12 +9,30 @@ export async function transient(response:Response) {
 }
 
 export const horizon = 4380
+const rollingLimit=1100
+export function controllerPlan(seconds:number) {
+  assert(seconds===120 || seconds===3600,'invalid controller profile')
+  const requests=seconds===3600?1200:720
+  return {requests,total:requests+680,rolls:seconds===3600?400:125}
+}
+
+// One timestamp for each reserved pre-cleanup request, including failed
+// requests, pagination and retries. Use a closed five-minute interval.
+export function validHourlyCalls(times:unknown,count:number,start:number,end:number) {
+  return Array.isArray(times) && times.length===count && count<=controllerPlan(3600).requests &&
+    Number.isSafeInteger(start) && Number.isSafeInteger(end) && end>=start &&
+    times.every((at,i)=>Number.isSafeInteger(at) && at>=(i?times[i-1]:start) && at<=end &&
+      (i<rollingLimit || at-times[i-rollingLimit]>300_000))
+}
+
 export function admission(seconds:number) {
   assert([120,3600].includes(seconds),'expected two minutes or one hour')
   const long=seconds===3600
+  const plan=controllerPlan(seconds)
   const limits={
     seconds:long?horizon:900,clientRequests:long?8000:600,attemptedMutations:long?4320:180,
-    requestBytes:(long?24:4)<<20,queryReads:long?60000:4000,controllerRequests:720,
+    requestBytes:(long?24:4)<<20,queryReads:long?60000:4000,controllerRequests:plan.requests,
+    ...(long && {controllerTotalRequests:plan.total,controllerRequestsPerFiveMinutes:rollingLimit,maxRolls:plan.rolls}),
     controllerBytes:64<<20,maxEvidenceBytes:512<<20,rate:1,intervalMs:15000,
     maxArchiveBytes:64<<20,offerSeconds:seconds,cpuMs:1000,
   }

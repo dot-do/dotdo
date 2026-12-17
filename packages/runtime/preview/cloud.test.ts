@@ -20,7 +20,7 @@ hooks.deregister()
 function mock(t:TestContext,endurance=false) {
   const trace={
     failures:[] as number[], calls:0, created:'2026-12-17T15:00:00.000Z', bulk:[] as string[][], partial:false, malformed:false, wrongAck:false,
-    active:()=>!!(worker || jobs.size || queues.size || consumer || cron || notice),
+    rejectBucket:false,active:()=>!!(worker || jobs.size || queues.size || consumer || cron || notice),
     state:()=>({consumer,cron,notice,bucket,worker})
   }
   const id = (n:number) => String(n).padStart(32,'0')
@@ -111,6 +111,8 @@ function mock(t:TestContext,endurance=false) {
         return ok()
       }
       assert.equal(key,'')
+      if (trace.rejectBucket && method==='DELETE') return Response.json({success:false,
+        errors:[{code:10008,message:'private '+bucket}]},{status:409})
       if (method==='DELETE') { assert(!objects.size && !trace.active()); bucket=''; return ok() }
       return ok({name:bucket,creation_date:trace.created})
     }
@@ -249,6 +251,7 @@ test('only an explicitly authorized single-owner synthetic endurance profile get
   const callback=async()=>{assert.fail('unexpected setup')}
   await assert.rejects(withPreview(endurance(),callback),/1–30 minute/)
   await assert.rejects(withPreview(endurance(74),callback,'endurance'),/1–73 minute/)
+  await assert.rejects(withPreview(endurance(15),callback,'endurance-hour'),/authorization too short/)
   await assert.rejects(withPreview({...endurance(),projectors:4},callback,'endurance'),/single-owner/)
   const other=endurance()
   other.spaces[0].order='vector'
@@ -352,6 +355,68 @@ test('endurance enumerates every page before deletion and caps inventory at 1200
   assert.equal(report.counts.objectsDeleted,12000)
   assert.equal(report.counts.objectBytes,36000)
   assert(report.requests<1400)
+})
+
+test('a failed empty bucket removal reports only its sanitized R2 status and can resume',async t=>{
+  const {trace,objects}=mock(t,true)
+  let path=''
+  trace.rejectBucket=true
+  await assert.rejects(withPreview(endurance(14),async ctx=>{
+    path=ctx.receipt
+    t.after(()=>rm(path,{force:true}))
+    fill(objects,8)
+  },'endurance'),/cleanup incomplete: bucket DELETE r2 HTTP 409 code 10008/)
+  const state=await proof(path)
+  assert.deepEqual(state.failures,['bucket DELETE r2 HTTP 409 code 10008'])
+  assert.equal(state.counts.objectsConfirmed,8)
+  assert(!state.verified && !objects.size && trace.state().bucket)
+  trace.rejectBucket=false
+  await resumeCleanup(path)
+  assert((await proof(path)).verified && !trace.state().bucket)
+  assert.equal(trace.bulk.length,1)
+})
+
+test('hourly calls are reserved before dispatch and cleanup preserves the window and inventory',async t=>{
+  const {trace,objects}=mock(t,true)
+  let path=''
+  await assert.rejects(withPreview(endurance(),async ctx=>{
+    path=ctx.receipt
+    t.after(()=>rm(path,{force:true}))
+    fill(objects,400)
+    assert.equal((await ctx.list()).length,400)
+    fill(objects,401)
+    await assert.rejects(ctx.list(),/sink roll limit/)
+    const read=()=>ctx.read('inbox/file-0.json.gz')
+    const tick=Date.now()
+    const clock=t.mock.method(Date,'now',()=>tick)
+    try {
+      while (trace.calls<1100) await read()
+      await assert.rejects(read(),/five-minute limit/)
+      assert.equal(trace.calls,1100)
+      clock.mock.mockImplementation(()=>tick+300001)
+      while (trace.calls<1200) await read()
+      await assert.rejects(read(),/controller request limit/)
+      assert.equal(trace.calls,1200)
+    } finally { clock.mock.restore() }
+    const state=await proof(path)
+    assert.equal(state.hourlyCalls.length,1200)
+    assert.equal(state.counts.peakRolls,400)
+    objects.set('unexpected-key',Buffer.from('unrelated'))
+  },'endurance-hour'),/cleanup incomplete: bucket/)
+  const saved=await proof(path)
+  assert.equal(saved.counts.beforeCleanup,1200)
+  assert.equal(saved.requests,trace.calls)
+  assert(!trace.bulk.length)
+  objects.delete('unexpected-key')
+  const before=trace.calls
+  await writeFile(path,JSON.stringify({...saved,hourlyCalls:saved.hourlyCalls.slice(1)}))
+  await assert.rejects(resumeCleanup(path),/invalid hourly controller receipt/)
+  assert.equal(trace.calls,before)
+  await writeFile(path,JSON.stringify({...saved,requests:1879}))
+  await assert.rejects(resumeCleanup(path),/cleanup incomplete: bucket/)
+  assert.equal(trace.calls,before+1)
+  assert.equal((await proof(path)).requests,1880)
+  assert(!trace.bulk.length && trace.state().bucket)
 })
 
 test('endurance reserves cleanup calls and persists the total limit across retries',async t=>{
