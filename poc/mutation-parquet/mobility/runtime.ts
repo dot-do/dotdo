@@ -8,7 +8,6 @@ import { Miniflare } from 'miniflare'
 import { startWorkerd, workerdVersion } from '../workerd.ts'
 
 const dir = import.meta.dirname
-const binary = process.env.WORKERD ?? join(dir, '../node_modules/.bin/workerd')
 
 export type Command = { action: string; epoch?: number; [key: string]: unknown }
 type Fixture = {
@@ -19,7 +18,7 @@ type Fixture = {
 }
 
 export async function laboratory<T>(run: (fixture: Fixture) => Promise<T>): Promise<T> {
-  const [runtime] = workerdVersion(binary)
+  const [runtime] = workerdVersion()
   const key = randomBytes(32).toString('hex')
   const script = await buildWorker(dir)
   const config = await readFile(join(dir, 'standalone.capnp'), 'utf8')
@@ -28,7 +27,7 @@ export async function laboratory<T>(run: (fixture: Fixture) => Promise<T>): Prom
     await mkdir(join(root, 'state'))
     await writeFile(join(root, 'site.mjs'), script)
     await writeFile(join(root, 'standalone.capnp'), config.replace('__KEY__', key), { mode: 0o600 })
-    const start = () => startWorkerd(binary, root, 'standalone.capnp')
+    const start = () => startWorkerd(root, 'standalone.capnp')
     let server = await start()
     const local: Fixture['local'] = async (command) => {
       if (command !== 'restart') return server.post('/apply', command)

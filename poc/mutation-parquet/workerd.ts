@@ -2,27 +2,29 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { resolve } from 'node:path'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 
 // Exclude the controller's credentials, including its Wrangler configuration.
 const env = (home: string) => ({ PATH: '/usr/bin:/bin', HOME: home })
+const installed = resolve(import.meta.dirname, 'node_modules/.bin/workerd')
+export const workerdPath = resolve(process.env.WORKERD || installed)
 
 // An install without lifecycle scripts leaves a Node shim that drops control fd 3.
 // Resolve the pinned native binary from that package's own dependencies.
-function executable(binary: string): string {
-  const path = resolve(binary)
-  if (path !== resolve(import.meta.dirname, 'node_modules/.bin/workerd')) return path
+function executable(): string {
+  assert(existsSync(workerdPath), 'Install dependencies via npm ci in poc/mutation-parquet or set WORKERD')
+  if (workerdPath !== installed) return workerdPath
   const arch = process.arch === 'x64' ? '64' : process.arch
   const os = process.platform === 'win32' ? 'windows' : process.platform
   const ext = process.platform === 'win32' ? '.exe' : ''
-  return createRequire(realpathSync(path)).resolve(`@cloudflare/workerd-${os}-${arch}/bin/workerd${ext}`)
+  return createRequire(realpathSync(installed)).resolve(`@cloudflare/workerd-${os}-${arch}/bin/workerd${ext}`)
 }
 
-export function workerdVersion(binary: string): string[] {
-  const version = execFileSync(executable(binary), ['--version'], {
+export function workerdVersion(): string[] {
+  const version = execFileSync(executable(), ['--version'], {
     encoding: 'utf8',
     env: env('/var/empty'),
     timeout: 10_000,
@@ -33,10 +35,10 @@ export function workerdVersion(binary: string): string[] {
   return version
 }
 
-export async function startWorkerd(binary: string, dir: string, config = 'restore.capnp') {
+export async function startWorkerd(dir: string, config = 'restore.capnp') {
   // Let workerd bind a free port and report it via its private control channel.
   const child = spawn(
-    executable(binary),
+    executable(),
     ['serve', config, '--control-fd=3', '--socket-addr=http=127.0.0.1:0'],
     {
       cwd: dir,
