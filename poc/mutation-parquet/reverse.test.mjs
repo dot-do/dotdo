@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { start, readLocal } from './local.mjs'
 import { fixture, idOf } from './fixture.mjs'
 import { Catalog } from './catalog.mjs'
-import { bucket } from './shared.mjs'
+import { bucket, headKey } from './shared.mjs'
 
 const schema = 'schema.org.ai/Dataset', repo = 'github.com/vercel/next.js'
 const a = 'examples.test/a', b = 'examples.test/b'
@@ -215,4 +215,26 @@ test('invalid policies fail before opening a local runtime', async () => {
     await assert.rejects(start({ policy: { defaults } }), /invalid/)
   }
   await assert.rejects(start({ policy: { default: {} } }), /unknown policy/)
+})
+
+test('a restored source head cannot inherit backlinks from a later publication', async t => {
+  const app = await start({ policy: globalPolicy })
+  t.after(() => app.close())
+  await app.ingest([record(a, 1, [declaration()]), record(b, 1, [declaration()])])
+  await app.flush()
+  const saved = await app.pin(a)
+  await app.ingest([record(a, 2, [declaration()])])
+  await app.flush()
+  const query = { sources: [a, b], target: schema }
+  const refs = async () => (await app.backlinks(query)).rows.map(r => [r.ns, r.ref]).sort()
+  assert.equal((await refs()).length, 3)
+
+  await app.files.put(await headKey(a, 'main'), JSON.stringify(saved))
+  const expected = [[a, idOf(0)], [b, idOf(0)]]
+  assert.deepEqual(await refs(), expected)
+  await app.flushReverse()
+  assert.deepEqual(await refs(), expected)
+  await app.compactReverse()
+  assert.deepEqual(await refs(), expected)
+  assert.equal((await app.backlinks(query)).stats.indexedScopes, 2)
 })

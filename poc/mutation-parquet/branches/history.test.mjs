@@ -73,12 +73,18 @@ test('a malformed ref cannot bypass promotion and point lookups require a key',a
   await assert.rejects(h.get(first),/invalid key/)
   const branch='trial'
   await h.fork(branch,first,{variant:true})
-  const commit=await h.edit(branch,first,[edit('new',doc('trial'))])
+  const changes=[edit('new',doc('trial'))]
+  const pending=h.edit(branch,first,changes)
+  changes[0].value=null
+  const commit=await pending
+  assert.deepEqual(await h.get(commit,'new'),doc('trial'))
+  await assert.rejects(h.merge('main',first,{branch,commit},{promote:'false'}),/promotion required/)
   const key=await h.key(branch)
   const original=await (await app.files.get(key)).json()
-  for(const patch of [{kind:undefined},{kind:'other'},{version:2}]){
+  for(const patch of [{kind:undefined},{kind:'other'},{kind:'branch'},{version:2}]){
     await app.files.put(key,JSON.stringify({...original,...patch}))
     await assert.rejects(h.merge('main',first,{branch,commit}),/wrong ref/)
+    await assert.rejects(h.edit(branch,commit,[edit('new',null)]),/wrong ref/)
   }
   assert.equal((await h.ref('main')).commit,first)
 })
@@ -88,7 +94,11 @@ test('merging into an unchanged branch reads its state once, then skips replay',
   await h.fork('side',first)
   const source={branch:'side',commit:await h.edit('side',first,[edit('new',doc(1))])}
   const state=t.mock.method(h,'state')
-  const {commit}=await h.merge('main',first,source)
+  const input={...source}
+  const pending=h.merge('main',first,input)
+  input.commit=first
+  const {commit}=await pending
+  assert.deepEqual((await h.record('main')).parents,[first,source.commit])
   assert.deepEqual(await h.merge('main',commit,source),{commit,conflicts:[]})
   assert.deepEqual(state.mock.calls.map(call=>call.arguments[0]),[first,source.commit])
   assert.deepEqual(await h.get(commit,'new'),doc(1))

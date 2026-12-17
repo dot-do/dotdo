@@ -64,7 +64,9 @@ export class History {
     check(ref?.version===1 && ref.ns===this.ns && ref.branch===branch &&
       (ref.kind==='branch' || ref.kind==='variant') && isDigest(ref.commit),'wrong ref')
     if(expected!==undefined)check(expected===ref.commit,'stale branch')
-    return {...ref,etag:entry.etag}
+    const {tree,parents,variant}=await this.load('commits',ref.commit)
+    check(!variant || ref.kind==='variant','wrong ref')
+    return {...ref,tree,parents,etag:entry.etag}
   }
   async advance(branch,kind,commit,previous) {
     const ref = { version: 1, ns: this.ns, branch, kind, commit }
@@ -72,9 +74,7 @@ export class History {
     return commit
   }
   async record(branch) {
-    const {commit}=await this.ref(branch)
-    const {tree,parents}=await this.load('commits',commit)
-    return pointer({version:1,ns:this.ns,branch,commit,parents,tree})
+    return pointer(await this.ref(branch))
   }
   async capture(branch='main') {
     const base=await this.app.pin(this.ns,branch)
@@ -135,12 +135,12 @@ export class History {
   }
   async edit(branch,expected,changes) {
     check(isDigest(expected) && changes.length>0,'expected a base and edits')
+    changes=structuredClone(changes)
     const ref=await this.ref(branch,expected)
     return this.publish(ref,[expected],changes)
   }
   async publish(ref,parents,changes) {
-    const previous=await this.load('commits',ref.commit)
-    let tree=previous.tree
+    let {tree}=ref
     if(changes.length) {
       const current=await this.load('trees',tree)
       const depth=(current.depth??0)+1
@@ -171,21 +171,22 @@ export class History {
     }
     return seen
   }
-  async merge(branch,expected,source,{promote=false,resolutions=[]}={}) {
-    check(isDigest(expected) && isDigest(source.commit),'pin both sides')
+  async merge(branch,expected,{branch:sourceBranch,commit:sourceCommit},{promote=false,resolutions=[]}={}) {
+    check(isDigest(expected) && isDigest(sourceCommit),'pin both sides')
+    resolutions=structuredClone(resolutions)
     const destination=await this.ref(branch,expected)
-    const incoming=await this.ref(source.branch,source.commit)
-    check(incoming.kind!=='variant'||promote,'explicit variant promotion required')
+    const incoming=await this.ref(sourceBranch,sourceCommit)
+    check(incoming.kind!=='variant'||promote===true,'explicit variant promotion required')
     const ours=await this.history(expected)
-    if(ours.has(source.commit))return {commit:expected,conflicts:[]}
-    const theirs=await this.history(source.commit,ours)
+    if(ours.has(sourceCommit))return {commit:expected,conflicts:[]}
+    const theirs=await this.history(sourceCommit,ours)
     const shared=[...ours.keys()].filter(id=>theirs.has(id))
     const ancestors=new Set(shared.flatMap(id=>ours.get(id)))
     const bases=shared.filter(id=>!ancestors.has(id))
     check(bases.length===1,'ambiguous or unrelated merge base')
     const current=this.state(expected)
     const [base,left,right]=await Promise.all([
-      bases[0]===expected ? current : this.state(bases[0]), current, this.state(source.commit)
+      bases[0]===expected ? current : this.state(bases[0]), current, this.state(sourceCommit)
     ])
     const conflicts=[],changes=[]
     const decisions=new Map(resolutions.map(x=>[x.id,x.value]))
@@ -201,6 +202,6 @@ export class History {
     }
     check(decisions.size===0,'invalid resolution')
     if(conflicts.length)return {base:bases[0],conflicts}
-    return {base:bases[0],conflicts,commit:await this.publish(destination,[expected,source.commit],changes)}
+    return {base:bases[0],conflicts,commit:await this.publish(destination,[expected,sourceCommit],changes)}
   }
 }

@@ -101,19 +101,32 @@ export async function syncReverse(files, policy, { scopes, force = false, failBe
   async function consume(source) {
     const pin = await openHead(files, source)
     if (pin.reverseEdges !== 'global') return
-    const { pending, names } = uncovered(pin, root)
+    const { pending, names, compatible } = uncovered(pin, root)
     const rows = pending.reduce((n, p) => n + p.rows, 0)
     if (!rows || (!force && rows < policyFor(policy, pin.ns).reverseMinRows)) return
+    const id = scope(pin)
+    const positions = Object.fromEntries((pin.streams ?? []).map(s => [JSON.stringify([s.obj, s.gen]), s.high]))
+    // Replaced files may be a compaction or a rollback. Merging an older
+    // snapshot into a newer index would retain edges absent from the snapshot.
+    // Leave this scope on the exact scan path until it catches up or we rebuild.
+    if (!compatible && root.coverage[id]) {
+      const previous = root.positions?.[id]
+      if (!previous || !Object.entries(previous).every(([source, high]) => positions[source] >= high)) return
+    }
     for (const part of pending) {
       for (const row of await readSegment(part, read, stats, 32 << 20, { dir: { $eq: 'out' } }, undefined, coalesce)) {
-        check(scope(row) === scope(pin), 'wrong indexed scope')
+        check(scope(row) === id, 'wrong indexed scope')
         const edge = invert(row)
         const i = bucket(edge.host, buckets)
         if (!groups.has(i)) groups.set(i, new Map())
         keep(groups.get(i), edge)
       }
     }
-    root.coverage[scope(pin)] = names
+    root.coverage[id] = names
+    if (pin.streams?.length) {
+      root.positions ??= {}
+      root.positions[id] = positions
+    }
     changed++
   }
   for (let i = 0; i < scopes.length; i += concurrency) {
