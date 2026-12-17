@@ -1,24 +1,31 @@
 import {createHash} from 'node:crypto'
-import {createReadStream, existsSync, readFileSync, statSync} from 'node:fs'
+import {createReadStream, existsSync, lstatSync, readdirSync, readFileSync, statSync} from 'node:fs'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
 import {isDeepStrictEqual} from 'node:util'
-import type {Head,Receipt,Version} from 'digital-objects/durable-contract'
+import {gunzipSync} from 'node:zlib'
+import type {Head,Receipt,Scope,Version} from 'digital-objects/durable-contract'
 import type {Doc,Edge,Pin,ProjectionMeter,Query,Stats} from '../src/projection/model.ts'
 import type {Bucket} from '../src/projection/files.ts'
+import type {summarizeTrial} from '../src/telemetry-model.ts'
 import type {Result} from './sustained.ts'
 
-// Offline referee for window.ts only. Nothing from the measured driver,
+// Offline referee for bench/window.ts and preview/window.ts. Nothing from the measured driver,
 // its generator, clock or truth model is imported at runtime.
-type Report = Result & {sha256:string, http:{requests:number,denials:number,applicationErrors:number},
+type HostedHttp={requests:number,mutations:number,bytes:number,queryReads:number,queryBytes:number,
+  retries:number,denials:number,applicationErrors:number,transportErrors:number,managedPolls:number,
+  mutationRetries:number}
+type Report = Result & {sha256:string, http:Pick<HostedHttp,'requests'|'denials'|'applicationErrors'>,
   sql:{receipts:number,complete:boolean,pendingBefore:number,pendingAfter:number}}
 type Entry = {idx:number, raw:string, row:Version, seen:number, query:number, first:number}
 type Cut = {began:number,published:number,observed:number,target:Pin,proof:string[],compact:boolean,
   reverse:boolean,repairing:boolean,final:boolean,delta:number,pending:number,offered:number,
   accepted:number,audited:number,stats:Stats[]}
 const hex=/^[a-f0-9]{64}$/
-const scope={tenant:'synthetic',env:'local',ns:'bench.example/test',branch:'main',variant:'control'}
+const localScope={tenant:'synthetic',env:'local',ns:'bench.example/test',branch:'main',variant:'control'}
+const hostedScope={...localScope,env:'preview',ns:'window.bench.example'}
+const scopeOf=(r:Report)=>r.fixed.format==='pipeline'?hostedScope:localScope
 const hot='https://schema.org.ai/Dataset', repo='https://github.com/vercel/next.js'
 const sha=(text:string|Uint8Array)=>createHash('sha256').update(text).digest('hex')
 const zero='0'.repeat(64)
@@ -40,14 +47,27 @@ function summary(values:number[]) {
   const at=(p:number)=>values[Math.ceil(values.length*p)-1]??null
   return {n:values.length,p50:at(.50),p95:at(.95),p99:at(.99),max:at(1)}
 }
-const head=({owner,obj,seq,digest,epoch,gen}:Head):Head=>({...scope,owner,obj,seq,digest,epoch,gen})
+const head=({tenant,env,ns,branch,variant,owner,obj,seq,digest,epoch,gen}:Head):Head=>
+  ({tenant,env,ns,branch,variant,owner,obj,seq,digest,epoch,gen})
 function workload(report:Report) {
   const f=report.fixed
-  check(f.version===2 && f.format==='local' && f.hot===hot && f.repo===repo &&
+  const hosted=f.format==='pipeline'
+  if(hosted) {
+    const {id,revision,variant,campaignId,seconds}=report
+    check((variant==='control' || variant==='compact') && (seconds===120 || seconds===3600) &&
+      /^hosted-(control|compact)-(120|3600)-[0-9]{13}$/.test(id) && id.startsWith('hosted-'+variant+'-'+seconds+'-') &&
+      /^[a-z0-9-]{1,40}$/.test(campaignId) && typeof revision==='object' && hex.test(revision.runner) &&
+      report.transport==='pipeline' && report.rate===1 && f.owners===1 && f.projectors===1 && f.intervalMs===15000 &&
+      f.maxInflight===256 && f.maxOffered===seconds && f.maxCalls===(seconds===120?600:8000) &&
+      f.maxEvidenceBytes===(512<<20) && f.maxArchiveBytes===(64<<20) && f.maxFileBytes===(16<<20) &&
+      f.recoveryHours===24 && report.evidenceBytes<=f.maxEvidenceBytes,'hosted_workload')
+    same(f.ramp,[1,2,5,10],'hosted_ramp')
+  }
+  check(f.version===2 && (hosted || f.format==='local') && f.hot===hot && f.repo===repo &&
     [1,10,100].includes(f.owners) && [1,4,16].includes(f.projectors) &&
     f.order===(f.owners===1?'strict':'vector') && f.slots===Math.max(4,2*f.owners) &&
     f.retryEvery===10 && f.compactEvery===4 && f.deferredReverseEvery===3 &&
-    f.p99BudgetMs===2500 && f.pendingBudgetMs===5000 && f.maxClockDriftMs===10 &&
+    f.p99BudgetMs===(hosted?45000:2500) && f.pendingBudgetMs===(hosted?90000:5000) && f.maxClockDriftMs===10 &&
     f.maxSchedulingLagMs===250 && natural(f.intervalMs) && f.intervalMs>=50 &&
     f.intervalMs<=15000 && report.seconds===f.offerSeconds && f.ramp.includes(report.rate) &&
     f.reserveSeconds===(report.seconds>=3600?300:0) && report.windowSeconds===f.reserveSeconds+report.seconds &&
@@ -69,7 +89,7 @@ function workload(report:Report) {
 
 // Rebuild the business command and the complete owner-produced wire image.
 // Deleted docs have an empty body and both explicit link tombstones.
-function validate(entry:Entry,receipt:Receipt,ids:string[],roster:string[],previous?:Entry) {
+function validate(entry:Entry,receipt:Receipt,ids:string[],roster:string[],scope:Scope,previous?:Entry) {
   const {idx,raw,row}=entry
   const id=ids[idx%ids.length], owner=roster[idx%roster.length]
   const act='bench-'+String(idx).padStart(6,'0')
@@ -95,6 +115,7 @@ function validate(entry:Entry,receipt:Receipt,ids:string[],roster:string[],previ
 
 function journal(db:DatabaseSync,r:Report,start:number) {
   const {roster,ids}=workload(r)
+  const scope=scopeOf(r)
   const logs=new Map(roster.map(owner=>[owner,[] as Entry[]]))
   const indices=new Set<number>()
   const delays={commitToQuery:[] as number[],responseToQuery:[] as number[],dispatchToQuery:[] as number[],
@@ -122,7 +143,7 @@ function journal(db:DatabaseSync,r:Report,start:number) {
     const entry={idx,raw,row,seen,query:queryMs,first:Infinity}
     const log=logs.get(row.owner)
     check(log,'unknown_owner')
-    validate(entry,JSON.parse(s.receipt),ids,roster,log.at(-1))
+    validate(entry,JSON.parse(s.receipt),ids,roster,scope,log.at(-1))
     const earlier=prior.get(row.id)
     check(!earlier || earlier.idx<idx,'same_key_order')
     prior.set(row.id,entry)
@@ -149,7 +170,7 @@ function journal(db:DatabaseSync,r:Report,start:number) {
   const timings=Object.fromEntries(Object.entries(delays).map(([k,v])=>[k,summary(v)]))
   same(timings,r.timings,'latencies')
   check(timings.commitToQuery.p99===r.p99Ms && timings.pending.max===r.oldestPendingMs,'reported_percentiles')
-  return {logs,submitted,received:received.sort((a,b)=>a-b),attempts,timings,point:ids[0]}
+  return {scope,logs,submitted,received:received.sort((a,b)=>a-b),attempts,timings,point:ids[0]}
 }
 
 // The local sender groups one owner's contiguous journal rows, at most 100.
@@ -199,6 +220,69 @@ function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
   return {objects,bytes,duplicates,reads:archiveReads}
 }
 
+// The hosted coordinator keeps each original compressed object next to SQLite.
+// Authenticate raw bytes before bounded decompression. Never follow a path
+// supplied by an evidence row outside the dedicated inbox.
+function hostedArchive(dir:string,db:DatabaseSync,r:Report,logs:Map<string,Entry[]>) {
+  const inbox=join(dir,'inbox')
+  check(existsSync(inbox) && lstatSync(inbox).isDirectory(),'sink_directory')
+  const names=new Set(readdirSync(inbox).map(n=>'inbox/'+n))
+  check(names.size>0 && names.size<=125,'sink_inventory')
+  const cuts=db.prepare("SELECT at,json_extract(value,'$.observed') observed FROM events WHERE kind='cut' ORDER BY rowid").all()
+  const last=Number(cuts.at(-1)?.at)
+  const hashes:string[]=[]
+  let positions=0,bytes=0,charged=0,reads=0
+  const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+  for(const {key,hash,bytes:size,seen} of db.prepare('SELECT * FROM objects ORDER BY key').iterate()) {
+    check(typeof key==='string' && /^inbox\/[a-z0-9-]+\.json(?:\.gz)?$/i.test(key) && names.delete(key) &&
+      typeof hash==='string' && hex.test(hash) && typeof size==='number' && natural(size) && size>0 && size<=(8<<20) &&
+      typeof seen==='number' && seen<=Date.parse(r.startedAt)+r.activeMs &&
+      (seen>last || cuts.some(c=>Number(c.observed)<=seen && seen<=Number(c.at))),'sink_metadata')
+    const path=join(dir,key)
+    const stat=lstatSync(path)
+    check(stat.isFile() && stat.size===size && bytes+size<=r.fixed.maxArchiveBytes,'sink_length')
+    const file=readFileSync(path)
+    check(file.length===size && sha(file)===hash,'sink_hash')
+    hashes.push(hash)
+    bytes+=size
+    // Terminal recheck can discover new objects. Earlier files cost two reads.
+    const visits=seen<=last?2:1
+    reads+=visits
+    charged+=size*visits
+    const before=positions
+    try {
+      const compressed=file[0]===31 && file[1]===139
+      check(compressed===key.endsWith('.gz'),'sink_encoding')
+      const body=compressed ? gunzipSync(file,{maxOutputLength:r.fixed.maxFileBytes}):file
+      for(const line of decoder.decode(body).replace(/\n$/,'').split('\n')) {
+        const item=JSON.parse(line)
+        for(const envelope of Array.isArray(item)?item:[item]) {
+          same(Object.keys(envelope),['payload'],'sink_envelope')
+          const raw=envelope.payload
+          check(typeof raw==='string','sink_envelope')
+          const row=JSON.parse(raw)
+          const entry=logs.get(row.owner)?.[Number(row.seq)-1]
+          // The corresponding canonical row, receipt and digest chain have
+          // already been reconstructed independently by journal().
+          check(entry && entry.raw===raw,'sink_position')
+          entry.first=Math.min(entry.first,seen)
+          positions++
+        }
+      }
+    } catch(error) {
+      if(error instanceof Invalid) throw error
+      throw new Invalid('sink_encoding')
+    }
+    check(positions>before,'sink_empty')
+  }
+  check(!names.size,'sink_inventory')
+  for(const log of logs.values()) for(const e of log) check(e.first===e.seen,'sink_coverage')
+  const {archiveBytes,archiveReads,duplicates}=r.meters
+  check(charged===archiveBytes && charged<=r.fixed.maxArchiveBytes && reads===archiveReads &&
+    natural(duplicates) && positions===r.verified+duplicates,'sink_counters')
+  return {objects:hashes.length,bytes,duplicates,reads,charged,hashesSha256:hash(hashes)}
+}
+
 function fingerprint(rows:(Doc|Edge)[]) { return hash(rows.map(canonical).sort()) }
 
 function countAt(times:number[],at:number) {
@@ -212,7 +296,7 @@ function countAt(times:number[],at:number) {
 }
 
 function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof journal>) {
-  const {logs,submitted,received,point}=j
+  const {logs,submitted,received,point,scope}=j
   const docs=new Map<string,Doc>(),edges=new Map<string,Edge>()
   const cursors=new Map<string,number>()
   const midpoint=start+r.seconds*500
@@ -223,6 +307,9 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   let final=false,lastAt=start,fill:number|null=null,previous:Cut|undefined
   let meter:ProjectionMeter|undefined,projectionAt=0
   let bytes=0,reads=0
+  let managedDue=false,managedPolls=0,repairAttempts=0
+  const seen=r.fixed.format==='pipeline'
+    ? db.prepare('SELECT seen FROM objects ORDER BY seen').all().map(row=>Number(row.seen)) : []
   const events=db.prepare("SELECT at,kind,value FROM events WHERE kind NOT IN ('configuration','result') ORDER BY rowid")
   for(const event of events.iterate()) {
     const at=Number(event.at)
@@ -245,6 +332,17 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
       continue
     }
     check(!final && data.began>=lastAt && data.began<=at,'event_order')
+    // An advance following new sink bytes uses the managed path once.
+    // Interrupted advances and final syncs bypass the managed override.
+    const repair=fault!==null && recovery===null
+    const drain=event.kind!=='interruption' && data.final
+    const inject=!drain && fault===null && data.began>=midpoint
+    if(drain || repair) repairAttempts++
+    if(managedDue && !drain && !inject) {
+      managedPolls++
+      if(event.kind==='cut') managedDue=false
+    }
+    if(event.kind==='cut' && r.variant==='compact' && countAt(seen,at)>countAt(seen,lastAt)) managedDue=true
     lastAt=at
     if(event.kind==='sink-lag') {waits++; continue}
     if(event.kind==='interruption') {
@@ -279,8 +377,10 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
         if(fault!==null && row.ts>=fault) advancingAfterFault++
       }
       if(n) same(h,head(rows[n-1].row),'cut_digest')
-      else check(h.digest===zero && h.gen===1 && h.epoch===1 && hex.test(h.obj) &&
-        (!rows.length || rows[0].row.obj===h.obj),'empty_owner')
+      else {
+        same(h,{...scope,owner:h.owner,obj:h.obj,seq:'0',digest:zero,gen:1,epoch:1},'empty_owner')
+        check(hex.test(h.obj) && (!rows.length || rows[0].row.obj===h.obj),'empty_owner')
+      }
       cursors.set(h.owner,n)
       audited+=n-from
     }
@@ -293,7 +393,6 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
     for(const s of c.stats) {reads+=s.reads;bytes+=s.bytes}
     tail=Math.max(...c.stats.map(s=>s.pendingFiles))
     maxTail=Math.max(tail,maxTail)
-    const repair=fault!==null && recovery===null
     const delta=audited-before
     const compact=c.final || repair || (count+1)%4===0
     check(c.delta===delta && c.audited===audited && meter.source.accepted===delta &&
@@ -323,7 +422,7 @@ function verifyCuts(db:DatabaseSync,r:Report,start:number,j:ReturnType<typeof jo
   same(averages,r.averages,'backlog_windows')
   check(fault===r.interrupted && recovery===r.recovered && r.recoveredUnderLoad===
     (recovery!==null && recovery<offerEnd),'recovery')
-  return {final:previous,proofs:count*6,reads,bytes,maintenance,averages,tail,
+  return {final:previous,proofs:count*6,reads,bytes,maintenance,averages,tail,managedPolls,repairAttempts,
     resumedUnderLoad:r.recoveredUnderLoad,interrupted:fault!==null,
     recoveryMs:recovery!==null ? recovery-fault! : null,postFaultRows:advancingAfterFault}
 }
@@ -356,6 +455,7 @@ function memoryBucket():Bucket {
 }
 
 async function replay(r:Report,j:ReturnType<typeof journal>,final:Cut) {
+  const {scope}=j
   const saved=r.replay
   check(saved && saved.count===r.verified && saved.publications===Math.floor(r.verified/512)+1 &&
     hex.test(saved.pin.commit) && saved.bytes>0 && saved.writes.putAttempts>0,'replay_metadata')
@@ -364,7 +464,10 @@ async function replay(r:Report,j:ReturnType<typeof journal>,final:Cut) {
   // This is the only runtime code under test. Expected results above were
   // reconstructed from the command schedule and retained evidence first.
   const {Projection}=await import('../src/projection/index.ts')
-  const index=new Projection(memoryBucket())
+  const writes={reads:0,bytes:0,putAttempts:0,putBytes:0}
+  const index=new Projection(memoryBucket(),{onProjection:({coordinator})=>{
+    for(const k of Object.keys(writes) as (keyof typeof writes)[]) writes[k]+=coordinator[k]
+  }})
   const heads=new Map(final.target.heads.map(h=>[h.owner,{...h,seq:'0',digest:zero}]))
   let batch:Version[]=[],publications=0
   async function flush(last=false) {
@@ -385,12 +488,54 @@ async function replay(r:Report,j:ReturnType<typeof journal>,final:Cut) {
   const queries:Query[]=[{kind:'where',where:{},includeDeleted:true},
     {kind:'outgoing',includeDeleted:true},{kind:'incoming',includeDeleted:true},
     {kind:'incoming',target:hot},{kind:'where',where:{tier:1}},{kind:'point',id:j.point}]
+  let bytes=0
   for(const [n,q] of queries.entries()) {
     const answer=await index.query([scope],q,{asOf:[pin.commit]})
+    bytes+=answer.stats.bytes
     same(answer.pins,[pin],'replay_pin')
     check(fingerprint(answer.rows)===final.proof[n],'replay_rows')
   }
-  return {positions:saved.count,publications,queries:queries.length,matchingCommit:true}
+  same(writes,saved.writes,'replay_writes')
+  check(bytes===saved.bytes,'replay_reads')
+  return {positions:saved.count,publications,queries:queries.length,matchingCommit:true,writes,bytes}
+}
+
+// Only numeric counters are safe to include from a private transport log.
+// Incomplete windows may stop on any call, including a final upstream error.
+function hostedCounters(r:Report) {
+  const {requests,mutations,bytes,queryReads,queryBytes,retries,mutationRetries,denials,applicationErrors,
+    transportErrors,managedPolls}=r.http as HostedHttp
+  const http={requests,mutations,bytes,queryReads,queryBytes,retries,mutationRetries,denials,applicationErrors,
+    transportErrors,managedPolls}
+  check(Object.values(http).every(natural) && retries<=transportErrors && mutationRetries<=retries &&
+    mutations<=requests && denials+applicationErrors+retries<=requests,'transport_counters')
+  return http
+}
+function hostedChecks(r:Report,v:ReturnType<typeof verifyCuts>) {
+  const {fixed:f,meters:m}=r
+  const h=hostedCounters(r)
+  const long=r.seconds===3600
+  check(h.requests<=f.maxCalls && m.calls<=f.maxCalls && h.mutations<=(long?4320:180) &&
+    h.bytes>0 && h.bytes<=((long?24:4)<<20) && h.queryReads<=(long?60000:4000),'hosted_budget')
+  check(h.retries===h.transportErrors && h.retries<=2*(h.requests-h.retries) &&
+    h.mutations===m.attempts+h.mutationRetries && h.mutationRetries<=2*m.attempts &&
+    h.retries-h.mutationRetries<=2*(h.requests-h.retries-m.attempts) &&
+    h.queryReads===m.queryReads && h.queryBytes===m.queryBytes && h.managedPolls===v.managedPolls,
+    'transport_counters')
+  check(m.sessions===(r.variant==='compact'?r.cuts:0) && natural(m.sessionHits) && (m.sessions || !m.sessionHits) &&
+    m.archiveLists===r.cuts+2 && m.segmentReads===0 && m.segmentReadBytes===0 &&
+    m.status===2 && m.repairAttempts===v.repairAttempts,'hosted_counters')
+  const sql=r.sql as ReturnType<typeof summarizeTrial>
+  const {usage,issues}=sql
+  check(sql.owners===1 && Array.isArray(issues) && sql.complete===(issues.length===0) &&
+    (usage===null)===issues.includes('owner_restarted'),'hosted_telemetry')
+  if(usage!==null) {
+    check([usage.attempts,usage.failures,usage.commits,usage.replays,usage.historyReads,usage.historyRows].every(natural) &&
+      usage.commits===r.verified && usage.attempts>=m.attempts && usage.attempts<=h.mutations &&
+      usage.attempts===usage.commits+usage.failures+usage.replays && usage.replays>=m.retries &&
+      usage.historyReads>=m.historyPages && usage.historyRows>=r.verified,'owner_counters')
+  }
+  return h.retries
 }
 
 const phases=new Set(['warmup','mutation','offer','consumer','drain','debt','sink recheck','replay',
@@ -411,11 +556,12 @@ function checks(r:Report,v:ReturnType<typeof verifyCuts>) {
     !backlog || r.p99Ms!>f.p99BudgetMs || r.offered!==r.planned || !!r.failures.length ||
     (f.reserveSeconds>0 && r.activeMs>r.windowSeconds*1000)
   check(r.pass===!reject && !r.scored,'admission')
+  const retries=f.format==='pipeline'?hostedChecks(r,v):0
   const sessions=m.sessions??0
   check((sessions===0 || sessions===r.cuts) && r.http.denials===2 &&
     r.http.applicationErrors===Number(v.interrupted)+m.waits &&
-    r.http.requests===m.calls-m.archiveReads-m.archiveLists+2*f.owners &&
-    r.http.requests===m.attempts+m.status+m.historyPages+m.polls+m.query-5*sessions+2*f.owners,
+    r.http.requests-retries===m.calls-m.archiveReads-m.archiveLists+2*f.owners &&
+    r.http.requests-retries===m.attempts+m.status+m.historyPages+m.polls+m.query-5*sessions+2*f.owners,
     'http_counters')
   check(r.sql.receipts===r.verified && r.sql.pendingBefore===0 && r.sql.pendingAfter===r.finalPending,'telemetry')
   check(r.drainMs!==null && r.verificationMs!==null && r.drainMs>=0 && r.verificationMs>=0 &&
@@ -430,7 +576,8 @@ function single(db:DatabaseSync,kind:string) {
   return JSON.parse(rows[0].value)
 }
 
-async function verify(db:DatabaseSync,r:Report,source:string) {
+async function verify(db:DatabaseSync,r:Report,source:string,dir:string) {
+  const scope=scopeOf(r)
   check(db.prepare('PRAGMA quick_check').get()?.quick_check==='ok','sqlite_integrity')
   const result=single(db,'result')
   const {sha256,evidenceBytes,http,sql,storage,environment,...report}=r as Report & {storage:unknown,environment:string}
@@ -440,7 +587,9 @@ async function verify(db:DatabaseSync,r:Report,source:string) {
   check(typeof revision==='object' && ['dotdo','primitives'].every(k=>/^[a-f0-9]{40}$/.test(revision[k])) &&
     ['bundle','sustained','driver'].every(k=>hex.test(revision[k])),'revision')
   workload(r)
-  const common={evidenceSha256:sha256,resultSha256:source,evidenceBytes,workloadHash:r.workloadHash,
+  const hosted=fixed.format==='pipeline'
+  const common={...(hosted && {http:hostedCounters(r),runnerSha256:revision.runner}),
+    evidenceSha256:sha256,resultSha256:source,evidenceBytes,workloadHash:r.workloadHash,
     bundleSha256:revision.bundle,driverSha256:revision.driver,sustainedSha256:revision.sustained,
     owners:fixed.owners,projectors:fixed.projectors,offeredRate:rate,seconds:r.seconds,planned:r.planned,
     failures:r.failures.map(f=>phases.has(f.stage)?f.stage:'unclassified'),scored:false}
@@ -455,11 +604,12 @@ async function verify(db:DatabaseSync,r:Report,source:string) {
   const {start}=single(db,'offer')
   check(near(start,Date.parse(r.startedAt)+r.warmupMs),'start_clock')
   const j=journal(db,r,start)
-  const sink=archive(db,r,j.logs)
+  const sink=hosted?hostedArchive(dir,db,r,j.logs):archive(db,r,j.logs)
   const v=verifyCuts(db,r,start,j)
   checks(r,v)
   const rebuilt=await replay(r,j,v.final)
-  const {final,...cuts}=v
+  if(hosted) same(hostedArchive(dir,db,r,j.logs),sink,'changed_evidence')
+  const {final,managedPolls,repairAttempts,...cuts}=v
   return {...common,status:r.pass?'verified' as const:'rejected' as const,pass:r.pass,exact:true,
     verified:r.verified,offered:r.offered,accepted:r.accepted,attempts:j.attempts,partial:false,
     p99Ms:r.p99Ms,oldestPendingMs:r.oldestPendingMs,timings:j.timings,elapsedMs:r.elapsedMs,
@@ -490,7 +640,7 @@ export async function auditWindow(dir:string) {
     const db=new DatabaseSync(pathToFileURL(file).href+'?immutable=1&mode=ro',{readOnly:true})
     try {
       db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY')
-      const summary=await verify(db,r,sha(source))
+      const summary=await verify(db,r,sha(source),dir)
       check(!active() && await fileHash(file)===r.sha256 && sha(readFileSync(report))===sha(source),'changed_evidence')
       return summary
     } finally { db.close() }

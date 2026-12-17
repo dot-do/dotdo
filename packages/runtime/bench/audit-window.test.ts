@@ -72,6 +72,8 @@ test('independent window audit rebuilds real cuts and rejects altered receipts, 
       const verdict=await copy(sql)
       assert(verdict.status==='invalid',sql)
       if(problem==='sink_coverage') assert.match(verdict.problem,/sink_coverage|sink_counters/)
+      // A single changed timestamp can leave every nearest-rank percentile intact.
+      else if(problem==='latencies') assert.match(verdict.problem,/^(latencies|first_visible_timestamp)$/)
       else assert.equal(verdict.problem,problem)
     }
     const original=JSON.parse(await readFile(join(dir,'result.json'),'utf8'))
