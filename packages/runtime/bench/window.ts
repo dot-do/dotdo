@@ -18,6 +18,7 @@ const {values}=parseArgs({options:{
   intake:{type:'string',default:'checkpoint'},projectors:{type:'string',default:'1'},
   owners:{type:'string',default:'1'},interval:{type:'string',default:'1000'},
   shards:{type:'string',default:'16'},session:{type:'boolean',default:false},
+  coalesce:{type:'string'},
   frozen:{type:'string'},receipt:{type:'boolean',default:false},journal:{type:'boolean',default:false},overlap:{type:'boolean',default:false},
   campaign:{type:'string',default:'local-20261217-window1'}
 }})
@@ -37,9 +38,12 @@ const shards=Number(values.shards) as 1|16
 const readSession=values.session
 assert(shards===16 || (shards===1 && projectors===1))
 const {receipt,journal,overlap}=values
+assert(values.coalesce===undefined || receipt && ['0','20'].includes(values.coalesce),'--coalesce requires --receipt and 0 or 20')
+const coalesceMs=values.coalesce===undefined ? undefined : Number(values.coalesce)
 assert(!journal || (intake==='checkpoint' && intervalMs<=1000),'journal sweep cadence')
 const variant=intake+(shards===1?'-one':'')+(readSession?'-session':'')+
-  (receipt?'-receipt':'')+(journal?'-journal':'')+(overlap?'-overlap':'')
+  (receipt?'-receipt':'')+(journal?'-journal':'')+(overlap?'-overlap':'')+
+  (coalesceMs===undefined?'':'-coalesce'+coalesceMs)
 const id=[variant,owners,projectors,rate,seconds,Date.now()].join('-')
 const dir=await mkdtemp(join(tmpdir(),'dotdo-window-'+id+'-'))
 const root=join(dir,'state')
@@ -95,7 +99,7 @@ const metrics=async()=>{
 let next=Date.now()+60000
 try {
   const before=await metrics()
-  const result=await runTrial({campaignId,variant,readSession,receipt,journal,id,rate,seconds,intervalMs,space,projectors,
+  const result=await runTrial({campaignId,variant,readSession,receipt,coalesceMs,journal,id,rate,seconds,intervalMs,space,projectors,
     ramp,client,archive,revision,recoveryHours:24,evidencePath,guard({offered,calls,archiveBytes}) {
       if (Date.now()>=next) {
         console.log(new Date().toISOString(),{offered,calls,archiveBytes})

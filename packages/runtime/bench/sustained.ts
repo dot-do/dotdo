@@ -17,6 +17,7 @@ type Publication = {compact:boolean,reverse:boolean,repair:boolean,failBeforeHea
 export interface Sustained extends Omit<Trial,'archive'|'sync'|'maxOffered'> {
   campaignId:string
   receipt?:boolean
+  coalesceMs?:number
   journal?:boolean
   variant:string
   revision:string|Record<string,string>
@@ -63,6 +64,8 @@ function specification(t:Sustained) {
   for (const b of [maxEvidenceBytes,maxArchiveBytes]) assert(Number.isSafeInteger(b) &&
     b>=1<<20 && b<=32*1024**3,'byte budget')
   assert(!t.receipt && !t.journal || (base.format==='local' && !t.sync && intervalMs<=1000),'local publication mode')
+  assert(t.coalesceMs===undefined || t.receipt && [0,20].includes(t.coalesceMs) &&
+    t.variant.endsWith('-coalesce'+t.coalesceMs),'unlabeled or invalid receipt delay')
   assert(!t.readSegment || base.format==='pipeline','segment notices require pipeline input')
   assert(base.format==='local' || (base.format==='pipeline' && typeof t.guard==='function'),'hosted guard')
   const {maxCuts:_,...common}=base
@@ -560,7 +563,7 @@ export async function runTrial(t:Sustained) {
       start=now()
       record('offer',{start})
       lastManaged=start
-      if (t.receipt) trigger=new PublicationTrigger({intervalMs:fixed.intervalMs,poll:async()=>{
+      if (t.receipt) trigger=new PublicationTrigger({intervalMs:fixed.intervalMs,coalesceMs:t.coalesceMs,poll:async()=>{
         if (failures.length) return
         const began=now(),observer=meters.observerMs
         await pulse(false)
