@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {mkdtemp,readdir,readFile,rm,writeFile,stat} from 'node:fs/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -12,7 +13,7 @@ import {sha256} from 'digital-objects/durable-contract'
 import type {Space} from '../src/definition.ts'
 
 const {values}=parseArgs({options:{
-  owners:{type:'string',default:'1'},rate:{type:'string',default:'10'},seconds:{type:'string',default:'4'},
+  frozen:{type:'string'},owners:{type:'string',default:'1'},rate:{type:'string',default:'10'},seconds:{type:'string',default:'4'},
   projectors:{type:'string',default:'1'},interval:{type:'string',default:'250'},variant:{type:'string',default:'control'}
 }})
 const owners=Number(values.owners),rate=Number(values.rate),seconds=Number(values.seconds),intervalMs=Number(values.interval)
@@ -27,9 +28,11 @@ const root=join(dir,'archive')
 const token=crypto.randomUUID()
 const auth={actor:'writer',session:'bench',hash:sha256(token),scopes:[space],write:true,operate:true}
 const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
+const source=values.frozen ? readFileSync(0,'utf8') : await bundleWorker(true)
+if (values.frozen) assert.equal(sha256(source),values.frozen)
 const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),
-  bundle:sha256(await bundleWorker(true)),driver:sha256(await readFile(join(import.meta.dirname,'driver.ts'),'utf8'))}
-const dev=await local(dir,{projectors,intake:values.variant==='checkpoint'?'checkpoint':'scan',spaces:[space],principals:[auth],expires:Date.now()+600000})
+  bundle:sha256(source),driver:sha256(await readFile(join(import.meta.dirname,'driver.ts'),'utf8'))}
+const dev=await local(dir,{projectors,intake:values.variant==='checkpoint'?'checkpoint':'scan',spaces:[space],principals:[auth],expires:Date.now()+600000},0,false,source)
 const counts={attempts:0,bytes:0,errors:0,peakClientRSS:0}
 const client=connect(dev.url,token,async (url,init)=>{
   counts.attempts++

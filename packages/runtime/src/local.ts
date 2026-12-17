@@ -10,8 +10,8 @@ export async function bundleWorker(partitioned=false) {
     external:['cloudflare:*','node:*'],write:false,format:'esm',platform:'neutral',conditions:['browser'],mainFields:['module','main']})
   return bundle.outputFiles[0].text
 }
-export async function local(dir:string,definition:Definition,port=0,faults=false) {
-  const mf = new Miniflare({script:await bundleWorker(!!definition.projectors),modules:true,host:'127.0.0.1',port,cf:false,
+export async function local(dir:string,definition:Definition,port=0,faults=false,bundle?:string) {
+  const mf = new Miniflare({script:bundle ?? await bundleWorker(!!definition.projectors),modules:true,host:'127.0.0.1',port,cf:false,
     compatibilityDate:'2026-07-14',compatibilityFlags:['nodejs_compat'],
     bindings:{DEFINITION:validateDefinition(definition),...(faults && {FAULT_TEST:'local'})},
     serviceBindings:{ARCHIVE:await archive(resolve(dir,'archive'))},

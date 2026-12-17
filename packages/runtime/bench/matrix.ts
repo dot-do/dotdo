@@ -1,3 +1,4 @@
+import {bundleWorker} from '../src/local.ts'
 import {spawnSync} from 'node:child_process'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -29,7 +30,9 @@ export function summarize(file:string) {
 
 if (import.meta.main) {
   assert.deepEqual(process.argv.slice(2),['--local'])
-  const plan={rate:50,seconds:6,interval:250,ownerCounts:[1,10,100],projectorCounts:[1,4,16],
+  const source=await bundleWorker(true)
+  const frozen=createHash('sha256').update(source).digest('hex')
+  const plan={frozen,rate:50,seconds:6,interval:250,ownerCounts:[1,10,100],projectorCounts:[1,4,16],
     arms:['control','checkpoint'],replicates:1,mode:'local admission only',scored:false}
   const runs:ReturnType<typeof summarize>[]=[]
   const destination=join(tmpdir(),'dotdo-matrix-'+Date.now()+'.json')
@@ -42,9 +45,9 @@ if (import.meta.main) {
     swap=!swap
     const pair=[]
     for (const variant of arms) {
-      const result=spawnSync(process.execPath,['local.ts','--owners',String(owners),'--projectors',String(projectors),
+      const result=spawnSync(process.execPath,['local.ts','--frozen',frozen,'--owners',String(owners),'--projectors',String(projectors),
         '--variant',variant,'--rate',String(plan.rate),'--seconds',String(plan.seconds),'--interval',String(plan.interval)],
-        {cwd:import.meta.dirname,timeout:90000,encoding:'utf8'})
+        {cwd:import.meta.dirname,input:source,timeout:90000,encoding:'utf8'})
       if (!result.stdout.trim()) throw result.error || Error(result.stderr.slice(-500))
       const {file}=JSON.parse(result.stdout.trim().split('\n').at(-1)!)
       const r=summarize(file)
