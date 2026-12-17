@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
 
+// Caller reuses the same serialized request, abort signal and idempotency
+// key. Never turn overload, a business rejection or a denial into a retry.
+export async function transient(response:Response) {
+  const html=response.headers.get('content-type')?.startsWith('text/html')
+  if (html) return [404,500,502,503,504].includes(response.status)
+  return response.status>=500 && /^preview: (?:internal error|Network connection lost)(?:;|$)/i.test(await response.clone().text())
+}
+
 export const horizon = 4380
 export function admission(seconds:number) {
   assert([120,3600].includes(seconds),'expected two minutes or one hour')

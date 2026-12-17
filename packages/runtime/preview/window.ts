@@ -14,7 +14,7 @@ import type {Space} from '../src/definition.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import {runTrial} from '../bench/sustained.ts'
 import {withPreview,type Preview} from './cloud.ts'
-import {admission,guard} from './limits.ts'
+import {admission,guard,transient} from './limits.ts'
 
 const [flag,duration,variant,campaignId]=process.argv.slice(2)
 assert(process.argv.length===6 && flag==='--semantics' && /^(120|3600)$/.test(duration) &&
@@ -62,9 +62,7 @@ const send:typeof fetch=async (url,init)=>{
     budget()
     const response=await fetch(url,init)
     if (response.status===429) { limited=true; await response.body?.cancel(); throw Error('account limited') }
-    const upstream=!response.ok && response.headers.get('content-type')?.startsWith('text/html') &&
-      [404,500,502,503,504].includes(response.status)
-    if (upstream) {
+    if (await transient(response)) {
       stats.transportErrors++
       if (i<2) {
         await response.body?.cancel()

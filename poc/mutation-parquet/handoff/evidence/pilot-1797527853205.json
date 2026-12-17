@@ -1,0 +1,213 @@
+{
+  "scenario": "endurance-control",
+  "campaignId": "hosted-pair-2",
+  "started": "2026-12-17T17:17:33.205Z",
+  "limits": {
+    "seconds": 900,
+    "clientRequests": 600,
+    "attemptedMutations": 180,
+    "requestBytes": 4194304,
+    "queryReads": 4000,
+    "controllerRequests": 720,
+    "controllerBytes": 67108864,
+    "maxEvidenceBytes": 536870912,
+    "rate": 1,
+    "intervalMs": 15000,
+    "maxArchiveBytes": 67108864,
+    "offerSeconds": 120,
+    "cpuMs": 1000
+  },
+  "meters": {
+    "workerRequests": 700,
+    "doRequests": 18000,
+    "activeGBSeconds": 345.6,
+    "sqlWrites": 25000,
+    "sqlReads": 300000,
+    "r2A": 8000,
+    "r2B": 40000,
+    "queueOps": 5000,
+    "transformGB": 0.1,
+    "jsonSinkGB": 0.1,
+    "r2GBMonths": 0.2,
+    "sqlGBMonths": 0.2
+  },
+  "estimatedUSD": 0.14963,
+  "dotdo": "66625fe820bad37834f367a468b5a2bdb25790c3",
+  "primitives": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+  "stats": {
+    "requests": 1,
+    "mutations": 0,
+    "bytes": 185,
+    "queryReads": 0,
+    "queryBytes": 0,
+    "retries": 0,
+    "mutationRetries": 0,
+    "denials": 0,
+    "applicationErrors": 1,
+    "transportErrors": 0,
+    "managedPolls": 0
+  },
+  "events": [
+    {
+      "time": "2026-12-17T17:17:33.235Z",
+      "stage": "started",
+      "details": {
+        "limits": {
+          "seconds": 900,
+          "clientRequests": 600,
+          "attemptedMutations": 180,
+          "requestBytes": 4194304,
+          "queryReads": 4000,
+          "controllerRequests": 720,
+          "controllerBytes": 67108864,
+          "maxEvidenceBytes": 536870912,
+          "rate": 1,
+          "intervalMs": 15000,
+          "maxArchiveBytes": 67108864,
+          "offerSeconds": 120,
+          "cpuMs": 1000
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T17:18:03.421Z",
+      "stage": "preview ready",
+      "details": {
+        "nameHash": "4e0846406ec71bf5c78de9674e5b5c69dfa32b1a89dd2c81fc06dab1af074332",
+        "revision": {
+          "dotdo": "66625fe820bad37834f367a468b5a2bdb25790c3",
+          "primitives": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "3577cb39494b3326b805af505dd2f6fad1d59f8ff436de2265f8221085e72a35",
+          "runner": "91ffbf6c15c13dba4259ffc8488eee1b84e88347aadbcf1b6b532bbc05c00b0f",
+          "bundle": "e403abdd67edd9fd8e252d4547d34eb790e48b23e0ff5b2127d502ae90821cc0"
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T17:18:55.352Z",
+      "stage": "rejected",
+      "details": {
+        "message": "incomplete endurance trial"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "profile": "endurance",
+    "created": [
+      {
+        "kind": "bucket",
+        "nameHash": "4e0846406ec71bf5c78de9674e5b5c69dfa32b1a89dd2c81fc06dab1af074332"
+      },
+      {
+        "kind": "streams",
+        "nameHash": "a4f17237bea9487c61f26048f92746b0ac8c7a9d3981fa968a1d4983b199dfa6",
+        "idHash": "d045680632c9ccf2dd7f1017a404c4cf077e237fb47b478ef2d76520bb52636b"
+      },
+      {
+        "kind": "sinks",
+        "nameHash": "aad0d2f277a61d7dd5973967678229558da70b59eff87dd61e7d3ee3a17817c2",
+        "idHash": "9161d7cb813bb9dc4dad436190789e0d767ab4c3c0dc701c5155e8c95dff0bba"
+      },
+      {
+        "kind": "pipelines",
+        "nameHash": "ba59a1f2c2d20719a8ddf5e90665d515c288b2c490b6bbc4d2274a6c70758cd4",
+        "idHash": "1013190be2c8d53862421ec241704fbed87ca765f6ddfc00fd11e8de8731c9be"
+      },
+      {
+        "kind": "dlq",
+        "nameHash": "ce4d868685170cde2207b80993b9870f1d426d5bb4ae44c40573e3e9834abb14",
+        "idHash": "dc2c8ebd31bf967abae6e29d24f94b416c96e0eef73894cce2747ade00db7d8a"
+      },
+      {
+        "kind": "queue",
+        "nameHash": "20a4445fb324c3aa94a1dc6cfbe1929d4883f1b3c477c8416140ce0add0e646b",
+        "idHash": "bf20ecbd661f6cb4642a7479f14fcf7f9aadc7aec1e9635078b3002af6b1669d"
+      },
+      {
+        "kind": "worker",
+        "nameHash": "4e0846406ec71bf5c78de9674e5b5c69dfa32b1a89dd2c81fc06dab1af074332"
+      }
+    ],
+    "namespaceHashes": [
+      "ffa8e48b5b1ca4c8315f4fa8f7bc5dbbea947afdcbbad09ba80fafaa5d3eb9c9",
+      "1f42e2415adb3c3f015555d85c7d717ec683c3eb939e4e98aea6c4592f11744e",
+      "6de93ae1586ae59a4aad4471ab2c2da221348138f3ae6e7bd11f26405519c9d5"
+    ],
+    "started": "2026-12-17T17:17:41.140Z",
+    "expires": 1797528753205,
+    "verified": "2026-12-17T17:18:55.347Z",
+    "bucketCreated": "2026-12-17T17:17:45.869Z",
+    "purge": {
+      "count": 0,
+      "bytes": 0,
+      "remaining": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 1,
+      "beforeCleanup": 26,
+      "objectsDeleted": 0,
+      "objectBytes": 0
+    },
+    "controlRequests": 67,
+    "bytesRead": 0,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T17:17:41.140Z allocated isolated preview ID",
+      "2026-12-17T17:17:45.598Z verified isolated names",
+      "2026-12-17T17:17:45.604Z creating bucket",
+      "2026-12-17T17:17:46.338Z created bucket",
+      "2026-12-17T17:17:49.127Z inventory page 1 count 0 bucket",
+      "2026-12-17T17:17:49.135Z creating streams",
+      "2026-12-17T17:17:51.159Z created streams",
+      "2026-12-17T17:17:51.165Z creating sinks",
+      "2026-12-17T17:17:52.567Z created sinks",
+      "2026-12-17T17:17:52.579Z creating pipelines",
+      "2026-12-17T17:17:54.302Z created pipelines",
+      "2026-12-17T17:17:54.790Z creating dlq",
+      "2026-12-17T17:17:56.123Z created dlq",
+      "2026-12-17T17:17:56.132Z creating queue",
+      "2026-12-17T17:17:57.516Z created queue",
+      "2026-12-17T17:17:58.809Z inbox notification verified",
+      "2026-12-17T17:17:59.265Z creating worker",
+      "2026-12-17T17:18:00.168Z created worker",
+      "2026-12-17T17:18:01.998Z verified 3 private SQLite namespaces",
+      "2026-12-17T17:18:03.412Z authenticated preview reachable, anonymous 403, bundle e403abdd67edd9fd8e252d4547d34eb790e48b23e0ff5b2127d502ae90821cc0",
+      "2026-12-17T17:18:19.059Z endurance cleanup starting",
+      "2026-12-17T17:18:21.349Z stopped consumer",
+      "2026-12-17T17:18:21.368Z verified absent consumer",
+      "2026-12-17T17:18:23.350Z verified absent notifications",
+      "2026-12-17T17:18:24.951Z verified absent worker",
+      "2026-12-17T17:18:25.572Z verified absent classes",
+      "2026-12-17T17:18:31.210Z verified absent pipelines",
+      "2026-12-17T17:18:34.793Z verified absent streams",
+      "2026-12-17T17:18:37.476Z verified absent sinks",
+      "2026-12-17T17:18:40.446Z verified absent queue",
+      "2026-12-17T17:18:43.809Z verified absent dlq",
+      "2026-12-17T17:18:51.730Z inventory page 1 count 0 bucket",
+      "2026-12-17T17:18:51.736Z verified inventory 0 bytes 0 absent 0",
+      "2026-12-17T17:18:52.293Z inventory page 1 count 0 bucket",
+      "2026-12-17T17:18:55.338Z verified absent bucket",
+      "2026-12-17T17:18:55.347Z cleanup verified"
+    ],
+    "inventorySHA256": "9e3d042f84b9297cd9c94c85bcae5a5bfdff48324a8267b288fcb9b5ea0d83d7",
+    "pilotSHA256": "691327b40f1a3451523ffda5381183d83cb372831bb702d0fa7c5941e3632114"
+  }
+}
