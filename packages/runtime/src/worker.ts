@@ -108,8 +108,11 @@ export default {
       return Response.json(await serve(req,env),{headers:{'cache-control':'no-store'}})
     } catch (e) {
       const message = e instanceof Error ? e.message : ''
+      const diagnostic = env.FAULT_TEST==='preview' && !!req.headers.get('authorization') &&
+        env.DEFINITION.principals.some(p=>p.hash===sha256((req.headers.get('authorization')??'').slice(7)) && p.operate)
       const error = env.FAULT_TEST && message==='injected failure before publication' ? 'injected_publication_failure' :
-        env.FAULT_TEST==='local' ? message : /^(?:[a-z_]{2,64}|unavailable: [a-z ,]+)$/.test(message) ? message : 'invalid_request'
+        env.FAULT_TEST==='local' ? message : /^(?:[a-z_]{2,64}|unavailable: [a-z ,]+)$/.test(message) ? message :
+          diagnostic ? 'preview: '+message.replace(/[A-Za-z0-9_-]{24,}/g,'[redacted]').slice(0,180) : 'invalid_request'
       return new Response(error,{status:error==='forbidden'?403:error.startsWith('unavailable')?503:409})
     }
   }

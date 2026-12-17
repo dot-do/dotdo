@@ -85,6 +85,16 @@ async function run(ctx:Preview) {
   const owner=app.owner(live,route('Edition',id))
   const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
   await record('preview ready',{name:ctx.name})
+  for(let n=0;n<5;n++) {
+    try {
+      assert.equal((await owner.status()).committed.seq,'0')
+      break
+    } catch(e) {
+      if (n===4) throw e
+      await record('owner not ready',String(e).slice(0,200))
+      await delay(2500)
+    }
+  }
   await db.Edition.create(id,{remaining:1,next:40})
   const drop=connect(ctx.url,primary,async (...args)=>{
     const r=await send(...args)
