@@ -28,8 +28,9 @@ const provider = createDurableProvider({client,scope:live,route:(type,id)=>write
 const {db} = DB({Edition:{remaining:'number',next:'number'}},{provider})
 const id = 'last-print'
 await db.Edition.create(id,{remaining:1,next:40})
-const receipt: Receipt = await provider.reserve('Edition',id,
-  {act:'checkout',step:0,key:'web-8',order:'order:web-8'})
+const order = {act:'checkout',step:0,key:'web-8',order:'order:web-8'}
+const receipt: Receipt = await provider.reserve('Edition',id,order)
+assert.deepEqual(await provider.reserve('Edition',id,order),receipt)
 assert.deepEqual(receipt.result,{order:'order:web-8',print:40})
 const journal: Version[] = await client.owner(live,writer(live,'Edition',id)).history()
 assert.equal(journal.length,2)
@@ -107,9 +108,9 @@ test('offline tarballs expose the typed client, Worker provider, DB adapter and 
   await writeFile(join(dir,'worker.ts'),`
     import type { createSnapshot } from 'digital-objects'
     import type { DurableOwner } from 'digital-objects/durable-worker'
+    import type { Head, Receipt } from 'digital-objects/durable-contract'
     declare const bucket: R2Bucket
     const compatible: Parameters<typeof createSnapshot>[1] = bucket
-    import type { Head, Receipt } from 'digital-objects/durable-contract'
     declare const owner: DurableOwner
     declare const head: Head
     declare const receipt: Receipt
