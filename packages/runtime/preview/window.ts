@@ -14,7 +14,7 @@ import type {Space} from '../src/definition.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import {runTrial} from '../bench/sustained.ts'
 import {withPreview,type Preview} from './cloud.ts'
-import {admission,guard,transient} from './limits.ts'
+import {admission,controllerPlan,guard,transient} from './limits.ts'
 
 const [flag,duration,variant,campaignId]=process.argv.slice(2)
 assert(process.argv.length===6 && flag==='--semantics' && /^(120|3600)$/.test(duration) &&
@@ -22,6 +22,7 @@ assert(process.argv.length===6 && flag==='--semantics' && /^(120|3600)$/.test(du
   'node preview/window.ts --semantics 120|3600 control|compact campaign-id')
 const profile=admission(Number(duration))
 const {limits}=profile
+const {rolls}=controllerPlan(limits.offerSeconds)
 const optimized=variant==='compact'
 const space:Space={tenant:'synthetic',env:'preview',ns:'window.bench.example',branch:'main',
   variant:'control',owners:['writer-0'],order:'strict'}
@@ -114,7 +115,7 @@ async function execute(ctx:Preview) {
   const archive={
     list:async()=>{
       const files=await ctx.list()
-      assert(files.length<=125,'sink roll limit')
+      assert(files.length<=rolls,'sink roll limit')
       for (const {key} of files) if (!keys.has(key)) {
         managedDue=true
         keys.add(key)
@@ -160,7 +161,7 @@ async function execute(ctx:Preview) {
 console.log('Evidence',filename,dir)
 await record('started',{limits})
 try {
-  await withPreview(definition,execute,'endurance')
+  await withPreview(definition,execute,limits.offerSeconds===3600?'endurance-hour':'endurance')
   await record('verified teardown',{passed})
   if (!passed) process.exitCode=1
 } catch (error) {
