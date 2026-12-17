@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 assert.equal(process.argv.length,2)
 const dot=resolve(import.meta.dirname,'../../..')
 const primitives=resolve(dot,'../primitives.org.ai')
-const dir=mkdtempSync(join(tmpdir(),'dotdo-release-'))
+// Miniflare embeds the absolute fixture path into a single filename.
+const dir=mkdtempSync(join(process.platform==='darwin' ? '/private/tmp' : tmpdir(),'dd-'))
 const started=new Date().toISOString()
 const receipt=dir+'.json'
 const revision=(cwd:string)=>execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8'}).trim()
@@ -21,7 +22,7 @@ function run(cwd:string,command:string,args:string[],name=basename(command)+' '+
   console.log(name)
   const at=Date.now()
   const child=spawnSync(command,args,{cwd,encoding:'utf8',timeout:360000,maxBuffer:32<<20,
-    env:{...process.env,CI:'true',NO_COLOR:'1',FORCE_COLOR:'',PATH:dirname(process.execPath)+':'+process.env.PATH}})
+    env:{...process.env,CI:'true',NO_COLOR:'1',FORCE_COLOR:'0',PATH:dirname(process.execPath)+':'+process.env.PATH}})
   const log=(child.stdout||'')+(child.stderr||'')
   const lines=log.replace(/\x1b\[[0-9;]*m/g,'').split('\n')
   const summary=lines.filter(l=>/^# (?:tests|pass|fail|skipped|cancelled|duration_ms) |^\s*(?:Test Files|Tests)\s+\d+ passed/.test(l))
