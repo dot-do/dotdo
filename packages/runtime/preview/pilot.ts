@@ -72,7 +72,10 @@ const send:typeof fetch=async (url,init)=>{
     // A new workers.dev hostname can be missing in one colo after another answers.
     // Retry the identical serialized body. Never retry an application rejection.
     const html=res.headers.get('content-type')?.startsWith('text/html')
-    if (!html || ![404,502,503,504].includes(res.status) || i===4) return res
+    const upstream = html && [404,502,503,504].includes(res.status)
+    const internal = !res.ok && !html && /^preview: (?:internal error|Network connection lost|Durable Object is overloaded)/i.test(await res.clone().text())
+    if ((!upstream && !internal) || i===4) return res
+    events.push({time:at(),stage:'transport retry',details:{op:new URL(String(url)).pathname,status:res.status,attempt:i+1}})
     await res.body?.cancel()
     stats.retries++
     await delay(1000*(i+1))
@@ -97,7 +100,7 @@ async function run(ctx:Preview) {
   const owner=app.owner(live,route('Edition',id))
   const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
   await record('preview ready',{name:ctx.name})
-  await delay(8000)
+  await delay(15000)
   for(let n=0;n<5;n++) {
     try {
       assert.equal((await owner.status()).committed.seq,'0')
@@ -135,6 +138,7 @@ async function run(ctx:Preview) {
   let second='1'
   while (route('Post','0')===route('Post',second))second=String(Number(second)+1)
   for(const [space,key] of [[live,'0'],[live,second],[sample,'0'],[hidden,'0']] as const){
+    await post(space,key).status()
     await post(space,key).mutate({type:'Post',id:key,act:'post'+key,key:'post'+key,step:0,event:'create',
       expected:'0',data:key==='0'?'{"price":1}':'{"price":"1"}',rels:refs})
   }
@@ -142,8 +146,12 @@ async function run(ctx:Preview) {
   await record('two writers and tenant denial verified')
   const model=async()=>{
     const owners=spaces.flatMap(s=>s.owners.map(o=>fixture.owner(s,o)))
-    const heads=await Promise.all(owners.map(async o=>(await o.status()).committed))
-    const history=(await Promise.all(owners.map(o=>o.history()))).flat()
+    const heads=[]
+    const history:Version[]=[]
+    for(const owner of owners) {
+      heads.push((await owner.status()).committed)
+      history.push(...await owner.history())
+    }
     return {truth:auditHistory(heads,history),history}
   }
   const files=async (truth:ReturnType<typeof auditHistory>)=>{
