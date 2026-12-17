@@ -19,7 +19,7 @@ A controller holds each of eight states open until a newly scheduled hot write i
 
 The hot stream and delayed writer share one two-owner vector. The branch, contention and restore scenarios run on separate catalog scopes in the same Worker. Each heat cut compares all six [standard probes](driver.ts) with independent journal replay at every supplied owner position. Final checks match every hot and delayed receipt, all active source heads and every raw NDJSON delivery including the retired generation.
 
-## Recorded local run
+## Initial local screen
 
 Node 22.23.3, 20 seconds, Worker SHA-256 `79313f46b0648ac87ad6fb202dda979b782177adc5b43d5363a3b8819d61a825`. Both offline tests and the runtime type check passed. The table shows elapsed monotonic milliseconds, hot sequence and an abbreviated source commit. The verified column includes the receipt check after the pinned session.
 
@@ -40,4 +40,24 @@ All 20 hot mutations, three second-writer changes and 16 catalog versions were p
 
 The offer clock continues through serial Worker replacement. Dispatch waits behind an active replacement or the previous mutation. Reject dispatch slip over two seconds or dispatch-to-verified age over ten seconds. During quiet periods the controller checks for new work at most four seconds apart before accounting for verification time. This lower polling frequency limits the drill’s load. Dispatch-to-first-verified-session p50 / p95 / p99 were 1,042 / 3,043 / 3,052 ms. This run does **not** establish the [v3 sustained gate](PROTOCOL.md), capacity, pricing, or a 2,500 ms p99.
 
-The drill limits the run to 3,600 hot writes, 24,000 loopback requests, 8,192 archive files and 32 MiB of audited archive bytes. It checks for 2 GiB free before setup and checks 512 MiB observer RSS at request boundaries. The grant expires 60 seconds after the configured duration from setup. The local workerd process uses additional memory. The one-hour option has not been exercised. Use an isolated slot when measuring latency or comparing runs.
+The drill limits the run to 3,600 hot writes, 24,000 loopback requests, 8,192 archive files and 32 MiB of audited archive bytes. It checks for 2 GiB free before setup and checks 512 MiB observer RSS at request boundaries. The grant expires 60 seconds after the configured duration from setup. The local workerd process uses additional memory. Use an isolated slot when measuring latency or comparing runs.
+
+## Recorded hour with shared archive preflight
+
+The [recorder](mixed-hour.ts) writes a plan, private transcript and summary in a fresh temporary directory. It prints the directory first, then progress and the final result. The [sanitized evidence](mixed-3600.json) retains both run digests, eight witness intervals per run, restart timing, counters and decisions. Both used the same Worker, including the shared archive drain requirement and strict compression decoder. Neither run required a scheduling exception. All contacts were local.
+
+```sh
+DOTDO_ARCHIVE_HANDLES=8192 node bench/mixed-hour.ts --local 20
+DOTDO_ARCHIVE_HANDLES=8192 node bench/mixed-hour.ts --local 3600
+```
+
+The handle setting caps descriptor reuse. File contents and identities are checked on each inventory scan. Times below are milliseconds, including all measured dispatch delays. Each run also verified nine catalog cuts and two serial restarts.
+
+| Duration | Hot writes | Hot cuts | Archive versions / duplicates | Calls | Maximum dispatch slip | Dispatch to verified p50 / p95 / p99 / max |
+|---|---:|---:|---:|---:|---:|---:|
+| 20 s | 20 | 13 | 39 / 0 | 336 | 2.65 | 94 / 3,051 / 3,052 / 3,052 |
+| 3,600 s | 3,600 | 873 | 3,619 / 8 | 6,496 | 120.37 | 2,235 / 4,117 / 4,475 / 6,170 |
+
+The hour ran from 17:31:43 to 18:31:44 UTC on 17 December 2026 alongside other local trials. The lagging cut covered 902 / 1 and retained one reverse file to reconcile. The final cut covered 3,600 / 3 with zero reverse tail. The archive contained 2,399 files and 2,564,075 bytes. Peak sampled observer RSS was 204,570,624 bytes. The 911,143-byte private transcript has SHA-256 `9847798315f0007005551fa611a75fe0ba037149052bc5b83ab6c4d33869f57a`.
+
+**The hour passed the mixed correctness drill.** Dispatch-to-verified p99 exceeded 2,500 ms. This endpoint includes observer work and a different polling cadence. It cannot establish the v3 commit-to-query latency gate, billed cost or sustainable capacity.

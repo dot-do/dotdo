@@ -1,0 +1,360 @@
+{
+  "schema": 1,
+  "environment": "Local Miniflare with a temporary fsync archive",
+  "source": {
+    "runtimeCommit": "ff483d7325ff8584c7ab36f53d03935b45c45a8b",
+    "primitivesCommit": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+    "recorderSha256": "ab92035b027cef5f50f4582c6463e5bc06336ffc4508c66129027c65c91b6cbc"
+  },
+  "limits": {
+    "hotOffers": 3600,
+    "dispatchSlipMs": 2000,
+    "dispatchToVerifiedMs": 10000,
+    "loopbackCalls": 24000,
+    "archiveFiles": 8192,
+    "archiveBytes": 33554432,
+    "archiveHandleLimit": 8192,
+    "observerRssBytes": 536870912,
+    "setupAndDrainGrantAllowanceSeconds": 60,
+    "maxQuietWaitMs": 4000
+  },
+  "timeBasis": "Monotonic milliseconds from each hot stream start. Timestamps use UTC.",
+  "decisions": {
+    "mixedCorrectness": "pass",
+    "overlap": "All eight stages contain a new offer, receipt and covering verified cut.",
+    "recovery": "Checked active and retired archive records after full drain.",
+    "v3Performance": "Unscored. Different workload and bounds. No capacity, latency gate or price claim."
+  },
+  "smoke": {
+    "pass": true,
+    "started": "2026-12-17T17:31:09.835Z",
+    "finished": "2026-12-17T17:31:30.211Z",
+    "seconds": 20,
+    "hotWritesPerSecond": 1,
+    "writes": 20,
+    "calls": 336,
+    "workerSha256": "82b0012d3f85f88a76bddd37156d9f5fd3c59cdad9be8dd7145e03b382f90029",
+    "driverSha256": "8646ede756f5aabc20696e28e1e798bdd39f6bdad16a72aaf2c3703a56584150",
+    "node": "v22.23.3",
+    "transcriptSha256": "06fe78ae68c17ba3111d39590149374fb371b00872ace98b1f0e47809ac46e5c",
+    "transcriptBytes": 8929,
+    "finalCommitSha256": "4ae7b757a3cf8a5b677405a3e3a6b4553e023c03ee678a2bbdfdfd6d7f0f7ab5",
+    "finalAnswerProofSha256": "1922ad04bc678375721a62d6cd34b96454f2a84b367efd27d4a0dba84ceb8a58",
+    "hotCuts": 13,
+    "branchCuts": 9,
+    "archive": {
+      "unique": 39,
+      "duplicates": 0,
+      "files": 33,
+      "bytes": 29103
+    },
+    "peakSampledObserverRssBytes": 203063296,
+    "dispatchSlipMs": {
+      "p50": 1.1445410000014817,
+      "p95": 2.6182079999998678,
+      "p99": 2.65008300000045,
+      "max": 2.65008300000045
+    },
+    "dispatchToVerifiedMs": {
+      "p50": 94.2843329999996,
+      "p95": 3051.1171670000003,
+      "p99": 3052.266834000002,
+      "max": 3052.266834000002
+    },
+    "restartCount": 2,
+    "restarts": [
+      {
+        "startedMs": 11104.476375,
+        "readyMs": 11236.100583000001,
+        "durationMs": 131.6242080000011,
+        "grantedScopeCount": 1
+      },
+      {
+        "startedMs": 15048.212666000001,
+        "readyMs": 15140.073625,
+        "durationMs": 91.86095899999964,
+        "grantedScopeCount": 2
+      }
+    ],
+    "events": [
+      {
+        "phase": "fork",
+        "enteredMs": 138.44183299999997,
+        "dueMs": 1000,
+        "offeredMs": 1001.6024580000001,
+        "sentMs": 1001.605583,
+        "acknowledgedMs": 1018.554416,
+        "verifiedMs": 1087.8075410000001,
+        "hotCovered": 2,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "8f36ba7b02a2f3216ccb189b3c0c1ea2c56836d4135898024e445802ec2720c9",
+        "versionSha256": "01c6d1e0cb56c30ece9125c0ff8d967122e54acac851a813cabb39913414b5f9"
+      },
+      {
+        "phase": "conflict",
+        "enteredMs": 1341.759166,
+        "dueMs": 2000,
+        "offeredMs": 2000.835041,
+        "sentMs": 2000.836708,
+        "acknowledgedMs": 2004.597833,
+        "verifiedMs": 2047.7233749999998,
+        "hotCovered": 3,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "8cc66d100308f202146382e844463709a051e03cafbfa0b8cc21349ff6ccca12",
+        "versionSha256": "e68edc18b8a2b05406223ae9895833086885386204d65abb63485f082487236e"
+      },
+      {
+        "phase": "lost-reply",
+        "enteredMs": 2103.875,
+        "dueMs": 3000,
+        "offeredMs": 3001.1625409999997,
+        "sentMs": 3001.166333,
+        "acknowledgedMs": 3015.0438750000003,
+        "verifiedMs": 3066.5075829999996,
+        "hotCovered": 4,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "c8879b1786675fbbbe33d61792c7ed80eb4fd93e22258a9750b54dec82f553b5",
+        "versionSha256": "da4b6bc4eadcc3a3f35959ffec4e818ea473bb8822bdcd4d4e90b8caa163a3d8"
+      },
+      {
+        "phase": "restore-fence",
+        "enteredMs": 3324.111083,
+        "dueMs": 4000,
+        "offeredMs": 4001.0931249999994,
+        "sentMs": 4001.097541,
+        "acknowledgedMs": 4011.805416,
+        "verifiedMs": 4079.2335409999996,
+        "hotCovered": 5,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "c147f8ed310afc6983ff0d2eda0f0adc9151b432798f1218ff57864f4f70d1c9",
+        "versionSha256": "48fb6df2909ef4f857ea51179918f3fdf414b10da4e21abc393bccbc18fc58a2"
+      },
+      {
+        "phase": "source-gap",
+        "enteredMs": 5070.711333,
+        "dueMs": 6000,
+        "offeredMs": 6000.55375,
+        "sentMs": 6000.5584579999995,
+        "acknowledgedMs": 6006.836916,
+        "verifiedMs": 6054.676375,
+        "hotCovered": 7,
+        "slowCovered": 1,
+        "pendingReverseFiles": 1,
+        "commitSha256": "fc40b52afb1377f4160632dbf95d5d0bac2016e6b76419b84b8e3719b83d1217",
+        "versionSha256": "622ec46c085df63692a1fdef3c78365bc2750f3340b6d7f26eaf21572ceb7642"
+      },
+      {
+        "phase": "rollback",
+        "enteredMs": 10061.037875,
+        "dueMs": 11000,
+        "offeredMs": 11001.148041,
+        "sentMs": 11001.149666000001,
+        "acknowledgedMs": 11013.894708,
+        "verifiedMs": 11080.281666,
+        "hotCovered": 12,
+        "slowCovered": 3,
+        "pendingReverseFiles": 0,
+        "commitSha256": "9cb5fa9f9912be095c89615454d6ab87eb47e61c8b419a714e0214cec9022f97",
+        "versionSha256": "83f552e209342d4b87f3851e88029cf0ccc99fc165bc43b60d007145ff7debed"
+      },
+      {
+        "phase": "revoked",
+        "enteredMs": 11242.878208,
+        "dueMs": 12000,
+        "offeredMs": 12001.138791000001,
+        "sentMs": 12001.144541000001,
+        "acknowledgedMs": 12017.328000000001,
+        "verifiedMs": 12082.171791,
+        "hotCovered": 13,
+        "slowCovered": 3,
+        "pendingReverseFiles": 0,
+        "commitSha256": "7be1b505d1597f997af653f55352f179ba714fbbf0638e267f025e85dbed1ba7",
+        "versionSha256": "5173fde4c17ac6dec4fa5d25d5ce665d67670ba43595dcda0a2122b903c63219"
+      },
+      {
+        "phase": "regranted",
+        "enteredMs": 15170.757625,
+        "dueMs": 16000,
+        "offeredMs": 16001.159666000001,
+        "sentMs": 16001.164125000001,
+        "acknowledgedMs": 16016.580333,
+        "verifiedMs": 16095.598082999999,
+        "hotCovered": 17,
+        "slowCovered": 3,
+        "pendingReverseFiles": 0,
+        "commitSha256": "28b9b8ea2563804262d0e7978966286ee3f67c18f7f3c85e038effb20e8896fd",
+        "versionSha256": "b3df2659e4edbb03bcddbf1a3ba27f594494837db42d76be0199f8ae0171d2f7"
+      }
+    ]
+  },
+  "hour": {
+    "pass": true,
+    "started": "2026-12-17T17:31:43.176Z",
+    "finished": "2026-12-17T18:31:44.591Z",
+    "seconds": 3600,
+    "hotWritesPerSecond": 1,
+    "writes": 3600,
+    "calls": 6496,
+    "workerSha256": "82b0012d3f85f88a76bddd37156d9f5fd3c59cdad9be8dd7145e03b382f90029",
+    "driverSha256": "8646ede756f5aabc20696e28e1e798bdd39f6bdad16a72aaf2c3703a56584150",
+    "node": "v22.23.3",
+    "transcriptSha256": "9847798315f0007005551fa611a75fe0ba037149052bc5b83ab6c4d33869f57a",
+    "transcriptBytes": 911143,
+    "finalCommitSha256": "457d7ff6530e3ebb9fd762449594f48ad16121d0f71d8577f8e34367fa0a17a8",
+    "finalAnswerProofSha256": "8379b8e2d1d4b2ef3a6bf952230cfcdbcdd678d1ec6eb9ee0ccd1d3178548ae2",
+    "hotCuts": 873,
+    "branchCuts": 9,
+    "archive": {
+      "unique": 3619,
+      "duplicates": 8,
+      "files": 2399,
+      "bytes": 2564075
+    },
+    "peakSampledObserverRssBytes": 204570624,
+    "dispatchSlipMs": {
+      "p50": 1.316292000003159,
+      "p95": 2.3909590002149343,
+      "p99": 5.300625000149012,
+      "max": 120.37483400013298
+    },
+    "dispatchToVerifiedMs": {
+      "p50": 2234.859582999721,
+      "p95": 4116.712041999999,
+      "p99": 4474.594417000189,
+      "max": 6170.347500000149
+    },
+    "restartCount": 2,
+    "restarts": [
+      {
+        "startedMs": 1801175.615542,
+        "readyMs": 1801323.681625,
+        "durationMs": 148.06608300004154,
+        "grantedScopeCount": 1
+      },
+      {
+        "startedMs": 2700151.095292,
+        "readyMs": 2700306.799,
+        "durationMs": 155.70370800001547,
+        "grantedScopeCount": 2
+      }
+    ],
+    "events": [
+      {
+        "phase": "fork",
+        "enteredMs": 173.26145900000006,
+        "dueMs": 1000,
+        "offeredMs": 1000.8471670000001,
+        "sentMs": 1000.851375,
+        "acknowledgedMs": 1015.63825,
+        "verifiedMs": 1082.5224170000001,
+        "hotCovered": 2,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "2f6cb4461ef84228495354faabb22855de847fabcef4e69a9fc24604040d1d09",
+        "versionSha256": "056f1e97319817394d0aa917ebcbb2c21701274f22f4bc3e6f7874e98534176c"
+      },
+      {
+        "phase": "conflict",
+        "enteredMs": 1289.1244590000001,
+        "dueMs": 2000,
+        "offeredMs": 2001.330167,
+        "sentMs": 2001.3339999999998,
+        "acknowledgedMs": 2010.6956249999998,
+        "verifiedMs": 2072.4435,
+        "hotCovered": 3,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "e405378016d48250ba9e5eb1597af9c271a8b8417781f729331f81c8490f4cb6",
+        "versionSha256": "e5b53139b03fc5f36cad1ec778f804eb4c146abbcbdfd714d96561d10f4f764e"
+      },
+      {
+        "phase": "lost-reply",
+        "enteredMs": 2132.023584,
+        "dueMs": 3000,
+        "offeredMs": 3001.729,
+        "sentMs": 3001.7325,
+        "acknowledgedMs": 3010.793,
+        "verifiedMs": 3086.379667,
+        "hotCovered": 4,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "e37e83d2db6c43c38c725106c8de01be81cda8d257bf9cba1fcda0e220a92415",
+        "versionSha256": "13e4be0d1740863797d76cf2cb14c1ce18586f9360739571b95dba3c412c9c4d"
+      },
+      {
+        "phase": "restore-fence",
+        "enteredMs": 3348.769167,
+        "dueMs": 4000,
+        "offeredMs": 4001.350875,
+        "sentMs": 4001.355667,
+        "acknowledgedMs": 4011.2964170000005,
+        "verifiedMs": 4068.9955419999997,
+        "hotCovered": 5,
+        "slowCovered": 1,
+        "pendingReverseFiles": 0,
+        "commitSha256": "e2ee0604f616edd81988b4f55a6800e74d945f6689ad0a1035f52636bce93f95",
+        "versionSha256": "0e8d472cd5f7b9534625025f37091d0cf28123a8c130d47b57a53fe507461903"
+      },
+      {
+        "phase": "source-gap",
+        "enteredMs": 900094.6754170001,
+        "dueMs": 901000,
+        "offeredMs": 901000.8095420001,
+        "sentMs": 901000.812459,
+        "acknowledgedMs": 901007.0384590001,
+        "verifiedMs": 901088.2235000001,
+        "hotCovered": 902,
+        "slowCovered": 1,
+        "pendingReverseFiles": 1,
+        "commitSha256": "f7de0303a11e1c6143511ec851bf5e27fa79dcb15f770e42b376aa6c3753c149",
+        "versionSha256": "f0cf005ff1b5908ef832c45cd728ea9bcf8dfd4ac7ab7d70efb1323b99a4cece"
+      },
+      {
+        "phase": "rollback",
+        "enteredMs": 1800012.091792,
+        "dueMs": 1801000,
+        "offeredMs": 1801001.369792,
+        "sentMs": 1801001.3719169998,
+        "acknowledgedMs": 1801005.7010839998,
+        "verifiedMs": 1801124.988292,
+        "hotCovered": 1802,
+        "slowCovered": 3,
+        "pendingReverseFiles": 0,
+        "commitSha256": "4a1acffbc4aeb15e3f843ac448c41cdbc8f45dddfa4338b95950d9b357a75aff",
+        "versionSha256": "4971df35915fd2d1408fbbff1a20346788196088b8b6214b0c694f369b90e2a3"
+      },
+      {
+        "phase": "revoked",
+        "enteredMs": 1801330.848792,
+        "dueMs": 1802000,
+        "offeredMs": 1802000.7306249999,
+        "sentMs": 1802000.7340839999,
+        "acknowledgedMs": 1802010.8935419999,
+        "verifiedMs": 1802182.8580419999,
+        "hotCovered": 1803,
+        "slowCovered": 3,
+        "pendingReverseFiles": 0,
+        "commitSha256": "6aefd70d5e224d20dabc31246f962a4ae0289b8861b8cb0d2bffdfe3b662dc6e",
+        "versionSha256": "6c8e9a1f20ef7d35e226ff5d7bfec8a02a9fe4f1519bc3134672f4b94d3e5764"
+      },
+      {
+        "phase": "regranted",
+        "enteredMs": 2700377.003709,
+        "dueMs": 2701000,
+        "offeredMs": 2701001.086625,
+        "sentMs": 2701001.088542,
+        "acknowledgedMs": 2701009.048917,
+        "verifiedMs": 2701247.4510000004,
+        "hotCovered": 2702,
+        "slowCovered": 3,
+        "pendingReverseFiles": 0,
+        "commitSha256": "e583dafd79461474e64b02e64f8debf7b5033594462666f493a331d0c6b90181",
+        "versionSha256": "0ad9f565dc54496c5f02300d6531905629eb8832784d1346d346a81596b3072e"
+      }
+    ]
+  }
+}
