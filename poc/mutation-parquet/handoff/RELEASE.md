@@ -146,3 +146,18 @@ P9 at 566ad96f / 3f116ea reached promotion, undo and a restore request. The cont
 
 - [H7](evidence/pilot-1797532414867.json) on 9a537dfb / 809f8c0. 404 then two 409 platform failures on initial telemetry. Three HTTP attempts, no writes, 67 controller calls. All resources verified absent at 18:34:44 UTC. The preceding nine-call inventory at 18:33:19 UTC matched the original 263 scripts, 108 DO namespaces, 43 buckets, eight streams, eight sinks, ten pipelines and 24 queues. The next matched pair waits 60 seconds after deployment on each arm within the same lifetime, up from 15. The first request stays counted.
 - [H6 settlement](evidence/usage-1797531321509-1797532514556.json) returned a scoped subtotal of $0.00062486819 with the same nine missing categories as H4. Totals through H7 are 32 serving envelopes of $10.77286 combined, 3,094 client calls, 3,202 controller requests and 176 separate GraphQL requests. [Mixed drill results](../../../packages/runtime/bench/mixed.md) committed at 006593d5.
+
+### H8 / H9 every-eligible managed verification
+
+The [control](evidence/window-h8.json) and [compact](evidence/window-h9.json) used the same 2afbb29d… Worker, 9b798c77… runner and auditor binding, 9235fef2… workload, 809f8c0 primitives, 60-second deployment allowance and 120 offers at one per second. The intervening commits between ad1ee3cc and 5eda7b88 touched only the separate matrix and application rollback probes. Both arms verified 120 unique changes with 132 mutation calls. No transport retries. Both lost SQL continuity. The offline hosted verifier, independent owner checks, transport counts and exact teardown were reconciled separately.
+
+| Arm | p50 / p95 / p99 ms | Oldest pending / owner audit ms | Compactions | HTTP incl. probes / controller | Query reads / bytes | Fully verified per elapsed second | Result |
+|---|---|---|---|---|---|---|---|
+| [H8](evidence/pilot-1797532570627.json) | 36,016 / 52,369 / 57,553 | 58,546 / 57,305 | 4 | 223 / 102 | 278 / 685,560 | 0.716 | Above 45,000 ms p99 |
+| [H9](evidence/pilot-1797532861628.json) | 12,465 / 28,695 / 33,585 | 55,921 / 53,979 | 3 | 178 / 103 | 90 / 237,517 | 0.731 | Short admission passed |
+
+Eight managed advances, one interrupted publication, one delayed drain attempt, plus warmup and successful strict drain account for all 12 H9 calls. Replayed 120 changes with 32 additional managed copies. The prior control's 22 duplicate rows and the candidate's 32 enter transport costs. The observed 1.71× p99 ratio is diagnostic. The control failed, each offer was capped and these were short trials. No capacity, price or scored improvement.
+
+- H8 and H9 were removed by 18:40:53 and 18:45:44 UTC. Inventory at 18:46:07 UTC matched baseline in nine calls. Totals for 34 settled serving trials are 3,495 HTTP attempts including 1,114 mutation attempts, 3,407 controller calls and 1,026 deleted objects totaling 2,149,250 bytes. $11.07212 marginal envelopes, separate from A1, monitoring and unmeasured charges.
+- H9 took 7.079 seconds to reread 11 objects. At identical latency, 330 rereads take 212 seconds, leaving about 88 seconds of reserve for warmup, drain and verification. At 400 files this falls to 43 seconds. H10 launched at 18:46:13 UTC on 996c9faa / 809f8c0, same 2afbb29d… bundle and hourly $0.734054 model. No credit until settlement. H10 uses explicit polling. The P series tests notification-driven operation separately.
+- W5 dispatch 1,355 was queued for about 380 ms against its unchanged 250 ms limit. Even exact recovery cannot turn that into a benchmark pass. Continue to record the full trial.
