@@ -110,10 +110,25 @@ const business = (row:Version) => canonical([row.type,row.id,row.deleted,row.dat
 // A historical read may predate a sale. A writable replacement must
 // reproduce that sale and its counters, even across prior generations.
 function preserveOrders(active:Version[],selected:Version[]) {
-  const orders=(journal:Version[])=>journal.flatMap(row=>row.rels
-    .filter(link=>link.verb==='reservedBy' && !link.deleted)
-    .map(link=>[row.type,row.id,link.ref,row.data]))
-  check(canonical(orders(active))===canonical(orders(selected)),'reservation_requires_reconciliation')
+  // Compare the ordered streams directly. Repeating raw data for every
+  // addition can turn one bounded journal entry into a >512 MiB string.
+  function* orders(rows:Version[]) {
+    for (const row of rows) {
+      let record:string|undefined
+      for (const link of row.rels) {
+        if (link.verb!=='reservedBy' || link.deleted) continue
+        record??=sha256(canonical([row.type,row.id,row.data]))
+        yield {record,ref:link.ref}
+      }
+    }
+  }
+  const expected=orders(active)
+  for (const claim of orders(selected)) {
+    const item=expected.next()
+    check(!item.done && item.value.record===claim.record && item.value.ref===claim.ref,
+      'reservation_requires_reconciliation')
+  }
+  check(expected.next().done,'reservation_requires_reconciliation')
 }
 
 // Generated actor, session and action fields can be larger than the originals.

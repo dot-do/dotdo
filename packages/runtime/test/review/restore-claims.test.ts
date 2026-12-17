@@ -69,3 +69,31 @@ for (const [reason,reset] of [
   await assert.rejects(current().mutate(order('A'),gen),/order_conflict/)
   assert.deepEqual((await current().mutate(order('B'),gen)).result,{order:'B',print:41})
 })
+
+test('a single large reservation import can be compared and restored without duplicating its data per link',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'dotdo-wide-claims-'))
+  const dev=await start(dir)
+  t.after(async()=>{try {await dev.close()} finally {await rm(dir,{recursive:true,force:true})}})
+  const app=connect(dev.url,dev.token)
+  const current=app.owner(posters,owner)
+  const rels=Array.from({length:1600},(_,i)=>({verb:'reservedBy',ref:'sale-'+i,deleted:0 as const}))
+  const data=JSON.stringify({remaining:1,next:rels.length,note:'x'.repeat(350<<10)})
+  const input={...command('import',data),rels}
+  // This one legal request would exceed V8's string limit when expanded
+  // by the old per-link representation. Never construct that expansion.
+  assert(Buffer.byteLength(JSON.stringify(input))<480<<10)
+  assert(data.length*rels.length>512<<20)
+  const before=await app.sync(posters)
+  await current.mutate(input)
+  const pin=await app.sync(posters)
+  const expected=pin.heads[0]
+  await assert.rejects(app.restore(posters,{owner,expected,commit:before.commit}),
+    /reservation_requires_reconciliation/)
+  const restored=await app.restore(posters,{owner,expected,commit:pin.commit})
+  const gen=restored.heads[0].gen
+  assert.equal(gen,expected.gen+1)
+  assert.equal((await current.get(edition.type,edition.id))?.data,data)
+  assert.deepEqual((await current.history())[0].rels,rels)
+  await assert.rejects(current.mutate(order(rels.at(-1)!.ref),gen),/order_conflict/)
+  assert.deepEqual((await current.mutate(order('new'),gen)).result,{order:'new',print:rels.length})
+})
