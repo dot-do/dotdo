@@ -548,6 +548,9 @@ export async function runTrial(t:Sustained) {
       }
       stage='drain'
       const deadline=now()+fixed.pendingBudgetMs
+      // Give the last offers the same chance at an ordinary publication as
+      // the preceding cuts. A strict drain still has to cover every sink row.
+      if (fixed.format==='pipeline' && interrupted!==null && !failures.length) await pulse(false)
       while (!(await pulse(true))) {
         assert(now()<deadline,'drain timeout')
         await sleep(fixed.intervalMs)

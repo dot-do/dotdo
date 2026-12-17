@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+
+export const horizon = 4380
+export function admission(seconds:number) {
+  assert([120,3600].includes(seconds),'expected two minutes or one hour')
+  const long=seconds===3600
+  const limits={
+    seconds:long?horizon:900,clientRequests:long?8000:600,attemptedMutations:long?4320:180,
+    requestBytes:(long?24:4)<<20,queryReads:long?60000:4000,controllerRequests:720,
+    controllerBytes:64<<20,maxEvidenceBytes:512<<20,rate:1,intervalMs:15000,
+    maxArchiveBytes:64<<20,offerSeconds:seconds,cpuMs:1000,
+  }
+  // Reprice all work after the experiment. This is a conservative admission
+  // estimate at public paid rates before account rounding and allowances.
+  const meters={workerRequests:limits.clientRequests+100,doRequests:long?160000:18000,
+    activeGBSeconds:limits.seconds*3*.128,sqlWrites:long?180000:25000,sqlReads:long?3e6:3e5,
+    r2A:long?45_000:8_000,r2B:long?240_000:40_000,queueOps:5000,transformGB:.1,jsonSinkGB:.1,
+    r2GBMonths:.2,sqlGBMonths:.2}
+  const estimatedUSD=(meters.workerRequests*(.30+.02*limits.cpuMs)+meters.doRequests*.15+
+    meters.activeGBSeconds*12.50+meters.sqlWrites+meters.sqlReads*.001+meters.r2A*4.5+meters.r2B*.36+
+    meters.queueOps*.4)/1e6+meters.transformGB*.04+meters.jsonSinkGB*.03+
+    meters.sqlGBMonths*.2+meters.r2GBMonths*.0185
+  assert(estimatedUSD<1)
+  return {limits,meters,estimatedUSD}
+}
+
+export function guard(limits:ReturnType<typeof admission>['limits'],
+  counts:{requests:number,mutations:number,bytes:number,queryReads:number},expires:number,now=Date.now()) {
+  assert(now<expires && Object.values(counts).every(n=>Number.isSafeInteger(n) && n>=0) &&
+    counts.requests<=limits.clientRequests && counts.mutations<=limits.attemptedMutations &&
+    counts.bytes<=limits.requestBytes && counts.queryReads<=limits.queryReads,'endurance budget')
+}

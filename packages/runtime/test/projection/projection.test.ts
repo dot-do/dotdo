@@ -158,9 +158,10 @@ test('a real worker publishes Parquet and a second isolate pins and reads the sa
   const b = next(source('b'),{rels:[link(dataset)]})
   const published = await mf.dispatchFetch('https://one.local/',{method:'POST',body:JSON.stringify([a,b])})
   assert(published.ok)
+  const pin = await published.json()
   const result = await mf.dispatchFetch('https://two.local/')
   const read = await result.json() as {pins:unknown[],rows:unknown[]}
-  assert.deepEqual(read.pins,[await published.json()])
+  assert.deepEqual(read.pins,[pin])
   assert.equal(read.rows.length,2)
 })
 
