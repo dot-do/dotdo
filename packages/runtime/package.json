@@ -1,0 +1,25 @@
+{
+  "name": "@dotdo/runtime",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts test/*/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "digital-objects": "file:../../../primitives.org.ai/packages/digital-objects",
+    "esbuild": "0.25.12",
+    "hyparquet": "1.35.1",
+    "hyparquet-writer": "0.18.9",
+    "miniflare": "4.20260714.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "@types/node": "22.19.0",
+    "typescript": "5.9.3"
+  }
+}
