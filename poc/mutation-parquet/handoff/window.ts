@@ -22,9 +22,22 @@ const numbers=(o:Record<string,number>|null,keys?:string[])=>{
   assert(pairs.every(([k,n])=>/^[a-zA-Z0-9_]{1,48}$/.test(k) && Number.isFinite(n)))
   return Object.fromEntries(pairs)
 }
+// Store only numeric statistics for named phases. Full intervals remain in
+// the hash-bound raw report. They are diagnostics and cannot change admission.
+function summarizeStalls(s:typeof run.stalls) {
+  assert(s.schema===1 && s.unfinished===0)
+  const phases=['sample','arrival','send','attempt','receipt','record','source','sink','object',
+    'sql','history','capture','retry','publish','query','observe','driver']
+  const fields=['count','totalMs','maxMs']
+  const timer=['ticks','maxGapMs']
+  return {main:numbers(s.main,timer),peer:numbers(s.peer,timer),
+    mixed:numbers(s.correlation.mixed,fields),mainOnly:numbers(s.correlation.mainOnly,fields),
+    complete:s.correlation.complete===true,
+    phases:Object.fromEntries(phases.filter(k=>s.phases[k]).map(k=>[k,numbers(s.phases[k],fields)]))}
+}
 const issues=['owner_restarted','registry_unavailable','registry_restarted']
 assert(sql.issues.every((i:string)=>issues.includes(i)))
-const observation={sql:{complete:sql.complete,issues:sql.issues,owner:numbers(sql.ownerSql),
+const observation={...(run.stalls && {stalls:summarizeStalls(run.stalls)}),sql:{complete:sql.complete,issues:sql.issues,owner:numbers(sql.ownerSql),
   registry:numbers(sql.registrySql),usage:numbers(sql.usage),pendingBefore:sql.pendingBefore,
   pendingAfter:sql.pendingAfter,peakPendingPerWake:sql.peakPendingPerWake},
   meters:numbers(m),client:numbers(run.http),storageBytes:numbers(storage,['archive','do','r2']),

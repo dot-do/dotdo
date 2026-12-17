@@ -22,6 +22,7 @@ const [flag,duration,variant,campaignId]=process.argv.slice(2)
 assert(process.argv.length===6 && flag==='--semantics' && /^(120|3600)$/.test(duration) &&
   ['control','compact'].includes(variant) && /^[a-z0-9-]{1,40}$/.test(campaignId),
   'node preview/window.ts --semantics 120|3600 control|compact campaign-id')
+const measuredObserver=process.env.DOTDO_TRIAL_DIAGNOSTICS==='1'
 const profile=admission(Number(duration))
 const {limits}=profile
 const {rolls}=controllerPlan(limits.offerSeconds)
@@ -43,6 +44,7 @@ const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org
   sustained:sha256(await readFile(join(import.meta.dirname,'../bench/sustained.ts'),'utf8')),
   frontiers:sha256(await readFile(join(import.meta.dirname,'frontiers.ts'),'utf8')),
   cadence:'every-eligible-v1',cadenceSha256:'',
+  ...(measuredObserver && {stallWitness:sha256(await readFile(join(import.meta.dirname,'../bench/stall-witness.ts'),'utf8'))}),
   wire:sha256(await readFile(join(import.meta.dirname,'wire.ts'),'utf8')),
   checker:sha256(await readFile(join(import.meta.dirname,'cadence.ts'),'utf8')),
   runner:sha256(await readFile(import.meta.filename,'utf8')),bundle:''}
@@ -182,7 +184,7 @@ async function execute(ctx:Preview) {
   }
   let next=Date.now()+60000
   const evidencePath=join(dir,'evidence.sqlite')
-  const result=await runTrial({id,campaignId,variant,revision,space,client,archive,evidencePath,format:'pipeline',
+  const result=await runTrial({id,campaignId,variant,revision,space,client,archive,evidencePath,format:'pipeline',diagnostics:measuredObserver,
     projectors:1,readSession:optimized,rate:limits.rate,ramp:[1,2,5,10],intervalMs:limits.intervalMs,seconds:limits.offerSeconds,
     recoveryHours:24,maxOffered:limits.offerSeconds,maxCalls:limits.clientRequests,maxArchiveBytes:limits.maxArchiveBytes,
     maxEvidenceBytes:limits.maxEvidenceBytes,guard({offered,calls,archiveBytes}){

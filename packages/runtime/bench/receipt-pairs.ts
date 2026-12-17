@@ -35,8 +35,9 @@ export function publications(dir:string) {
 }
 
 if(import.meta.main) {
-  const [mode,duration,offered]=process.argv.slice(2)
-  assert(process.argv.length===5 && mode==='--local' && /^(30|120|3600)$/.test(duration) && /^(1|2)$/.test(offered))
+  const [mode,duration,offered,diagnostic]=process.argv.slice(2)
+  const diagnostics=diagnostic==='--diagnostics'
+  assert(process.argv.length===(diagnostics?6:5) && mode==='--local' && /^(30|120|3600)$/.test(duration) && /^(1|2)$/.test(offered))
   const seconds=Number(duration)
   const campaign='receipt-'+Date.now()
   const archiveHandles=Number(process.env.DOTDO_ARCHIVE_HANDLES??0)
@@ -48,11 +49,12 @@ if(import.meta.main) {
   const hash=(file:string)=>sha256(readFileSync(join(here,file),'utf8'))
   const fingerprint=()=>({driver:hash('driver.ts'),sustained:hash('sustained.ts'),runner:hash('window.ts'),
     client:hash('../src/client.ts'),trigger:hash('../src/trigger.ts'),audit:hash('audit-window.ts'),
-    archive:hash('../src/archive-inventory.ts'),local:hash('../src/local.ts'),pair:hash('receipt-pairs.ts')})
+    archive:hash('../src/archive-inventory.ts'),local:hash('../src/local.ts'),pair:hash('receipt-pairs.ts'),
+    witness:hash('stall-witness.ts'),service:hash('../src/archive.ts')})
   const frozen={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),worker:sha256(source),...fingerprint()}
   const runs:unknown[]=[]
   const pairs=seconds===30 ? 3 : 1
-  const plan={campaign,seconds,rate:Number(offered),intervalMs:1000,pairs,frozen,archiveHandles,node:process.version,scored:false,
+  const plan={campaign,seconds,diagnostics,rate:Number(offered),intervalMs:1000,pairs,frozen,archiveHandles,node:process.version,scored:false,
     description:'Local workerd, one owner and projector, alternating isolated roots. Full publication, retries and strict replay. Unpriced.'}
   const save=(flag:string)=>writeFileSync(filename,JSON.stringify({plan,runs},null,2)+'\n',{flag,mode:0o600,flush:true})
   save('wx')
@@ -60,6 +62,7 @@ if(import.meta.main) {
   let workload:string|undefined
   for (let i=0;i<pairs;i++) for(const candidate of i%2?[true,false]:[false,true]) {
     const options=candidate?['--receipt','--journal','--shards','1','--session','--overlap']:[]
+    if(diagnostics) options.push('--diagnostics')
     const current=fingerprint()
     for(const k of Object.keys(current) as (keyof typeof current)[]) assert.equal(current[k],frozen[k],'measurement code changed')
     const child=spawnSync(process.execPath,['window.ts','--campaign',campaign,'--seconds',duration,
@@ -76,6 +79,10 @@ if(import.meta.main) {
     }
     const result=JSON.parse(readFileSync(join(dir,'result.json'),'utf8'))
     assert.equal(result.campaignId,campaign)
+    if(diagnostics) {
+      assert.equal(result.revision.stallWitness,frozen.witness)
+      assert(result.stalls && !result.scored)
+    }
     assert.equal(audit.bundleSha256,frozen.worker)
     assert.equal(audit.driverSha256,frozen.driver)
     assert.equal(audit.sustainedSha256,frozen.sustained)

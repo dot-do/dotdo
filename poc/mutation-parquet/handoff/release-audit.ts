@@ -43,6 +43,8 @@ function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
   assert.equal(proof.driverSha256,result.revision.driver)
   assert.equal(proof.sustainedSha256,result.revision.sustained)
   assert.equal(proof.runnerSha256,result.revision.runner)
+  assert.equal(proof.stallWitnessSha256,result.revision.stallWitness)
+  assert.equal(proof.maxDispatchQueueMs,result.maxDispatchQueueMs)
   assert.equal(proof.evidenceSha256,result.sha256)
   assert.equal(proof.evidenceBytes,result.evidenceBytes)
   assert.equal(proof.offered,result.offered)

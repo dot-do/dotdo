@@ -40,6 +40,7 @@ const pinned:Record<string,string>={
   driver:'bench/driver.ts',sustained:'bench/sustained.ts',runner:'bench/window.ts',pair:'bench/receipt-pairs.ts',
   audit:'bench/audit-window.ts',archive:'src/archive-inventory.ts',local:'src/local.ts',
   client:'src/client.ts',trigger:'src/trigger.ts',
+  witness:'bench/stall-witness.ts',service:'src/archive.ts',
 }
 const refs=({dotdo,primitives}:Refs)=>({dotdo,primitives})
 
@@ -87,7 +88,9 @@ function provenance(revision:Frozen,frozen?:Frozen) {
   const harness={...refs(revision),sourceFiles:child.count,sourceSha256:child.sha256,childHashMismatches}
   if(!frozen) return {harness}
   const plan=isDeepStrictEqual(refs(revision),refs(frozen))?child:manifest(frozen,true)
-  const keys=Object.keys(pinned)
+  const keys=Object.keys(pinned).filter(k=>!['witness','service'].includes(k) ||
+    !!plan.files[pinned.witness])
+  if(revision.stallWitness) check(revision.stallWitness===frozen.witness,'witness')
   check(!mismatches(plan,frozen,keys).length,'frozen_sources')
   check(frozen.worker===revision.bundle && frozen.driver===revision.driver &&
     frozen.sustained===revision.sustained,'frozen_build')
@@ -200,6 +203,10 @@ async function audit(label:string,dir:string,pair?:string) {
   check(!!receipt===r.campaignId.startsWith('receipt-'),'expected_pair')
   if(receipt) {
     const {plan,runs}=receipt.data
+    check(!!plan.diagnostics===!!r.stalls && !!plan.diagnostics===!!r.revision.stallWitness,'diagnostic_mode')
+    if(plan.diagnostics) {
+      check(r.stalls?.schema===1 && r.stalls.unfinished===0 && hex.test(r.revision.stallWitness),'diagnostic_revision')
+    }
     const matches=runs.filter((x:{id:string})=>x.id===r.id)
     check(plan.campaign===r.campaignId && plan.rate===r.rate && plan.seconds===r.seconds &&
       plan.intervalMs===w.intervalMs && !!plan.frozen && matches.length===1 && matches[0].dbSha256===r.sha256 &&

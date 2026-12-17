@@ -745,10 +745,29 @@ async function verify(db:DatabaseSync,r:Report,source:string,dir:string) {
   check(typeof revision==='object' && ['dotdo','primitives'].every(k=>/^[a-f0-9]{40}$/.test(revision[k])) &&
     ['bundle','sustained','driver'].every(k=>hex.test(revision[k])),'revision')
   workload(r)
+  check((revision.stallWitness!==undefined)===(r.stalls!==undefined) &&
+    (r.maxDispatchQueueMs!==undefined)===(r.stalls!==undefined),'diagnostic_revision')
+  if(r.stalls) {
+    const {schema,unfinished,phases:p}=r.stalls
+    check(hex.test(revision.stallWitness) && schema===1 && unfinished===0 &&
+      p.sample?.count===r.meters.clockSamples,'diagnostic_witness')
+    if(r.exact) {
+      check(p.arrival?.count===r.offered && p.send?.count===r.offered &&
+        p.receipt?.count===r.accepted && (p.retry?.count??0)===r.meters.retries &&
+        p.attempt?.count===r.meters.attempts && p.query?.count===r.cuts &&
+        p.history?.count===r.cuts && p.capture?.count===r.cuts,'diagnostic_counts')
+      const d=db.prepare('SELECT count(*) n, max(at-submitted) queue, min(at-sent) pre, min(received-at) post '+
+        'FROM arrivals JOIN dispatch USING(idx)').get()!
+      check(d.n===r.accepted && typeof d.pre==='number' && d.pre>=0 && typeof d.post==='number' && d.post>=0 &&
+        typeof d.queue==='number' && d.queue===r.maxDispatchQueueMs &&
+        (d.queue<=fixed.maxSchedulingLagMs || r.failures.some(f=>f.stage==='offer')),'dispatch_timing')
+    }
+  }
   const hosted=fixed.format==='pipeline'
   const cadenceSha256=hosted?hostedCadence(r):undefined
   const common={...(hosted && {http:hostedCounters(r),runnerSha256:revision.runner}),
     ...(cadenceSha256 && {cadenceSha256}),
+    ...(r.stalls && {stallWitnessSha256:revision.stallWitness,maxDispatchQueueMs:r.maxDispatchQueueMs}),
     evidenceSha256:sha256,resultSha256:source,evidenceBytes,workloadHash:r.workloadHash,
     bundleSha256:revision.bundle,driverSha256:revision.driver,sustainedSha256:revision.sustained,
     owners:fixed.owners,projectors:fixed.projectors,offeredRate:rate,seconds:r.seconds,planned:r.planned,

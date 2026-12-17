@@ -4,6 +4,7 @@ import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { gunzipSync } from 'node:zlib'
+import { startStallWitness, type StallPhase, type StallWitness } from './stall-witness.ts'
 import { PublicationTrigger } from '../src/trigger.ts'
 import { Miniflare } from 'miniflare'
 import type { Head, Version } from 'digital-objects/durable-contract'
@@ -16,6 +17,7 @@ import { checkReceipt, command, digest, evidence, expected, keys, notices, probe
 type Publication = {compact:boolean,reverse:boolean,repair:boolean,failBeforeHead?:boolean}
 export interface Sustained extends Omit<Trial,'archive'|'sync'|'maxOffered'> {
   campaignId:string
+  diagnostics?:boolean
   receipt?:boolean
   coalesceMs?:number
   journal?:boolean
@@ -199,10 +201,35 @@ export async function runTrial(t:Sustained) {
   const ids=keys(space,fixed.slots)
   const requests=probes(ids[0])
   const db=openEvidence(t.evidencePath,fixed.maxEvidenceBytes)
+  let witness:StallWitness|undefined
   try {
     const mono=performance.now(), wall=Date.now()
     const now=()=>wall+(performance.now()-mono)
     const cpu=process.cpuUsage()
+    // Optional observer experiment. Neither the grant nor the clock pauses
+    // while the heartbeat runs. Never hold SQLite open across an await.
+    if(t.diagnostics) {
+      witness=await startStallWitness()
+      db.exec('CREATE TABLE dispatch (idx INTEGER PRIMARY KEY, at REAL NOT NULL)')
+    }
+    const dispatchLog=witness && db.prepare('INSERT INTO dispatch VALUES(?,?)')
+    let maxDispatchQueueMs=0
+    const span=<T>(phase:StallPhase,f:()=>T)=>witness?witness.span(phase,f):f()
+    function adjacent<T>(fn:()=>T):T {
+      if(!witness) return fn()
+      return span('sql',()=>{
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          const result=fn()
+          assert(!(result instanceof Promise),'async_evidence_transaction')
+          db.exec('COMMIT')
+          return result
+        } catch(error) {
+          if(db.isTransaction) db.exec('ROLLBACK')
+          throw error
+        }
+      })
+    }
     const delays=monitorEventLoopDelay({resolution:10})
     delays.enable()
     let trigger:PublicationTrigger|undefined
@@ -212,7 +239,7 @@ export async function runTrial(t:Sustained) {
       clockSamples:0,maxEpochDriftMs:0,maxClockDriftMs:0,maxSchedulingLagMs:0,maxQueuedMs:0,maxInFlight:0,maxOutstanding:0,
       maxPending:0,maxReverseTail:0,lastReverseTail:0,peakRssBytes:0,maxClockSkewLowerBoundMs:0}
     const log=db.prepare('INSERT INTO events VALUES(?,?,?)')
-    const record=(kind:string,value:unknown)=>log.run(now(),kind,JSON.stringify(value))
+    const record=(kind:string,value:unknown)=>span('record',()=>log.run(now(),kind,JSON.stringify(value)))
     const failures:{stage:string,message:string,at:number}[]=[]
     const fail=(stage:string,error:unknown)=>{
       failures.push({stage,message:reason(error),at:now()})
@@ -237,7 +264,7 @@ export async function runTrial(t:Sustained) {
       const offset=utc-at
       meters.maxEpochDriftMs=Math.max(meters.maxEpochDriftMs,Math.abs(offset))
       meters.maxClockDriftMs=Math.max(meters.maxClockDriftMs,Math.abs(offset-lastOffset))
-      stamp.run(at,utc)
+      span('sample',()=>stamp.run(at,utc))
       meters.clockSamples++
       lastOffset=offset
       return {at,utc}
@@ -309,20 +336,33 @@ export async function runTrial(t:Sustained) {
       const attempt=()=>{
         guard()
         meters.attempts++
-        rememberAttempt.run(idx)
-        return api.mutate(cmd)
+        span('attempt',()=>rememberAttempt.run(idx))
       }
-      const {at:sent,utc:sentUTC}=sample()
-      meters.maxQueuedMs=Math.max(meters.maxQueuedMs,sent-submitted)
-      rememberSend.run(sent,sentUTC,idx)
-      const receipt=await attempt()
-      const end=sample()
-      rememberReceipt.run(end.at,end.utc,JSON.stringify(receipt),idx)
+      adjacent(()=>{
+        const {at:sent,utc:sentUTC}=sample()
+        meters.maxQueuedMs=Math.max(meters.maxQueuedMs,sent-submitted)
+        span('send',()=>rememberSend.run(sent,sentUTC,idx))
+        attempt()
+      })
+      const dispatch=now()
+      if(witness) maxDispatchQueueMs=Math.max(maxDispatchQueueMs,dispatch-submitted)
+      const receipt=await api.mutate(cmd)
+      // Capture the reply time before any evidence I/O.
+      const received=now(),utc=Date.now()
+      adjacent(()=>{
+        const end=sample(received,utc)
+        dispatchLog?.run(idx,dispatch)
+        span('receipt',()=>rememberReceipt.run(end.at,end.utc,JSON.stringify(receipt),idx))
+      })
       accepted++
       trigger?.observe()
       if (idx%fixed.retryEvery===0) {
         meters.retries++
-        assert.deepEqual(await attempt(),receipt,'retry changed receipt')
+        const end=witness?.begin('retry')
+        try {
+          attempt()
+          assert.deepEqual(await api.mutate(cmd),receipt,'retry changed receipt')
+        } finally {end?.()}
       }
     }
 
@@ -397,7 +437,7 @@ export async function runTrial(t:Sustained) {
             for (const {verb,ref,deleted} of row.rels) {
               edges.set(JSON.stringify([id,verb,ref]),{...after,id,type,verb,ref,deleted})
             }
-            assert.equal(sourceRow.run(end.owner,Number(row.seq),row.digest,idx,row.ts,observed,observedUTC).changes,1,
+            assert.equal(span('source',()=>sourceRow.run(end.owner,Number(row.seq),row.digest,idx,row.ts,observed,observedUTC)).changes,1,
               'repeated or conflicting source evidence')
             audited++
           }
@@ -431,7 +471,7 @@ export async function runTrial(t:Sustained) {
           const route=heads.get(row.owner)
           const seq=Number(row.seq)
           assert(route && sameRoute(route,row) && seq>0 && seq<=offered && String(seq)===row.seq,'unexpected sink source')
-          if (!sinkRow.run(row.owner,seq,row.digest,raw,at,utc).changes) {
+          if (!span('sink',()=>sinkRow.run(row.owner,seq,row.digest,raw,at,utc)).changes) {
             const duplicate=db.prepare('SELECT raw FROM journal WHERE owner=? AND seq=?').get(row.owner,seq)
             assert.equal(duplicate?.raw,raw,'conflicting sink replay')
             meters.duplicates++
@@ -453,10 +493,19 @@ export async function runTrial(t:Sustained) {
             record('segment',{key,notice,received,receivedUTC,recheck})
           }
         } else if (!prior) {
-          for (const {row,raw} of decode(key,bytes,fixed)) accept(row,raw,seen,seenUTC)
+          const group:{row:Version,raw:string}[]=[]
+          const flush=()=>{
+            adjacent(()=>{for(const {row,raw} of group) accept(row,raw,seen,seenUTC)})
+            group.length=0
+          }
+          for(const item of decode(key,bytes,fixed)) {
+            group.push(item)
+            if(group.length===64) flush()
+          }
+          if(group.length) flush()
         }
         if (prior) continue
-        newFile.run(key,hash,bytes.byteLength,seen,seenUTC)
+        span('object',()=>newFile.run(key,hash,bytes.byteLength,seen,seenUTC))
         stored.set(key,hash)
       }
       assert.equal(old,count,'sink lost a previously observed object')
@@ -469,9 +518,11 @@ export async function runTrial(t:Sustained) {
       const compact=final || repairing || inject || (cuts+1)%fixed.compactEvery===0
       const reverse=compact || (cuts+1)%fixed.deferredReverseEvery!==0
       let target:Pin
+      const publishedEnd=witness?.begin('publish')
       try {
         target=await callsync({compact,reverse,repair:fixed.format==='local' || repairing || final,failBeforeHead:inject},final?'drain':'poll')
       } catch (e) {
+        publishedEnd?.()
         if (reason(e).includes('missing sink intervals')) {
           meters.waits++
           record('sink-lag',{began,final})
@@ -486,6 +537,7 @@ export async function runTrial(t:Sustained) {
         record('interruption',{began,previous:pin.commit,offered,accepted})
         return false
       }
+      publishedEnd?.()
       assert(!inject,'fault injection disabled')
       const published=now()
       const outstanding=offered-target.heads.reduce((n,h)=>n+Number(h.seq),0)
@@ -494,11 +546,13 @@ export async function runTrial(t:Sustained) {
       const progress=(published-start)/(seconds*1000)
       const q=progress>=.1 && progress<.35 ? quarters[0] : progress>=.65 && progress<.9 ? quarters[1] : null
       if (q && !final) { q.samples++; q.sum+=outstanding }
-      const reads=await readCut(target)
+      const finishRead=witness?.begin('query')
+      const reads=await readCut(target).finally(()=>finishRead?.())
       const {received:observed,utc:observedUTC}=reads.reduce((a,b)=>a.received>b.received?a:b)
       const verifyStart=now()
       const proof=reads.map(r=>evidence(r.a.rows))
-      await history(target,observed,observedUTC)
+      const finishHistory=witness?.begin('history')
+      await history(target,observed,observedUTC).finally(()=>finishHistory?.())
       assert.deepEqual(proof,truth(),'timed answer mismatch')
       const delta=audited-queryable
       queryable=audited
@@ -508,7 +562,8 @@ export async function runTrial(t:Sustained) {
       cuts++
       meters.lastReverseTail=Math.max(...reads.map(r=>r.a.stats.pendingFiles))
       if (repairing && !final && delta>0 && accepted>beforeInterruption) recovered=observed
-      await capture(false)
+      const finishCapture=witness?.begin('capture')
+      await capture(false).finally(()=>finishCapture?.())
       let confirmation:{at:number,heads:Head[]}|undefined
       if (t.journal && (joint || final)) {
         const checked=await states()
@@ -579,9 +634,11 @@ export async function runTrial(t:Sustained) {
           assert(active.size<fixed.maxInflight,'generator in-flight limit')
           const submitted=now()
           meters.maxSchedulingLagMs=Math.max(meters.maxSchedulingLagMs,submitted-due)
-          observe()
-          offered++
-          rememberArrival.run(i,due,submitted)
+          adjacent(()=>{
+            observe()
+            offered++
+            span('arrival',()=>rememberArrival.run(i,due,submitted))
+          })
           const id=ids[i%ids.length]
           const task=(tail.get(id)??Promise.resolve()).then(()=>submit(i,submitted)).catch(e=>{
             fail('mutation',e)
@@ -671,6 +728,7 @@ export async function runTrial(t:Sustained) {
     const p99Ms=timings.commitToQuery.p99
     const oldestPendingMs=timings.pending.max
     const recoveredUnderLoad=!!(interrupted && recovered && recovered<offerEnd)
+    if(witness && maxDispatchQueueMs>fixed.maxSchedulingLagMs) fail('offer','dispatch missed queue budget')
     const generatorLimited=meters.maxSchedulingLagMs>fixed.maxSchedulingLagMs ||
       meters.maxQueuedMs>fixed.maxSchedulingLagMs || failures.some(f=>f.stage==='offer')
     observe()
@@ -684,6 +742,9 @@ export async function runTrial(t:Sustained) {
     if (oldestPendingMs!==null && oldestPendingMs>fixed.pendingBudgetMs) fail('freshness','oldest pending exceeded')
     const observerLimited=meters.observerMisses>Math.max(1,.01*(cuts+meters.missedTicks))
     if (observerLimited) fail('observer','verifier caused more than 1% of polls to be missed')
+    const stalls=await witness?.close()
+    witness=undefined // terminal result itself is outside the measured spans
+    if(stalls) assert.equal(stalls.unfinished,0,'incomplete stall evidence')
     const activeMs=now()-wall
     const windowSeconds=seconds+fixed.reserveSeconds
     if (fixed.reserveSeconds && activeMs>windowSeconds*1000) fail('window','verification exceeded reserved time')
@@ -711,13 +772,13 @@ export async function runTrial(t:Sustained) {
       observedVerifiedPerSecond:exact ? 1000*verified/elapsedMs : 0,
       warmupMs:start-wall,fillMs:fill,offerMs:offerEnd-start,drainMs:drained && drained-offerEnd,
       verificationMs:drained && wall+activeMs-drained,activeMs,elapsedMs,cuts,interrupted,recovered,recoveredUnderLoad,
-      replay:replayProof,observerProcessCpuMicros:process.cpuUsage(cpu),eventLoopP99Ms:delays.percentile(99)/1e6,
+      ...(stalls && {stalls,maxDispatchQueueMs}),replay:replayProof,observerProcessCpuMicros:process.cpuUsage(cpu),eventLoopP99Ms:delays.percentile(99)/1e6,
       evidencePath:t.evidencePath,failures,scored:false,
     }
     record('result',result)
     db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
     return {...result,evidenceBytes:statSync(t.evidencePath).size}
-  } finally { db.close() }
+  } finally { try { db.close() } finally { await witness?.close() } }
 }
 
 export type Result=Awaited<ReturnType<typeof runTrial>>

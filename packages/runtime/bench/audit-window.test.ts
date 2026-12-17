@@ -42,7 +42,7 @@ test('independent window audit rebuilds real cuts and rejects altered receipts, 
     // Run the public local harness, including its real projector and SQLite.
     // Only copies of this test's new settled evidence are changed below.
     const {stdout}=await promisify(execFile)(process.execPath,[join(import.meta.dirname,'window.ts'),
-      '--rate','5','--seconds','6','--interval','500','--session','--campaign','offline-audit-test'],
+      '--rate','5','--seconds','6','--interval','500','--session','--diagnostics','--campaign','offline-audit-test'],
       {timeout:36000})
     const dir=stdout.split(' {')[0].trim()
     assert.equal(dirname(dir),tmpdir())
@@ -50,6 +50,8 @@ test('independent window audit rebuilds real cuts and rejects altered receipts, 
     t.after(()=>rm(dir,{recursive:true,force:true}))
     const result=await auditWindow(dir)
     assert('replay' in result && result.exact && result.verified===30,JSON.stringify(result))
+    assert.match(result.stallWitnessSha256!,/^[a-f0-9]{64}$/)
+    assert(result.maxDispatchQueueMs!>=0)
     assert.equal(result.replay.queries,6)
     assert.equal(result.attempts,33)
     assert.equal(result.sessionCuts,result.cuts)
@@ -77,6 +79,8 @@ test('independent window audit rebuilds real cuts and rejects altered receipts, 
       return auditWindow(scratch)
     }
     for(const [sql,problem] of [
+      ['DELETE FROM dispatch WHERE idx=1','dispatch_timing'],
+      ['UPDATE dispatch SET at=0 WHERE idx=1','dispatch_timing'],
       ["UPDATE arrivals SET receipt=json_set(receipt,'$.inputHash','bad') WHERE idx=1",'receipt'],
       ["UPDATE journal SET raw=json_set(raw,'$.content','bad') WHERE idx=1",'version_or_chain'],
       ['UPDATE journal SET queryMs=queryMs-100 WHERE idx=1','latencies'],
@@ -93,6 +97,8 @@ test('independent window audit rebuilds real cuts and rejects altered receipts, 
       else assert.equal(verdict.problem,problem)
     }
     const original=JSON.parse(await readFile(join(dir,'result.json'),'utf8'))
+    const partial=await copy('',{stalls:{...original.stalls,unfinished:1}})
+    assert(partial.status==='invalid' && partial.problem==='diagnostic_witness')
     const bad=await copy('',{replay:{...original.replay,pin:{...original.replay.pin,commit:'f'.repeat(64)}}})
     assert(bad.status==='invalid' && bad.problem==='replay_commit')
     await writeFile(path,'damaged')

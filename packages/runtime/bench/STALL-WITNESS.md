@@ -1,15 +1,29 @@
-# Driver stall witness
+# Measuring generator pauses
 
-This optional Node benchmark diagnostic compares the offer loop with an independent timer in a local worker thread. It makes no network calls and receives no application inputs. Importing the module starts nothing.
+W5 and H10 lost admission even though every position replayed. Existing evidence puts some stalls inside publication calls, and others outside any known network operation. To distinguish a blocked main loop from a simultaneous loss of timer progress, run a fresh pair with identical diagnostics in both arms. The change also groups adjacent benchmark evidence writes, so attributing a difference between campaigns to the timer alone is invalid.
 
-Use `await startStallWitness()` inside the timed trial, before warmup. Use `span('sample', fn)` for synchronous work. For an awaited operation, call `begin('history')` before the operation and invoke the returned function in `finally`. Await `close()` before measuring active time, and again in cleanup if necessary. Closing is idempotent. A complete report has `unfinished === 0`. Bind the module hash to the trial revision, keep the report with the measured result and enable it equally for both arms. Keep the original v3 sample count, order, clocks, receipts, deadlines, retry policy and budget checks unchanged.
+## Local commands
 
-Both loops sample every 50 ms and once at shutdown. A gap is an elapsed interval of at least 100 ms between successive samples. Each summary records its largest gap and counts all qualifying intervals. UTC stamps locate them on the run timeline. Elapsed milliseconds come from the common performance clock. Neither clock is adjusted to explain a missed deadline.
+Run inside `packages/runtime` with Node 22.23.3 and built sibling packages.
 
-- `correlation.mixed` counts overlapping pairs where both loops missed a scheduled beat at the same time. The interval includes the common nominal 50 ms before both deadlines elapsed. One long gap may contribute multiple pairs.
-- `correlation.mainOnly` counts main loop gaps inside full peer coverage with no such overlap. The witness retains the first 4,096 qualifying gaps per loop for correlation. On overflow it sets `complete` to false, reports only observed overlaps and omits negative findings.
-- Each gap or phase aggregate includes count, total duration, maximum and the eight longest intervals. Phase names are fixed. Values, errors, paths, keys and thread identifiers are excluded. Nested phases overlap, so their totals cannot be added to recover elapsed time.
+```sh
+node --test bench/stall-witness.test.ts bench/audit-window.test.ts
+DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 30 2 --diagnostics
+DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 3600 2 --diagnostics
+node bench/audit-window.ts "$CLOSED_WINDOW_DIR"
+```
 
-A gap on both loops cannot establish a machine-wide cause. A main-only gap overlapping a SQL call narrows the investigation, but the thread could itself have been paused in that call. Neither observation excuses a late arrival, queue breach or missed cut.
+Each arm has a private root and the original six pinned query checks. Keep the hour contingent on the screen. Use the same one-second watchdog and the periodic managed sweep in the receipt arm. See [hosted admission](../preview/ENDURANCE.md) for the separate explicitly polled protocol. A short run and an hour have different sample counts, interruption weight and drain reserves.
 
-Run `node --test --test-concurrency=1 bench/stall-witness.test.ts` from `packages/runtime`. A separate local Node 22.23.3 check using the same 500 ms blocking wait recorded a 502.8 ms main gap and a 51.2 ms maximum peer gap, with one main-only gap and no mixed gap. The deterministic shared-gap test feeds synthetic timestamps into the correlator. These checks validate instrumentation only. Earlier windows cannot be retrospectively diagnosed from this trace.
+## Interpreting the timers
+
+Use `span('sample', fn)` for synchronous operations. For asynchronous work, call `begin('history')` before the operation and invoke its returned function in `finally`. Close is idempotent. The peer receives no application inputs and performs no network I/O. Each timer also samples at shutdown. One long gap can contribute multiple overlap pairs.
+
+A separate Node 22.23.3 check with a 500 ms blocking wait recorded a 502.8 ms main gap and a 51.2 ms maximum peer gap, with one main-only gap and no mixed gap. The shared-gap test feeds synthetic timestamps into the correlator. Earlier trials lack these observations.
+
+## What the report measures
+
+- A 50 ms main-loop timer and an independent Node thread with the same monotonic origin measure gaps of at least 100 ms. Each retains up to 4,096 gaps for correlation. The report keeps the eight longest intervals per category. A shared interval longer than 50 ms counts as overlap. With incomplete traces, no gap receives a main-only classification. Even complete overlap cannot identify an OS, CPU, disk, suspension or network cause.
+- The witness wraps synchronous SQLite work separately from publication, query, owner history, retry and archive capture spans. These spans can overlap. Their sum need not equal elapsed time. The peer starts and stops inside active time. A failed peer or unfinished span disqualifies the evidence.
+- Only the observer's local SQLite log groups adjacent operations. It keeps WAL and the same synchronous setting. No transaction spans asynchronous work. The application owner, receipt, outbox and result checks are unchanged. The dispatch timestamp immediately following the evidence transaction is retained with the reply. Independent verification requires one such timestamp per first attempt, between the recorded send and receipt. Both the old queue delay and the new delay through dispatch must fit 250 ms. Exceeding the limit rejects the result even if every row replays.
+- Keep the private evidence database, inbox and result bound by their original hashes. The sanitized report includes aggregate phase counts and timer maxima. No adjustment to clock limits, failure timestamps, publication deadlines, recovery or prices follows from a timing diagnosis.
