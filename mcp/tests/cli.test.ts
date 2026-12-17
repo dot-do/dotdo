@@ -63,8 +63,10 @@ describe('MCP stdio', () => {
   async function exchange(...messages: unknown[]) {
     const input = Readable.from(messages.map(m => (typeof m === 'string' ? m : JSON.stringify(m)) + '\n'))
     const output = new PassThrough()
+    let stdout = ''
+    output.setEncoding('utf8').on('data', chunk => { stdout += chunk })
     await runStdioServer(server, false, input, output)
-    return output.read().toString().trim().split('\n').map((line: string) => JSON.parse(line))
+    return stdout.trim().split('\n').map(line => JSON.parse(line))
   }
 
   it('uses the configured server and drains pending calls when stdin closes', async () => {

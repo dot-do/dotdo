@@ -1,5 +1,6 @@
 // Workers and Node projects own their runtime settings. The v4 packages use pnpm test:v4.
 import { defineConfig } from 'vitest/config'
+import { workspaceAliases } from './vitest.aliases'
 
 export default defineConfig({
   test: {
@@ -30,7 +31,7 @@ export default defineConfig({
       './observability/vitest.config.ts',
       './app/vitest.node.config.ts',
       { test: { name: 'db-cli', include: ['db/tests/cli.test.ts'] } },
-      { test: { name: 'mcp-cli', include: ['mcp/tests/cli.test.ts'] } },
+      { resolve: { alias: workspaceAliases }, test: { name: 'mcp-cli', include: ['mcp/tests/cli.test.ts'] } },
     ],
 
     // CRITICAL: Limit concurrency to prevent resource exhaustion

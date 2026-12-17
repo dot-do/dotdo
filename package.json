@@ -18,6 +18,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.0",
     "@cloudflare/workers-types": "^4.20250115.0",
+    "@dotdo/utils": "link:utils",
     "@types/js-yaml": "4.0.9",
     "@types/node": "25.0.9",
     "@vitest/runner": "3.2.6",

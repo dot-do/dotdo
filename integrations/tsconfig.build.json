@@ -3,12 +3,11 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./",
-    "baseUrl": ".",
-    "paths": {},
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true
   },
+  "references": [{ "path": "../utils/tsconfig.build.json" }],
   "include": ["./**/*.ts"],
   "exclude": ["node_modules", "dist", "**/*.test.ts", "tests/**", "vitest.config.ts"]
 }
