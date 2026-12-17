@@ -96,6 +96,10 @@ async function prepare(env:Env, space:Space, id:string, expected:Head, commit:st
   const selected=await readArchive(env,space,replay,source)
   preserveOrders(rows,selected)
   replacementBudget(selected,id,expected)
+  // A legacy owner may have repaired an invalid intermediate version
+  // before this cut. Replay imports every version, so check the full prefix
+  // before a durable intent can block writes or fence a healthy source.
+  await stub.assertClaimReplay(route,selected)
   await logical(env,space,commit,expected.owner)
   return control.beginRecovery(space,{id,commit,expected,source,archive,replay})
 }
