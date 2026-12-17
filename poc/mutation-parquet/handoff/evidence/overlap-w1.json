@@ -1,0 +1,63 @@
+{
+  "label": "w1",
+  "id": "checkpoint-1-1-2-3600-1797523394576",
+  "windowSha256": "5d5c97c982b9a4c231c9a5c9b9f7fe9a260dad4336bb081fae684f7beb5595c1",
+  "resultSha256": "a4af3258c23af09b7d886224a39d178f1c471c94bd61f1dc242d4c424c6e904d",
+  "evidenceSha256": "6b1c6ea38a1ed654bc933b5ce719c1f722612d52dea58e576adb504c4e80327f",
+  "scope": "Committed host sources and lockfile only. Installed artifacts and uncommitted edits unknown.",
+  "workerSha256": "352ef7394dd54af5302fd284391b5ff206c90c4e90befd3b611f9d34a007cb21",
+  "sources": {
+    "harness": {
+      "dotdo": "dd55c9752e4a0dcede4022397584ae67ff2cff3d",
+      "primitives": "7f00e13993a38456aed59d3f783e0f8496204818",
+      "sourceFiles": 22,
+      "sourceSha256": "d9909be51c1bc8eb2486420abf28fefcb42da076844c263231174a227a00664e",
+      "childHashMismatches": [
+        "driver",
+        "sustained"
+      ]
+    }
+  },
+  "independentPass": false,
+  "scored": false,
+  "measurement": {
+    "clock": "v2-extrapolated",
+    "commitToQuery": {
+      "n": 7200,
+      "p50": 1068.55908203125,
+      "p95": 1785.343994140625,
+      "p99": 4662.8271484375,
+      "max": 12231.673828125
+    },
+    "dispatchToQuery": {
+      "n": 7200,
+      "p50": 1073.00390625,
+      "p95": 1824.37451171875,
+      "p99": 4672.64013671875,
+      "max": 12240.728515625
+    },
+    "pending": {
+      "n": 7200,
+      "p50": 1070.965576171875,
+      "p95": 1799.564697265625,
+      "p99": 4662.8271484375,
+      "max": 12231.673828125
+    },
+    "contiguousSinkAndQueryMs": {
+      "n": 7200,
+      "p50": 1070.965576171875,
+      "p95": 1799.564697265625,
+      "p99": 4662.8271484375,
+      "max": 12231.673828125
+    },
+    "dispatchedAfterFault": 3597,
+    "acknowledgedReadAndSeenBeforeEnd": 3595,
+    "reportedRecoveryMs": 1039.7587890625,
+    "requiresManagedConfirmation": false,
+    "overlap": {
+      "seq": 3604,
+      "cut": 1722,
+      "recoveryMs": 1049.45751953125
+    }
+  }
+}

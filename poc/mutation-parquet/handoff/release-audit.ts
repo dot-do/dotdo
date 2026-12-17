@@ -23,6 +23,48 @@ const totals={clientRequests:0,mutationAttempts:0,controllerRequests:0,objectDel
 const counts:Record<string,{passed:number,rejected:number}>={}
 let micro=0
 const settled=[]
+const observed=new Set<string>()
+const hosted=new Map<string,ReturnType<typeof load>>()
+for(const name of names.filter(s=>s.startsWith('window-'))) {
+  const window=load(name)
+  if(window.transport!=='pipeline')continue
+  assert(!hosted.has(window.id),'repeated hosted window')
+  hosted.set(window.id,window)
+}
+function checkWindow(p:ReturnType<typeof load>,result:ReturnType<typeof load>) {
+  const window=hosted.get(result.id)
+  assert(window && !observed.has(result.id),'missing or repeated independent evidence')
+  observed.add(result.id)
+  const proof=window.independent
+  assert.equal(window.campaignId,p.campaignId)
+  assert.equal(window.variant,result.variant)
+  assert.equal(proof.workloadHash,result.workloadHash)
+  assert.equal(proof.bundleSha256,result.revision.bundle)
+  assert.equal(proof.driverSha256,result.revision.driver)
+  assert.equal(proof.sustainedSha256,result.revision.sustained)
+  assert.equal(proof.runnerSha256,result.revision.runner)
+  assert.equal(proof.evidenceSha256,result.sha256)
+  assert.equal(proof.evidenceBytes,result.evidenceBytes)
+  assert.equal(proof.offered,result.offered)
+  assert.equal(proof.accepted,result.accepted)
+  assert.equal(proof.verified,result.verified)
+  assert.equal(proof.exact,result.exact)
+  assert.equal(proof.pass,result.pass)
+  const events=p.events.filter((e:{stage:string})=>e.stage==='owner frontiers')
+  assert(events.length<=1)
+  const audit=events[0]?.details
+  if(!audit) {
+    // H1 and H3 predate the independent managed watermark witness.
+    assert(!proof.pass,'no hosted admission without an independent owner witness')
+    return false
+  }
+  assert(audit.schema===1 && !audit.scored && hex(audit.frontiersSha256) &&
+    audit.resultSha256===proof.resultSha256 && audit.evidenceSha256===proof.evidenceSha256 &&
+    audit.requests===p.stats.requests && audit.bytes===p.stats.bytes && audit.benchmarkPass===proof.pass)
+  const pass=!!(proof.pass && audit.pass && !audit.failedSamples && audit.samples>0)
+  if(p.events.at(-1).stage==='verified teardown')assert.equal(p.events.at(-1).details.passed,pass)
+  return pass
+}
 for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   const id=/^pilot-(\d{13})\.json$/.exec(file)![1]
   const p=load(file),i=p.inventory
@@ -39,7 +81,8 @@ for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   const scenario=p.scenario??'acceptance'
   const screen=p.events.find((e:{stage:string})=>['bounded screen','bounded window'].includes(e.stage))?.details
   const result=screen?.result??screen
-  const ok=last==='verified teardown' && (scenario==='acceptance'
+  const evidence=!scenario.startsWith('endurance-') || (result ? checkWindow(p,result) : last==='rejected')
+  const ok=evidence && last==='verified teardown' && (scenario==='acceptance'
     ? stages.includes('independent sink and shadow parity') && stages.includes('rollback, continuing writes and restoration verified')
     : scenario==='branches'?stages.includes('branch history and pinned graph verified'):result?.pass===true && result.exact===true)
   const group=counts[scenario]??={passed:0,rejected:0}
@@ -54,6 +97,13 @@ for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   totals.objectBytes+=count(i.counts.objectBytes)
   pilots.set(id,{started,inventory:i.inventorySHA256,verified:i.verified})
   settled.push({id,scenario,status:status(ok),verifiedTeardown:i.verified,sha256:checksums.get(file)})
+}
+assert.equal(hosted.size,observed.size)
+for (const file of names.filter(s=>s.startsWith('overlap-'))) {
+  const o=load(file),name='window-'+o.label+'.json',w=load(name)
+  assert(o.windowSha256===checksums.get(name) && o.evidenceSha256===w.independent.evidenceSha256 &&
+    o.resultSha256===w.independent.resultSha256 && o.workerSha256===w.independent.bundleSha256 &&
+    o.independentPass===w.independent.pass && !o.scored && o.measurement.overlap)
 }
 for (const file of names.filter(s=>s.startsWith('usage-'))) {
   const id=/^usage-(\d{13})-\d{13}\.json$/.exec(file)![1]
