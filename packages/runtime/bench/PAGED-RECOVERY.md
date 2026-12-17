@@ -2,7 +2,7 @@
 
 [Tool](paged-recovery.ts) · [Tests](paged-recovery.test.ts) · [Live recovery procedure](../RUNBOOK.md#storage-loss-and-retention)
 
-**Status at 883b77c3**  Six short offline tests and a focused strict TypeScript check passed on Node 22.23.3. These cover a persisted Miniflare R2 restart, an idle owner, cross-file retries, tombstones, changed input, a missing tail, conflicting rows, interruption after the first of two pages and a small reconstructed window. The opt-in test above 16 MiB and replays of retained W4/W5 evidence are **unrun** pending settlement of W5. No scale, performance or release credit.
+**Status at 883b77c3**  Six short offline tests and a focused strict TypeScript check passed on Node 22.23.3. These cover a persisted Miniflare R2 restart, an idle owner, cross-file retries, tombstones, changed input, a missing tail, conflicting rows, interruption after the first of two pages and a small reconstructed window. Subsequent runs passed the opt-in test above 16 MiB and both retained window replays. See [local verification](#local-verification-on-17-december-2026) for scope and measurements.
 
 This operator rebuilds one exact terminal projection in a fresh, private local directory. It has no path to the serving registry, customer traffic or an existing bucket. Runtime intake still has its original 16 MiB budget. Paging trades a bounded working set for SQLite staging, two input scans, additional Parquet commits and a complete readback. Intermediate commits use a synthetic publication schedule. Keep them offline.
 
@@ -52,4 +52,44 @@ node --test --test-concurrency=1 bench/paged-recovery.test.ts
 PAGED_RECOVERY_LARGE=1 node --test --test-name-pattern='over 16 MiB' bench/paged-recovery.test.ts
 ```
 
-The second command opts into 288 unique synthetic versions with 64 KiB payloads on one repeatedly updated record. Report the measured input size and maximum page size alongside verification results.
+The second command opts into 288 unique synthetic versions with 64 KiB payloads on one repeatedly updated record.
+
+## Local verification on 17 December 2026
+
+The runs were sequential on Node 22.23.3 with the tool from `883b77c3`, checkout `6892230a` and sibling `809f8c0`. The synthetic test used `nice -n 15`. Each standalone `--window` invocation used `nice -n 12` and a new private destination. The source trials used the same frozen Worker bundle and workload digest, as recorded in [W4](../../../poc/mutation-parquet/handoff/evidence/window-w4.json) and [W5](../../../poc/mutation-parquet/handoff/evidence/window-w5.json). Both independent reports have `exact: true`. W4 passed the timed workload. W5 failed generator, freshness and audit-age checks. Rebuilding its terminal state does not change that rejection.
+
+| Measured | Synthetic | W4 reconstructed | W5 reconstructed |
+|---|---:|---:|---:|
+| Files | 9 | 5,082 | 3,745 |
+| Input bytes including duplicates | 19,047,257 | 10,036,132 | 7,634,141 |
+| Unique positions | 288 | 7,200 | 7,200 |
+| Duplicate deliveries | 0 | 2,562 | 214 |
+| Unique bytes including LF | 19,047,257 | 7,416,356 | 7,416,356 |
+| Projection pages | 10 | 15 | 15 |
+| Maximum rows in a page | 31 | 512 | 512 |
+| Maximum serialized page bytes | 2,050,265 | 528,356 | 528,356 |
+| Terminal documents / links, including tombstones | 1 / 0 | 4 / 8 | 4 / 8 |
+| Peak encoded current state, bytes | 65,931 | 6,408 | 6,408 |
+| Projection PUT attempts / bytes | 40 / 98,559 | 77 / 635,062 | 77 / 635,045 |
+| Historical proof GETs / bytes | 29 / 60,482 | 49 / 1,225,327 | 49 / 1,225,327 |
+| Terminal query GETs / bytes | 5 / 8,277 | 8 / 15,297 | 8 / 15,298 |
+| Staging SQLite file bytes | unmeasured | 28,655,616 | 28,622,848 |
+| Internal wall time, seconds | 3.747 | 5.300 | 4.265 |
+| Node CPU, seconds | 1.424 | 3.353 | 2.655 |
+| Highest sampled Node RSS, bytes | 282,525,696 | 266,846,208 | 285,605,888 |
+
+The timer starts inside `recover` and ends before writing the completion marker. It includes reconstruction when requested, the cold projection build, the second Miniflare instance and the terminal input recheck. The synthetic fixture is generated before timing and held by the test. Sampled process memory includes the TypeScript loader and any fixture allocations. A 2 MiB page limit does not bound process RSS to 2 MiB. Only the synthetic case exceeded 16 MiB. These are individual functional observations with a small current state. They establish neither an hour at a higher rate nor a hosted recovery budget.
+
+### Evidence checks
+
+For each window, hash the original SQLite file and compare its length and digest with the linked independent report. Check the completion marker against the SHA returned by the CLI. In the original database opened immutable and query-only, compare the sorted `objects.key` values with the reconstructed file names and the inventory digest above. Sum `length(CAST(raw AS BLOB)) + 1` over `journal` to check unique bytes. Compare the reopened marker's full pin with `replay.pin` in the original `events` row whose kind is `result`. Check the PUT attempts and bytes against the independent report's replay totals.
+
+All of those checks passed for both windows. Their reconstructed commits match the earlier **offline replay** commits using the same page schedule. This establishes no equivalence between the recovered intermediate pins and the thousands of original serving cuts.
+
+| SHA-256 | W4 | W5 |
+|---|---|---|
+| Original evidence SQLite | `664df21b1b35b06e683a34828b4bbc4985ad549c08a0244377f0c20d40203303` | `341c42afa0171953dcbfd16df842c156c31ac6809aee84ddf1eb65590f3d7b2c` |
+| Reconstructed inventory | `d2ea21f8e906ff229f86db2b6e3fbeb946832231a6aba32e4e2b3b8cdd5667ad` | `125a195565a07bd329727dfa1017d1040dff82ca16f69075ba6ebc6c3c2686d9` |
+| Completion marker for this run | `c77cdccc036a2a66bb075465fc782c5588c8c93094727b3c1095a38927f9ffd0` | `4c7c11bc02c04083cd8e10bb8483577318fd995ab2e3e3e7b83bc9c55697a7bb` |
+
+Marker hashes include timings and vary across repetitions. Keep them with the corresponding private artifacts. A separate initial W4 attempt using a TypeScript wrapper passed through standard input stalled after staging, with both Node and the local workerd process idle. The cause is undetermined. The processes were stopped after normal termination did not complete. The partial destination had no completion marker and was preserved. Its time is excluded from the successful standalone run above. Use the documented CLI and supervise stalled attempts externally.
