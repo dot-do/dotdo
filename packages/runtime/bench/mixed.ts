@@ -80,7 +80,16 @@ async function verifyArchive(dir:string,current:Model,retired:Model) {
   return {unique:proof.unique,duplicates:proof.duplicates,files:names.length,bytes}
 }
 
-export async function mixed(seconds=20) {
+export interface MixedProgress {
+  elapsedMs:number
+  verified:number
+  cuts:number
+  phases:number
+  calls:number
+  peakRss:number
+}
+
+export async function mixed(seconds=20,progress?:(snapshot:MixedProgress)=>void) {
   assert(Number.isSafeInteger(seconds) && seconds>=20 && seconds<=3600)
   const capacity=await statfs(tmpdir())
   assert(capacity.bavail*capacity.bsize>2*1024**3,'local disk headroom')
@@ -180,6 +189,7 @@ export async function mixed(seconds=20) {
     while (verifiedAt.length<count) verifiedAt.push(observed)
     cuts.push({commit:pin.commit,fast:count,slow:Number(position(pin,slow).seq),
       observed,proof:sha256(JSON.stringify(hashes)),tail})
+    progress?.({elapsedMs:observed,verified:count,cuts:cuts.length,phases:witnesses.length,calls,peakRss})
     return hashes
   }
   async function advance(reverse=true) {
