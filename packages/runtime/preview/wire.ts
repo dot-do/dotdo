@@ -1,6 +1,57 @@
+import {setTimeout as sleep} from 'node:timers/promises'
+import {transient} from './limits.ts'
 import type {WireCall} from './cadence.ts'
 import {createHash} from 'node:crypto'
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex')
+
+
+// A lost response can precede or follow a commit. Only the single-command
+// synthetic workload has an authenticated, replayable identity here. Do not
+// infer a safe retry from TypeError alone or from provider text.
+function replayable(path:string,init:RequestInit) {
+  if(path!=='/v1/mutate' || init.method!=='POST' || init.redirect!=='error' ||
+    !init.signal || typeof init.body!=='string') return false
+  try {
+    const {scope,owner,command:c}=JSON.parse(init.body)
+    return !!scope && typeof owner==='string' && owner.length>0 && c.step===0 &&
+      typeof c.act==='string' && /^bench-[0-9]{6}$/.test(c.act) && c.key===c.act
+  } catch { return false }
+}
+
+type Hooks={
+  before:(attempt:number)=>void
+  after:(status:number)=>void
+  failure:(kind:'timeout'|'socket'|'other')=>void
+  transient:()=>void
+}
+
+export async function windowResponse(url:Parameters<typeof fetch>[0],init:RequestInit,
+    hooks:Hooks,send:typeof fetch=fetch) {
+  const path=new URL(String(url)).pathname
+  const signal=init.signal??undefined
+  for(let i=0;;i++) {
+    signal?.throwIfAborted()
+    hooks.before(i)
+    let response:Response
+    try { response=await send(url,init) }
+    catch(error) {
+      const code=(error as {cause?:{code?:unknown}})?.cause?.code
+      const socket=error instanceof TypeError && error.message==='fetch failed' &&
+        typeof code==='string' && ['ECONNRESET','EPIPE','UND_ERR_SOCKET','EAI_AGAIN'].includes(code)
+      hooks.failure(error instanceof Error && error.name==='TimeoutError'?'timeout':socket?'socket':'other')
+      if(i>=2 || !socket || signal?.aborted || !replayable(path,init)) throw error
+      hooks.transient()
+      await sleep(250*(i+1),undefined,{signal})
+      continue
+    }
+    hooks.after(response.status)
+    if(!await transient(response)) return response
+    hooks.transient()
+    if(i>=2) return response
+    await response.body?.cancel()
+    await sleep(250*(i+1),undefined,{signal})
+  }
+}
 
 // Count logical requests at the fetch boundary. A platform retry reuses
 // exactly the same body and signal. Never log authorization or error text.

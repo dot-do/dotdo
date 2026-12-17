@@ -724,7 +724,7 @@ export async function runTrial(t:Sustained) {
       commitToSink:distribution(db,'seenUTC-commitMs'),
     }
     const verified=Number(db.prepare('SELECT count(*) AS n FROM journal WHERE raw IS NOT NULL AND idx IS NOT NULL').get()!.n)
-    const exact=!!replayProof && accepted===authoritative && verified===accepted && queryable===accepted
+    const exact=!!replayProof && offered===accepted && !failures.some(f=>f.stage==='mutation') && accepted===authoritative && verified===accepted && queryable===accepted
     const p99Ms=timings.commitToQuery.p99
     const oldestPendingMs=timings.pending.max
     const recoveredUnderLoad=!!(interrupted && recovered && recovered<offerEnd)

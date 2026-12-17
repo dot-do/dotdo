@@ -88,6 +88,26 @@ test('refuses a missing sink, oversized campaigns and unguarded hosted actions',
   assert(result.failures.some(f=>f.stage==='sink recheck'),JSON.stringify(result.failures))
 })
 
+test('draining a valid prefix after a failed mutation does not certify the offered run',async t=>{
+  const config=await trial(t)
+  const client={...config.client,owner:(...args:Parameters<typeof config.client.owner>)=>{
+    const owner=config.client.owner(...args)
+    return {...owner,mutate:async(...params:Parameters<typeof owner.mutate>)=>{
+      if(params[0].act==='bench-000001') throw new TypeError('fetch failed')
+      return owner.mutate(...params)
+    }}
+  }}
+  const result=await runTrial({...config,client,rate:2,ramp:[2,4],intervalMs:500})
+  assert.equal(result.offered,2)
+  assert.equal(result.accepted,1)
+  assert.equal(result.replay?.count,1)
+  assert.equal(result.pass,false)
+  assert.equal(result.exact,false)
+  assert.equal(result.verified,0)
+  assert.equal(result.capacityFailure,false)
+  assert(result.failures.some(f=>f.stage==='mutation'))
+})
+
 test('a fabricated receipt cannot earn capacity or exactness credit',async t=>{
   const config=await trial(t)
   const client={...config.client,owner:(...args:Parameters<typeof config.client.owner>)=>{

@@ -13,10 +13,10 @@ import {connect} from '../src/client.ts'
 import {identity,type Space} from '../src/definition.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
 import {auditFrontiers,emptyHttp,environment,windowHttp,type Sample} from './frontiers.ts'
-import {PollWitness,cadenceBinding} from './wire.ts'
+import {PollWitness,cadenceBinding,windowResponse} from './wire.ts'
 import {runTrial} from '../bench/sustained.ts'
 import {withPreview,type Preview} from './cloud.ts'
-import {admission,controllerPlan,guard,transient} from './limits.ts'
+import {admission,controllerPlan,guard} from './limits.ts'
 
 const [flag,duration,variant,campaignId]=process.argv.slice(2)
 assert(process.argv.length===6 && flag==='--semantics' && /^(120|3600)$/.test(duration) &&
@@ -63,7 +63,7 @@ const budget=()=>guard(limits,{requests:stats.requests,mutations:stats.mutations
 let limited=false
 const probes=emptyHttp()
 let witness:PollWitness
-const diagnostics={timeouts:{} as Record<string,number>,statuses:{} as Record<string,number>,
+const diagnostics={noReply:{} as Record<string,number>,timeouts:{} as Record<string,number>,statuses:{} as Record<string,number>,
   terminalGets:0,terminalGetMs:0,initialGets:0,initialGetMs:0}
 function increment(group:Record<string,number>,key:string) {group[key]=(group[key]??0)+1}
 const transport=(probe:boolean):typeof fetch=>async (url,init)=>{
@@ -73,42 +73,39 @@ const transport=(probe:boolean):typeof fetch=>async (url,init)=>{
   }
   const pathname=new URL(String(url)).pathname
   const poll=witness.begin(pathname,init?.body)
-  for (let i=0;;i++) {
-    assert(!limited,'account limited')
-    count('requests')
-    count('bytes',Buffer.byteLength(String(init?.body??'')))
-    if (pathname==='/v1/mutate') stats.mutations++
-    budget()
-    if (poll) poll.attempts++
-    const op=pathname.replace('/v1/','')
-    assert(/^[a-z-]+$/.test(op),'unexpected application route')
-    const response=await fetch(url,init).catch(error=>{
-      if (error?.name==='TimeoutError') increment(diagnostics.timeouts,op)
-      throw error
-    })
-    increment(diagnostics.statuses,op+'-'+response.status)
-    if (response.status===429) { limited=true; await response.body?.cancel(); throw Error('account limited') }
-    if (await transient(response)) {
-      count('transportErrors')
-      if (i<2) {
-        await response.body?.cancel()
+  const op=pathname.replace('/v1/','')
+  assert(/^[a-z-]+$/.test(op),'unexpected application route')
+  const response=await windowResponse(url,init!,{
+    before(i) {
+      assert(!limited,'account limited')
+      count('requests')
+      count('bytes',Buffer.byteLength(String(init?.body??'')))
+      if (pathname==='/v1/mutate') stats.mutations++
+      if (i) {
         count('retries')
         if (pathname==='/v1/mutate') stats.mutationRetries++
-        await sleep(250*(i+1))
-        continue
       }
-    }
-    if (response.status===403) count('denials')
-    else if (!response.ok) count('applicationErrors')
-    if (response.ok && /^\/v1\/query(-session)?$/.test(pathname)) {
-      const body=await response.clone().json() as {stats:{reads:number,bytes:number}}
-      stats.queryReads+=body.stats.reads
-      stats.queryBytes+=body.stats.bytes
       budget()
-    }
-    if(poll) await witness.finish(poll,response)
-    return response
+      if (poll) poll.attempts++
+    },
+    after(status){ increment(diagnostics.statuses,op+'-'+status) },
+    failure(kind) {
+      if(kind==='timeout') increment(diagnostics.timeouts,op)
+      increment(diagnostics.noReply,op+'-'+kind)
+    },
+    transient(){ count('transportErrors') }
+  })
+  if (response.status===429) { limited=true; await response.body?.cancel(); throw Error('account limited') }
+  if (response.status===403) count('denials')
+  else if (!response.ok) count('applicationErrors')
+  if (response.ok && /^\/v1\/query(-session)?$/.test(pathname)) {
+    const body=await response.clone().json() as {stats:{reads:number,bytes:number}}
+    stats.queryReads+=body.stats.reads
+    stats.queryBytes+=body.stats.bytes
+    budget()
   }
+  if(poll) await witness.finish(poll,response)
+  return response
 }
 
 let passed=false
