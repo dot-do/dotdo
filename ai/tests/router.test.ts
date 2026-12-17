@@ -69,6 +69,19 @@ describe('Router', () => {
     expect(router.getActiveRequests().openai).toBe(0)
   })
 
+  it('continues with the configured fallback while every primary is unhealthy', async () => {
+    const router = new Router({
+      providers: [{ provider: 'openai' }],
+      fallback: ['anthropic'],
+      executor: async (_, { provider }) => {
+        if (provider === 'openai') throw Error('unavailable')
+        return { result: 'ok' }
+      },
+    })
+    expect((await router.execute('first')).provider).toBe('anthropic')
+    expect((await router.execute('second')).provider).toBe('anthropic')
+  })
+
   describe('fallback chain', () => {
     it('should support fallback chain on provider failure', async () => {
       const mockExecute = vi.fn()

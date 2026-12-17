@@ -344,6 +344,23 @@ describe('Data Layer - Mode Switching', () => {
     await mockAgent.close()
   })
 
+  it('does not let an earlier mode overwrite data after a delayed REST write', async () => {
+    global.WebSocket = MockWebSocket as any
+    const baseUrl = 'https://api.test.dotdo.dev'
+    const pool = mockAgent.get(baseUrl)
+    const client = createDataClient({ mode: 'tanstack-db', baseUrl, cache: true })
+    MockWebSocket.getLatest()!.readyState = 0
+    const before = { $id: '1', $type: 'Customer', name: 'before' }
+    const after = { ...before, name: 'after' }
+    pool.intercept({ path: '/customers/1', method: 'PUT' }).reply(200, before).delay(30)
+    pool.intercept({ path: '/customers/1', method: 'PUT' }).reply(200, after)
+    const old = client.update('customers', '1', before)
+    client.setMode('rest')
+    await client.update('customers', '1', after)
+    await old
+    expect(await client.get('customers', '1')).toEqual(after)
+  })
+
   it('should switch from REST to TanStack DB mode', async () => {
     global.WebSocket = MockWebSocket as any
 

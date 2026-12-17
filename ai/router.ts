@@ -411,13 +411,14 @@ export class Router {
 
   // Internal methods
 
-  private _selectProviderForLoadBalancing(): Provider {
+  private _selectProviderForLoadBalancing(): Provider | undefined {
     const healthyProviders = Array.from(this.providerConfigs.keys()).filter(provider => {
       const health = this.healthStatus.get(provider)
       return !health || health.healthy
     })
 
     if (healthyProviders.length === 0) {
+      if (this.config.fallback?.length) return undefined
       throw new Error('No healthy providers available')
     }
 

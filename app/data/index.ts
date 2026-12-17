@@ -176,7 +176,7 @@ function itemPath(resource: string, id: string): string {
 class DualModeClient implements DataClient {
   private readonly baseUrl: string
   private readonly timeout: number
-  private readonly cache = new Map<string, Promise<Thing>>()
+  private cache = new Map<string, Promise<Thing>>()
   private readonly listeners = new Set<UpdateListener>()
   private socket: SyncSocket | null = null
   private optimisticCounter = 0
@@ -194,7 +194,7 @@ class DualModeClient implements DataClient {
   setMode(mode: DataMode): void {
     if (mode === this.getMode()) return
     this.disconnect()
-    this.cache.clear()
+    this.cache = new Map()
     this.socket = mode === 'rest' ? null : new SyncSocket(
       `${this.baseUrl.replace(/^http(s?):/, 'ws$1:')}/sync`,
       this.timeout,
@@ -228,11 +228,6 @@ class DualModeClient implements DataClient {
     }
   }
 
-  private remember(resource: string, id: string, thing: Thing): Thing {
-    if (this.options.cache) this.cache.set(itemPath(resource, id), Promise.resolve(structuredClone(thing)))
-    return thing
-  }
-
   private async rest(path: string, method: string, data?: Record<string, unknown>): Promise<Response> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' }
     if (this.options.token) headers['Authorization'] = `Bearer ${this.options.token}`
@@ -255,15 +250,19 @@ class DualModeClient implements DataClient {
     const cached = this.cache.get(key)
     if (!request && cached) return structuredClone(await cached)
 
-    // Cache the read itself. A later write or invalidation replaces it even
-    // when this response arrives last.
-    const read = request ?? this.rest(key, 'GET').then(res => res.json() as Promise<Thing>)
-    if (!this.options.cache) return read
-    this.cache.set(key, read)
+    return this.track(key, request ?? this.rest(key, 'GET').then(res => res.json() as Promise<Thing>))
+  }
+
+  // Store the promise before waiting so an old read or write completing late
+  // cannot replace a newer cache entry or cross a change of mode.
+  private async track(key: string, pending: Promise<Thing>): Promise<Thing> {
+    if (!this.options.cache) return pending
+    const cache = this.cache
+    cache.set(key, pending)
     try {
-      return structuredClone(await read)
+      return structuredClone(await pending)
     } catch (error) {
-      if (this.cache.get(key) === read) this.cache.delete(key)
+      if (cache.get(key) === pending) cache.delete(key)
       throw error
     }
   }
@@ -279,11 +278,18 @@ class DualModeClient implements DataClient {
 
   async create(resource: string, data: Record<string, unknown>): Promise<Thing> {
     const request = this.socket?.request<Thing>({ type: 'create', resource, data })
-    const created = (request ?? this.rest(resource, 'POST', data).then(res => res.json()))
-      .then((thing: Thing) => this.remember(resource, thing.$id, thing))
+    const cache = this.cache
+    const created = (request ?? this.rest(resource, 'POST', data).then(res => res.json() as Promise<Thing>))
+      .then(thing => {
+        const key = itemPath(resource, thing.$id)
+        if (this.options.cache && !cache.has(key)) cache.set(key, Promise.resolve(structuredClone(thing)))
+        return thing
+      })
     if (request || !this.options.optimistic) return created
 
-    created.then(thing => this.notify({ type: 'create', resource, data: thing }))
+    created.then(thing => {
+      if (cache === this.cache) this.notify({ type: 'create', resource, data: thing })
+    })
       .catch(error => logger.error('Optimistic create failed:', error))
     return { $id: `optimistic-${++this.optimisticCounter}`, $type: resource, ...data }
   }
@@ -291,13 +297,14 @@ class DualModeClient implements DataClient {
   async update(resource: string, id: string, data: Record<string, unknown>): Promise<Thing> {
     const key = itemPath(resource, id)
     const request = this.socket?.request<Thing>({ type: 'update', resource, id, data })
-    const result = await (request ?? this.rest(key, 'PUT', data).then(res => res.json()))
-    return this.remember(resource, id, result)
+    return this.track(key, request ?? this.rest(key, 'PUT', data).then(res => res.json() as Promise<Thing>))
   }
 
   async delete(resource: string, id: string): Promise<void> {
-    await (this.socket?.request<void>({ type: 'delete', resource, id }) ?? this.rest(itemPath(resource, id), 'DELETE'))
-    this.invalidateCache(resource, id)
+    const cache = this.cache
+    const key = itemPath(resource, id)
+    await (this.socket?.request<void>({ type: 'delete', resource, id }) ?? this.rest(key, 'DELETE'))
+    cache.delete(key)
   }
 }
 
