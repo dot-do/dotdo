@@ -16,6 +16,7 @@ export interface Preview {
   receipt:string
   list():Promise<InboxObject[]>
   read(key:string):Promise<Buffer>
+  readSegment(sha:string):Promise<Buffer>
   inject(payload:string):Promise<string>
   removeFault(key:string):Promise<void>
   quarantine(key:string):Promise<()=>Promise<void>>
@@ -35,6 +36,7 @@ interface State {
   requests:number
   bytesRead:number
   counts:Record<string,number>
+  namespaces?:string[]
   created:Partial<Record<Kind,{name:string,id?:string,created?:string}>>
   cleanup:Partial<Record<Kind|'notifications'|'classes'|'consumer'|'cron',boolean>>
   events:string[]
@@ -155,7 +157,7 @@ class Trial {
       })
   }
   async read(key:string) {
-    guard(inbox.test(key),'invalid sink object')
+    guard(inbox.test(key) || /^segments\/[a-f0-9]{64}\.ndjson$/.test(key),'invalid sink object')
     const r = await this.request(this.bucket+'/objects/'+key)
     guard(r.ok,'sink bytes unavailable')
     const bytes = Buffer.from(await r.arrayBuffer())
@@ -317,6 +319,8 @@ class Trial {
       guard(await this.verifyWorker(),'worker absent')
       const classes = await this.namespaces()
       guard(classes.length===(definition.projectors?3:2) && classes.every(c=>c.use_sqlite && hexID.test(c.id)),'unexpected SQLite namespaces')
+      this.state.namespaces=classes.map(c=>c.id).sort()
+      await this.save('verified '+classes.length+' private SQLite namespaces')
     })
     await this.api(this.script+'/subdomain','POST',{enabled:true,previews_enabled:false})
     await retry(async()=>{
@@ -379,6 +383,7 @@ class Trial {
     await this.upload(definition,source,stream,url)
     return {url,name:this.name,receipt:this.receipt,
       list:()=>this.objects('inbox/'),read:key=>this.read(key),
+      readSegment:sha=>{guard(/^[a-f0-9]{64}$/.test(sha),'invalid segment');return this.read('segments/'+sha+'.ndjson')},
       inject:data=>this.inject(data),removeFault:key=>this.removeFault(key),
       quarantine:key=>this.quarantine(key),start:()=>this.start(),stop:()=>this.stop()}
   }
@@ -403,6 +408,7 @@ class Trial {
     guard(remote.name===this.name && (!created || remote.creation_date===created),'bucket identity mismatch')
     const objects = await this.objects()
     guard(objects.length <= 600 && objects.every(o => inbox.test(o.key) ||
+      /^(direct|segments)\/[a-f0-9]{64}\.ndjson$/.test(o.key) ||
       /^(docs|rels|reverse)\/[a-f0-9]{64}\.parquet$/.test(o.key) ||
       /^(heads|reverse\/heads|commits|audit|recovery)\/[a-f0-9]{64}\.json$/.test(o.key)),'unexpected object inventory')
     this.state.counts.objectsDeleted = (this.state.counts.objectsDeleted ?? 0)+objects.length

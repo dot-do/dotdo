@@ -1,4 +1,7 @@
-import {canonical,routeKey,scopeKey,ZERO,type Version,type Head} from 'digital-objects/durable-contract'
+import {Files} from './projection/files.ts'
+import {latest} from './projection/audit.ts'
+import {sendSealed,expandSealed,sealedMeter} from './sealed.ts'
+import {canonical,sha256,routeKey,scopeKey,ZERO,type Version,type Head} from 'digital-objects/durable-contract'
 import type {Env} from './worker.ts'
 import type {Space} from './definition.ts'
 import {identity} from './definition.ts'
@@ -9,6 +12,16 @@ import {Projection, type PublishOptions, type ProjectionMeter} from './projectio
 import {checkpoint,type Scan} from './checkpoint.ts'
 import {decode} from './decode.ts'
 export async function deliver(env:Env,rows:Version[]) {
+  if (env.DEFINITION.transport==='sealed') {
+    if (!env.STREAM || env.ARCHIVE) throw Error('private_stream_required')
+    await sendSealed(env.INDEX,env.STREAM,rows)
+    return
+  }
+  if (env.DEFINITION.transport==='direct') {
+    const raw=rows.map(canonical).join('\n')+'\n'
+    const hash=sha256(raw)
+    await new Files(env.INDEX).immutable('direct/'+hash+'.ndjson',raw,hash)
+  }
   if (env.ARCHIVE) {
     const r = await env.ARCHIVE.fetch('https://archive.local/batches',{method:'POST',body:rows.map(canonical).join('\n')+'\n'})
     if (!r.ok) throw Error('delivery_failed')
@@ -18,8 +31,21 @@ export async function deliver(env:Env,rows:Version[]) {
 }
 
 // Bounded pilot scan. Never claim a cut from a partial list, unparseable file or send response.
-async function* batches(env:Env,scan?:Scan) {
+async function* batches(env:Env,scan?:Scan,direct=false) {
   let bytes = 0
+  if (direct) {
+    const page=await env.INDEX.list({prefix:'direct/',limit:512})
+    if (page.truncated) throw Error('archive_budget')
+    for (const f of page.objects) {
+      if ((bytes+=f.size)>16<<20) throw Error('archive_budget')
+      const object=await env.INDEX.get(f.key,{onlyIf:{etagMatches:f.etag}})
+      if (!object || !('body' in object) || object.version!==f.version) throw Error('unavailable: missing direct bytes')
+      const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await object.arrayBuffer())
+      if (f.key!=='direct/'+sha256(raw)+'.ndjson') throw Error('invalid_direct_segment')
+      yield decode(raw,false)
+    }
+    return
+  }
   if (env.ARCHIVE) {
     const files = scan ? [...scan.inventory.keys()].filter(k=>!scan.skip.has(k)) :
       await env.ARCHIVE.fetch('https://archive.local/batches').then(async list=>{
@@ -45,6 +71,7 @@ async function* batches(env:Env,scan?:Scan) {
     if (page.truncated) throw Error('archive_budget')
     return page.objects
   })
+  const segments=sealedMeter()
   if (files.length>512) throw Error('archive_budget')
   for (const file of files) {
     if (file.size>8*1024*1024) throw Error('archive_budget')
@@ -63,14 +90,15 @@ async function* batches(env:Env,scan?:Scan) {
       }
       text+=decoder.decode(value,{stream:true})
     }
-    yield decode(text+decoder.decode(),true)
+    text+=decoder.decode()
+    yield env.DEFINITION.transport==='sealed' ? await expandSealed(env.INDEX,text,segments) : decode(text,true)
   }
 }
-async function collect(env:Env,space:Space,heads:Head[]) {
+async function collect(env:Env,space:Space,heads:Head[],direct=false) {
   const scan=env.DEFINITION.intake==='checkpoint' ? await checkpoint(env,space,heads) : undefined
   const roster = new Map(heads.map(h=>[h.owner,h]))
   const rows = new Map(heads.map(h=>[h.owner,new Map<string,Version>()]))
-  for await (const batch of batches(env,scan)) {
+  for await (const batch of batches(env,scan,direct)) {
     for (const row of batch) {
       if (scopeKey(row)!==scopeKey(space)) continue
       const head = roster.get(row.owner)
@@ -115,15 +143,16 @@ async function collect(env:Env,space:Space,heads:Head[]) {
 }
 
 export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string,
-  onProjection?:(meter:ProjectionMeter)=>void,progressive=false) {
+  onProjection?:(meter:ProjectionMeter)=>void,progressive=false,managed=false) {
   const sources = await Promise.all(space.owners.map(owner=>resolveOwner(env,space,owner,restoreId)))
   // Freeze the requested positions before delivery. Concurrent commits belong to a later cut.
-  let heads = await Promise.all(sources.map(async ({route,stub})=>{
+  let heads:Head[] = await Promise.all(sources.map(async ({route,stub})=>{
     const head=await stub.head(route)
     await stub.sweep(route)
     return head
   }))
-  let {accepted,gaps,scan} = await collect(env,space,heads)
+  const direct=env.DEFINITION.transport==='direct' && progressive && !managed && !restoreId
+  let {accepted,gaps,scan} = await collect(env,space,heads,direct)
   if (gaps.length && repair) {
     for (const {head,after,count} of gaps.slice(0,8)) {
       const {route,stub} = sources.find(s=>s.route.owner===head.owner)!
@@ -131,7 +160,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
       if (batch.length!==count) throw Error('unavailable: incomplete journal')
       await deliver(env,batch)
     }
-    if (env.ARCHIVE) ({accepted,gaps,scan}=await collect(env,space,heads))
+    if (env.ARCHIVE) ({accepted,gaps,scan}=await collect(env,space,heads,direct))
   }
   if (gaps.length) {
     // Strict sync and restore require their original frontier. Background
@@ -163,13 +192,26 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
   const count=env.DEFINITION.projectors
   if (count && !env.PROJECTORS) throw Error('missing_projectors')
   const pool=count ? projectors(env.PROJECTORS!,count) : undefined
-  const projection=new Projection(env.INDEX,{projectors:pool,onProjection})
+  const verified=heads
+  if (managed && progressive && env.DEFINITION.transport==='direct') {
+    // The managed roll may trail a directly published cut. Replay each delivered
+    // prefix through the same proof checks without moving the public head back.
+    const previous=await latest(new Files(env.INDEX),space)
+    heads=heads.map(h=>{
+      const p=previous?.value.heads.find(v=>routeKey(v)===routeKey(h))
+      return p && BigInt(p.seq)>BigInt(h.seq) ? p : h
+    })
+  }
+  const projection=new Projection(env.INDEX,{projectors:pool,onProjection,parallelReads:env.DEFINITION.parallelReads})
   const pin = await projection.publish(identity(space),heads,accepted,options)
   if (scan) await scan.save(pin)
   // Idempotent, monotone acks. A failed RPC is repaired by the next sync.
   for (let i=0;i<sources.length;i+=8) {
     await Promise.all(sources.slice(i,i+8).map(async ({stub,route})=>{
-      const head = pin.heads.find(h=>h.owner===route.owner)!
+      const head = verified.find(h=>h.owner===route.owner)!
+      // A direct read proves only publication. Keep the journal pending until
+      // the independent managed sink is verified against the same positions.
+      if (direct) { await stub.publish(route,head); return }
       await stub.ack(route,head)
       await registry(env).observe(route,Date.now(),'audit',head)
     }))

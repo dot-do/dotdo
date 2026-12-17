@@ -385,6 +385,9 @@ export async function runTrial(options:Trial) {
     stopPolling.abort()
     await consumer
     stage='drain'
+    // Observe the final offered changes at the same public query boundary
+    // on every arm, even when the managed archive needs another roll.
+    if (fixed.format==='pipeline') await pulse(false)
     const deadline=now()+fixed.pendingBudgetMs
     while (!(await pulse(true))) {
       assert(now()<deadline && meters.sync<fixed.maxCuts,'sink drain deadline')

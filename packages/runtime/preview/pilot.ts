@@ -23,9 +23,9 @@ import type {Query} from '../src/projection/model.ts'
 
 const scenario=process.argv[3]??'acceptance'
 assert(process.argv[2]==='--semantics' && process.argv.length<=4 &&
-  ['acceptance','branches','control','checkpoint'].includes(scenario))
+  ['acceptance','branches','control','checkpoint','direct','sealed'].includes(scenario))
 const branches=scenario==='branches'
-const screen=['control','checkpoint'].includes(scenario)
+const screen=['control','checkpoint','direct','sealed'].includes(scenario)
 const at=()=>new Date().toISOString()
 const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
 const live:Space={tenant:'synthetic',env:'preview',ns:'prints.invalid/catalog',branch:'main',variant:'control',
@@ -39,6 +39,8 @@ const grants=branches?[reviews[0]]:screen?[benchmark]:[live,sample]
 const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('hex')
 const expires=Date.now()+15*60*1000
 const definition={spaces,expires,...(screen && {projectors:1 as const}),
+  ...(scenario==='direct' && {transport:'direct' as const}),
+  ...(scenario==='sealed' && {transport:'sealed' as const}),
   ...(scenario==='checkpoint' && {intake:'checkpoint' as const}),principals:[
   {actor:'clerk',session:'pilot',hash:sha256(primary),scopes:grants,write:!branches,operate:!branches},
   {actor:'fixture',session:'pilot',hash:sha256(admin),scopes:spaces,write:true,operate:true}]}
@@ -122,9 +124,11 @@ async function run(ctx:Preview) {
     const publications:ProjectionMeter[]=[]
     const result=await runTrial({id:scenario+'-'+earliest,space:benchmark,client:app,rate:2,seconds:10,
       format:'pipeline',intervalMs:2000,projectors:1,maxOffered:20,
+      ...(scenario==='sealed' && {readSegment:ctx.readSegment}),
       archive:async()=>Promise.all((await ctx.list()).map(async file=>({key:file.key,bytes:await ctx.read(file.key)}))),
-      sync:async options=>{
-        const {pin,meter}=await fixture.measureSync(benchmark,{...options,repair:false})
+      sync:async (options,phase)=>{
+        const {pin,meter}=phase==='poll' ? await fixture.advance(benchmark,{...options,repair:false}) :
+          await fixture.measureSync(benchmark,{...options,repair:false})
         publications.push(meter)
         assert(meter.complete && meter.dispatches===meter.partitions.length)
         return pin
@@ -132,7 +136,7 @@ async function run(ctx:Preview) {
     const last=await snapshot()
     await record('bounded screen',{first,last,sql:summarizeTrial([first],[last]),publications,result})
     assert(result.exact && result.verified===20,'incomplete hosted screen')
-    assert(publications.some(m=>m.dispatches===1),'no partition worker measured')
+    assert(publications.some(m=>m.dispatches===1 && m.source.accepted>0),'no partition worker measured')
     return
   }
   for(let n=0;n<5;n++) {

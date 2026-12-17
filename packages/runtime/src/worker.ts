@@ -66,7 +66,7 @@ async function serve(req: Request, env:Env) {
     if (!Array.isArray(b.scopes) || !b.scopes.length) throw Error('forbidden')
     const spaces = b.scopes.map((s:Scope)=>allowed(def,who,s))
     let {asOf,atLeast} = b.options || {}
-    const projection = new Projection(env.INDEX)
+    const projection = new Projection(env.INDEX,{parallelReads:def.parallelReads})
     if (asOf===undefined) {
       await registry(env).checkReadable(spaces)
       const pins = await registry(env).readPins(spaces,b.query.kind)
@@ -131,7 +131,7 @@ async function serve(req: Request, env:Env) {
 async function reconcile(env:Env, repair:boolean) {
   if (!(Date.now()<env.DEFINITION.expires)) return
   for (const space of env.DEFINITION.spaces) {
-    try { await sync(env,space,{},repair,undefined,undefined,true) }
+    try { await sync(env,space,{},repair,undefined,undefined,true,true) }
     catch (error) {
       // A partial roll is expected. A later notification or the scheduled audit will revisit it.
       if (!(error instanceof Error && error.message==='unavailable: missing sink intervals')) throw error
