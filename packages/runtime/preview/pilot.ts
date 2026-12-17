@@ -1,0 +1,198 @@
+import {randomBytes} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
+import {readFile,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {DB} from 'ai-database'
+import {createDurableProvider} from 'ai-database/durable'
+import {sha256, type Version} from 'digital-objects/durable-contract'
+import {connect} from '../src/client.ts'
+import {identity,writer,type Space} from '../src/definition.ts'
+import {openFileAudit} from '../test/oracle/archive.ts'
+import {auditHistory} from '../test/oracle/history.ts'
+import {verifyShadow} from '../test/oracle/shadow.ts'
+import {withPreview,type Preview} from './cloud.ts'
+import type {Query} from '../src/projection/model.ts'
+
+assert.deepEqual(process.argv.slice(2),['--semantics'])
+const at=()=>new Date().toISOString()
+const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
+const live:Space={tenant:'synthetic',env:'preview',ns:'prints.invalid/catalog',branch:'main',variant:'control',
+  owners:['east','west'],order:'vector'}
+const hidden:Space={...live,tenant:'unauthorized'}
+const sample:Space={...live,ns:'research.invalid/items'}
+const spaces=[live,sample,hidden]
+const grants=[live,sample]
+const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('hex')
+const expires=Date.now()+15*60*1000
+const definition={spaces,expires,principals:[
+  {actor:'clerk',session:'pilot',hash:sha256(primary),scopes:grants,write:true,operate:true},
+  {actor:'fixture',session:'pilot',hash:sha256(admin),scopes:spaces,write:true,operate:true}]}
+const dataset='https://schema.org.ai/Dataset',repo='https://github.com/vercel/next.js'
+const incoming:Query={kind:'incoming',target:dataset}
+const earliest=Date.now()
+const limits={clientRequests:300,attemptedMutations:50,requestBytes:10*1024*1024,seconds:900,
+  marginalEstimateCeilingUSD:1}
+const stats={requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0}
+const events:{time:string,stage:string,details:unknown}[]=[]
+const report={started:at(),dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),limits,stats,events}
+let output=join(tmpdir(),'dotdo-pilot-'+earliest+'.json')
+let receipt=''
+async function record(stage:string,details:unknown={}) {
+  events.push({time:at(),stage,details})
+  console.log(at(),stage)
+  await writeFile(output,JSON.stringify(report,null,2)+'\n',{mode:0o600})
+}
+const send:typeof fetch=async (url,init)=>{
+  stats.requests++
+  if(String(url).endsWith('/mutate'))stats.mutations++
+  stats.bytes+=Buffer.byteLength(String(init?.body??''))
+  assert(Date.now()<expires && stats.requests<=limits.clientRequests && stats.mutations<=limits.attemptedMutations &&
+    stats.bytes<=limits.requestBytes,'pilot budget')
+  const res=await fetch(url,init)
+  if (res.ok && String(url).endsWith('/query')) {
+    const a=await res.clone().json() as any
+    stats.queryReads+=a.stats.reads
+    stats.queryBytes+=a.stats.bytes
+  }
+  return res
+}
+async function waitFor<T>(fn:()=>Promise<T|false>, attempts=32):Promise<T>{
+  for(let i=0;i<attempts;i++){
+    const value=await fn()
+    if(value!==false)return value
+    await delay(3000)
+  }
+  throw Error('pilot visibility deadline')
+}
+async function run(ctx:Preview) {
+  receipt=ctx.receipt
+  const app=connect(ctx.url,primary,send)
+  const fixture=connect(ctx.url,admin,send)
+  const route=(type:string,id:string)=>writer(live,type,id)
+  const provider=createDurableProvider({client:app,scope:live,route})
+  const {db}=DB({Edition:{remaining:'number',next:'number'}},{provider})
+  const id='last-ferry'
+  const owner=app.owner(live,route('Edition',id))
+  const order={order:'order:web-8',act:'web-8',key:'web-8',step:1}
+  await record('preview ready',{name:ctx.name})
+  await db.Edition.create(id,{remaining:1,next:40})
+  const drop=connect(ctx.url,primary,async (...args)=>{
+    const r=await send(...args)
+    if (!r.ok) throw Error(await r.text())
+    await r.arrayBuffer()
+    throw Error('lost_response')
+  })
+  await assert.rejects(createDurableProvider({client:drop,scope:live,route}).reserve('Edition',id,order),/lost_response/)
+  const [retry,other]=await Promise.allSettled([provider.reserve('Edition',id,order),
+    provider.reserve('Edition',id,{...order,key:'door',act:'door',order:'order:door-40'})])
+  if (retry.status==='rejected') throw retry.reason
+  assert.equal(other.status,'rejected')
+  assert.match(String(other.reason),/sold_out/)
+  const sale=retry.value
+  assert.deepEqual(sale.result,{order:order.order,print:40})
+  await assert.rejects(provider.reserve('Edition',id,{...order,order:'altered'}),/idempotency_conflict/)
+  await assert.rejects(owner.mutate({type:'Edition',id,event:'test-abort',act:'rollback',key:'rollback',step:0,
+    data:'{"remaining":9}',rels:[{verb:'fault',ref:dataset,deleted:0}]}),/injected_rollback/)
+  const history=await owner.history()
+  assert.equal(history.length,2)
+  assert.equal(history[1].digest,sale.digest)
+  await record('lost response and rollback verified',{sale,history,serverCommitRowMs:history[1].ts})
+  const refs=[dataset,repo].map(ref=>({verb:'about',ref,deleted:0 as const}))
+  const post=(space:Space,key:string)=>fixture.owner(space,writer(space,'Post',key))
+  let second='1'
+  while (route('Post','0')===route('Post',second))second=String(Number(second)+1)
+  for(const [space,key] of [[live,'0'],[live,second],[sample,'0'],[hidden,'0']] as const){
+    await post(space,key).mutate({type:'Post',id:key,act:'post'+key,key:'post'+key,step:0,event:'create',
+      expected:'0',data:key==='0'?'{"price":1}':'{"price":"1"}',rels:refs})
+  }
+  await assert.rejects(app.query([live,hidden],incoming),/forbidden/)
+  const model=async()=>{
+    const owners=spaces.flatMap(s=>s.owners.map(o=>fixture.owner(s,o)))
+    const heads=await Promise.all(owners.map(async o=>(await o.status()).committed))
+    const history=(await Promise.all(owners.map(o=>o.history()))).flat()
+    return {truth:auditHistory(heads,history),history}
+  }
+  const files=async (truth:ReturnType<typeof auditHistory>)=>{
+    const audit=openFileAudit(truth,'pipeline')
+    for (const f of await ctx.list()) audit.accept(f.key,await ctx.read(f.key))
+    return audit.finish()
+  }
+  const initial=await model()
+  const raw=await waitFor(async()=>{
+    const result=await files(initial.truth)
+    return result.complete && result
+  })
+  await record('actual sink complete with consumer stopped',raw)
+  await assert.rejects(app.query([live],incoming,{atLeast:[sale]}),/unavailable/)
+  const bad=await ctx.inject(JSON.stringify({payload:'{"schema":999}'})+'\n')
+  try {await assert.rejects(app.sync(live,{repair:false}),/invalid_request|invalid_scope|invalid_version/)}
+  finally {await ctx.removeFault(bad)}
+  await assert.rejects(app.sync(live,{failBeforeHead:true,repair:false}),/invalid_request|injected/)
+  await assert.rejects(app.query([live],incoming,{atLeast:[sale]}),/unavailable/)
+  await record('schema mismatch and prepublication interruption rejected')
+  await ctx.start()
+  const visible=async (scope:Space,query:Query,required:typeof sale)=>{
+    try {return await app.query([scope],query,{atLeast:[required]})}
+    catch(e){if(String(e).includes('unavailable')) return false;throw e}
+  }
+  const first=await waitFor(()=>visible(live,incoming,sale))
+  assert.equal(first.rows.length,2)
+  assert.equal((await provider.snapshot({atLeast:[sale]}).list('Edition',{where:{remaining:0}})).length,1)
+  const old=first.pins[0].commit
+  assert.equal((await fixture.query([live],incoming)).pins[0].commit,old)
+  await record('two readers and DB snapshot at audited cut',first)
+  await ctx.stop()
+  const tail=await post(live,'0').mutate({type:'Post',id:'0',event:'unlink',act:'unlink',key:'unlink',step:0,
+    rels:[{...refs[0],deleted:1}]})
+  const after=await model()
+  const full=await waitFor(async()=>{const result=await files(after.truth);return result.complete && result})
+  const newFile=full.files.find(f=>!raw.files.some(old=>old.key===f.key))
+  assert(newFile)
+  const restore=await ctx.quarantine(newFile.key)
+  try {
+    const incomplete=await files(after.truth)
+    assert(!incomplete.complete && incomplete.missing.some(m=>m.to===tail.seq && m.head.obj===tail.obj))
+    await assert.rejects(app.sync(live,{repair:false}),/missing sink intervals/)
+    await record('absent final interval detected without a later write',incomplete)
+    await ctx.start()
+    await assert.rejects(app.sync(live),/missing sink intervals/)
+    const fixed=await waitFor(()=>visible(live,incoming,tail),44)
+    assert.equal(fixed.rows.length,1)
+    await record('history replay reached sink and published',fixed)
+  } finally {await restore()}
+  await app.setReadPin(live,'incoming',old,null)
+  assert.equal((await app.query([live],incoming)).rows.length,2)
+  await assert.rejects(app.query([live],incoming,{atLeast:[tail]}),/unavailable/)
+  const deletion=await post(live,second).mutate({type:'Post',id:second,event:'delete',act:'delete',key:'delete',step:0,deleted:1})
+  await waitFor(()=>visible(live,{kind:'point',id:second},deletion))
+  assert.equal((await app.query([live],incoming)).pins[0].commit,old)
+  assert.equal((await post(live,second).get('Post',second))?.deleted,1)
+  await app.setReadPin(live,'incoming',null,old)
+  assert.equal((await app.query([live],incoming,{atLeast:[deletion]})).rows.length,0)
+  await record('rollback, continuing writes and restoration verified')
+  await ctx.stop()
+  const pins=await Promise.all(grants.map(s=>app.sync(s,{compact:true,reverse:false,repair:false})))
+  const final=await model()
+  const proof=await files(final.truth)
+  assert(proof.complete && proof.duplicates>0)
+  const shadow=await verifyShadow(final.truth,grants.map(identity),q=>app.query(grants,q,{asOf:pins.map(p=>p.commit)}),
+    [incoming,{kind:'incoming',target:repo},{kind:'incoming',target:'github.com',match:'domain'},
+      {kind:'incoming',target:'github.com/vercel',match:'base'},{kind:'incoming',target:'github.com/ver',match:'base'},
+      {kind:'outgoing',id:'0'},{kind:'point',id:'0'},{kind:'where',where:{price:1}},{kind:'where',where:{price:'1'}}])
+  await record('independent sink and shadow parity',{proof,shadow,pins,history:final.history})
+}
+console.log('Evidence',output)
+await record('started',limits)
+try {
+  await withPreview(definition,run)
+  const {cleanup,counts,requests,verified}=JSON.parse(await readFile(receipt,'utf8'))
+  assert(verified && Object.values(cleanup).every(Boolean))
+  await record('verified teardown',{cleanup,counts,requests,verified})
+} catch(error) {
+  const message = error instanceof Error ? error.message : 'preview failed'
+  await record('rejected',{message:message.slice(0,180)})
+  throw error
+}
