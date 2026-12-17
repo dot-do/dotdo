@@ -24,6 +24,25 @@ export interface Env {
 
 export class Owner extends DurableOwner<Env> {
   protected override get maxBatchSize() { return this.env.DEFINITION.batch ? 64 : 0 }
+  // Private projector RPC. A historical base is useful only after checking
+  // that the current SQLite journal contains that exact prefix.
+  async changes(route:Route,base:Head,limit:number) {
+    if (this.env.DEFINITION.transport!=='journal') throw Error('forbidden')
+    if (!Number.isSafeInteger(limit) || limit<1 || limit>128) throw Error('invalid_cursor')
+    const versions=await this.history(route,base.seq,limit)
+    this.checkCommittedFloor(route,base)
+    const encoder=new TextEncoder()
+    let bytes=0
+    for (const [i,row] of versions.entries()) {
+      if ((bytes+=encoder.encode(JSON.stringify(row)).length)>2<<20) {
+        if (!i) throw Error('journal_page_budget')
+        versions.length=i
+        break
+      }
+    }
+    if (versions.length) this.checkCommittedFloor(route,versions.at(-1)!)
+    return versions
+  }
   async restartFixture(route:Route,instance:string) {
     if (!['preview','local'].includes(this.env.FAULT_TEST??'')) throw Error('forbidden')
     const prior=await this.telemetry(route)

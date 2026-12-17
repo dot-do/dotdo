@@ -198,9 +198,9 @@ async function verifyApplied(client: Client, {plan, pin, receipts}: Applied) {
     if (!page?.length) {
       const count = Math.min(100,remaining.get(owner)!)
       page = await client.owner(pin.scope,owner).history(before.seq,count)
-      check(page.length === count, 'incomplete_branch_history')
+      check(page.length>0 && page.length<=count, 'incomplete_branch_history')
       pages.set(owner,page)
-      remaining.set(owner,remaining.get(owner)!-count)
+      remaining.set(owner,remaining.get(owner)!-page.length)
     }
     // Verify the actual action recorded by the owner. Receipt fields alone
     // cannot distinguish an earlier unrelated write producing identical data.

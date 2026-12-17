@@ -23,7 +23,7 @@ export interface Definition {
   shards?: 1|16
   parallelReads?:1|4|8
   batch?:boolean
-  transport?:'full'|'direct'|'sealed'
+  transport?:'full'|'direct'|'sealed'|'journal'
   intake?: 'scan' | 'checkpoint'
   spaces: Space[]
   principals: Principal[]
@@ -39,7 +39,7 @@ export function validateDefinition(d: Definition) {
     throw Error('invalid_shards')
   if (d.batch!==undefined && typeof d.batch!=='boolean') throw Error('invalid_batch')
   if (d.parallelReads!==undefined && ![1,4,8].includes(d.parallelReads)) throw Error('invalid_read_width')
-  if (d.transport!==undefined && !['full','direct','sealed'].includes(d.transport)) throw Error('invalid_transport')
+  if (d.transport!==undefined && !['full','direct','sealed','journal'].includes(d.transport)) throw Error('invalid_transport')
   if (d.transport && d.transport!=='full' && d.intake==='checkpoint') throw Error('invalid_checkpoint_transport')
   if (d.projectors!==undefined && ![1,4,16].includes(d.projectors)) throw Error('invalid_projectors')
   if (d.intake!==undefined && !['scan','checkpoint'].includes(d.intake)) throw Error('invalid_intake')

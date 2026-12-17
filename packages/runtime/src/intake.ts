@@ -1,5 +1,5 @@
 import {Files} from './projection/files.ts'
-import {latest} from './projection/audit.ts'
+import {latest,head as position} from './projection/audit.ts'
 import {sendSealed,expandSealed,sealedMeter} from './sealed.ts'
 import {canonical,sha256,routeKey,scopeKey,ZERO,type Version,type Head} from 'digital-objects/durable-contract'
 import type {Env} from './worker.ts'
@@ -142,23 +142,58 @@ async function collect(env:Env,space:Space,heads:Head[],direct=false) {
   return {accepted,gaps,scan}
 }
 
+// Pull an authenticated suffix from the owner without a second R2 log.
+// The managed stream and its independent audit are still mandatory. No
+// delivered or audited watermark moves on this path.
+async function readJournal(env:Env,space:Space,sources:Awaited<ReturnType<typeof resolveOwner>>[]) {
+  const prior=(await latest(new Files(env.INDEX),space))?.value.heads
+  const heads:Head[]=[]
+  const accepted:Version[]=[]
+  const width=4
+  const limit=Math.min(128,Math.ceil(2048/sources.length))
+  const encoder=new TextEncoder()
+  let bytes=0
+  for (let i=0;i<sources.length;i+=width) {
+    const batch=await Promise.all(sources.slice(i,i+width).map(async ({route,stub})=>{
+      const base=prior?.find(h=>routeKey(h)===routeKey(route)) ?? {...route,seq:'0',digest:ZERO}
+      const rows=await stub.changes(route,base,limit)
+      return {rows,head:position(rows.at(-1)??base)}
+    }))
+    for (const {rows,head} of batch) {
+      if ((bytes+=encoder.encode(JSON.stringify(rows)).length)>16<<20) throw Error('journal_page_budget')
+      heads.push(head)
+      accepted.push(...rows)
+    }
+  }
+  return {heads,accepted}
+}
+
 export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string,
   onProjection?:(meter:ProjectionMeter)=>void,progressive=false,managed=false) {
   const sources = await Promise.all(space.owners.map(owner=>resolveOwner(env,space,owner,restoreId)))
   // Freeze the requested positions before delivery. Concurrent commits belong to a later cut.
-  let heads:Head[] = await Promise.all(sources.map(async ({route,stub})=>{
+  const early=progressive && !managed && !restoreId
+  const transport=env.DEFINITION.transport
+  const journal=early && transport==='journal' ? await readJournal(env,space,sources) : undefined
+  let heads:Head[] = journal?.heads ?? await Promise.all(sources.map(async ({route,stub})=>{
     const head=await stub.head(route)
     await stub.sweep(route)
     return head
   }))
-  const direct=env.DEFINITION.transport==='direct' && progressive && !managed && !restoreId
-  let {accepted,gaps,scan} = await collect(env,space,heads,direct)
+  const direct=early && transport==='direct'
+  let {accepted,gaps,scan} = journal ? {accepted:journal.accepted,gaps:[],scan:undefined} : await collect(env,space,heads,direct)
   if (gaps.length && repair) {
     for (const {head,after,count} of gaps.slice(0,8)) {
       const {route,stub} = sources.find(s=>s.route.owner===head.owner)!
-      const batch = await stub.history(route,after,count)
-      if (batch.length!==count) throw Error('unavailable: incomplete journal')
-      await deliver(env,batch)
+      let cursor=after
+      for (let remaining=count;remaining>0;) {
+        const batch = await stub.history(route,cursor,remaining)
+        if (!batch.length || batch.length>remaining || batch.at(-1)!.seq!==String(BigInt(cursor)+BigInt(batch.length)))
+          throw Error('unavailable: incomplete journal')
+        await deliver(env,batch)
+        remaining-=batch.length
+        cursor=batch.at(-1)!.seq
+      }
     }
     if (env.ARCHIVE) ({accepted,gaps,scan}=await collect(env,space,heads,direct))
   }
@@ -193,7 +228,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
   if (count && !env.PROJECTORS) throw Error('missing_projectors')
   const pool=count ? projectors(env.PROJECTORS!,count) : undefined
   const verified=heads
-  if (managed && progressive && env.DEFINITION.transport==='direct') {
+  if (managed && progressive && (transport==='direct'||transport==='journal')) {
     // The managed roll may trail a directly published cut. Replay each delivered
     // prefix through the same proof checks without moving the public head back.
     const previous=await latest(new Files(env.INDEX),space)
@@ -212,7 +247,7 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
       const head = verified.find(h=>h.owner===route.owner)!
       // A direct read proves only publication. Keep the journal pending until
       // the independent managed sink is verified against the same positions.
-      if (direct) { await stub.publish(route,head); return }
+      if (direct || journal) { await stub.publish(route,head); return }
       await stub.ack(route,head)
       await registry(env).observe(route,Date.now(),'audit',head)
     }))

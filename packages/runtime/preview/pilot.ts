@@ -23,14 +23,14 @@ import type {Query} from '../src/projection/model.ts'
 
 const choice=process.argv[3]??'acceptance'
 assert(process.argv[2]==='--semantics' && process.argv.length<=4 &&
-  ['acceptance','branches','control','checkpoint','direct','sealed','series'].includes(choice))
-const variants=choice==='series'?['control','direct','sealed']:[choice]
+  ['acceptance','branches','control','checkpoint','direct','sealed','series','journal','compact','compare'].includes(choice))
+const variants=choice==='compare'?['control','journal','compact']:choice==='series'?['control','direct','sealed']:[choice]
 const campaign=Date.now()
 for (const scenario of variants) await pilot(scenario)
 
 async function pilot(scenario:string) {
 const branches=scenario==='branches'
-const screen=['control','checkpoint','direct','sealed'].includes(scenario)
+const screen=['control','checkpoint','direct','sealed','journal','compact'].includes(scenario)
 const at=()=>new Date().toISOString()
 const git=(path:string)=>execFileSync('git',['-C',path,'rev-parse','HEAD'],{cwd:import.meta.dirname,encoding:'utf8'}).trim()
 const live:Space={tenant:'synthetic',env:'preview',ns:'prints.invalid/catalog',branch:'main',variant:'control',
@@ -44,6 +44,8 @@ const grants=branches?[reviews[0]]:screen?[benchmark]:[live,sample]
 const primary=randomBytes(32).toString('hex'),admin=randomBytes(32).toString('hex')
 const expires=Date.now()+15*60*1000
 const definition={spaces,expires,...(screen && {projectors:1 as const}),
+  ...(['journal','compact'].includes(scenario) && {transport:'journal' as const}),
+  ...(scenario==='compact' && {shards:1 as const,parallelReads:4 as const}),
   ...(scenario==='direct' && {transport:'direct' as const}),
   ...(scenario==='sealed' && {transport:'sealed' as const}),
   ...(scenario==='checkpoint' && {intake:'checkpoint' as const}),principals:[
@@ -77,7 +79,7 @@ const attempt:typeof fetch=async (url,init)=>{
   assert(Date.now()<expires && stats.requests<=limits.clientRequests && stats.mutations<=limits.attemptedMutations &&
     stats.bytes<=limits.requestBytes,'pilot budget')
   const res=await fetch(url,init)
-  if (res.ok && String(url).endsWith('/query')) {
+  if (res.ok && /\/query(-session)?$/.test(String(url))) {
     const a=await res.clone().json() as any
     stats.queryReads+=a.stats.reads
     stats.queryBytes+=a.stats.bytes
@@ -132,7 +134,7 @@ async function run(ctx:Preview) {
     const first=await snapshot()
     const publications:ProjectionMeter[]=[]
     const result=await runTrial({id:scenario+'-'+earliest,space:benchmark,client:app,rate:2,seconds:10,
-      format:'pipeline',intervalMs:2000,projectors:1,maxOffered:20,
+      format:'pipeline',readSession:scenario==='compact',intervalMs:2000,projectors:1,maxOffered:20,
       ...(scenario==='sealed' && {readSegment:ctx.readSegment}),
       archive:async()=>Promise.all((await ctx.list()).map(async file=>({key:file.key,bytes:await ctx.read(file.key)}))),
       sync:async (options,phase)=>{
