@@ -9,6 +9,7 @@ import {Files} from './projection/files.ts'
 interface Checkpoint {
   commit:string
   inventory:[string,string][]
+  revisit?:string[]
   digest:string
 }
 export interface Scan {
@@ -36,23 +37,27 @@ export async function checkpoint(env:Env, scope:Scope, heads:Head[]):Promise<Sca
   const files=new Files(env.INDEX)
   const cached=await files.metadata<Checkpoint>(root)
   if (cached) {
-    const {commit,inventory:entries,digest}=cached.value
-    if (sha256(canonical([commit,entries]))!==digest) throw Error('invalid_checkpoint')
+    const {commit,inventory:entries,digest,revisit}=cached.value
+    if (sha256(canonical(revisit ? [commit,entries,revisit] : [commit,entries]))!==digest) throw Error('invalid_checkpoint')
     const tip=await latest(files,scope)
     if (tip?.value.commit===commit && entries.every(([k,v])=>inventory.get(k)===v) &&
       tip.value.heads.length===heads.length && heads.every(h=>tip.value.heads.some(p=>
         routeKey(p)===routeKey(h) && BigInt(h.seq)>=BigInt(p.seq)))) {
       for (const head of tip.value.heads) prior.set(head.owner,head)
       for (const [key] of entries) skip.add(key)
+      for (const key of revisit??[]) skip.delete(key)
     }
   }
   return {prior,skip,inventory,cacheable:true,
     async save(this:Scan,pin:Pin) {
-      if (!this.cacheable || (cached?.value.commit===pin.commit && inventory.size===skip.size)) return
+      if (cached?.value.commit===pin.commit && inventory.size===skip.size) return
       const entries=[...inventory]
-      const digest=sha256(canonical([pin.commit,entries]))
+      // Mixed future/late batches are needed again. Retain their identities
+      // as evidence for any included rows, but never skip them on the next pass.
+      const revisit=this.cacheable ? [] : entries.map(([key])=>key).filter(key=>!skip.has(key))
+      const digest=sha256(canonical([pin.commit,entries,revisit]))
       // Losing this optional CAS leaves a stale checkpoint. Next sync checks the head again.
-      await env.INDEX.put(root,JSON.stringify({commit:pin.commit,inventory:entries,digest}),
+      await env.INDEX.put(root,JSON.stringify({commit:pin.commit,inventory:entries,revisit,digest}),
         {onlyIf:cached ? {etagMatches:cached.etag} : {etagDoesNotMatch:'*'}})
     }}
 }

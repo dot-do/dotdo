@@ -25,7 +25,7 @@ if (cmd==='dev') {
       interval<100 || interval>60000) throw Error('invalid dev port or interval')
   await mkdir(dir,{recursive:true,mode:0o700})
   const token=randomBytes(32).toString('hex')
-  const dev=await local(dir,{spaces,expires:Date.now()+86400000,
+  const dev=await local(dir,{spaces,intake:'checkpoint',expires:Date.now()+86400000,
     principals:[{actor:'developer',session:'local',hash:sha256(token),scopes:spaces,write:true,operate:true}]},port)
   const session=path+'.'+process.pid
   await writeFile(session,JSON.stringify({url:dev.url,token,spaces}),{flag:'wx',mode:0o600})

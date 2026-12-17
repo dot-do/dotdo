@@ -26,9 +26,10 @@ async function* batches(env:Env,scan?:Scan) {
         if (!list.ok) throw Error('unavailable: archive listing')
         return list.json() as Promise<string[]>
       })
-    if (files.length>512) throw Error('archive_budget')
-    for (const file of files) {
-      const r = await env.ARCHIVE.fetch('https://archive.local/'+file)
+    if (files.length>8192) throw Error('archive_budget')
+    for (let i=0;i<files.length;i+=32) {
+      const r = await env.ARCHIVE.fetch('https://archive.local/read',{method:'POST',body:JSON.stringify(files.slice(i,i+32))})
+      if (r.status===413) throw Error('archive_budget')
       if (!r.ok) throw Error('unavailable: archive checksum')
       const data = await r.arrayBuffer()
       if ((bytes+=data.byteLength)>16*1024*1024) throw Error('archive_budget')
@@ -114,11 +115,13 @@ async function collect(env:Env,space:Space,heads:Head[]) {
 }
 
 export async function sync(env:Env,space:Space,options:PublishOptions={},repair=true,restoreId?:string,
-  onProjection?:(meter:ProjectionMeter)=>void) {
+  onProjection?:(meter:ProjectionMeter)=>void,progressive=false) {
   const sources = await Promise.all(space.owners.map(owner=>resolveOwner(env,space,owner,restoreId)))
-  const heads = await Promise.all(sources.map(async ({route,stub})=>{
+  // Freeze the requested positions before delivery. Concurrent commits belong to a later cut.
+  let heads = await Promise.all(sources.map(async ({route,stub})=>{
+    const head=await stub.head(route)
     await stub.sweep(route)
-    return stub.head(route)
+    return head
   }))
   let {accepted,gaps,scan} = await collect(env,space,heads)
   if (gaps.length && repair) {
@@ -130,7 +133,32 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
     }
     if (env.ARCHIVE) ({accepted,gaps,scan}=await collect(env,space,heads))
   }
-  if (gaps.length) throw Error('unavailable: missing sink intervals')
+  if (gaps.length) {
+    // Strict sync and restore require their original frontier. Background
+    // progress may select the last *complete* prefix of each owner instead.
+    // Authenticate that boundary against SQLite, never against the sink alone.
+    if (!progressive || restoreId) throw Error('unavailable: missing sink intervals')
+    const ends=new Map<string,bigint>()
+    heads=await Promise.all(heads.map(async (h,i)=>{
+      const first=gaps.find(g=>g.head.owner===h.owner)
+      if (!first) return h
+      const limit=BigInt(first.after)
+      ends.set(h.owner,limit)
+      if (!limit) return {...h,seq:'0',digest:ZERO}
+      const {stub,route}=sources[i]
+      const [terminal]=await stub.history(route,String(limit-1n),1)
+      if (!terminal || routeKey(terminal)!==routeKey(h) || terminal.seq!==first.after)
+        throw Error('unavailable: incomplete journal')
+      return {...h,seq:first.after,digest:terminal.digest}
+    }))
+    accepted=accepted.filter(row=>{
+      const end=ends.get(row.owner)
+      if (end===undefined || BigInt(row.seq)<=end) return true
+      // Never mark a partially consumed file as covered by the checkpoint.
+      if (scan) scan.cacheable=false
+      return false
+    })
+  }
   await registry(env).authorizePublish(space,heads,restoreId)
   const count=env.DEFINITION.projectors
   if (count && !env.PROJECTORS) throw Error('missing_projectors')
@@ -138,10 +166,13 @@ export async function sync(env:Env,space:Space,options:PublishOptions={},repair=
   const projection=new Projection(env.INDEX,{projectors:pool,onProjection})
   const pin = await projection.publish(identity(space),heads,accepted,options)
   if (scan) await scan.save(pin)
-  for (const {stub,route} of sources) {
-    const head = pin.heads.find(h=>h.owner===route.owner)!
-    await stub.ack(route,head)
-    await registry(env).observe(route,Date.now(),'audit',head)
+  // Idempotent, monotone acks. A failed RPC is repaired by the next sync.
+  for (let i=0;i<sources.length;i+=8) {
+    await Promise.all(sources.slice(i,i+8).map(async ({stub,route})=>{
+      const head = pin.heads.find(h=>h.owner===route.owner)!
+      await stub.ack(route,head)
+      await registry(env).observe(route,Date.now(),'audit',head)
+    }))
   }
   return pin
 }

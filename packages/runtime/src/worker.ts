@@ -99,12 +99,12 @@ async function serve(req: Request, env:Env) {
     checkExpiry()
     return registry(env).setReadPin(space,b.kind,b.commit,b.expected)
   }
-  if (op==='/v1/sync') {
+  if (op==='/v1/sync' || op==='/v1/advance') {
     if (!who.operate) throw Error('forbidden')
     const {compact,reverse,failBeforeHead,repair} = b.options || {}
     let meter:ProjectionMeter|undefined
     const pin=await sync(env,space,{compact,reverse,failBeforeHead:!!env.FAULT_TEST && failBeforeHead},
-      repair!==false,undefined,m=>{meter=m})
+      repair!==false,undefined,m=>{meter=m},op==='/v1/advance')
     return b.meter===true ? {pin,meter} : pin
   }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
@@ -131,7 +131,7 @@ async function serve(req: Request, env:Env) {
 async function reconcile(env:Env, repair:boolean) {
   if (!(Date.now()<env.DEFINITION.expires)) return
   for (const space of env.DEFINITION.spaces) {
-    try { await sync(env,space,{},repair) }
+    try { await sync(env,space,{},repair,undefined,undefined,true) }
     catch (error) {
       // A partial roll is expected. A later notification or the scheduled audit will revisit it.
       if (!(error instanceof Error && error.message==='unavailable: missing sink intervals')) throw error
