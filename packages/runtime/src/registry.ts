@@ -12,6 +12,7 @@ export class Registry extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS spaces(scope TEXT PRIMARY KEY, roster TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS routes(k TEXT PRIMARY KEY, route TEXT NOT NULL, name TEXT NOT NULL,
         desired TEXT NOT NULL, created INTEGER NOT NULL, audited TEXT);
+      CREATE TABLE IF NOT EXISTS read_flags(scope TEXT, kind TEXT, pin TEXT, PRIMARY KEY(scope,kind));
       CREATE TABLE IF NOT EXISTS observations(k TEXT, epoch INTEGER, seen INTEGER, colo TEXT, runtime TEXT, operations INTEGER,
         PRIMARY KEY(k,epoch,seen,colo));
     `)
@@ -59,6 +60,20 @@ export class Registry extends DurableObject<Env> {
         sql.exec('UPDATE routes SET audited=? WHERE k=?',canonical(audited),key)
       }
     }
+  }
+  setReadPin(space: Space, kind:string, commit:string|null, expected:string|null) {
+    if (!['point','where','outgoing','incoming'].includes(kind) ||
+        (commit!==null && !/^[a-f0-9]{64}$/.test(commit))) throw Error('invalid_flag')
+    this.ctx.storage.transactionSync(()=>{
+      const [current] = this.readPins([space],kind)
+      if (current!==expected) throw Error('flag_conflict')
+      this.ctx.storage.sql.exec('INSERT OR REPLACE INTO read_flags VALUES(?,?,?)',scopeKey(space),kind,commit)
+    })
+    return {kind,commit}
+  }
+  readPins(spaces: Space[],kind:string) {
+    return spaces.map(space=>this.ctx.storage.sql.exec<{pin:string|null}>(
+      'SELECT pin FROM read_flags WHERE scope=? AND kind=?',scopeKey(space),kind).toArray()[0]?.pin ?? null)
   }
   inventory(space: Space) {
     const sql = this.ctx.storage.sql

@@ -41,8 +41,13 @@ async function serve(req: Request, env:Env) {
   if (op==='/v1/query') {
     if (!Array.isArray(b.scopes) || !b.scopes.length) throw Error('forbidden')
     const spaces = b.scopes.map((s:Scope)=>allowed(def,who,s))
-    const {asOf,atLeast} = b.options || {}
-    const answer = await new Projection(env.INDEX).query(spaces,b.query,{asOf,atLeast})
+    let {asOf,atLeast} = b.options || {}
+    const projection = new Projection(env.INDEX)
+    if (asOf===undefined) {
+      const pins = await registry(env).readPins(spaces,b.query.kind)
+      if (pins.some(Boolean)) asOf=await Promise.all(pins.map(async (p,i)=>p ?? (await projection.pin(spaces[i])).commit))
+    }
+    const answer = await projection.query(spaces,b.query,{asOf,atLeast})
     for (const [i,pin] of answer.pins.entries()) {
       const owners = new Set(pin.heads.map(h=>h.owner))
       if (owners.size!==spaces[i].owners.length || spaces[i].owners.some((o:string)=>!owners.has(o)))
@@ -51,6 +56,11 @@ async function serve(req: Request, env:Env) {
     return answer
   }
   const space = allowed(def,who,b.scope)
+  if (op==='/v1/read-pin') {
+    if (!who.operate) throw Error('forbidden')
+    if (b.commit!==null) await new Projection(env.INDEX).pin(space,b.commit)
+    return registry(env).setReadPin(space,b.kind,b.commit,b.expected)
+  }
   if (op==='/v1/sync') {
     if (!who.operate) throw Error('forbidden')
     const {compact,reverse,failBeforeHead,repair} = b.options || {}
