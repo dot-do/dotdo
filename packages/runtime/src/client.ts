@@ -40,7 +40,7 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
     restore: (scope:Scope,input:RestoreRequest) => call<Pin>('restore',{scope,input}),
     // Explicitly return an authenticated (possibly lagging) vector. Use
     // sync for a complete drain or atLeast for an application freshness fence.
-    advance: (scope:Scope,options:PublishOptions & {repair?:boolean} = {}) =>
+    advance: (scope:Scope,options:PublishOptions & {repair?:boolean,managed?:boolean} = {}) =>
       call<{pin:Pin,meter:ProjectionMeter}>('advance',{scope,options:{repair:false,...options},meter:true}),
     measureSync: (scope:Scope,options:PublishOptions & {repair?:boolean} = {}) =>
       call<{pin:Pin,meter:ProjectionMeter}>('sync',{scope,options,meter:true}),

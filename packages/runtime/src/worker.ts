@@ -152,7 +152,7 @@ async function serve(req: Request, env:Env) {
     const {compact,reverse,failBeforeHead,repair} = b.options || {}
     let meter:ProjectionMeter|undefined
     const pin=await sync(env,space,{compact,reverse,failBeforeHead:!!env.FAULT_TEST && failBeforeHead},
-      repair!==false,undefined,m=>{meter=m},op==='/v1/advance')
+      repair!==false,undefined,m=>{meter=m},op==='/v1/advance',b.options?.managed===true)
     return b.meter===true ? {pin,meter} : pin
   }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
