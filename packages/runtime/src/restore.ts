@@ -176,5 +176,11 @@ export async function restore(env:Env,space:Space,input:RestoreRequest):Promise<
   const before = await logical(env,space,job.commit,job.expected.owner)
   const after = await logical(env,space,job.result.commit,job.expected.owner)
   check(before===after,'invalid_restore_base')
+  // Staging may have finished on an earlier attempt. Revalidate the complete
+  // forensic history (including the discarded suffix) and the replay source
+  // before reopening, even when restoring from a previous generation.
+  const archived = await readArchive(env,space,job.archive,job.expected)
+  if (job.archive===job.replay) validateJournal(space,archived.slice(0,Number(job.source.seq)),job.source)
+  else await readArchive(env,space,job.replay,job.source)
   return control.activate(id)
 }

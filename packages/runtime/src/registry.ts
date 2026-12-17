@@ -49,6 +49,22 @@ export class Registry extends DurableObject<Env> {
   checkReadable(spaces:Scope[]) {
     for (const space of spaces) this.gate(space)
   }
+  // Recheck every scope after file reads. A restore can start while a
+  // default query is in flight. A prepared generation stays unobservable
+  // through explicit pins until the independent activation checks succeed.
+  verifyRead(pins:Pin[],historical:boolean) {
+    for (const {scope,heads} of pins) {
+      if (!historical) {
+        this.gate(scope)
+        continue
+      }
+      const pending=this.ctx.storage.sql.exec<{record:string}>(
+        'SELECT record FROM recoveries WHERE scope=? AND active=0',scopeKey(scope)).toArray()[0]
+      if (!pending) continue
+      const {newRoute}=JSON.parse(pending.record) as Recovery
+      if (heads.some(h=>h.owner===newRoute.owner && h.gen>=newRoute.gen)) throw Error('restore_in_progress')
+    }
+  }
   writable(route:Route) {
     this.gate(route)
     this.verify(route)

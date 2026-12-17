@@ -62,6 +62,13 @@ test('restore after a lost fence reply, restart, staging and interrupted publica
     await assert.rejects(incoming(),/restore_in_progress/)
     await assert.rejects(c.restore(scope,{...request,commit:before.commit}),/restore_in_progress/)
     await assert.rejects(c.setReadPin(scope,'where',source.commit,null),/restore_in_progress/)
+    if (stopAfter==='published') {
+      // A commit hash visible to an operator is not a completed recovery.
+      const entries=await c.inventory(scope) as {restore:{result:{commit:string}}}[]
+      const pending=entries[0].restore.result.commit
+      const reader=connect(dev.url,dev.read)
+      await assert.rejects(reader.query([scope],{kind:'point',id:'first'},{asOf:[pending]}),/restore_in_progress/)
+    }
     assert.deepEqual(await incoming(before.commit),[neighbour])
     assert.deepEqual(await incoming(source.commit),['first',neighbour].sort())
   }
@@ -169,6 +176,11 @@ test('only one recovery acquires a scope and corrupted recovery bytes cannot reo
   assert.equal(JSON.parse(archive)[0].digest,seed.digest)
   await assert.rejects(client.restore(posters,winner),/changed metadata/)
   await assert.rejects(client.owner(posters,owner).mutate(checkout,2),/restore_in_progress/)
+  assert.equal(await replace(archive),'[]')
+  await assert.rejects(client.restore(posters,{...winner,stopAfter:'published'}),/injected_published/)
+  assert.equal(await replace('[]'),archive)
+  await assert.rejects(client.restore(posters,winner),/changed metadata/)
+  await assert.rejects(client.owner(posters,owner).get(type,'first'),/restore_in_progress/)
   assert.equal(await replace(archive),'[]')
   const result = await client.restore(posters,winner)
   assert.equal(result.heads[0].gen,2)
