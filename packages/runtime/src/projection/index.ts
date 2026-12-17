@@ -3,11 +3,13 @@ import { audit, commit, covered, identity, latest, pinOf, writeProof } from './a
 import { Files, type Bucket } from './files.ts'
 import { check, compare, docKey, edgeKey, shard, type Answer, type Doc, type Edge, type Manifest,
   type Pin, type PublishOptions, type Query, type ReadOptions } from './model.ts'
-import { fold, indexReverse, project, reverseTail } from './parts.ts'
+import type { ProjectionMeter, ProjectorPool } from './model.ts'
+import { distribute, fold, indexReverse, project, PublicationFiles, reverseTail } from './parts.ts'
 import { matchTarget } from './targets.ts'
 
 export type { Bucket } from './files.ts'
-export type { Answer, Doc, Edge, Pin, PublishOptions, Query, ReadOptions, Stats } from './model.ts'
+export type { Answer, Doc, Edge, Pin, PublishOptions, Query, ReadOptions, Stats,
+  ProjectionMeter, ProjectorCount, ProjectorPool } from './model.ts'
 export { GapError, type Missing } from './audit.ts'
 
 function validate(query:Query) {
@@ -79,32 +81,72 @@ export class Projection {
   readonly bucket:Bucket
   readonly buckets:number
   readonly reverseBuckets:number
-  constructor(bucket:Bucket, {buckets = 1,reverseBuckets = 4} = {}) {
+  readonly projectors?:ProjectorPool
+  readonly onProjection?:(meter:ProjectionMeter)=>void
+  constructor(bucket:Bucket, {projectors,buckets = projectors ? 16 : 1,reverseBuckets = 4,onProjection}:{
+    buckets?:number,reverseBuckets?:number,projectors?:ProjectorPool,onProjection?:(meter:ProjectionMeter)=>void
+  } = {}) {
     check([buckets,reverseBuckets].every(n => Number.isInteger(n) && n >= 1 && n <= 128), 'invalid partition count')
     this.bucket = bucket
     this.buckets = buckets
     this.reverseBuckets = reverseBuckets
+    this.projectors = projectors
+    this.onProjection = onProjection
   }
 
   async publish(scope:Scope, expected:Head[], rows:Version[], options:PublishOptions = {}):Promise<Pin> {
-    const files = new Files(this.bucket)
-    const prior = await latest(files,scope)
-    const old = prior?.value
-    const {heads,accepted,reset} = await audit(files,scope,expected,rows,old)
-    let manifest:Manifest
-    if (old && !accepted.length && !options.compact && JSON.stringify(heads) === JSON.stringify(old.heads)) {
-      manifest = old
-    } else {
-      const buckets = old?.buckets ?? this.buckets
-      const {docs,rels} = await project(files,scope,buckets,old,accepted,reset,!!options.compact)
-      const proof = await writeProof(files,accepted)
-      check(!options.failBeforeHead,'injected failure before publication')
-      manifest = await commit(files,prior,{schema:1,scope:identity(scope),heads,proof,buckets,docs,rels,parent:old?.commit ?? null})
+    const files = new PublicationFiles(this.bucket)
+    const start = Date.now()
+    const meter:ProjectionMeter = {
+      scope:identity(scope), source:{owners:expected.length,offered:rows.length,accepted:0,auditMs:0,reads:0,bytes:0},
+      coordinator:files.io(), partitions:[],dispatches:0,barrierMs:0,commitMs:0,reverseMs:0,
+      headCommitted:false,complete:false,
     }
-    // This separate CAS is optional. Even after a crash at this exact point
-    // the reader reconciles against the authoritative outgoing fragments.
-    if (options.reverse !== false) await indexReverse(files,manifest,this.reverseBuckets,false)
-    return pinOf(manifest)
+    let phase:'auditMs'|'barrierMs'|'commitMs'|'reverseMs' = 'auditMs'
+    let phaseStart = start
+    const finishPhase = () => {
+      const end = Date.now()
+      if (phase==='auditMs') {
+        meter.source.auditMs = end-phaseStart
+        meter.source.reads = files.stats.reads
+        meter.source.bytes = files.stats.bytes
+      } else meter[phase] = end-phaseStart
+      phaseStart = end
+    }
+    try {
+      const prior = await latest(files,scope)
+      const old = prior?.value
+      const {heads,accepted,reset} = await audit(files,scope,expected,rows,old)
+      finishPhase()
+      meter.source.accepted = accepted.length
+      let manifest:Manifest
+      if (old && !accepted.length && !options.compact && JSON.stringify(heads) === JSON.stringify(old.heads)) {
+        manifest = old
+      } else {
+        const buckets = old?.buckets ?? this.buckets
+        phase = 'barrierMs'
+        const {docs,rels} = this.projectors
+          ? await distribute(files,scope,buckets,old,accepted,heads,reset,!!options.compact,this.projectors,meter)
+          : await project(files,scope,buckets,old,accepted,reset,!!options.compact)
+        finishPhase()
+        phase = 'commitMs'
+        const proof = await writeProof(files,accepted)
+        check(!options.failBeforeHead,'injected failure before publication')
+        manifest = await commit(files,prior,{schema:1,scope:identity(scope),heads,proof,buckets,docs,rels,parent:old?.commit ?? null})
+        meter.headCommitted = true
+        finishPhase()
+      }
+      // One central reverse builder preserves the exact fallback over the flat
+      // outgoing manifest regardless of projector count or interrupted indexing.
+      phase = 'reverseMs'
+      if (options.reverse !== false) await indexReverse(files,manifest,this.reverseBuckets,false)
+      meter.complete = true
+      return pinOf(manifest)
+    } finally {
+      finishPhase()
+      meter.coordinator = files.io()
+      this.onProjection?.(meter)
+    }
   }
 
   async pin(scope:Scope, commit?:string):Promise<Pin> {

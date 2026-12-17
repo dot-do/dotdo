@@ -1,7 +1,8 @@
-import { scopeKey, sha256, type Scope, type Version } from 'digital-objects/durable-contract'
+import { canonical, scopeKey, sha256, validateHead, verifyVersion, type Head, type Scope, type Version } from 'digital-objects/durable-contract'
 import type { ParquetQueryFilter } from 'hyparquet'
-import { head, root } from './audit.ts'
-import type { Files } from './files.ts'
+import { head, identity, root } from './audit.ts'
+import { Files, type Bucket } from './files.ts'
+import type { PartitionJob, PartitionProduct, ProjectorPool, ProjectionMeter } from './model.ts'
 import { check, compare, docKey, edgeKey, shard, type Doc, type Edge, type Manifest, type Part, type Reverse } from './model.ts'
 import { urlTarget } from './targets.ts'
 
@@ -55,12 +56,12 @@ async function append<T extends Doc|Edge>(files:Files, scope:Scope, kind:'docs'|
 
 // Apply in audited per-source sequence. Explicit removals are retained for
 // old pins and uncovered reverse tails. Never infer deletions from absence.
-export async function project(files:Files, scope:Scope, buckets:number, prior:Manifest|undefined,
-  accepted:Version[], reset:Set<string>, compact:boolean) {
+export async function project(files:Files, scope:Scope, buckets:number, prior:Pick<Manifest,'docs'|'rels'>|undefined,
+  accepted:Version[], reset:Set<string>, compact:boolean, only?:number[]) {
   const docs:Part[] = [], rels:Part[] = []
   const work = groups(accepted,row => shard(row.id,buckets))
   const rewrite = compact || reset.size > 0
-  for (let i = 0; i < buckets; i++) {
+  for (const i of only ?? Array.from({length:buckets},(_,i)=>i)) {
     const batch = work.get(i) ?? []
     const oldDocs = prior?.docs.filter(part => part.shard === i) ?? []
     const oldEdges = prior?.rels.filter(part => part.shard === i) ?? []
@@ -158,4 +159,168 @@ export async function indexReverse(files:Files, pin:Manifest, buckets:number, co
   const payload = {schema:1 as const,scope,buckets,coverage:pin.rels.map(p => p.name),parts}
   const next:Reverse = {...payload,digest:sha256(JSON.stringify(payload))}
   await files.cas(reverseKey(scope),next,etag)
+}
+
+const bytesOf = (value:string) => new TextEncoder().encode(value).byteLength
+
+// Count attempted writes, including immutable collisions and losing CAS
+// attempts. These counters are separate from owner SQL and send accounting.
+export class PublicationFiles extends Files {
+  #attempts = 0
+  #bytes = 0
+  override async immutable(name:string, data:ArrayBuffer|string, digest:string) {
+    this.#attempts++
+    this.#bytes += typeof data === 'string' ? bytesOf(data) : data.byteLength
+    return super.immutable(name,data,digest)
+  }
+  override async cas(name:string, data:object, prior?:string) {
+    this.#attempts++
+    this.#bytes += bytesOf(JSON.stringify(data))
+    return super.cas(name,data,prior)
+  }
+  io() {
+    return {reads:this.stats.reads,bytes:this.stats.bytes,putAttempts:this.#attempts,putBytes:this.#bytes}
+  }
+}
+
+const assigned = ({lane,buckets,count}:Pick<PartitionJob,'lane'|'buckets'|'count'>) =>
+  Array.from({length:buckets/count},(_,i)=>lane+i*count)
+const hash = (value:unknown) => sha256(canonical(value))
+
+// The coordinator authenticated these row digests against the full vector.
+// A stripe can see a sparse subsequence of any owner's history.
+function jobId({rows,...input}:Omit<PartitionJob,'id'>) {
+  return hash({...input, rows:rows.map(row=>row.digest)})
+}
+
+export async function runPartition(bucket:Bucket, job:PartitionJob, worker:string):Promise<PartitionProduct> {
+  const started = Date.now()
+  const {id,...input} = job
+  const {scope,buckets,count,lane,rows,prior,heads,reset,compact} = input
+  check(job.schema===1 && [1,4,16].includes(count) && Number.isInteger(lane) && lane>=0 &&
+    lane<count && buckets>=count && buckets<=128 && buckets%count===0 && jobId(input)===id,
+    'invalid projection assignment')
+  const roster = new Map<string,Head>()
+  for (const source of heads) {
+    validateHead(source)
+    check(scopeKey(scope)===scopeKey(source) && !roster.has(source.owner),'invalid projection roster')
+    roster.set(source.owner,source)
+  }
+  const shards = assigned(job)
+  const seen = new Map<string,bigint>()
+  for (const row of rows) {
+    verifyVersion(row)
+    const source = roster.get(row.owner)
+    const seq = BigInt(row.seq)
+    check(scopeKey(row)===scopeKey(scope) && source && source.gen===row.gen &&
+      source.epoch>=row.epoch && (source.epoch!==row.epoch || source.obj===row.obj) &&
+      seq>(seen.get(row.owner)??0n) && seq<=BigInt(source.seq) &&
+      shards.includes(shard(row.id,buckets)), 'wrong projection stripe')
+    seen.set(row.owner,seq)
+  }
+  if (prior) check([...prior.docs,...prior.rels].every(p=>shards.includes(p.shard)), 'wrong projection base')
+  const files = new PublicationFiles(bucket)
+  const result = await project(files,scope,buckets,prior??undefined,rows,new Set(reset),compact,shards)
+  const descriptor = {job:id,lane,shards,...result}
+  return {...descriptor,digest:hash(descriptor),meter:{worker,...files.io(),elapsedMs:Date.now()-started}}
+}
+
+// R2 stores the SHA-256 supplied with each immutable Parquet PUT. Pin that
+// checksum, ETag and size before accepting a new reference into the root.
+async function validateUpload(files:Files, part:Part) {
+  type Metadata = { size:number,etag:string,checksums:{sha256?:ArrayBuffer} }
+  const bucket = files.bucket as Bucket & {head?(name:string):Promise<Metadata|null>}
+  check(bucket.head,'missing projection checksum support')
+  const meta = await bucket.head(part.name)
+  files.charge(0)
+  check(meta && meta.size===part.size && meta.etag===part.etag && meta.checksums.sha256,
+    'unavailable: missing projection upload')
+  const hex = Array.from(new Uint8Array(meta.checksums.sha256),v=>v.toString(16).padStart(2,'0')).join('')
+  check(part.name.endsWith('/'+hex+'.parquet'),'unavailable: projection checksum mismatch')
+}
+
+function inspectProduct(job:PartitionJob, product:PartitionProduct) {
+  const {meter,digest,...descriptor} = product
+  check(descriptor.job===job.id && descriptor.lane===job.lane && hash(descriptor)===digest &&
+    canonical(descriptor.shards)===canonical(assigned(job)), 'invalid projection descriptor')
+  const uploads:Part[] = []
+  const groupsByShard = groups(job.rows,row=>shard(row.id,job.buckets))
+  for (const kind of ['docs','rels'] as const) {
+    const names = new Set<string>()
+    for (const part of descriptor[kind]) {
+      check(descriptor.shards.includes(part.shard) && !names.has(part.name) &&
+        part.name.startsWith(kind+'/') && /^(docs|rels)\/[0-9a-f]{64}\.parquet$/.test(part.name) &&
+        part.etag && Number.isSafeInteger(part.size) && part.size<=16<<20 &&
+        Number.isSafeInteger(part.rows) && part.rows>0 && part.rows<=32768 &&
+        Number.isSafeInteger(part.footer) && part.footer>=8 && part.footer<=part.size,
+        'invalid projection part')
+      names.add(part.name)
+    }
+    for (const stripe of descriptor.shards) {
+      const previous = job.prior?.[kind].filter(p=>p.shard===stripe) ?? []
+      const parts = descriptor[kind].filter(p=>p.shard===stripe)
+      const keys = new Set<string>()
+      for (const row of groupsByShard.get(stripe)??[]) {
+        if (kind==='docs') keys.add(docKey(row))
+        else for (const {verb,ref} of row.rels) keys.add(JSON.stringify([row.type,row.id,verb,ref]))
+      }
+      const rewrite = job.compact || job.reset.length || (keys.size && previous.length>maxDeltas)
+      if (!rewrite) {
+        check(canonical(parts.slice(0,previous.length))===canonical(previous) &&
+          parts.length===previous.length+Number(keys.size>0), 'missing projection prefix')
+        if (!keys.size) continue
+        check(parts.at(-1)!.rows===keys.size,'missing projection rows')
+      } else {
+        // Every old key (including a tombstone) survives absent a reset.
+        const minimum = Math.max(keys.size,...(job.reset.length?[]:previous.map(p=>p.rows)))
+        const maximum = previous.reduce((n,p)=>n+p.rows,keys.size)
+        const rows = parts[0]?.rows??0
+        check(parts.length<=1 && rows>=minimum && rows<=maximum,'incomplete projection compaction')
+        if (!parts.length) continue
+      }
+      uploads.push(parts.at(-1)!)
+    }
+  }
+  return uploads
+}
+
+/** One barrier over disjoint logical shards. No projector can publish a head. */
+export async function distribute(files:Files, scope:Scope, buckets:number, prior:Manifest|undefined,
+  accepted:Version[], heads:Head[], reset:Set<string>, compact:boolean, pool:ProjectorPool, meter:ProjectionMeter) {
+  const {count} = pool
+  check([1,4,16].includes(count) && buckets>=count && buckets%count===0,'incompatible projection layout')
+  const byLane = groups(accepted,row=>shard(row.id,buckets)%count)
+  const jobs:PartitionJob[] = Array.from({length:count},(_,lane)=>{
+    const mine = (p:Part)=>p.shard%count===lane
+    const partial = prior ? {commit:prior.commit,docs:prior.docs.filter(mine),rels:prior.rels.filter(mine)} : null
+    const input = {schema:1 as const,scope:identity(scope),buckets,count,lane,prior:partial,
+      rows:byLane.get(lane)??[],heads,reset:[...reset].sort(),compact}
+    return {...input,id:jobId(input)}
+  })
+  const attempts = await Promise.allSettled(jobs.map(async job=>{
+    const requestBytes = bytesOf(JSON.stringify(job))
+    check(requestBytes<=8<<20,'projection request budget exceeded')
+    meter.dispatches++
+    const product = await pool.run(job)
+    meter.partitions.push({...product.meter,lane:job.lane,changes:job.rows.length,
+      requestBytes,replyBytes:bytesOf(JSON.stringify(product))})
+    const uploads = inspectProduct(job,product)
+    for (const part of uploads) await validateUpload(files,part)
+    return product
+  }))
+  meter.partitions.sort((a,b)=>a.lane-b.lane)
+  const products = attempts.map(attempt=>{
+    if (attempt.status==='rejected') throw attempt.reason
+    return attempt.value
+  })
+  const coverage = new Set(products.flatMap(r=>r.shards))
+  check(coverage.size===buckets && new Set(products.map(r=>r.meter.worker)).size===count,
+    'incomplete projection coverage')
+  // Stable sorting preserves the order of base + deltas within each stripe.
+  const merge = (kind:'docs'|'rels')=>{
+    const parts = products.flatMap(r=>r[kind])
+    check(new Set(parts.map(p=>p.name)).size===parts.length,'duplicate projection fragment')
+    return parts.sort((a,b)=>a.shard-b.shard)
+  }
+  return {docs:merge('docs'),rels:merge('rels')}
 }
