@@ -97,3 +97,61 @@ At C1's conditional rates the 166 cursor writes alone cost $0.000166. Keeping th
 2. Coalesce immutable fragment publication by stable route and actual arrival density. Avoid waiting merely to fill batches. Test exact reverse coverage and read costs under compaction and fault recovery.
 3. Compare direct and sealed delivery only after counting every private fetch and retention charge. Include sparse traffic and hibernation so an active coordinator cannot hide idle duration.
 4. Preserve a fresh matched control and bracket each arm with an observed higher failed load. Apply the [sustained protocol](PROTOCOL.md) and [paired score](../../../poc/mutation-parquet/handoff/SCORE.md) only after every material meter has independent evidence.
+
+## Hosted endurance evidence
+
+Only the isolated control and compact profiles in [limits.ts](../preview/limits.ts)
+qualify for this collection path. A two-minute shakedown and a one-hour offer
+have different grant lifetimes and cost envelopes. Neither is a capacity
+bracket. The application counters and admission estimates are conditional.
+
+From the dotdo checkout root, retain the private control receipt, run record,
+SQLite journal and sink bytes. Use the launch timestamp and private preview
+seed from that run. The first and third commands below are offline. The
+middle command performs provider reads only on the authorized account.
+
+```sh
+node poc/mutation-parquet/handoff/capture.ts "$run" "$seed"
+# Wait at least 15 minutes after verified teardown. Start within 24 hours of setup.
+node packages/runtime/preview/meters.ts --semantics "$seed" "$run" --diagnose
+# Use the last timestamp from the printed dotdo-meters filename.
+node poc/mutation-parquet/handoff/usage.ts "$run" "$read"
+node packages/runtime/bench/cost.ts "poc/mutation-parquet/handoff/evidence/pilot-$run.json" "poc/mutation-parquet/handoff/evidence/usage-$run-$read.json"
+```
+
+Capture retains rejected trials for diagnosis. Metering additionally requires
+an exact match to both private inputs, the grant, all resource identities,
+the Worker upload, workload and revision hashes, the configured one-owner
+and one-projector topology, HTTP and evidence bounds, the controller split
+and verified teardown. The cleanup interval can extend up to 30 minutes
+beyond the grant budget. Reconcile exact-key confirmations and separately
+recorded absences against the original object count. Leave unresolved
+receipts unpriced. Audit the retained trial separately with
+`node packages/runtime/bench/audit-window.ts "$trial_directory"`.
+
+Each measurement permits at most 16 read-only GraphQL calls with exact
+resource filters, a 20-second timeout and 1 MiB response bound per call.
+HTTP 401, 403 or 429 stops subsequent calls. The primary interval starts
+one minute before the floor of setup time and ends two minutes after the
+ceiling of verified cleanup time. Keep query and response fingerprints.
+Two Worker and two DO diagnostics keep the same resource identities.
+The narrow Worker probe selects request and error counts alone to isolate the
+effect of including CPU. Wider probes cover the surrounding clock hours up
+to the latest full minute. They cannot replace missing primary rows.
+
+A missing namespace prevents DO totals. A missing dead-letter queue prevents
+a queue total. An absent successful R2 operation class remains unknown.
+Only successful operations enumerated in the [R2 rate card](https://developers.cloudflare.com/r2/pricing/)
+contribute to each class. An observed file size at removal cannot price
+retained storage. A zero input or output byte count for a nonempty stream
+is withheld. Keep compressed archive reads separate from uncompressed
+pipeline bytes. [GraphQL sampling](https://developers.cloudflare.com/analytics/faq/graphql-api-inconsistent-results/)
+and [Durable Object reporting](https://developers.cloudflare.com/durable-objects/observability/metrics-and-analytics/)
+require reconciliation with the application. If scoped values fall below
+their application proxies, the endurance estimate keeps the application
+quantity conditional and flags the disagreement. No missing category,
+diagnostic row, or diagnostic subtotal can certify an all-in score.
+
+Offline verification from `packages/runtime` uses
+`node --test preview/usage.test.ts bench/cost.test.ts`. The integrated fixture
+substitutes an in-memory filesystem, fake session and mock GraphQL endpoint.

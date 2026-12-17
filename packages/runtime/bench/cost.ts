@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import {confirmEndurance,confirmMeasurements,isEndurance} from '../preview/usage.ts'
 
 // Frozen public paid rates for the December 2026 pilots. Inputs are individual
 // counts, CPU ms, GB-s, decimal GB or GB-months. See COSTS.md for sources.
@@ -59,9 +60,12 @@ function gross(usage:Usage) {
   return money(meters.reduce((total,m)=>total+number(usage[m])*rate[m],0))
 }
 
-function assumptions(branches:boolean,seconds:number) {
+function assumptions(branches:boolean,seconds:number,window?:ReturnType<typeof confirmEndurance>['profile']) {
   // Reproduce the pilot envelope including its higher prospective R2 rate.
-  const scenario={
+  const scenario=window ? (()=>{
+    const {activeGBSeconds,...input}=window.meters
+    return {...input,doGBSeconds:activeGBSeconds,workerCpuMs:input.workerRequests*window.limits.cpuMs}
+  })() : {
     workerRequests:500,workerCpuMs:500*10_000,doRequests:25_000,
     doGBSeconds:(branches?8:7)*number(seconds)*.128,sqlWrites:50_000,sqlReads:500_000,
     r2A:30_000,r2B:180_000,queueOps:3000,transformGB:.02,jsonSinkGB:.02,
@@ -99,7 +103,7 @@ function charges(allowed:Meter[],started:string,proxy:Usage,sidecar?:unknown) {
   })
   return {priceDate:'2026-12-17',sourceHash,lines,
     missing:lines.filter(x=>x.basis!=='scoped').map(x=>x.meter),
-    scopedSubtotalUSD:sourceHash ? gross(result) : null,
+    scopedSubtotalUSD:Object.keys(result).length ? gross(result) : null,
     conditionalSubtotalUSD:gross(selected),
     allInUSD:null,invoiceUSD:null,scoreEligible:false}
 }
@@ -188,7 +192,12 @@ export function analyze(input:unknown,sidecar?:unknown) {
   const r=obj(input)
   const started=r.started
   assert(typeof started==='string' && Number.isFinite(Date.parse(started)) && started.endsWith('Z'),'invalid pilot start')
-  if (r.samples && r.senderRequests!=null) return basin(r,started,sidecar)
+  const endurance=isEndurance(r)?confirmEndurance(r):null
+  if (sidecar!=null && (endurance || obj(sidecar).profile==='endurance')) {
+    assert(endurance,'wrong profile for scoped measurements')
+    confirmMeasurements(r,obj(sidecar))
+  }
+  if (!endurance && r.samples && r.senderRequests!=null) return basin(r,started,sidecar)
   const scenario=r.scenario??'acceptance'
   assert(typeof scenario==='string' && /^[a-z-]{1,32}$/.test(scenario),'invalid scenario')
   const events=list(r.events)
@@ -215,14 +224,34 @@ export function analyze(input:unknown,sidecar?:unknown) {
     controlRequests:count(inventory.controlRequests),controllerReadsBytes:count(inventory.bytesRead),
     deletedObjects:counter(counters.objectsDeleted),deletedBytes:counter(counters.objectBytes)}
   const window=Date.parse(String(inventory.verified))-Date.parse(started)
-  assert(count(limits.seconds)===900,'unexpected pilot envelope')
-  const context=assumptions(scenario==='branches',count(limits.seconds))
+  if (!endurance) assert(count(limits.seconds)===900,'unexpected pilot envelope')
+  const context=assumptions(scenario==='branches',count(limits.seconds),endurance?.profile)
   const proxy:Usage={workerRequests:requests+(anonymous??0),r2B:measured.queryReads}
   const warnings=[
     'Request attempts, cursor rows and projection operations proxy a subset of billing meters.',
     'No account headroom, per-resource invoice, observer spend, recovery horizon or retained history charges.',
     'Duration assumes all configured objects active for the indicated interval. It is not measured.',
   ]
+  let sustained=null
+  if (endurance) {
+    assert(!screen && !sink,'mixed measurement profiles')
+    const result=obj(endurance.result)
+    const m=obj(result.meters)
+    const sql=sqlCounters(obj(result.sql))
+    sustained={verified:count(result.verified),offered:count(result.offered),accepted:count(result.accepted),
+      seconds:count(result.seconds),exact:result.exact===true,passed:result.pass===true,
+      p99Ms:result.p99Ms==null?null:number(result.p99Ms),sql,cuts:count(result.cuts),
+      retries:count(m.retries),compactions:count(m.compactions),archiveLists:count(m.archiveLists),
+      archiveReads:count(m.archiveReads),archiveBytes:count(m.archiveBytes),
+      observerProcessCpuMicros:obj(result.observerProcessCpuMicros)}
+    if (sql) {proxy.sqlReads=sql.reads;proxy.sqlWrites=sql.writes}
+    else warnings.push('Wake or counter discontinuity. SQL proxy withheld.')
+    proxy.r2A=sustained.archiveLists
+    proxy.r2B=measured.queryReads+sustained.archiveReads
+    warnings.push('The HTTP and archive counters exclude projector I/O, background reconciliation and cleanup.',
+      'Archive bytes include repeated compressed reads. Neither pipeline quantity is inferred from them.',
+      'Local observer CPU is separate from Worker CPU. An admission profile is not a verified cost comparison.')
+  }
   if (screen) {
     if (screen.sql) {
       proxy.sqlReads=screen.sql.reads
@@ -243,12 +272,19 @@ export function analyze(input:unknown,sidecar?:unknown) {
   }
   if (scenario==='sealed' || scenario==='direct')
     warnings.push('Private uploads, conditional retries and projector segment fetches require additional counters.')
-  const prices=charges(serving,started,proxy,sidecar)
+  let prices=charges(serving,started,proxy,sidecar)
   if (prices.sourceHash) warnings.push('Scoped values override overlapping estimates. Check sampling, delays and coverage.')
   const conflicts=prices.lines.filter(line=>line.basis==='scoped' && line.quantity!==null &&
     ['sqlReads','sqlWrites','r2A','r2B','workerRequests'].includes(line.meter) &&
     line.quantity<(proxy[line.meter]??0)).map(line=>line.meter)
   if (conflicts.length) warnings.push('Scoped totals below application proxies: '+conflicts.join(', '))
+  if (endurance && conflicts.length) {
+    const supplied=obj(sidecar)
+    const usage={...obj(supplied.usage)}
+    for (const key of conflicts) delete usage[key]
+    prices=charges(serving,started,proxy,{...supplied,usage})
+    warnings.push('Conflicting dimensions use conditional application counts pending reconciliation.')
+  }
   const publicationTradeoff=screen && screen.sql ? {
     cursorWritesPerCommit:screen.sql.commits ? screen.sql.writes/screen.sql.commits : null,
     unchangedCursorWritesGrossUSD:money(screen.sql.writes*rate.sqlWrites),
@@ -259,16 +295,16 @@ export function analyze(input:unknown,sidecar?:unknown) {
   const perMillion=screen?.exact && screen.verified>0 ?
     money(prices.conditionalSubtotalUSD*M/screen.verified) : null
   const elapsed=Number.isFinite(window) && window>0 ? window/1000 : null
-  const assumedObjects=screen?3:scenario==='branches'?8:7
+  const assumedObjects=screen || sustained?3:scenario==='branches'?8:7
   const duration=elapsed===null?null:money(elapsed*.128*assumedObjects)
   return {started,scenario,
-    rejected:!!details('rejected') || screen?.passed===false,
+    rejected:!!details('rejected') || screen?.passed===false || sustained?.passed===false,
     teardownVerified:!!inventory.verified && teardown(inventory.cleanup),
-    observed:{...measured,screen,sink,windowSeconds:elapsed},
+    observed:{...measured,screen,sink,sustained,windowSeconds:elapsed},
     controls:{clientRequests:count(limits.clientRequests),mutationAttempts:count(limits.attemptedMutations),
       requestBytes:count(limits.requestBytes),seconds:count(limits.seconds),
       withinClientLimits:requests<=count(limits.clientRequests) && measured.mutationAttempts<=count(limits.attemptedMutations) &&
-        measured.requestBytes<=count(limits.requestBytes)},
+        measured.requestBytes<=count(limits.requestBytes) && (limits.queryReads===undefined || measured.queryReads<=count(limits.queryReads))},
     declaredEstimateUSD:r.estimatedUSD==null?null:number(r.estimatedUSD),envelope:context,
     conditionalDuration:{assumedObjects,activeEntireWindowGBSeconds:duration,
       grossUSD:duration===null?null:money(duration*rate.doGBSeconds)},

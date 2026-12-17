@@ -4,6 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
+import {captureEndurance,isEndurance} from '../../../packages/runtime/preview/usage.ts'
 
 const [time,seed]=process.argv.slice(2)
 assert(/^\d{13}$/.test(time) && /^[a-f0-9]{24}$/.test(seed))
@@ -26,10 +27,18 @@ assert(['rejected','verified teardown'].includes(last.stage))
 if (last.stage==='rejected') {
   last.details.message=last.details.message.replace(/ receipt .+$/,'')
   // Interrupted or inconclusive trials retain the failed stage and counters.
-  run.events=run.events.map(({time,stage,details}:{time:string,stage:string,details:unknown})=>
-    ({time,stage,...(['rejected','bounded screen','actual sink complete with consumer stopped','two readers and DB snapshot at audited cut','absent final interval detected without a later write','history replay reached sink and published','independent sink and shadow parity'].includes(stage) && {details})}))
+  run.events=run.events.map(({time,stage,details}:{time:string,stage:string,details:unknown},index:number)=>{
+    if (stage==='workload failure') {
+      const failure=details as {reason:string,digest:string,previous?:string}
+      assert(/^[a-f0-9]{64}$/.test(failure.digest) && failure.previous===run.events[index-1]?.stage)
+      const known=/^(pilot [a-z ]+|controller [a-z ]+|controller HTTP \d+|preview: [a-zA-Z0-9_ -]{1,80})$/
+      const reason=known.test(failure.reason) && digest(failure.reason)===failure.digest ? failure.reason:'unclassified'
+      return {time,stage,details:{reason,digest:failure.digest,previous:failure.previous}}
+    }
+    return {time,stage,...(['rejected','bounded screen','actual sink complete with consumer stopped','two readers and DB snapshot at audited cut','absent final interval detected without a later write','history replay reached sink and published','independent sink and shadow parity'].includes(stage) && {details})}
+  })
 }
-const evidence={...run,inventory:{account:state.account,created:names,verified:state.verified,
+const evidence=state.profile!==undefined || isEndurance(run) ? captureEndurance(result,inventory) : {...run,inventory:{account:state.account,created:names,verified:state.verified,
   counts:state.counts,controlRequests:state.requests,bytesRead:state.bytesRead,cleanup:state.cleanup,
   events:state.events,inventorySHA256:digest(inventory),pilotSHA256:digest(result)}}
 const text=JSON.stringify(evidence,null,2)+'\n'
