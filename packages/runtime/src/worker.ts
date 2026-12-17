@@ -21,7 +21,7 @@ export class Owner extends DurableOwner<Env> {
     await registry(this.env).verify(route)
   }
   protected override beforeCommit(row: Version) {
-    if (this.env.FAULT_TEST === 'local' && row.event==='test-abort') throw Error('injected_rollback')
+    if (this.env.FAULT_TEST && row.event==='test-abort') throw Error('injected_rollback')
   }
   protected override async deliver(_route:Route, rows:Version[]) {
     await deliver(this.env,rows)
@@ -54,7 +54,7 @@ async function serve(req: Request, env:Env) {
   if (op==='/v1/sync') {
     if (!who.operate) throw Error('forbidden')
     const {compact,reverse,failBeforeHead,repair} = b.options || {}
-    return sync(env,space,{compact,reverse,failBeforeHead:env.FAULT_TEST==='local' && failBeforeHead},repair!==false)
+    return sync(env,space,{compact,reverse,failBeforeHead:!!env.FAULT_TEST && failBeforeHead},repair!==false)
   }
   if (op==='/v1/inventory' && who.operate) return registry(env).inventory(space)
   const {route,stub} = await resolveOwner(env,space,b.owner)
@@ -75,7 +75,24 @@ async function serve(req: Request, env:Env) {
     default: throw Error('invalid_request')
   }
 }
+async function reconcile(env:Env, repair:boolean) {
+  if (!(Date.now()<env.DEFINITION.expires)) return
+  for (const space of env.DEFINITION.spaces) {
+    try { await sync(env,space,{},repair) }
+    catch (error) {
+      // A partial roll is expected. A later notification or the scheduled audit will revisit it.
+      if (!(error instanceof Error && error.message==='unavailable: missing sink intervals')) throw error
+    }
+  }
+}
 export default {
+  async queue(batch:MessageBatch<{object?:{key?:string}}>,env:Env) {
+    if (batch.messages.some(m=>!m.body?.object?.key?.startsWith('inbox/'))) throw Error('unexpected_notification')
+    await reconcile(env,false)
+  },
+  async scheduled(_controller:ScheduledController,env:Env) {
+    await reconcile(env,true)
+  },
   async fetch(req: Request, env:Env) {
     try {
       return Response.json(await serve(req,env),{headers:{'cache-control':'no-store'}})

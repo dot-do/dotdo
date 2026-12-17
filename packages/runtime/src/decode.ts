@@ -7,7 +7,7 @@ export function decode(text:string, wrapped:boolean): Version[] {
   for (const line of lines) {
     const message = wrapped ? JSON.parse(line) : {payload:line}
     for (const item of Array.isArray(message) ? message : [message]) {
-      if (!item || typeof item.payload!=='string' || rows.length>=32_768) throw Error('invalid_payload')
+      if (!item || Object.keys(item).length!==1 || typeof item.payload!=='string' || rows.length>=32_768) throw Error('invalid_payload')
       const row = JSON.parse(item.payload)
       verifyVersion(row)
       if (canonical(row)!==item.payload) throw Error('invalid_payload')

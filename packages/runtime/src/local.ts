@@ -5,7 +5,7 @@ import {archive} from './archive.ts'
 import {validateDefinition, type Definition} from './definition.ts'
 
 export async function bundleWorker() {
-  const bundle = await build({entryPoints:[resolve(import.meta.dirname,'worker.ts')],bundle:true,
+  const bundle = await build({entryPoints:[resolve(import.meta.dirname,import.meta.url.endsWith('.ts')?'worker.ts':'worker.js')],bundle:true,
     external:['cloudflare:*','node:*'],write:false,format:'esm',platform:'neutral',conditions:['browser'],mainFields:['module','main']})
   return bundle.outputFiles[0].text
 }
