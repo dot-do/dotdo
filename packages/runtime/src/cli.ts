@@ -35,9 +35,13 @@ if (cmd==='dev') {
   let timer:NodeJS.Timeout | undefined
   let task:Promise<void> | undefined
   const cycle=async()=>{
-    try {
-      for (const space of spaces) if (!stopping) await app.sync(space)
-    } catch(e) { if(!stopping) console.error('Projection pending',String(e)) }
+    for (const space of spaces) {
+      if (stopping) break
+      try { await app.sync(space) }
+      catch(e) {
+        if (!stopping) console.error('Projection pending',space.ns,space.branch,space.variant,String(e))
+      }
+    }
     if (!stopping) timer=setTimeout(()=>{task=cycle()},interval)
   }
   async function close(){

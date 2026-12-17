@@ -11,6 +11,37 @@ import {createDurableProvider} from 'ai-database/durable'
 import {connect} from '../src/client.ts'
 import {posters} from './start.ts'
 const cli=join(import.meta.dirname,'../src/cli.ts')
+test('an invalid prior roster cannot starve automatic publication of a separate namespace',{timeout:25000},async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'dotdo-spaces-'))
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const active={...posters,ns:'healthy.example'}
+  const def=join(dir,'spaces.ts')
+  async function boot(owners:string[]) {
+    const stalled={...posters,owners}
+    await writeFile(def,'export default '+JSON.stringify([stalled,active]))
+    const p=spawn(process.execPath,[cli,'dev','--port','0','--dir',dir,'--definition',def,'--interval','150'])
+    const exit=once(p,'exit')
+    let diagnostics=''
+    p.stderr.on('data',d=>{diagnostics+=d})
+    const close=async()=>{ if(p.exitCode===null) p.kill('SIGTERM'); await exit }
+    t.after(close)
+    await Promise.race([once(p.stdout,'data'),exit.then(()=>{throw Error('dev exited before ready')})])
+    const {url,token}=JSON.parse(await readFile(join(dir,'dev.json'),'utf8'))
+    return {app:connect(url,token),close,stalled,diagnostics:()=>diagnostics}
+  }
+  const first=await boot(['original'])
+  await first.app.owner(first.stalled,'original').status()
+  await first.close()
+  const second=await boot(['different'])
+  const owner=second.app.owner(active,'posters')
+  const receipt=await owner.mutate({type:'Post',id:'1',key:'key',act:'create',event:'create',step:0,data:'{}'})
+  for (let i=0;i<50 && (await owner.status()).audited.seq==='0';i++) await delay(100)
+  assert.equal((await owner.status()).audited.digest,receipt.digest)
+  assert.equal((await second.app.query([active],{kind:'point',id:'1'},{atLeast:[receipt]})).rows.length,1)
+  assert.match(second.diagnostics(),/roster_change_requires_migration/)
+  await second.close()
+})
+
 test('dotdo dev loads a definition, pauses publication, exposes status and reconciles on restart',{timeout:30000},async t=>{
   const dir=await mkdtemp(join(tmpdir(),'dotdo-dev-'))
   const space={...posters,ns:'custom.example/path'}

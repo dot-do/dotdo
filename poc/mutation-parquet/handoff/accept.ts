@@ -37,7 +37,7 @@ function run(cwd:string,command:string,args:string[],name=basename(command)+' '+
 }
 try {
   for(const [source,target,rev,paths] of [
-    [dot,'dotdo',revisions.dotdo,['packages/runtime','poc/mutation-parquet/handoff/evidence']],
+    [dot,'dotdo',revisions.dotdo,['packages/runtime','poc/mutation-parquet/handoff']],
     [primitives,'primitives.org.ai',revisions.primitives,[]]
   ] as const){
     const out=join(dir,target)
