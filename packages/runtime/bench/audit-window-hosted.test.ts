@@ -11,7 +11,15 @@ import {connect} from '../src/client.ts'
 import {Projection,type Stats} from '../src/projection/index.ts'
 import {querySession} from '../src/projection/session.ts'
 import {command,digest,evidence,keys,probes,workload} from './driver.ts'
-import {auditWindow} from './audit-window.ts'
+import {auditWindow,hostedInventory} from './audit-window.ts'
+
+test('only hour-long admissions cover 400 authenticated sink objects',()=>{
+  for(const [seconds,cap] of [[120,125],[3600,400]]) {
+    for(const count of [1,cap-1,cap]) assert(hostedInventory(seconds,count))
+    for(const count of [NaN,0,-1,1.5,cap+1]) assert(!hostedInventory(seconds,count))
+  }
+  assert(!hostedInventory(3599,1))
+})
 
 // Deterministic hosted timeline with real Parquet, private compressed rolls,
 // one failed drain, overlapping retransmission and a terminal late duplicate.

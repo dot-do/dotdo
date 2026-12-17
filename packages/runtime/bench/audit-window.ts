@@ -321,6 +321,12 @@ function archive(db:DatabaseSync,r:Report,logs:Map<string,Entry[]>,clock:Clock) 
   return {objects,bytes,duplicates,reads:archiveReads}
 }
 
+// Independent of the launcher. Only the one-hour workload may need up to
+// 400 objects for a ten-second rolling policy plus the drain.
+export function hostedInventory(seconds:number,count:number) {
+  return natural(count) && count>0 && (seconds===120 && count<=125 || seconds===3600 && count<=400)
+}
+
 // The hosted coordinator keeps each original compressed object next to SQLite.
 // Authenticate raw bytes before bounded decompression. Never follow a path
 // supplied by an evidence row outside the dedicated inbox.
@@ -328,7 +334,7 @@ function hostedArchive(dir:string,db:DatabaseSync,r:Report,logs:Map<string,Entry
   const inbox=join(dir,'inbox')
   check(existsSync(inbox) && lstatSync(inbox).isDirectory(),'sink_directory')
   const names=new Set(readdirSync(inbox).map(n=>'inbox/'+n))
-  check(names.size>0 && names.size<=125,'sink_inventory')
+  check(hostedInventory(r.seconds,names.size),'sink_inventory')
   const cuts=db.prepare("SELECT at,json_extract(value,'$.observed') observed FROM events WHERE kind='cut' ORDER BY rowid").all()
   const last=Number(cuts.at(-1)?.at)
   const hashes:string[]=[]
@@ -652,7 +658,8 @@ function hostedChecks(r:Report,v:ReturnType<typeof verifyCuts>) {
     h.queryReads===m.queryReads && h.queryBytes===m.queryBytes && h.managedPolls===v.managedPolls,
     'transport_counters')
   check(m.sessions===(r.variant==='compact'?r.cuts:0) && natural(m.sessionHits) && (m.sessions || !m.sessionHits) &&
-    m.archiveLists===r.cuts+2 && m.segmentReads===0 && m.segmentReadBytes===0 &&
+    m.archiveLists===r.cuts+2 && m.archiveReads+m.archiveLists<=(long?1200:720) &&
+    m.segmentReads===0 && m.segmentReadBytes===0 &&
     m.status===2 && m.repairAttempts===v.repairAttempts,'hosted_counters')
   const sql=r.sql as ReturnType<typeof summarizeTrial>
   const {usage,issues}=sql
