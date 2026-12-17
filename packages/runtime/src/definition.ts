@@ -1,0 +1,54 @@
+import {sha256, scopeKey, validateScope, type Scope} from 'digital-objects/durable-contract'
+
+export interface Space extends Scope {
+  owners: string[]
+  order: 'strict' | 'vector'
+  placement?: DurableObjectLocationHint
+}
+export interface Principal {
+  hash: string
+  actor: string
+  session: string
+  // Complete per-namespace grants. Never derive membership from available files.
+  scopes: Scope[]
+  write: boolean
+  operate: boolean
+}
+export interface Definition {
+  spaces: Space[]
+  principals: Principal[]
+  expires: number
+}
+
+export function identity(s: Scope): Scope {
+  const {tenant,env,ns,branch,variant} = s
+  return {tenant,env,ns,branch,variant}
+}
+export function validateDefinition(d: Definition) {
+  const spaces = new Set<string>()
+  for (const space of d.spaces) {
+    validateScope(space)
+    if (spaces.has(scopeKey(space)) || !['strict','vector'].includes(space.order) ||
+        !space.owners.length || space.owners.length > 100 ||
+        space.owners.some(o => typeof o !== 'string' || !o || o.length>128) ||
+        new Set(space.owners).size !== space.owners.length ||
+        (space.order === 'strict' && space.owners.length !== 1)) throw Error('invalid_roster')
+    spaces.add(scopeKey(space))
+  }
+  if (!d.principals.length || new Set(d.principals.map(p=>p.hash)).size !== d.principals.length ||
+      !Number.isSafeInteger(d.expires)) throw Error('invalid_definition')
+  for (const p of d.principals) {
+    if (!/^[a-f0-9]{64}$/.test(p.hash) || !p.actor || !p.session || !p.scopes.length ||
+        p.scopes.some(s => !spaces.has(scopeKey(s)))) throw Error('invalid_grant')
+  }
+  return d
+}
+export function writer(space: Space, type: string, id: string): string {
+  // The roster and its order are frozen in the registry before accepting writes.
+  return space.owners[parseInt(sha256(JSON.stringify([type,id])).slice(0,8),16) % space.owners.length]
+}
+export function allowed(def: Definition, who: Principal, scope: Scope): Space {
+  const space = def.spaces.find(s=>scopeKey(s)===scopeKey(scope))
+  if (!space || !who.scopes.some(s=>scopeKey(s)===scopeKey(scope))) throw Error('forbidden')
+  return space
+}
