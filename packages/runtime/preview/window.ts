@@ -10,8 +10,9 @@ import {tmpdir} from 'node:os'
 import {setTimeout as sleep} from 'node:timers/promises'
 import {sha256} from 'digital-objects/durable-contract'
 import {connect} from '../src/client.ts'
-import type {Space} from '../src/definition.ts'
+import {identity,type Space} from '../src/definition.ts'
 import {summarizeTrial} from '../src/telemetry-model.ts'
+import {auditFrontiers,emptyHttp,environment,windowHttp,type Sample} from './frontiers.ts'
 import {runTrial} from '../bench/sustained.ts'
 import {withPreview,type Preview} from './cloud.ts'
 import {admission,controllerPlan,guard,transient} from './limits.ts'
@@ -39,6 +40,7 @@ const filename=join(tmpdir(),'dotdo-pilot-'+start+'.json')
 const revision={dotdo:git('../../..'),primitives:git('../../../../primitives.org.ai'),
   driver:sha256(await readFile(join(import.meta.dirname,'../bench/driver.ts'),'utf8')),
   sustained:sha256(await readFile(join(import.meta.dirname,'../bench/sustained.ts'),'utf8')),
+  frontiers:sha256(await readFile(join(import.meta.dirname,'frontiers.ts'),'utf8')),
   runner:sha256(await readFile(import.meta.filename,'utf8')),bundle:''}
 const stats={requests:0,mutations:0,bytes:0,queryReads:0,queryBytes:0,retries:0,mutationRetries:0,denials:0,
   applicationErrors:0,transportErrors:0,managedPolls:0}
@@ -53,28 +55,33 @@ async function record(stage:string,details:unknown={}) {
 const budget=()=>guard(limits,{requests:stats.requests,mutations:stats.mutations,bytes:stats.bytes,
   queryReads:stats.queryReads},expires)
 let limited=false
-const send:typeof fetch=async (url,init)=>{
+const probes=emptyHttp()
+const transport=(probe:boolean):typeof fetch=>async (url,init)=>{
+  function count(key:keyof typeof probes,n=1) {
+    stats[key]+=n
+    if(probe) probes[key]+=n
+  }
   const pathname=new URL(String(url)).pathname
   for (let i=0;;i++) {
     assert(!limited,'account limited')
-    stats.requests++
-    stats.bytes+=Buffer.byteLength(String(init?.body??''))
+    count('requests')
+    count('bytes',Buffer.byteLength(String(init?.body??'')))
     if (pathname==='/v1/mutate') stats.mutations++
     budget()
     const response=await fetch(url,init)
     if (response.status===429) { limited=true; await response.body?.cancel(); throw Error('account limited') }
     if (await transient(response)) {
-      stats.transportErrors++
+      count('transportErrors')
       if (i<2) {
         await response.body?.cancel()
-        stats.retries++
+        count('retries')
         if (pathname==='/v1/mutate') stats.mutationRetries++
         await sleep(250*(i+1))
         continue
       }
     }
-    if (response.status===403) stats.denials++
-    else if (!response.ok) stats.applicationErrors++
+    if (response.status===403) count('denials')
+    else if (!response.ok) count('applicationErrors')
     if (response.ok && /^\/v1\/query(-session)?$/.test(pathname)) {
       const body=await response.clone().json() as {stats:{reads:number,bytes:number}}
       stats.queryReads+=body.stats.reads
@@ -93,25 +100,48 @@ async function execute(ctx:Preview) {
   revision.bundle=upload
   await record('preview ready',{name:ctx.name,revision})
   await sleep(15000)
-  const app=connect(ctx.url,key,send)
+  const app=connect(ctx.url,key,transport(false))
+  const observer=connect(ctx.url,key,transport(true)).owner(identity(space),space.owners[0])
   const before=await app.telemetry(space,space.owners[0])
   const keys=new Set<string>()
   const stored=new Set<string>()
   await mkdir(join(dir,'inbox'),{mode:0o700})
-  let managedDue=false
-  const client={...app,advance:async(...args:Parameters<typeof app.advance>)=>{
-    const [scope,options]=args
-    // Retain one publication per timed poll. Following new managed bytes,
-    // re-audit that delivered prefix against the published journal before
-    // returning to direct publication. Never bypass the injected interruption.
-    if (optimized && managedDue && !options?.failBeforeHead) {
-      stats.managedPolls++
-      const reply=await app.advance(scope,{...options,managed:true})
-      managedDue=false
-      return reply
+  // Keep calls inline so status round trips consume both the actual request
+  // allowance and the clock used by the authorized-read endpoint.
+  const samples:Sample[]=[]
+  const mono=performance.now(),wall=Date.now()
+  const now=()=>wall+(performance.now()-mono)
+  async function observe(kind:Sample['kind'],reply:Awaited<ReturnType<typeof app.advance>>) {
+    const before={...probes}
+    const sent=now(),sentUTC=Date.now()
+    let status:Sample['status']=null
+    try { status=await observer.status() }
+    catch { throw Error('owner_status_failed') }
+    finally {
+      const received=now(),receivedUTC=Date.now()
+      const http=emptyHttp()
+      for(const k of Object.keys(http) as (keyof typeof http)[]) http[k]=probes[k]-before[k]
+      samples.push({kind,pin:reply.pin,sent,sentUTC,received,receivedUTC,http,status})
     }
-    return app.advance(...args)
-  }}
+    return reply
+  }
+  let managedDue=false
+  const client={...app,
+    measureSync:async(...args:Parameters<typeof app.measureSync>)=>observe('sync',await app.measureSync(...args)),
+    advance:async(...args:Parameters<typeof app.advance>)=>{
+      const [scope,options]=args
+      // Retain one publication per timed poll. Following new managed bytes,
+      // re-audit that delivered prefix against the published journal before
+      // returning to direct publication. Never bypass the injected interruption.
+      if (optimized && managedDue && !options?.failBeforeHead) {
+        stats.managedPolls++
+        const reply=await app.advance(scope,{...options,managed:true})
+        managedDue=false
+        return observe('advance',reply)
+      }
+      return observe('advance',await app.advance(...args))
+    },
+  }
   const archive={
     list:async()=>{
       const files=await ctx.list()
@@ -139,23 +169,34 @@ async function execute(ctx:Preview) {
     recoveryHours:24,maxOffered:limits.offerSeconds,maxCalls:limits.clientRequests,maxArchiveBytes:limits.maxArchiveBytes,
     maxEvidenceBytes:limits.maxEvidenceBytes,guard({offered,calls,archiveBytes}){
       budget()
-      assert(!limited && calls<=limits.clientRequests && archiveBytes<=limits.maxArchiveBytes)
+      assert(!limited && calls+samples.length<=limits.clientRequests && archiveBytes<=limits.maxArchiveBytes)
       if (Date.now()>next) {
         next=Date.now()+60000
         console.log(new Date().toISOString(),{offered,calls,archiveBytes,rolls:keys.size})
       }
     }})
-  const after=await app.telemetry(space,space.owners[0])
+  // Preserve status evidence even when the closing telemetry call fails.
+  const after=await app.telemetry(space,space.owners[0]).catch(()=>null)
   const hash=createHash('sha256')
   for await(const chunk of createReadStream(evidencePath)) hash.update(chunk)
-  const proof={...result,evidencePath:'evidence.sqlite',sha256:hash.digest('hex'),http:stats,
-    sql:summarizeTrial([before],[after]),environment:'Semantics.dev disposable managed stream. Local independent replay.'}
+  const evidenceSha256=hash.digest('hex')
+  const sidecar=JSON.stringify({schema:1,evidenceSha256,samples})+'\n'
+  await writeFile(join(dir,'frontiers.json'),sidecar,{flag:'wx',mode:0o600,flush:true})
+  if(!after) {
+    await record('incomplete observation',{reason:'closing_telemetry',frontiersSha256:sha256(sidecar),evidenceSha256,
+      samples:samples.length,failedSamples:samples.filter(s=>!s.status).length,frontierRequests:probes.requests})
+    throw Error('closing_telemetry')
+  }
+  const proof={...result,evidencePath:'evidence.sqlite',sha256:evidenceSha256,http:windowHttp(stats,probes),
+    sql:summarizeTrial([before],[after]),environment:environment+sha256(sidecar)}
   await writeFile(join(dir,'result.json'),JSON.stringify(proof,null,2)+'\n',{flag:'wx',mode:0o600})
   // Failure diagnostics can carry application values. Retain them privately.
-  const summary={...proof,failures:result.failures.map(f=>({stage:f.stage,at:f.at,messageSHA256:sha256(f.message)}))}
+  const summary={...proof,http:stats,failures:result.failures.map(f=>({stage:f.stage,at:f.at,messageSHA256:sha256(f.message)}))}
   await record('bounded window',summary)
-  passed=result.pass
-  console.log({verified:result.verified,pass:result.pass,p99Ms:result.p99Ms,pending:result.oldestPendingMs,
+  const frontiers=await auditFrontiers(dir)
+  await record('owner frontiers',frontiers)
+  passed=result.pass && frontiers.pass
+  console.log({verified:result.verified,pass:passed,benchmarkPass:result.pass,frontierPass:frontiers.pass,p99Ms:result.p99Ms,pending:result.oldestPendingMs,
     interrupted:result.interrupted,recovered:result.recoveredUnderLoad,issues:summary.failures.map(f=>f.stage)})
 }
 console.log('Evidence',filename,dir)
