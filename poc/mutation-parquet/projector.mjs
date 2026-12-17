@@ -6,17 +6,19 @@ import { annotate } from './indexing/prune.mjs'
 // Projection of the frozen versions wire row. Source logs own history and recovery.
 export function validate(input) {
   const { ns, branch = 'main', obj, type, id, gen, seq, deleted, data, content = '', act = '', h, rels } = input
-  const key = s => typeof s === 'string' && s.length > 0 && !s.includes('\0') && s.isWellFormed()
+  const text = s => typeof s === 'string' && s.isWellFormed()
+  const key = s => text(s) && s.length > 0 && !s.includes('\0')
   check([ns, branch, obj, type, id].every(key), 'invalid identity')
   check(Number.isInteger(gen) && gen >= 0 && gen < 2 ** 24 &&
         Number.isInteger(seq) && seq > 0 && seq < 2 ** 40, 'invalid log position')
-  check([0, 1].includes(deleted) && typeof data === 'string' && typeof content === 'string' &&
-        typeof act === 'string' && Array.isArray(rels), 'invalid mutation')
+  check([0, 1].includes(deleted) && [data, content, act].every(text) && Array.isArray(rels), 'invalid mutation')
   check((Number.isSafeInteger(h) || typeof h === 'string') && /^\d{1,20}$/.test(h) &&
         BigInt(h) < 2n ** 64n, 'send UInt64 h as a decimal string')
   const body = JSON.parse(data)
   check(body && typeof body === 'object' && !Array.isArray(body), 'expected a JSON document')
   const status = typeof body.status === 'string' ? body.status : null
+  // A JSON escape can decode to an unpaired surrogate even in well-formed input.
+  check(status === null || text(status), 'invalid mutation status')
   const unique = new Set()
   const edges = rels.map(({ verb, ref, deleted }) => {
     const edge = JSON.stringify([verb, ref])

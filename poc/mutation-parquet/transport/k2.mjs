@@ -26,12 +26,17 @@ function client(token, receipt, send) {
     receipt.http[key] = (receipt.http[key] || 0) + 1
     const data = await response.json().catch(() => null)
     if (!response.ok || data?.success !== true) {
-      const codes = [...(data?.errors ?? []), data?.error].map(e => e?.code).filter(Number.isSafeInteger)
+      const codes = [data?.errors, data?.error].flat().map(e => e?.code).filter(Number.isSafeInteger)
       receipt.failures.push({ label, status: response.status, codes })
-      throw Object.assign(Error(label), { status: response.status })
+      const definite = typeof data?.success === 'boolean' || (response.status >= 400 && response.status < 500)
+      throw Object.assign(Error(label), { definite })
     }
     if (label === 'list') {
-      check(Array.isArray(data.result) && (data.result_info?.total_count ?? 0) <= data.result.length, 'Incomplete inventory')
+      const items = data.result
+      check(Array.isArray(items) && (data.result_info?.total_count ?? items.length) === items.length &&
+        items.every(s => validId(s?.id) && typeof s.name === 'string') &&
+        new Set(items.map(s => s.id)).size === items.length && new Set(items.map(s => s.name)).size === items.length,
+        'Incomplete or ambiguous inventory')
     }
     return data.result
   }
@@ -165,14 +170,15 @@ export async function compare({ account, token, checkProduce = false, binding = 
         for (let i = 0; i < count; i++) {
           const name = 'pq_cdc_' + randomBytes(12).toString('hex')
           check(!stopped() && !initial.some(s => s.name.toLowerCase() === name), 'Stopped or name collision')
-          const handle = { name }
-          streams.push(handle)
           const created = await call('create', root, 'POST', { name, ...config }).catch(err => {
-            if (err.status >= 400 && err.status < 500) streams.pop()
+            // Only a lost response allows reconciliation by the random name.
+            if (!err.definite) streams.push({ name })
             throw err
           })
-          check(created.name === name && validId(created.id) && !before.has(created.id), 'Unrecognized stream')
-          handle.id = created.id
+          check(created?.name === name && validId(created.id) && !before.has(created.id) &&
+            !streams.some(s => s.id === created.id), 'Unrecognized stream')
+          const handle = { name, id: created.id }
+          streams.push(handle)
           cleanup.created++
           if (binding) {
             check(created.http?.enabled === false && created.worker_binding?.enabled === true, 'Expected private binding only')
@@ -194,17 +200,30 @@ export async function compare({ account, token, checkProduce = false, binding = 
         if (binding) await measureBinding({ account, token, streams, trial, stopped, shardedOnly, width })
         else if (!checkProduce) await measure(call, streams, trial, stopped, width)
       } finally {
-        // Never reuse a preexisting ID. Recover ambiguous creates by unique name.
+        async function owned(s) {
+          const current = (await list()).find(x => x.name === s.name)
+          if (!current || before.has(current.id)) return false
+          if (!s.id && !streams.some(other => other.id === current.id)) {
+            s.id = current.id
+            cleanup.created++
+          }
+          return s.id === current.id
+        }
         for (const s of streams) {
-          if (s.subscription) await call('unsubscribe', s.subscription, 'DELETE').catch(() => { cleanup.subscriptionError = true })
+          let subscription = s.subscription
           for (let attempt = 0; attempt < 3; attempt++) {
             try {
-              const current = s.id && !attempt ? s : (await list()).find(x => x.name === s.name)
-              if (!current && !s.id) { await wait(500); continue }
-              if (!current && attempt) break
-              const id = s.id ?? current.id
-              check(validId(id) && !before.has(id) && (!current || current.id === id), 'Unrecognized cleanup target')
-              await call('delete', root + '/' + id, 'DELETE')
+              if (!await owned(s)) {
+                if (s.id) break
+                await wait(500)
+                continue
+              }
+              if (subscription) {
+                await call('unsubscribe', subscription, 'DELETE').catch(() => { cleanup.subscriptionError = true })
+                subscription = undefined
+                if (!await owned(s)) break
+              }
+              await call('delete', root + '/' + s.id, 'DELETE')
               cleanup.deleted++
               break
             } catch { await wait(500 * (attempt + 1)) }

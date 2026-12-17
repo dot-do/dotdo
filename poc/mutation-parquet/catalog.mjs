@@ -1,5 +1,15 @@
 import { bucket, check, digest, headKey, publishHead } from './shared.mjs'
 
+function combineReads(responses, maxBytes) {
+  const rows = responses.flatMap(r => r.rows)
+  const stats = { writers: responses.length }
+  for (const { stats: counts } of responses) {
+    for (const [field, n] of Object.entries(counts)) stats[field] = (stats[field] ?? 0) + n
+  }
+  check(rows.length <= 16384 && stats.bytes <= (maxBytes ?? 8 << 20) && stats.ranges <= 256, 'combined read budget exceeded')
+  return { rows, stats }
+}
+
 // "catalog" is the only reader-visible root. One private R2 partition per simulated machine.
 // The coordinator receives descriptions and watermarks, never the document or edge batches.
 export class Catalog {
@@ -88,14 +98,7 @@ export class Catalog {
     check(pin.ns === ns && pin.branch === branch && pin.parts.length === peers.length, 'wrong catalog')
     const responses = await Promise.all(pin.parts.flatMap((part, i) => part.streams.length
       ? [peers[i].backlinks({ ...query, sources: [{ ns, branch }] }, [part])] : []))
-    const rows = responses.flatMap(r => r.rows)
-    const stats = { writers: responses.length }
-    for (const { stats: counts } of responses) {
-      for (const [field, n] of Object.entries(counts)) stats[field] = (stats[field] ?? 0) + n
-    }
-    check(rows.length <= 16384 && stats.bytes <= (query.maxBytes ?? 8 << 20) &&
-      stats.ranges <= 256, 'combined read budget exceeded')
-    return { rows, stats }
+    return combineReads(responses, query.maxBytes)
   }
 
   // Source-prefixed IDs route point/outbound reads. Unqualified inverse lookups
@@ -118,10 +121,6 @@ export class Catalog {
     } else {
       found = await Promise.all(pin.parts.map((snapshot, lane) => read(lane, snapshot)))
     }
-    const stats = { writers: found.length }
-    for (const key of ['files', 'groups', 'selected', 'ranges', 'bytes']) {
-      stats[key] = found.reduce((n, r) => n + r.stats[key], 0)
-    }
-    return { rows: found.flatMap(r => r.rows), stats }
+    return combineReads(found)
   }
 }

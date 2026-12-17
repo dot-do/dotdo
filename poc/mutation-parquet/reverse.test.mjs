@@ -109,6 +109,9 @@ test('deferred writes, failed index publish, independent compaction and old pins
   assert.equal(old.stats.sourceHeads, 0)
   assert.equal((await app.backlinks(query)).stats.pendingFiles, 0)
   assert.deepEqual(await refs(), [])
+  const duplicate = { ...query, sources: [a, { ns: a, branch: 'main' }] }
+  await assert.rejects(app.backlinks(duplicate), /duplicate source scope/)
+  await assert.rejects(app.backlinks(duplicate, [await app.pin(a), base]), /duplicate source scope/)
   assert.equal((await app.read({ ...reverse(a), includeDeleted: true })).rows.length, 1)
   const root = await (await app.files.get('reverse/current.json')).json()
   await app.files.delete(root.parts[0].name)
@@ -192,6 +195,19 @@ test('a hot namespace queries every participating writer at the catalog cut', as
   assert.deepEqual(current.rows.map(r => r.ref), ['s0:1'])
   await peer.compactReverse()
   assert.deepEqual((await catalog.backlinks(pin, query)).rows.map(r => r.ref).sort(), ['s0:1', 's1:1'])
+})
+
+test('catalog reads share a single budget across writers', async () => {
+  const stats = { bytes: 4 << 20, ranges: 128, footerBytes: 10 }
+  const peer = { read: () => ({ rows: [], stats }) }
+  const catalog = new Catalog([peer, peer], a)
+  const query = () => catalog.query({ ns: a, branch: 'main', parts: [{}, {}] }, 'docs', {}, ['id'])
+  assert.equal((await query()).stats.footerBytes, 20)
+  stats.ranges++
+  await assert.rejects(query(), /combined read budget/)
+  stats.ranges--
+  stats.bytes++
+  await assert.rejects(query(), /combined read budget/)
 })
 
 test('invalid policies fail before opening a local runtime', async () => {
