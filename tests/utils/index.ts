@@ -63,7 +63,7 @@ export {
   type HealthResponse,
   type InfoResponse,
   type ErrorResponse,
-} from './helpers'
+} from './helpers.js'
 
 // ============================================================================
 // Factories - Test data creation utilities
@@ -99,7 +99,7 @@ export {
   type Event,
   type RelationshipInput,
   type Relationship,
-} from './factories'
+} from './factories.js'
 
 // ============================================================================
 // Assertions - Custom test assertion helpers
@@ -137,7 +137,7 @@ export {
   type RPCError,
   type Link,
   type HATEOASResponse,
-} from './assertions'
+} from './assertions.js'
 
 // ============================================================================
 // Miniflare - Real DO testing utilities
@@ -151,4 +151,4 @@ export {
   type TestMiniflareOptions,
   type TestMiniflareResult,
   type WaitForOptions,
-} from './miniflare-utils'
+} from './miniflare-utils.js'

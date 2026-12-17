@@ -77,6 +77,7 @@
     "commander": "^14.0.2"
   },
   "devDependencies": {
+    "miniflare": "4.20250906.0",
     "@dotdo/do": "workspace:*",
     "@types/node": "^22.19.7",
     "@vitest/coverage-v8": "^3.0.0",

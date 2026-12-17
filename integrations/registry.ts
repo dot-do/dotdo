@@ -56,9 +56,7 @@ export interface IntegrationSummary {
  * Central registry for managing third-party integrations
  */
 export class IntegrationRegistry {
-  private integrations: Map<string, RegisteredIntegration> = new Map()
-  private factories: Map<string, IntegrationFactory> = new Map()
-  private initializationOrder: string[] = []
+  private readonly integrations = new Map<string, RegisteredIntegration>()
 
   /**
    * Register a new integration
@@ -80,23 +78,7 @@ export class IntegrationRegistry {
       )
     }
 
-    // Store factory for lazy initialization if provided
-    if (typeof integration === 'function') {
-      this.factories.set(instance.name, integration as IntegrationFactory)
-    }
-
-    const entry: RegisteredIntegration<TConfig> = {
-      integration: instance,
-      options: {
-        autoInit: options.autoInit ?? false,
-        priority: options.priority ?? 100,
-      },
-    }
-
-    this.integrations.set(instance.name, entry as RegisteredIntegration)
-
-    // Update initialization order based on priority
-    this.updateInitializationOrder()
+    this.integrations.set(instance.name, { integration: instance, options: { ...options } })
   }
 
   /**
@@ -113,14 +95,8 @@ export class IntegrationRegistry {
       )
     }
 
-    // Shutdown if the integration supports it
-    if (entry.integration.shutdown) {
-      await entry.integration.shutdown()
-    }
-
+    await entry.integration.shutdown?.()
     this.integrations.delete(name)
-    this.factories.delete(name)
-    this.updateInitializationOrder()
   }
 
   /**
@@ -171,20 +147,7 @@ export class IntegrationRegistry {
     name: string,
     config: TConfig
   ): Promise<void> {
-    const entry = this.integrations.get(name)
-    if (!entry) {
-      throw new IntegrationRegistryError(
-        `Integration "${name}" is not registered`,
-        'NOT_REGISTERED',
-        name
-      )
-    }
-
-    // Store config
-    entry.config = config
-
-    // Initialize the integration
-    await entry.integration.init(config)
+    await this.getOrThrow<TConfig>(name).init(config)
   }
 
   /**
@@ -200,20 +163,14 @@ export class IntegrationRegistry {
     // Initialize in priority order
     for (const name of this.initializationOrder) {
       const entry = this.integrations.get(name)
-      if (!entry) continue
-
       const config = configMap.get(name)
-      if (!config && entry.options.autoInit) {
-        continue // Skip if autoInit is true but no config provided
-      }
+      if (!entry || entry.options.autoInit === false || !config) continue
 
-      if (config) {
-        try {
-          await this.init(name, config)
-          results.set(name, null)
-        } catch (error) {
-          results.set(name, error instanceof Error ? error : new Error(String(error)))
-        }
+      try {
+        await entry.integration.init(config)
+        results.set(name, null)
+      } catch (error) {
+        results.set(name, error instanceof Error ? error : new Error(String(error)))
       }
     }
 
@@ -313,9 +270,7 @@ export class IntegrationRegistry {
   async shutdownAll(): Promise<Map<string, Error | null>> {
     const results = new Map<string, Error | null>()
     // Shutdown in reverse initialization order
-    const reverseOrder = [...this.initializationOrder].reverse()
-
-    for (const name of reverseOrder) {
+    for (const name of this.initializationOrder.reverse()) {
       const entry = this.integrations.get(name)
       if (entry?.integration.shutdown) {
         try {
@@ -351,17 +306,12 @@ export class IntegrationRegistry {
    */
   clear(): void {
     this.integrations.clear()
-    this.factories.clear()
-    this.initializationOrder = []
   }
 
-  /**
-   * Update the initialization order based on priorities
-   */
-  private updateInitializationOrder(): void {
-    const entries = Array.from(this.integrations.entries())
-    entries.sort((a, b) => (a[1].options.priority ?? 100) - (b[1].options.priority ?? 100))
-    this.initializationOrder = entries.map(([name]) => name)
+  private get initializationOrder(): string[] {
+    return [...this.integrations]
+      .sort(([, a], [, b]) => (a.options.priority ?? 100) - (b.options.priority ?? 100))
+      .map(([name]) => name)
   }
 }
 

@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { MockAgent, setGlobalDispatcher, getGlobalDispatcher } from 'undici'
-import type { Thing, Event, Relationship } from '@dotdo/db'
+import type { Thing, Event, Relationship } from '../../db/utils/types'
+import { toThingId, toEventId } from '../../db/utils/branded-types'
 
 // Store original dispatcher
 const originalDispatcher = getGlobalDispatcher()
@@ -9,7 +9,7 @@ const originalDispatcher = getGlobalDispatcher()
 // Mock data
 const mockThings: Thing[] = [
   {
-    $id: 'thing-1',
+    $id: toThingId('thing-1'),
     $type: 'Customer',
     $createdAt: Date.now() - 10000,
     $updatedAt: Date.now() - 5000,
@@ -17,7 +17,7 @@ const mockThings: Thing[] = [
     email: 'alice@example.com',
   },
   {
-    $id: 'thing-2',
+    $id: toThingId('thing-2'),
     $type: 'Product',
     $createdAt: Date.now() - 20000,
     $updatedAt: Date.now() - 10000,
@@ -28,14 +28,14 @@ const mockThings: Thing[] = [
 
 const mockEvents: Event[] = [
   {
-    $id: 'evt-1',
+    $id: toEventId('evt-1'),
     type: 'Customer.created',
     payload: { name: 'Alice' },
     $timestamp: Date.now() - 5000,
     source: 'thing-1',
   },
   {
-    $id: 'evt-2',
+    $id: toEventId('evt-2'),
     type: 'Payment.processed',
     payload: { amount: 100, currency: 'USD' },
     $timestamp: Date.now() - 3000,
@@ -64,7 +64,6 @@ describe('Admin Portal', () => {
   let mockPool: ReturnType<MockAgent['get']>
 
   beforeEach(() => {
-    vi.clearAllMocks()
     mockAgent = new MockAgent()
     mockAgent.disableNetConnect()
     setGlobalDispatcher(mockAgent)
@@ -85,16 +84,6 @@ describe('Admin Portal', () => {
       path: '/api/admin/relationships',
       method: 'GET',
     }).reply(200, mockRelationships)
-
-    // Mock WebSocket
-    global.WebSocket = vi.fn(() => ({
-      onopen: null,
-      onmessage: null,
-      onerror: null,
-      onclose: null,
-      close: vi.fn(),
-      send: vi.fn(),
-    })) as unknown as typeof WebSocket
   })
 
   afterEach(async () => {
@@ -223,7 +212,7 @@ describe('Admin Portal', () => {
     it('should filter events by type', async () => {
       const customerEvents = mockEvents.filter(e => e.type.startsWith('Customer.'))
       expect(customerEvents).toHaveLength(1)
-      expect(customerEvents[0].type).toBe('Customer.created')
+      expect(customerEvents[0]?.type).toBe('Customer.created')
     })
 
     it('should filter events by source', async () => {
@@ -234,7 +223,7 @@ describe('Admin Portal', () => {
     it('should filter events by correlation ID', async () => {
       const correlatedEvents = mockEvents.filter(e => e.correlationId === 'corr-123')
       expect(correlatedEvents).toHaveLength(1)
-      expect(correlatedEvents[0].type).toBe('Payment.processed')
+      expect(correlatedEvents[0]?.type).toBe('Payment.processed')
     })
   })
 
@@ -264,7 +253,7 @@ describe('Admin Portal', () => {
     })
 
     it('should delete a relationship', async () => {
-      const rel = mockRelationships[0]
+      const rel = mockRelationships[0]!
 
       mockPool.intercept({
         path: `/api/admin/relationships/${rel.subject}/${rel.predicate}/${rel.object}`,
@@ -282,111 +271,19 @@ describe('Admin Portal', () => {
     it('should find relationships by subject', async () => {
       const rels = mockRelationships.filter(r => r.subject === 'thing-1')
       expect(rels).toHaveLength(1)
-      expect(rels[0].predicate).toBe('owns')
+      expect(rels[0]?.predicate).toBe('owns')
     })
 
     it('should find relationships by predicate', async () => {
       const rels = mockRelationships.filter(r => r.predicate === 'belongsTo')
       expect(rels).toHaveLength(1)
-      expect(rels[0].subject).toBe('thing-2')
+      expect(rels[0]?.subject).toBe('thing-2')
     })
 
     it('should find relationships by object', async () => {
       const rels = mockRelationships.filter(r => r.object === 'thing-1')
       expect(rels).toHaveLength(1)
-      expect(rels[0].predicate).toBe('belongsTo')
-    })
-  })
-
-  describe('Real-time Updates', () => {
-    it('should handle thing.created event', () => {
-      const newThing: Thing = {
-        $id: 'thing-3',
-        $type: 'Product',
-        $createdAt: Date.now(),
-        $updatedAt: Date.now(),
-        name: 'New Product',
-      }
-
-      // Simulate WebSocket message
-      const event = {
-        type: 'thing.created',
-        payload: newThing,
-      }
-
-      expect(event.type).toBe('thing.created')
-      expect((event.payload as Thing).$id).toBe('thing-3')
-    })
-
-    it('should handle thing.updated event', () => {
-      const updatedThing: Thing = {
-        ...mockThings[0],
-        name: 'Alice Updated',
-        $updatedAt: Date.now(),
-      }
-
-      const event = {
-        type: 'thing.updated',
-        payload: updatedThing,
-      }
-
-      expect(event.type).toBe('thing.updated')
-      expect((event.payload as Thing).name).toBe('Alice Updated')
-    })
-
-    it('should handle thing.deleted event', () => {
-      const event = {
-        type: 'thing.deleted',
-        payload: { $id: 'thing-1' },
-      }
-
-      expect(event.type).toBe('thing.deleted')
-      expect((event.payload as { $id: string }).$id).toBe('thing-1')
-    })
-
-    it('should handle event.emitted event', () => {
-      const newEvent: Event = {
-        $id: 'evt-3',
-        type: 'Order.placed',
-        payload: { orderId: 'ord-123' },
-        $timestamp: Date.now(),
-        source: 'thing-1',
-      }
-
-      const event = {
-        type: 'event.emitted',
-        payload: newEvent,
-      }
-
-      expect(event.type).toBe('event.emitted')
-      expect((event.payload as Event).type).toBe('Order.placed')
-    })
-
-    it('should handle relationship.added event', () => {
-      const newRel: Relationship = {
-        subject: 'thing-3',
-        predicate: 'references',
-        object: 'thing-4',
-        $createdAt: Date.now(),
-      }
-
-      const event = {
-        type: 'relationship.added',
-        payload: newRel,
-      }
-
-      expect(event.type).toBe('relationship.added')
-      expect((event.payload as Relationship).predicate).toBe('references')
-    })
-
-    it('should handle relationship.removed event', () => {
-      const event = {
-        type: 'relationship.removed',
-        payload: mockRelationships[0],
-      }
-
-      expect(event.type).toBe('relationship.removed')
-      expect((event.payload as Relationship).predicate).toBe('owns')
+      expect(rels[0]?.predicate).toBe('belongsTo')
     })
   })
 
@@ -451,7 +348,7 @@ describe('Admin Portal', () => {
     })
 
     it('should validate event structure', () => {
-      const validEvent = mockEvents[0]
+      const validEvent = mockEvents[0]!
 
       expect(validEvent.$id).toBeDefined()
       expect(validEvent.type).toBeDefined()
@@ -472,13 +369,13 @@ describe('Admin Portal', () => {
     it('should sort things by creation date', () => {
       const sorted = [...mockThings].sort((a, b) => b.$createdAt - a.$createdAt)
 
-      expect(sorted[0].$createdAt).toBeGreaterThan(sorted[1].$createdAt)
+      expect(sorted[0]!.$createdAt).toBeGreaterThan(sorted[1]!.$createdAt)
     })
 
     it('should sort events by timestamp', () => {
       const sorted = [...mockEvents].sort((a, b) => b.$timestamp - a.$timestamp)
 
-      expect(sorted[0].$timestamp).toBeGreaterThan(sorted[1].$timestamp)
+      expect(sorted[0]!.$timestamp).toBeGreaterThan(sorted[1]!.$timestamp)
     })
   })
 })

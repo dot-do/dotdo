@@ -3,12 +3,12 @@
 // Uses existing Zod schemas from schemas.ts and branded-types from branded-types.ts
 
 import { z } from 'zod'
-import { DbValidationError } from '../utils/errors'
-import { createLogger } from '../utils/logger'
+import { DbValidationError } from '../utils/errors.js'
+import { createLogger } from '../utils/logger.js'
 
 // Create a scoped logger for validation warnings (using local db logger)
 const logger = createLogger('[db/validation]')
-import { isThingId, type ThingId } from '../utils/branded-types'
+import { isThingId, type ThingId } from '../utils/branded-types.js'
 import type { StorableData, JsonValue } from '../utils/types'
 import {
   ThingInputSchema,
@@ -25,7 +25,7 @@ import {
   MAX_ID_LENGTH,
   MAX_TYPE_NAME_LENGTH,
   MAX_PAGINATION_LIMIT,
-} from '../utils/constants'
+} from '../utils/constants.js'
 
 // =============================================================================
 // Validation Configuration

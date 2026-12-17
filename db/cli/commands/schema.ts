@@ -2,17 +2,15 @@
  * Schema Command - Show/validate schema
  */
 
-import { readFileSync, existsSync } from 'fs'
-import { join } from 'path'
-import type { ParsedArgs } from '../types'
+import type { ParsedArgs } from '../types.ts'
 import {
   print,
   printSuccess,
   printError,
   printJson,
   colorize
-} from '../types'
-import { getContext } from '../db-context'
+} from '../types.ts'
+import { getContext } from '../db-context.ts'
 
 /**
  * Show or validate the database schema
@@ -32,11 +30,9 @@ export async function schemaCommand(args: ParsedArgs): Promise<number> {
       return showSchema(args)
     case 'validate':
       return validateSchema(args)
-    case 'diff':
-      return diffSchema(args)
     default:
       printError(`Unknown subcommand: ${subcommand}`)
-      print('Available: show, validate, diff')
+      print('Available: show, validate')
       return 1
   }
 }
@@ -135,21 +131,6 @@ async function validateSchema(args: ParsedArgs): Promise<number> {
     printError(`Schema validation failed: ${message}`)
     return 1
   }
-}
-
-/**
- * Show diff between local and remote schema
- */
-async function diffSchema(args: ParsedArgs): Promise<number> {
-  const ctx = getContext()
-
-  if (!ctx.hasRemote()) {
-    printError('No remote configured. Set HEADLESSLY_DB_REMOTE.')
-    return 1
-  }
-
-  print('Schema diff not yet implemented')
-  return 0
 }
 
 /**

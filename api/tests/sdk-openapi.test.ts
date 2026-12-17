@@ -5,13 +5,14 @@
  * This enables the HATEOAS principle: OpenAPI spec as single source of truth.
  */
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { compileClient } from './compiled-client'
 import {
   generateSDKFromOpenAPI,
-  SDKFromOpenAPIGenerator,
-  type SDKFromOpenAPIOptions
+  SDKFromOpenAPIGenerator
 } from '../codegen/sdk'
-import type { OpenAPISpec } from '../openapi'
+import { Hono } from 'hono'
+import { generateOpenAPI, type OpenAPISpec } from '../openapi'
 
 // Sample OpenAPI spec for testing
 const sampleOpenAPISpec: OpenAPISpec = {
@@ -345,12 +346,13 @@ describe('SDK Generation from OpenAPI Spec', () => {
       expect(sdkCode).toContain('apiKey')
     })
 
-    it('should generate error handling', () => {
-      const sdkCode = generateSDKFromOpenAPI(sampleOpenAPISpec)
-
-      // Should have APIError class
-      expect(sdkCode).toContain('class APIError')
-      expect(sdkCode).toContain('throw new APIError')
+    it('preserves API error status, message and response', async () => {
+      const fetch = vi.fn(async () => Response.json({ message: 'Not found' }, { status: 404 }))
+      const createClient = compileClient(generateSDKFromOpenAPI(sampleOpenAPISpec), fetch)
+      const client = createClient({ baseUrl: 'https://example.test' })
+      await expect(client.getCustomer('missing')).rejects.toMatchObject({
+        name: 'APIError', status: 404, message: 'Not found', response: { message: 'Not found' }
+      })
     })
 
     it('should handle nested path parameters', () => {
@@ -411,13 +413,17 @@ describe('SDK Generation from OpenAPI Spec', () => {
       expect(methods).toContain('deleteCustomer')
     })
 
-    it('should generate path building for operations', () => {
-      const generator = new SDKFromOpenAPIGenerator(sampleOpenAPISpec)
-      const code = generator.generate()
-
-      // Should interpolate path parameters
-      expect(code).toContain('/customers/${id}')
-      expect(code).toContain('/customers/${customerId}/orders')
+    it('uses encoded paths and forwards the configured credentials', async () => {
+      const fetch = vi.fn(async () => Response.json([{ total: 42 }]))
+      const client = compileClient(generateSDKFromOpenAPI(sampleOpenAPISpec), fetch)({
+        baseUrl: 'https://example.test', apiKey: 'test-key', token: 'test-token'
+      })
+      expect(await client.listCustomerOrders('a/b ?')).toEqual([{ total: 42 }])
+      expect(fetch).toHaveBeenCalledWith('https://example.test/customers/a%2Fb%20%3F/orders', {
+        method: 'GET',
+        headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json', 'X-API-Key': 'test-key' },
+        body: undefined
+      })
     })
 
     it('should generate JSDoc comments from OpenAPI descriptions', () => {
@@ -454,7 +460,7 @@ describe('SDK Generation from OpenAPI Spec', () => {
       expect(sdkCode).toContain("'Content-Type': 'application/json'")
     })
 
-    it('should handle query parameters', () => {
+    it('should handle query parameters', async () => {
       // Add a spec with query params
       const specWithQuery: OpenAPISpec = {
         ...sampleOpenAPISpec,
@@ -491,6 +497,10 @@ describe('SDK Generation from OpenAPI Spec', () => {
       expect(sdkCode).toContain('searchItems')
       expect(sdkCode).toMatch(/q:\s*string/)
       expect(sdkCode).toMatch(/limit\?:\s*number/)
+      const fetch = vi.fn(async () => new Response(null, { status: 204 }))
+      const client = compileClient(sdkCode, fetch)({ baseUrl: 'https://example.test' })
+      await client.searchItems({ q: '3 + 1', limit: 0 })
+      expect(fetch).toHaveBeenCalledWith('https://example.test/search?q=3+%2B+1&limit=0', expect.anything())
     })
   })
 
@@ -522,6 +532,41 @@ describe('SDK Generation from OpenAPI Spec', () => {
   })
 
   describe('Edge cases', () => {
+    it('uses actual Hono parameter names without putting constraints into the request URL', async () => {
+      const app = new Hono()
+      app.get('/posts/:postId{[0-9]{2}}/revisions/:format?', c => c.json(c.req.param()))
+      const spec = generateOpenAPI({ app })
+      const path = '/posts/{postId}/revisions/{format}'
+      expect(spec.paths[path]?.get?.parameters?.map(p => p.name)).toEqual(['postId', 'format'])
+      expect(spec.paths['/posts/{postId}/revisions']?.get?.parameters?.map(p => p.name)).toEqual(['postId'])
+      const client = compileClient(generateSDKFromOpenAPI(spec), async (input, init) =>
+        app.request(new Request(input, init)))({ baseUrl: 'https://example.test' })
+      expect(await client.getPostsPostIdRevisionsFormat('42', 'html')).toEqual({ postId: '42', format: 'html' })
+      expect(await client.getPostsPostIdRevisions('42')).toEqual({ postId: '42' })
+    })
+
+    it('rejects ambiguous generated and normalized operation names before emitting broken clients', () => {
+      const app = new Hono()
+      app.get('/customers/:id', c => c.json({}))
+      app.get('/customers/id', c => c.json({}))
+      expect(() => generateSDKFromOpenAPI(generateOpenAPI({ app }))).toThrow(/getCustomersId.*operationId/)
+      const operations = {
+        'GET /customers/:id': { operationId: 'get-customer' },
+        'GET /customers/id': { operationId: 'getCustomer' },
+      }
+      expect(() => generateSDKFromOpenAPI(generateOpenAPI({ app, operations }))).toThrow(/getCustomer.*operationId/)
+      operations['GET /customers/id'].operationId = 'getCurrentId'
+      const code = generateSDKFromOpenAPI(generateOpenAPI({ app, operations }))
+      const client = compileClient(code, vi.fn())({ baseUrl: 'https://example.test' })
+      expect(Object.keys(client)).toEqual(['getCustomer', 'getCurrentId'])
+    })
+
+    it('rejects schema names that would silently merge TypeScript interfaces', () => {
+      const schemas = { 'Customer-Input': { properties: {} }, CustomerInput: { properties: {} } }
+      expect(() => generateSDKFromOpenAPI({ ...sampleOpenAPISpec, components: { schemas } }))
+        .toThrow(/Duplicate SDK name CustomerInput/)
+    })
+
     it('should handle empty paths', () => {
       const emptySpec: OpenAPISpec = {
         openapi: '3.0.3',
@@ -626,22 +671,25 @@ describe('SDK Generation from OpenAPI Spec', () => {
   })
 
   describe('TypeScript compilation safety', () => {
-    it('should generate syntactically valid TypeScript', () => {
-      const sdkCode = generateSDKFromOpenAPI(sampleOpenAPISpec)
-
-      // Basic syntax checks
-      expect(sdkCode).not.toContain('undefined:')
-      expect(sdkCode).not.toContain('null:')
-
-      // Balanced braces (simple check)
-      const openBraces = (sdkCode.match(/{/g) || []).length
-      const closeBraces = (sdkCode.match(/}/g) || []).length
-      expect(openBraces).toBe(closeBraces)
-
-      // Balanced parentheses
-      const openParens = (sdkCode.match(/\(/g) || []).length
-      const closeParens = (sdkCode.match(/\)/g) || []).length
-      expect(openParens).toBe(closeParens)
+    it('supports bodyless POST and preserves false JSON bodies', async () => {
+      const fetch = vi.fn(async () => new Response(null, { status: 204 }))
+      const client = compileClient(generateSDKFromOpenAPI({
+        ...sampleOpenAPISpec,
+        paths: {
+          '/activate': { post: { operationId: 'activate', responses: { '204': {} } } },
+          '/enabled': {
+            put: {
+              operationId: 'setEnabled',
+              requestBody: { required: true, content: { 'application/json': { schema: { type: 'boolean' } } } },
+              responses: { '204': {} }
+            }
+          }
+        }
+      }), fetch)({ baseUrl: 'https://example.test' })
+      await client.activate()
+      await client.setEnabled(false)
+      expect(fetch).toHaveBeenCalledWith('https://example.test/activate', expect.objectContaining({ body: undefined }))
+      expect(fetch).toHaveBeenCalledWith('https://example.test/enabled', expect.objectContaining({ body: 'false' }))
     })
 
     it('should escape special characters in strings', () => {
@@ -657,17 +705,8 @@ describe('SDK Generation from OpenAPI Spec', () => {
 
       const sdkCode = generateSDKFromOpenAPI(specWithSpecialChars)
 
-      // Should not break string literals (no empty strings from bad escaping)
-      expect(sdkCode).not.toContain("''")
-
-      // Should contain the title without breaking the code
-      // The title appears in the header comment, so quotes are safe there
       expect(sdkCode).toContain("Test API with 'quotes'")
-
-      // Basic structural validation - balanced braces and parens indicate valid syntax
-      const openBraces = (sdkCode.match(/{/g) || []).length
-      const closeBraces = (sdkCode.match(/}/g) || []).length
-      expect(openBraces).toBe(closeBraces)
+      expect(compileClient(sdkCode, vi.fn())).toBeTypeOf('function')
     })
 
     it('should generate valid identifiers for unusual operation names', () => {

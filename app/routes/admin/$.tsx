@@ -1,8 +1,6 @@
 import { createFileRoute, useNavigate, useParams } from '@tanstack/react-router'
 import { useState, useEffect } from 'react'
-import type { Thing } from '../../../db/things'
-import type { Event } from '../../../db/events'
-import type { Relationship } from '../../../db/relationships'
+import type { Event, Relationship, Thing } from '../../../db/utils/types'
 
 export const Route = createFileRoute('/admin/$')({
   component: AdminPortal,
@@ -38,40 +36,6 @@ function AdminPortal() {
   })
 
   const [formData, setFormData] = useState<Record<string, unknown>>({})
-  // WebSocket state stored for potential future use (e.g., sending messages)
-  const [_websocket, setWebsocket] = useState<WebSocket | null>(null)
-
-  // Connect WebSocket for real-time updates
-  useEffect(() => {
-    const ws = new WebSocket('ws://localhost:8787/admin/ws')
-
-    ws.onopen = () => {
-      console.log('WebSocket connected')
-    }
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data)
-        handleRealtimeUpdate(data)
-      } catch (e) {
-        console.error('Failed to parse WebSocket message:', e)
-      }
-    }
-
-    ws.onerror = (error) => {
-      console.error('WebSocket error:', error)
-    }
-
-    ws.onclose = () => {
-      console.log('WebSocket disconnected')
-    }
-
-    setWebsocket(ws)
-
-    return () => {
-      ws.close()
-    }
-  }, [])
 
   // Load data
   useEffect(() => {
@@ -84,51 +48,6 @@ function AdminPortal() {
       loadDetail(entityType, entityId)
     }
   }, [entityType, viewMode, entityId])
-
-  const handleRealtimeUpdate = (data: { type: string; payload: unknown }) => {
-    setState(prev => {
-      switch (data.type) {
-        case 'thing.created':
-        case 'thing.updated':
-          return {
-            ...prev,
-            things: prev.things.map(t =>
-              t.$id === (data.payload as Thing).$id ? data.payload as Thing : t
-            ).concat(
-              prev.things.find(t => t.$id === (data.payload as Thing).$id)
-                ? []
-                : [data.payload as Thing]
-            ),
-          }
-        case 'thing.deleted':
-          return {
-            ...prev,
-            things: prev.things.filter(t => t.$id !== (data.payload as { $id: string }).$id),
-          }
-        case 'event.emitted':
-          return {
-            ...prev,
-            events: [data.payload as Event, ...prev.events],
-          }
-        case 'relationship.added':
-          return {
-            ...prev,
-            relationships: [...prev.relationships, data.payload as Relationship],
-          }
-        case 'relationship.removed':
-          return {
-            ...prev,
-            relationships: prev.relationships.filter(r =>
-              !(r.subject === (data.payload as Relationship).subject &&
-                r.predicate === (data.payload as Relationship).predicate &&
-                r.object === (data.payload as Relationship).object)
-            ),
-          }
-        default:
-          return prev
-      }
-    })
-  }
 
   const loadData = async (type: EntityType) => {
     setState(prev => ({ ...prev, loading: true, error: null }))

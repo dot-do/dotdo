@@ -4,4 +4,4 @@ export {
   generateSDK,
   SDKGenerator,
   type SDKGeneratorOptions
-} from './codegen/sdk'
+} from './codegen/sdk.js'

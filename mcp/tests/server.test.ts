@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { ToolRegistry } from '../discovery'
 import { createMCPServer, type MCPServer, type MCPTool } from '../server'
 
 describe('MCP Server', () => {
@@ -11,6 +12,22 @@ describe('MCP Server', () => {
   describe('createMCPServer', () => {
     it('should create a server with empty tools', () => {
       expect(server.tools).toHaveLength(0)
+    })
+
+    it('dispatches against the supplied registry without a second list of tools', async () => {
+      const registry = new ToolRegistry()
+      const tool = { name: 'sample', description: 'sample', inputSchema: {}, execute: async () => 'result' }
+      registry.register(tool)
+      const shared = createMCPServer({ registry })
+      expect(() => shared.addTool(tool)).toThrow(/already registered/)
+      expect(shared.tools).toEqual([tool])
+      const call = () => shared.fetch(new Request('http://local/mcp/tools/call', {
+        method: 'POST', body: JSON.stringify({ name: tool.name })
+      }))
+      expect(await (await call()).json()).toEqual({ content: [{ type: 'text', text: '"result"' }] })
+      registry.unregister(tool.name)
+      expect(shared.tools).toHaveLength(0)
+      expect((await call()).status).toBe(404)
     })
 
     it('should allow adding tools', () => {

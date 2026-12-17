@@ -28,6 +28,7 @@
  *
  * // Multi-provider routing
  * const router = new Router({
+ *   executor: executeProvider, // Supply your provider adapter.
  *   providers: [
  *     { provider: 'anthropic', apiKey: process.env.ANTHROPIC_API_KEY },
  *     { provider: 'openai', apiKey: process.env.OPENAI_API_KEY }

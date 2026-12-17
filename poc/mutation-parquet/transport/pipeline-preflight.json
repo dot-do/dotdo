@@ -1,0 +1,22 @@
+{
+  "checkedAt": "2026-12-17T13:20:54.519Z",
+  "account": "Semantics.dev",
+  "resources": {
+    "streams": {
+      "status": 200,
+      "count": 7
+    },
+    "sinks": {
+      "status": 200,
+      "count": 7
+    },
+    "pipelines": {
+      "status": 200,
+      "count": 9
+    }
+  },
+  "pairProvided": false,
+  "controlPlaneOnly": true,
+  "createdResources": 0,
+  "submittedRows": 0
+}

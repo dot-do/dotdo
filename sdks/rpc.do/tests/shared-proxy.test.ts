@@ -1,7 +1,7 @@
 /**
  * Shared Proxy Utilities Tests - TDD for rpc.do
  *
- * Tests for the shared proxy utilities from @dotdo/do/utils/proxy
+ * Tests for the shared proxy utilities from @dotdo/utils/proxy
  * These utilities are used by both rpc.do (client-side) and @dotdo/rpc (server-side)
  * for consistent proxy behavior across the codebase.
  *
@@ -10,7 +10,7 @@
 
 import { describe, it, expect, vi } from 'vitest'
 
-// Import shared proxy utilities from @dotdo/do/utils/proxy
+// Import shared proxy utilities from @dotdo/utils/proxy
 import {
   PROMISE_PROPS,
   createNestedProxy,
@@ -24,7 +24,7 @@ import {
   type EventProxyOptions,
   type ScheduleProxyOptions,
   type EntityProxyOptions,
-} from '@dotdo/do'
+} from '@dotdo/utils/proxy'
 
 // ============================================================================
 // PROMISE_PROPS Tests

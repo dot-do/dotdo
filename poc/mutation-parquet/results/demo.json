@@ -1,0 +1,92 @@
+{
+  "ns": "example.test/public",
+  "accepted": 0,
+  "replayed": 4096,
+  "dir": ".local/export",
+  "docs": {
+    "name": "807447519629a97bd5c1afb788fddc0d5641ee94bf49fa4136538672b9b2e2e0.parquet",
+    "size": 1275184,
+    "etag": "e4f1d9ba1aea9d0f291f131c5788a77b",
+    "rows": 4096,
+    "footer": 21165
+  },
+  "rels": {
+    "name": "60b3f4663485f6bb4e5fea30804d8ef8bc9dc43c8cefb59dfaf02484f040d89b.parquet",
+    "size": 109162,
+    "etag": "82823d904c79963309146c75ee2ad873",
+    "rows": 8192,
+    "footer": 23594
+  },
+  "place": {
+    "id": "p002065",
+    "name": "Place 2065",
+    "status": "open",
+    "count": 28,
+    "revision": 2066
+  },
+  "near": "p000129",
+  "incoming": 16,
+  "openCountSum": 48119,
+  "queries": {
+    "point": {
+      "rows": 1,
+      "files": 1,
+      "groups": 16,
+      "selected": 1,
+      "ranges": 2,
+      "bytes": 32750,
+      "footerBytes": 21165,
+      "headBytes": 576,
+      "gets": 3,
+      "totalBytes": 33326
+    },
+    "miss": {
+      "rows": 0,
+      "files": 1,
+      "groups": 16,
+      "selected": 0,
+      "ranges": 1,
+      "bytes": 21165,
+      "footerBytes": 21165,
+      "headBytes": 576,
+      "gets": 2,
+      "totalBytes": 21741
+    },
+    "out": {
+      "rows": 1,
+      "files": 1,
+      "groups": 32,
+      "selected": 1,
+      "ranges": 2,
+      "bytes": 26140,
+      "footerBytes": 23594,
+      "headBytes": 576,
+      "gets": 3,
+      "totalBytes": 26716
+    },
+    "in": {
+      "rows": 16,
+      "files": 1,
+      "groups": 32,
+      "selected": 1,
+      "ranges": 2,
+      "bytes": 26203,
+      "footerBytes": 23594,
+      "headBytes": 576,
+      "gets": 3,
+      "totalBytes": 26779
+    },
+    "open": {
+      "rows": 1024,
+      "files": 1,
+      "groups": 16,
+      "selected": 4,
+      "ranges": 5,
+      "bytes": 33367,
+      "footerBytes": 21165,
+      "headBytes": 576,
+      "gets": 6,
+      "totalBytes": 33943
+    }
+  }
+}

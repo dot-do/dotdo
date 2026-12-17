@@ -6,9 +6,9 @@ import { HTTPException } from 'hono/http-exception'
 import type { MiddlewareHandler } from 'hono'
 import { authMiddleware } from '@dotdo/auth'
 import { getErrorMessage } from '@dotdo/rpc'
-import { HealthService, DiscoveryService } from './services'
-import { rateLimitMiddleware, type RateLimitConfig, type RateLimitTier } from './middleware/rate-limit'
-import { bodySizeLimitMiddleware, DEFAULT_MAX_BODY_SIZE } from './middleware/body-size-limit'
+import { HealthService, DiscoveryService } from './services/index.js'
+import { rateLimitMiddleware, type RateLimitConfig, type RateLimitTier } from './middleware/rate-limit.js'
+import { bodySizeLimitMiddleware, DEFAULT_MAX_BODY_SIZE } from './middleware/body-size-limit.js'
 import { createStructuredLogger } from '@dotdo/observability'
 
 // Create a structured logger for the API

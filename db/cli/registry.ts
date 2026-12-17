@@ -4,7 +4,7 @@
  * A plugin/command registry system enabling extensible CLI commands.
  */
 
-import type { ParsedArgs } from './types'
+import type { ParsedArgs } from './types.ts'
 
 // =============================================================================
 // Types

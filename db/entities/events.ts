@@ -7,10 +7,10 @@
 
 import type { JsonValue } from '../utils/types'
 import type { StorageAdapter } from '../storage/storage'
-import { generateEventId } from '../utils/id'
-import { createLogger } from '../utils/logger'
-import { MemoryStorageAdapter } from '../adapters/memory'
-import { applyCursorPagination } from '../query/pagination'
+import { generateEventId } from '../utils/id.js'
+import { createLogger } from '../utils/logger.js'
+import { MemoryStorageAdapter } from '../adapters/memory.js'
+import { applyCursorPagination } from '../query/pagination.js'
 
 const logger = createLogger('[Events]')
 

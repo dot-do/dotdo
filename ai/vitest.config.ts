@@ -20,7 +20,7 @@
 
 import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config'
 import { resolve } from 'path'
-import { workspaceAliases } from '../vitest.config'
+import { workspaceAliases } from '../vitest.aliases'
 
 // Directory for this package
 const aiDir = __dirname

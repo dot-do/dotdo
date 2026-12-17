@@ -39,25 +39,25 @@
 // ============================================================================
 
 /** Core types for storable data and JSON values */
-export * from './utils/types'
+export * from './utils/types.js'
 
 /** Error classes for storage operations */
-export * from './utils/errors'
+export * from './utils/errors.js'
 
 /** Branded types for type-safe IDs (ThingId, EventId, RelationshipId) */
-export * from './utils/branded-types'
+export * from './utils/branded-types.js'
 
 /** ID generation utilities */
-export * from './utils/id'
+export * from './utils/id.js'
 
 /** Logging utilities */
-export * from './utils/logger'
+export * from './utils/logger.js'
 
 /** Constants */
-export * from './utils/constants'
+export * from './utils/constants.js'
 
 /** Database migrations system */
-export * from './utils/migrations'
+export * from './utils/migrations.js'
 
 // ============================================================================
 // Entities - Things, Events, Relationships
@@ -67,19 +67,19 @@ export * from './utils/migrations'
  * Things store for generic entity storage.
  * Provides CRUD, bulk operations, and cursor-based pagination.
  */
-export * from './entities/things'
+export * from './entities/things.js'
 
 /**
  * Relationships store for graph-like connections between entities.
  * Supports directional relationships with types.
  */
-export * from './entities/relationships'
+export * from './entities/relationships.js'
 
 /**
  * Events store for event sourcing and audit logging.
  * Provides immutable event storage with timestamps.
  */
-export * from './entities/events'
+export * from './entities/events.js'
 
 // ============================================================================
 // Query - Query builder and pagination
@@ -89,39 +89,39 @@ export * from './entities/events'
  * Query builder for complex queries across stores.
  * Supports filtering, sorting, and joining.
  */
-export * from './query/query'
+export * from './query/query.js'
 
 /** Cursor-based pagination utilities */
-export * from './query/pagination'
+export * from './query/pagination.js'
 
 // ============================================================================
 // Storage - Storage adapters and implementations
 // ============================================================================
 
 /** Storage adapter interface and implementations */
-export * from './storage/storage'
+export * from './storage/storage.js'
 
 /** SQLite-specific utilities and helpers */
-export * from './storage/sqlite'
+export * from './storage/sqlite.js'
 
 /** Tiered storage for hot/warm/cold data */
-export * from './storage/tiered-storage'
+export * from './storage/tiered-storage.js'
 
 /** Event sourcing utilities */
-export * from './storage/event-sourcing'
+export * from './storage/event-sourcing.js'
 
 /** Concrete storage adapters (SQLite, Memory) */
-export * from './adapters'
+export * from './adapters/index.js'
 
 // ============================================================================
 // Schema - Validation and schemas
 // ============================================================================
 
 /** Schema validation and type inference */
-export * from './schema/schema'
+export * from './schema/schema.js'
 
 /** Schema definitions */
-export * from './schema/schemas'
+export * from './schema/schemas.js'
 
 /** Input validation utilities */
 export {
@@ -153,14 +153,14 @@ export {
   validateBulkUpdateItems,
   // Note: ValidationResult is not exported here to avoid conflict with schema.ts
   // Use the ValidationResult from schema.ts instead, or import directly from validation.ts
-} from './schema/validation'
+} from './schema/validation.js'
 
 // ============================================================================
 // Integrations - AI, Audit, Digital Objects
 // ============================================================================
 
 /** Audit logging for compliance and debugging */
-export * from './integrations/audit'
+export * from './integrations/audit.js'
 
 // Digital Objects integration excluded from build - requires primitives submodule
 // Import directly from ./integrations/digital-objects.ts for primitives integration

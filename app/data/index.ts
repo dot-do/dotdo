@@ -1,7 +1,7 @@
 // Data Layer - Dual-Mode (REST/TanStack DB) Data Client
 // Provides abstraction for data fetching with REST and real-time WebSocket sync
 
-import { createScopedLogger, LogLevel } from '@dotdo/utils/logger'
+import { createScopedLogger, LogLevel } from '../../utils/logger'
 
 const logger = createScopedLogger({ level: LogLevel.INFO, prefix: '[DataClient]' })
 
@@ -74,491 +74,237 @@ export interface DataClient {
 }
 
 /**
- * REST client implementation
+ * Requests are sent once. A closed socket rejects in-flight writes, since
+ * retrying them over HTTP could apply the same write twice.
  */
-class RESTClient implements DataClient {
-  private baseUrl: string
-  private timeout: number
-  private optimistic: boolean
-  private cache: boolean
-  private token?: string | undefined
-  private cacheStore: Map<string, Thing> = new Map()
-  private updateListeners: Set<UpdateListener> = new Set()
-  private optimisticCounter = 0
+class SyncSocket {
+  private socket: WebSocket | null = null
+  private reconnectTimer?: ReturnType<typeof setTimeout>
+  private attempts = 0
+  private counter = 0
+  private pending = new Map<string, {
+    resolve: (data: unknown) => void
+    reject: (error: Error) => void
+    timer: ReturnType<typeof setTimeout>
+  }>()
 
-  constructor(options: DataClientOptions) {
-    this.baseUrl = options.baseUrl
-    this.timeout = options.timeout || 30000
-    this.optimistic = options.optimistic || false
-    this.cache = options.cache || false
-    this.token = options.token
-  }
-
-  private getCacheKey(resource: string, id?: string): string {
-    return id ? `${resource}/${id}` : resource
-  }
-
-  private async fetchWithTimeout(
-    url: string,
-    options: RequestInit = {}
-  ): Promise<Response> {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...((options.headers as Record<string, string>) || {}),
-    }
-
-    if (this.token) {
-      headers['Authorization'] = `Bearer ${this.token}`
-    }
-
-    const response = await fetch(url, {
-      ...options,
-      headers,
-      signal: AbortSignal.timeout(this.timeout),
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: response.statusText })) as { error?: string }
-      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
-    }
-
-    return response
-  }
-
-  async get(resource: string, id: string): Promise<Thing> {
-    const cacheKey = this.getCacheKey(resource, id)
-
-    if (this.cache && this.cacheStore.has(cacheKey)) {
-      return this.cacheStore.get(cacheKey)!
-    }
-
-    const url = `${this.baseUrl}/${resource}/${id}`
-    const response = await this.fetchWithTimeout(url, { method: 'GET' })
-    const data = (await response.json()) as Thing
-
-    if (this.cache) {
-      this.cacheStore.set(cacheKey, data)
-    }
-
-    return data
-  }
-
-  async list(resource: string, query?: Record<string, unknown>): Promise<Thing[]> {
-    let url = `${this.baseUrl}/${resource}`
-
-    if (query) {
-      const params = new URLSearchParams(
-        Object.fromEntries(
-          Object.entries(query).map(([k, v]) => [k, String(v)])
-        )
-      )
-      url += `?${params.toString()}`
-    }
-
-    const response = await this.fetchWithTimeout(url, { method: 'GET' })
-    return response.json()
-  }
-
-  async create(resource: string, data: Record<string, unknown>): Promise<Thing> {
-    if (this.optimistic) {
-      const optimisticId = `optimistic-${++this.optimisticCounter}`
-      const optimisticResult: Thing = {
-        $id: optimisticId,
-        $type: resource,
-        ...data,
-      }
-
-      // Return optimistic result immediately
-      setTimeout(async () => {
-        try {
-          const url = `${this.baseUrl}/${resource}`
-          const response = await this.fetchWithTimeout(url, {
-            method: 'POST',
-            body: JSON.stringify(data),
-          })
-          const realResult = (await response.json()) as Thing
-
-          // Notify listeners of the real result
-          this.notifyListeners({
-            type: 'create',
-            resource,
-            data: realResult,
-          })
-
-          // Update cache if enabled
-          if (this.cache) {
-            const cacheKey = this.getCacheKey(resource, realResult.$id)
-            this.cacheStore.set(cacheKey, realResult)
-          }
-        } catch (error) {
-          logger.error('Optimistic create failed:', error)
-        }
-      }, 0)
-
-      return optimisticResult
-    }
-
-    const url = `${this.baseUrl}/${resource}`
-    const response = await this.fetchWithTimeout(url, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    })
-    const result = (await response.json()) as Thing
-
-    if (this.cache) {
-      const cacheKey = this.getCacheKey(resource, result.$id)
-      this.cacheStore.set(cacheKey, result)
-    }
-
-    return result
-  }
-
-  async update(resource: string, id: string, data: Record<string, unknown>): Promise<Thing> {
-    const url = `${this.baseUrl}/${resource}/${id}`
-    const response = await this.fetchWithTimeout(url, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    })
-    const result = (await response.json()) as Thing
-
-    // Invalidate cache
-    if (this.cache) {
-      const cacheKey = this.getCacheKey(resource, id)
-      this.cacheStore.set(cacheKey, result)
-    }
-
-    return result
-  }
-
-  async delete(resource: string, id: string): Promise<void> {
-    const url = `${this.baseUrl}/${resource}/${id}`
-    await this.fetchWithTimeout(url, { method: 'DELETE' })
-
-    // Invalidate cache
-    if (this.cache) {
-      const cacheKey = this.getCacheKey(resource, id)
-      this.cacheStore.delete(cacheKey)
-    }
-  }
-
-  onUpdate(listener: UpdateListener): () => void {
-    this.updateListeners.add(listener)
-    return () => {
-      this.updateListeners.delete(listener)
-    }
-  }
-
-  private notifyListeners(update: UpdateMessage): void {
-    this.updateListeners.forEach((listener) => listener(update))
-  }
-
-  getMode(): DataMode {
-    return 'rest'
-  }
-
-  setMode(_mode: DataMode): void {
-    throw new Error('Cannot switch mode on REST client - create new client')
-  }
-
-  disconnect(): void {
-    // No-op for REST
-  }
-
-  invalidateCache(resource: string, id?: string): void {
-    if (!this.cache) return
-
-    const cacheKey = this.getCacheKey(resource, id)
-    if (id) {
-      this.cacheStore.delete(cacheKey)
-    } else {
-      // Invalidate all items in resource
-      for (const key of this.cacheStore.keys()) {
-        if (key.startsWith(`${resource}/`)) {
-          this.cacheStore.delete(key)
-        }
-      }
-    }
-  }
-}
-
-/**
- * TanStack DB (WebSocket) client implementation
- */
-class TanStackDBClient implements DataClient {
-  private ws: WebSocket | null = null
-  private baseUrl: string
-  private timeout: number
-  // Note: Token is passed through to REST fallback via options spread
-  private pendingRequests: Map<string, (value: unknown) => void> = new Map()
-  private requestCounter = 0
-  private updateListeners: Set<UpdateListener> = new Set()
-  private restFallback: RESTClient
-  private connected = false
-  private reconnectAttempts = 0
-  private maxReconnectAttempts = 5
-
-  constructor(options: DataClientOptions) {
-    this.baseUrl = options.baseUrl
-    this.timeout = options.timeout || 30000
-
-    // Create REST fallback client (includes token from options)
-    const restUrl = this.baseUrl.replace(/^wss?:\/\//, 'https://')
-    this.restFallback = new RESTClient({
-      ...options,
-      mode: 'rest',
-      baseUrl: restUrl,
-    })
-
+  constructor(
+    private readonly url: string,
+    private readonly timeout: number,
+    private readonly broadcast: UpdateListener,
+  ) {
     this.connect()
   }
 
   private connect(): void {
-    const wsUrl = `${this.baseUrl}/sync`
-    this.ws = new WebSocket(wsUrl)
-
-    this.ws.onopen = () => {
-      this.connected = true
-      this.reconnectAttempts = 0
-      logger.info('WebSocket connected')
+    const socket = new WebSocket(this.url)
+    this.socket = socket
+    socket.onopen = () => { this.attempts = 0 }
+    socket.onclose = () => {
+      this.disconnect()
+      if (this.attempts < 5) {
+        const delay = Math.min(1000 * 2 ** ++this.attempts, 30000)
+        this.reconnectTimer = setTimeout(() => this.connect(), delay)
+      }
     }
-
-    this.ws.onclose = () => {
-      this.connected = false
-      logger.info('WebSocket disconnected')
-      this.attemptReconnect()
-    }
-
-    this.ws.onerror = (error) => {
-      logger.error('WebSocket error:', error)
-      this.connected = false
-    }
-
-    this.ws.onmessage = (event) => {
+    socket.onmessage = event => {
+      let message: UpdateMessage | { requestId: string; data?: unknown; error?: string | { message?: string } }
       try {
-        const message = JSON.parse(event.data)
-        this.handleMessage(message)
+        message = JSON.parse(event.data)
       } catch (error) {
         logger.error('Failed to parse WebSocket message:', error)
+        return
+      }
+      if (!message || typeof message !== 'object') return
+      if ('requestId' in message) {
+        const request = this.pending.get(message.requestId)
+        if (!request) return
+        clearTimeout(request.timer)
+        this.pending.delete(message.requestId)
+        if (message.error != null) {
+          const error = typeof message.error === 'string' ? message.error : message.error.message
+          request.reject(new Error(error || 'WebSocket request failed'))
+        } else {
+          request.resolve(message.data)
+        }
+      } else if (message.type === 'broadcast') {
+        this.broadcast(message)
       }
     }
   }
 
-  private attemptReconnect(): void {
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      logger.error('Max reconnection attempts reached, giving up')
-      return
-    }
-
-    this.reconnectAttempts++
-    const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000)
-
-    setTimeout(() => {
-      logger.info(`Attempting to reconnect (${this.reconnectAttempts}/${this.maxReconnectAttempts})...`)
-      this.connect()
-    }, delay)
-  }
-
-  private handleMessage(message: UpdateMessage & { requestId?: string }): void {
-    // Handle request responses
-    if (message.requestId && this.pendingRequests.has(message.requestId)) {
-      const resolve = this.pendingRequests.get(message.requestId)!
-      this.pendingRequests.delete(message.requestId)
-      resolve(message.data)
-      return
-    }
-
-    // Handle broadcasts
-    if (message.type === 'broadcast') {
-      this.notifyListeners(message)
-    }
-  }
-
-  private async sendRequest(message: Record<string, unknown>): Promise<unknown> {
-    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      // Fallback to REST
-      logger.warn('WebSocket not connected, falling back to REST')
-      return this.fallbackToREST(message)
-    }
-
-    return new Promise((resolve, reject) => {
-      const requestId = `req-${++this.requestCounter}`
-      message['requestId'] = requestId
-
-      this.pendingRequests.set(requestId, resolve)
-
-      this.ws!.send(JSON.stringify(message))
-
-      // Timeout handling
-      setTimeout(() => {
-        if (this.pendingRequests.has(requestId)) {
-          this.pendingRequests.delete(requestId)
-          reject(new Error('Request timeout'))
-        }
+  // Let the caller use REST while the socket is unavailable.
+  request<T>(message: Record<string, unknown>): Promise<T> | undefined {
+    const socket = this.socket
+    if (!socket || socket.readyState !== WebSocket.OPEN) return
+    return new Promise<T>((resolve, reject) => {
+      const requestId = `req-${++this.counter}`
+      const timer = setTimeout(() => {
+        this.pending.delete(requestId)
+        reject(new Error('Request timeout'))
       }, this.timeout)
+      this.pending.set(requestId, { resolve: data => resolve(data as T), reject, timer })
+      try {
+        socket.send(JSON.stringify({ ...message, requestId }))
+      } catch (error) {
+        this.pending.delete(requestId)
+        clearTimeout(timer)
+        reject(error)
+      }
     })
   }
 
-  private async fallbackToREST(message: Record<string, unknown>): Promise<unknown> {
-    const { type, resource, id, data } = message
-
-    // Type guards to ensure proper types for REST fallback
-    if (typeof resource !== 'string') {
-      throw new Error('Resource must be a string')
-    }
-
-    switch (type) {
-      case 'get':
-        if (typeof id !== 'string') {
-          throw new Error('ID must be a string for get operation')
-        }
-        return this.restFallback.get(resource, id)
-      case 'list':
-        return this.restFallback.list(resource, data as Record<string, unknown> | undefined)
-      case 'create':
-        if (!data || typeof data !== 'object') {
-          throw new Error('Data must be an object for create operation')
-        }
-        return this.restFallback.create(resource, data as Record<string, unknown>)
-      case 'update':
-        if (typeof id !== 'string') {
-          throw new Error('ID must be a string for update operation')
-        }
-        if (!data || typeof data !== 'object') {
-          throw new Error('Data must be an object for update operation')
-        }
-        return this.restFallback.update(resource, id, data as Record<string, unknown>)
-      case 'delete':
-        if (typeof id !== 'string') {
-          throw new Error('ID must be a string for delete operation')
-        }
-        return this.restFallback.delete(resource, id)
-      default:
-        throw new Error(`Unsupported operation: ${type}`)
-    }
-  }
-
-  async get(resource: string, id: string): Promise<Thing> {
-    const result = await this.sendRequest({ type: 'get', resource, id })
-    return result as Thing
-  }
-
-  async list(resource: string, query?: Record<string, unknown>): Promise<Thing[]> {
-    const result = await this.sendRequest({ type: 'list', resource, data: query })
-    return result as Thing[]
-  }
-
-  async create(resource: string, data: Record<string, unknown>): Promise<Thing> {
-    const result = await this.sendRequest({ type: 'create', resource, data })
-    return result as Thing
-  }
-
-  async update(resource: string, id: string, data: Record<string, unknown>): Promise<Thing> {
-    const result = await this.sendRequest({ type: 'update', resource, id, data })
-    return result as Thing
-  }
-
-  async delete(resource: string, id: string): Promise<void> {
-    await this.sendRequest({ type: 'delete', resource, id })
-  }
-
-  onUpdate(listener: UpdateListener): () => void {
-    this.updateListeners.add(listener)
-    return () => {
-      this.updateListeners.delete(listener)
-    }
-  }
-
-  private notifyListeners(update: UpdateMessage): void {
-    this.updateListeners.forEach((listener) => listener(update))
-  }
-
-  getMode(): DataMode {
-    return 'tanstack-db'
-  }
-
-  setMode(_mode: DataMode): void {
-    throw new Error('Cannot switch mode on TanStack DB client - create new client')
-  }
-
   disconnect(): void {
-    if (this.ws) {
-      this.ws.close()
-      this.ws = null
-      this.connected = false
+    clearTimeout(this.reconnectTimer)
+    if (this.socket) {
+      this.socket.onclose = this.socket.onmessage = this.socket.onopen = null
+      this.socket.close()
+      this.socket = null
     }
-  }
-
-  invalidateCache(resource: string, id?: string): void {
-    this.restFallback.invalidateCache(resource, id)
+    for (const { reject, timer } of this.pending.values()) {
+      clearTimeout(timer)
+      reject(new Error('WebSocket disconnected'))
+    }
+    this.pending.clear()
   }
 }
 
-/**
- * Dual-mode client that can switch between REST and TanStack DB
- */
+function itemPath(resource: string, id: string): string {
+  return `${resource}/${encodeURIComponent(id)}`
+}
+
 class DualModeClient implements DataClient {
-  private currentMode: DataMode
-  private currentClient: DataClient
+  private readonly baseUrl: string
+  private readonly timeout: number
+  private cache = new Map<string, Promise<Thing>>()
+  private readonly listeners = new Set<UpdateListener>()
+  private socket: SyncSocket | null = null
+  private optimisticCounter = 0
 
-  constructor(private options: DataClientOptions) {
-    this.currentMode = options.mode
-    this.currentClient = this.createClient(options.mode)
-  }
-
-  private createClient(mode: DataMode): DataClient {
-    if (mode === 'rest') {
-      return new RESTClient(this.options)
-    } else {
-      return new TanStackDBClient(this.options)
-    }
-  }
-
-  async get(resource: string, id: string): Promise<Thing> {
-    return this.currentClient.get(resource, id)
-  }
-
-  async list(resource: string, query?: Record<string, unknown>): Promise<Thing[]> {
-    return this.currentClient.list(resource, query)
-  }
-
-  async create(resource: string, data: Record<string, unknown>): Promise<Thing> {
-    return this.currentClient.create(resource, data)
-  }
-
-  async update(resource: string, id: string, data: Record<string, unknown>): Promise<Thing> {
-    return this.currentClient.update(resource, id, data)
-  }
-
-  async delete(resource: string, id: string): Promise<void> {
-    return this.currentClient.delete(resource, id)
-  }
-
-  onUpdate(listener: UpdateListener): () => void {
-    return this.currentClient.onUpdate(listener)
+  constructor(private readonly options: DataClientOptions) {
+    this.baseUrl = options.baseUrl.replace(/^ws(s?):/, 'http$1:').replace(/\/$/, '')
+    this.timeout = options.timeout ?? 30000
+    this.setMode(options.mode)
   }
 
   getMode(): DataMode {
-    return this.currentMode
+    return this.socket ? 'tanstack-db' : 'rest'
   }
 
   setMode(mode: DataMode): void {
-    if (mode === this.currentMode) return
-
-    // Disconnect old client
-    this.currentClient.disconnect()
-
-    // Create new client
-    this.currentMode = mode
-    this.options.mode = mode
-    this.currentClient = this.createClient(mode)
+    if (mode === this.getMode()) return
+    this.disconnect()
+    this.cache = new Map()
+    this.socket = mode === 'rest' ? null : new SyncSocket(
+      `${this.baseUrl.replace(/^http(s?):/, 'ws$1:')}/sync`,
+      this.timeout,
+      update => {
+        this.invalidateCache(update.resource, update.id)
+        this.notify(update)
+      },
+    )
   }
 
   disconnect(): void {
-    this.currentClient.disconnect()
+    this.socket?.disconnect()
+  }
+
+  onUpdate(listener: UpdateListener): () => void {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
+
+  private notify(update: UpdateMessage): void {
+    this.listeners.forEach(listener => listener(update))
   }
 
   invalidateCache(resource: string, id?: string): void {
-    this.currentClient.invalidateCache(resource, id)
+    if (id !== undefined) {
+      this.cache.delete(itemPath(resource, id))
+    } else {
+      for (const key of this.cache.keys()) {
+        if (key.startsWith(`${resource}/`)) this.cache.delete(key)
+      }
+    }
+  }
+
+  private async rest(path: string, method: string, data?: Record<string, unknown>): Promise<Response> {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (this.options.token) headers['Authorization'] = `Bearer ${this.options.token}`
+    const response = await fetch(`${this.baseUrl}/${path}`, {
+      method,
+      headers,
+      ...(data && { body: JSON.stringify(data) }),
+      signal: AbortSignal.timeout(this.timeout),
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => null) as { error?: string } | null
+      throw new Error(error?.error || `HTTP ${response.status}: ${response.statusText}`)
+    }
+    return response
+  }
+
+  async get(resource: string, id: string): Promise<Thing> {
+    const key = itemPath(resource, id)
+    const request = this.socket?.request<Thing>({ type: 'get', resource, id })
+    const cached = this.cache.get(key)
+    if (!request && cached) return structuredClone(await cached)
+
+    return this.track(key, request ?? this.rest(key, 'GET').then(res => res.json() as Promise<Thing>))
+  }
+
+  // Store the promise before waiting so an old read or write completing late
+  // cannot replace a newer cache entry or cross a change of mode.
+  private async track(key: string, pending: Promise<Thing>): Promise<Thing> {
+    if (!this.options.cache) return pending
+    const cache = this.cache
+    cache.set(key, pending)
+    try {
+      return structuredClone(await pending)
+    } catch (error) {
+      if (cache.get(key) === pending) cache.delete(key)
+      throw error
+    }
+  }
+
+  async list(resource: string, query?: Record<string, unknown>): Promise<Thing[]> {
+    const request = this.socket?.request<Thing[]>({ type: 'list', resource, data: query })
+    if (request) return request
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query ?? {})) params.set(key, String(value))
+    const path = params.size ? `${resource}?${params}` : resource
+    return (await this.rest(path, 'GET')).json()
+  }
+
+  async create(resource: string, data: Record<string, unknown>): Promise<Thing> {
+    const request = this.socket?.request<Thing>({ type: 'create', resource, data })
+    const cache = this.cache
+    const created = (request ?? this.rest(resource, 'POST', data).then(res => res.json() as Promise<Thing>))
+      .then(thing => {
+        const key = itemPath(resource, thing.$id)
+        if (this.options.cache && !cache.has(key)) cache.set(key, Promise.resolve(structuredClone(thing)))
+        return thing
+      })
+    if (request || !this.options.optimistic) return created
+
+    created.then(thing => {
+      if (cache === this.cache) this.notify({ type: 'create', resource, data: thing })
+    })
+      .catch(error => logger.error('Optimistic create failed:', error))
+    return { $id: `optimistic-${++this.optimisticCounter}`, $type: resource, ...data }
+  }
+
+  async update(resource: string, id: string, data: Record<string, unknown>): Promise<Thing> {
+    const key = itemPath(resource, id)
+    const request = this.socket?.request<Thing>({ type: 'update', resource, id, data })
+    return this.track(key, request ?? this.rest(key, 'PUT', data).then(res => res.json() as Promise<Thing>))
+  }
+
+  async delete(resource: string, id: string): Promise<void> {
+    const cache = this.cache
+    const key = itemPath(resource, id)
+    await (this.socket?.request<void>({ type: 'delete', resource, id }) ?? this.rest(key, 'DELETE'))
+    cache.delete(key)
   }
 }
 

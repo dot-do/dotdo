@@ -43,7 +43,7 @@
 
 import type { RPCMessage, RPCResponse } from '../types'
 import type { Transport, TransportState } from '../transport/types'
-import { FetchTransport, generateCorrelationId, CORRELATION_ID_HEADER } from '../transport/fetch'
+import { FetchTransport, generateCorrelationId } from '../transport/fetch'
 import type { ITokenStore } from './token-store'
 
 /**

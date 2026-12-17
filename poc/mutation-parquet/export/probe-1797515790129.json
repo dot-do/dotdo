@@ -1,0 +1,300 @@
+{
+  "start": "2026-12-17T13:54:21.476Z",
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 3,
+    "workerAbsent": true,
+    "classesAbsent": true
+  },
+  "probes": [
+    {
+      "sample": "sample-1",
+      "pin": true,
+      "ageMs": 908,
+      "headersMs": 1248,
+      "status": 409,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-1",
+      "pin": true,
+      "ageMs": 3661,
+      "headersMs": 1710,
+      "status": 409,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-1",
+      "pin": true,
+      "ageMs": 9381,
+      "headersMs": 769,
+      "status": 409,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-1",
+      "pin": true,
+      "ageMs": 18151,
+      "headersMs": 638,
+      "status": 409,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-1",
+      "pin": true,
+      "ageMs": 33791,
+      "headersMs": 628,
+      "status": 409,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-1",
+      "pin": false,
+      "ageMs": 64424,
+      "headersMs": 782,
+      "status": 200,
+      "limit": "quota;r=1199;t=1",
+      "transferMs": 1231,
+      "receivedMs": 65655,
+      "bytes": 1708518,
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872,
+      "fullMs": 1356
+    },
+    {
+      "sample": "sample-1",
+      "pin": false,
+      "ageMs": 65780,
+      "headersMs": 588,
+      "status": 200,
+      "limit": "quota;r=1199;t=1",
+      "transferMs": 999,
+      "receivedMs": 66779,
+      "bytes": 1708518,
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872,
+      "fullMs": 1163
+    },
+    {
+      "sample": "sample-0",
+      "pin": false,
+      "ageMs": 67027,
+      "headersMs": 858,
+      "status": 200,
+      "limit": "quota;r=1199;t=1",
+      "transferMs": 1040,
+      "receivedMs": 68067,
+      "bytes": 181966,
+      "verified": 200,
+      "unzipped": 181348,
+      "wal": 177192,
+      "fullMs": 1101
+    },
+    {
+      "sample": "sample-2",
+      "pin": false,
+      "ageMs": 67351,
+      "headersMs": 1238,
+      "status": 200,
+      "limit": "quota;r=1199;t=1",
+      "transferMs": 3487,
+      "receivedMs": 70838,
+      "bytes": 8724878,
+      "verified": 10000,
+      "unzipped": 8724260,
+      "wal": 8384232,
+      "fullMs": 3575
+    },
+    {
+      "sample": "sample-3",
+      "pin": false,
+      "ageMs": 71513,
+      "headersMs": 1005,
+      "status": 200,
+      "limit": "quota;r=1199;t=1",
+      "transferMs": 1434,
+      "receivedMs": 72947,
+      "bytes": 1708518,
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872,
+      "fullMs": 1491
+    },
+    {
+      "sample": "sample-4",
+      "pin": false,
+      "ageMs": 72975,
+      "headersMs": 666,
+      "status": 200,
+      "limit": "quota;r=1199;t=1",
+      "transferMs": 1196,
+      "receivedMs": 74171,
+      "bytes": 1708518,
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872,
+      "fullMs": 1252
+    },
+    {
+      "sample": "sample-5",
+      "pin": false,
+      "ageMs": 74371,
+      "headersMs": 820,
+      "status": 200,
+      "limit": "quota;r=1198;t=1",
+      "transferMs": 1315,
+      "receivedMs": 75686,
+      "bytes": 1708518,
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872,
+      "fullMs": 1384
+    },
+    {
+      "sample": "sample-6",
+      "pin": false,
+      "ageMs": 75513,
+      "headersMs": 655,
+      "status": 200,
+      "limit": "quota;r=1198;t=1",
+      "transferMs": 1138,
+      "receivedMs": 76651,
+      "bytes": 1708518,
+      "verified": 2000,
+      "unzipped": 1707900,
+      "wal": 1367872,
+      "fullMs": 1199
+    },
+    {
+      "sample": "sample-3",
+      "pin": false,
+      "ageMs": 78093,
+      "headersMs": 244,
+      "status": 429,
+      "limit": "quota;r=1198;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-4",
+      "pin": false,
+      "ageMs": 78064,
+      "headersMs": 238,
+      "status": 429,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-5",
+      "pin": false,
+      "ageMs": 78207,
+      "headersMs": 261,
+      "status": 429,
+      "limit": "quota;r=1199;t=1",
+      "codes": [
+        null
+      ]
+    },
+    {
+      "sample": "sample-6",
+      "pin": false,
+      "ageMs": 77964,
+      "headersMs": 236,
+      "status": 429,
+      "limit": "quota;r=1197;t=1",
+      "codes": [
+        null
+      ]
+    }
+  ],
+  "trials": [
+    {
+      "parallel": 1,
+      "elapsedMs": 5329,
+      "verifiedRows": 8000,
+      "verifiedPerSec": 1501
+    }
+  ],
+  "seed": [
+    {
+      "name": "sample-0",
+      "count": 200,
+      "reads": 201,
+      "commits": 202,
+      "at": 1797515710122
+    },
+    {
+      "name": "sample-1",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515710206
+    },
+    {
+      "name": "sample-2",
+      "count": 10000,
+      "reads": 10001,
+      "commits": 10002,
+      "at": 1797515710899
+    },
+    {
+      "name": "sample-3",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515710312
+    },
+    {
+      "name": "sample-4",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515710342
+    },
+    {
+      "name": "sample-5",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515710199
+    },
+    {
+      "name": "sample-6",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515710442
+    },
+    {
+      "name": "sample-7",
+      "count": 2000,
+      "reads": 2001,
+      "commits": 2002,
+      "at": 1797515710345
+    }
+  ],
+  "seedMs": 1160,
+  "ok": false,
+  "reason": "Export comparison incomplete",
+  "finish": "2026-12-17T13:56:30.129Z"
+}

@@ -29,7 +29,7 @@ export {
   errorResult,
   type ListIntegrationsOptions,
   type IntegrationSummary,
-} from './registry'
+} from './registry.js'
 
 // Webhook verification utilities
 export {
@@ -39,7 +39,7 @@ export {
   verifyHmacSignature,
   parseStripeSignature,
   type StripeSignatureParts,
-} from './webhook-verify'
+} from './webhook-verify.js'
 
 // Circuit breaker for resilient integrations
 export {
@@ -51,7 +51,7 @@ export {
   DEFAULT_CIRCUIT_BREAKER_CONFIG,
   type CircuitStats,
   type CircuitBreakerIntegrationConfig,
-} from './circuit-breaker'
+} from './circuit-breaker.js'
 
 // Stripe integration
 export {
@@ -62,7 +62,7 @@ export {
   type StripePaymentIntent,
   type StripeSubscription,
   type StripeMethods,
-} from './stripe'
+} from './stripe/index.js'
 
 // SendGrid integration
 export {
@@ -76,4 +76,4 @@ export {
   type SendGridContact,
   type EmailStats,
   type SendGridMethods,
-} from './sendgrid'
+} from './sendgrid/index.js'

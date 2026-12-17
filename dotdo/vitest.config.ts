@@ -9,9 +9,7 @@
  * Run with: npx vitest --config dotdo/vitest.config.ts
  */
 import { defineConfig } from 'vitest/config'
-import { resolve } from 'path'
-
-const root = resolve(__dirname, '..')
+import { workspaceAliases } from '../vitest.aliases'
 
 export default defineConfig({
   test: {
@@ -54,22 +52,5 @@ export default defineConfig({
   },
 
   // Resolve aliases
-  resolve: {
-    alias: {
-      'dotdo': resolve(__dirname, 'index.ts'),
-      '@dotdo/do': resolve(root, 'do/index.ts'),
-      '@dotdo/db': resolve(root, 'db/index.ts'),
-      '@dotdo/rpc': resolve(root, 'rpc/index.ts'),
-      '@dotdo/api': resolve(root, 'api/index.ts'),
-      '@dotdo/auth': resolve(root, 'auth/index.ts'),
-      '@dotdo/mcp': resolve(root, 'mcp/index.ts'),
-      '@dotdo/ai': resolve(root, 'ai/index.ts'),
-      '@dotdo/ai/cache': resolve(root, 'ai/cache.ts'),
-      // Utils subpath exports
-      '@dotdo/utils/circuit-breaker': resolve(root, 'utils/circuit-breaker.ts'),
-      '@dotdo/utils/proxy': resolve(root, 'utils/proxy.ts'),
-      '@dotdo/utils/logger': resolve(root, 'utils/logger.ts'),
-      '@dotdo/utils': resolve(root, 'utils/index.ts'),
-    },
-  },
+  resolve: { alias: workspaceAliases },
 })

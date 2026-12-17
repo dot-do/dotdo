@@ -1,0 +1,94 @@
+{
+  "account": "Semantics.dev",
+  "started": "2026-12-17T13:36:38.508Z",
+  "width": 500,
+  "rowBytes": 700,
+  "verifiedRows": null,
+  "sink": false,
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 6,
+    "workerAbsent": true,
+    "streamsAbsent": 4
+  },
+  "mode": "Worker binding",
+  "perTrial": 5000,
+  "trials": [
+    {
+      "streams": 1,
+      "lanes": 1,
+      "colo": "CMH",
+      "attempted": 5000,
+      "accepted": 5000,
+      "errors": 0,
+      "elapsedMs": 5734,
+      "rowsPerSecThroughResponse": 872,
+      "requestP50Ms": 502,
+      "requestP99Ms": 1323,
+      "requestMs": [
+        1323,
+        472,
+        438,
+        507,
+        502,
+        522,
+        538,
+        430,
+        532,
+        470
+      ],
+      "clientMs": 5910
+    },
+    {
+      "streams": 1,
+      "lanes": 4,
+      "colo": "CMH",
+      "attempted": 5000,
+      "accepted": 5000,
+      "errors": 0,
+      "elapsedMs": 1388,
+      "rowsPerSecThroughResponse": 3602,
+      "requestP50Ms": 410,
+      "requestP99Ms": 978,
+      "requestMs": [
+        362,
+        364,
+        364,
+        614,
+        616,
+        614,
+        978,
+        409,
+        410,
+        410
+      ],
+      "clientMs": 1555
+    },
+    {
+      "streams": 4,
+      "lanes": 4,
+      "colo": "CMH",
+      "attempted": 5000,
+      "accepted": 5000,
+      "errors": 0,
+      "elapsedMs": 2139,
+      "rowsPerSecThroughResponse": 2338,
+      "requestP50Ms": 482,
+      "requestP99Ms": 1291,
+      "requestMs": [
+        765,
+        1213,
+        1247,
+        482,
+        1291,
+        333,
+        399,
+        351,
+        460,
+        527
+      ],
+      "clientMs": 2342
+    }
+  ],
+  "finished": "2026-12-17T13:37:09.849Z"
+}

@@ -1,7 +1,7 @@
 // SQLite persistence layer for @dotdo/db
 // Compatible with Cloudflare Durable Objects SqlStorage API
 
-import { createLogger } from '../utils/logger'
+import { createLogger } from '../utils/logger.js'
 import type { Thing, ThingsStore } from '../entities/things'
 import type { StorableData, SqlStorage, SqlRunResult } from '../utils/types'
 import type { EventId } from '../utils/branded-types'
@@ -30,10 +30,10 @@ import {
   buildWhereClause,
   buildOrderByClause,
   buildPaginationClause
-} from '../query/query'
-import { applyCursorPagination, encodeCursor, decodeCursor } from '../query/pagination'
-import { MigrationRunner, coreMigrations, type Migration } from '../utils/migrations'
-import { generateId, generateEventId } from '../utils/id'
+} from '../query/query.js'
+import { applyCursorPagination, encodeCursor, decodeCursor } from '../query/pagination.js'
+import { MigrationRunner, coreMigrations, type Migration } from '../utils/migrations.js'
+import { generateId, generateEventId } from '../utils/id.js'
 
 // SqlStorage and SqlRunResult interfaces are now imported from ./types to break
 // circular dependency: sqlite.ts <-> migrations.ts (do-x6ft)

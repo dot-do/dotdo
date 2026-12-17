@@ -1,0 +1,28 @@
+{
+  "name": "dotdo-mutation-parquet-poc",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test.mjs \"*.test.mjs\" \"!(gitx-review|node_modules)/*.test.{mjs,ts}\"",
+    "notice": "node transport/notice-score.mjs",
+    "tune": "node hosted/local-tune.mjs --full && node hosted/local-tune.mjs --inline",
+    "score": "node hosted/score.mjs",
+    "sweep": "node cost.mjs --sweep",
+    "amplification": "node amplification.mjs",
+    "backlinks": "node backlinks.mjs",
+    "packed": "node packed.mjs",
+    "demo": "node demo.mjs",
+    "bench": "node bench.mjs",
+    "growth": "node growth.mjs",
+    "fanin": "node fanin.mjs",
+    "replay": "node replay.mjs",
+    "promote": "node promote.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "hyparquet": "1.35.1",
+    "hyparquet-writer": "0.18.9",
+    "miniflare": "4.20260714.0"
+  }
+}

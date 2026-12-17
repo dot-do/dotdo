@@ -4,8 +4,8 @@
 
 import { existsSync, mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import type { ParsedArgs } from '../types'
-import { print, printSuccess, printError, printWarning } from '../types'
+import type { ParsedArgs } from '../types.ts'
+import { print, printSuccess, printError, printWarning } from '../types.ts'
 
 /**
  * Schema template for new databases
@@ -105,7 +105,6 @@ export async function initCommand(args: ParsedArgs): Promise<number> {
     print('Next steps:')
     print('  1. Edit .db/index.ts to define your schema')
     print('  2. Run `db types` to list available types')
-    print('  3. Run `db create <Type> <data>` to add data')
     print('')
     print('For more info: https://db.headless.ly/docs')
 

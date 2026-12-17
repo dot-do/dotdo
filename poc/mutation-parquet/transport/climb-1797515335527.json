@@ -1,0 +1,16 @@
+{
+  "account": "Semantics.dev",
+  "started": "2026-12-17T13:48:40.849Z",
+  "streams": 1,
+  "rowBytes": 700,
+  "sink": false,
+  "verifiedRows": null,
+  "cleanup": {
+    "unauthorizedStatus": 403,
+    "requests": 5,
+    "workerAbsent": true,
+    "streamAbsent": true
+  },
+  "failure": "Worker invocation HTTP 404",
+  "finished": "2026-12-17T13:48:55.527Z"
+}

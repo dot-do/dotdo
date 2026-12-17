@@ -161,6 +161,7 @@ vite.config.ts.timestamp-*
 .beads-archive*/
 
 # Generated files
+/app/.vinxi/
 worker-configuration.d.ts
 sandbox/
 

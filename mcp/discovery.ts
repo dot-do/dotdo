@@ -1,7 +1,7 @@
 // Tool discovery and listing for @dotdo/mcp
 // Implements do-7rf.2.6
 
-import type { MCPTool } from './server'
+import type { MCPTool } from './server.js'
 
 /**
  * Tool categories for organization and filtering

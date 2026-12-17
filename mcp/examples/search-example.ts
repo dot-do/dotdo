@@ -4,9 +4,9 @@
  * Demonstrates the MCP search tool for querying Things in a DO
  */
 
-import { createMCPServer } from '../server'
+import { createMCPServer } from '../server.js'
 import { createThingsStore } from '@dotdo/db/things'
-import { createSearchTool } from '../search'
+import { createSearchTool } from '../search.js'
 
 async function main() {
   // Create a Things store and populate with sample data

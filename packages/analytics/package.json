@@ -12,11 +12,11 @@
   },
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
-    "@dotdo/types": "workspace:*",
-    "@dotdo/events": "workspace:*"
+    "@dotdo/types": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250115.0",

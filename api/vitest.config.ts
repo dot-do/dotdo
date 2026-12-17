@@ -18,7 +18,7 @@
  */
 
 import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config'
-import { workspaceAliases } from '../vitest.config'
+import { workspaceAliases } from '../vitest.aliases'
 
 export default defineWorkersConfig({
   // Inherit workspace aliases for package resolution

@@ -1,0 +1,37 @@
+{
+  "started": "2026-12-17T13:22:19.527Z",
+  "rows": 5000,
+  "width": 100,
+  "rowBytes": 700,
+  "http": {
+    "list 200": 2,
+    "create 200": 1,
+    "subscribe 403": 1,
+    "delete 200": 1
+  },
+  "failures": [
+    {
+      "label": "subscribe",
+      "status": 403,
+      "codes": [
+        10210
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "streams": 1,
+      "accepted": 0,
+      "verified": 0,
+      "acked": 0,
+      "cleanup": {
+        "absent": true,
+        "created": 1,
+        "deleted": 1
+      }
+    }
+  ],
+  "ok": false,
+  "failed": "Request failed",
+  "finished": "2026-12-17T13:22:22.345Z"
+}

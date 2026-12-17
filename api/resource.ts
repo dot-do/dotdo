@@ -489,7 +489,7 @@ function buildZodSchema(fields: Record<string, FieldDef>): z.ZodType {
  * Generate route definitions for a resource.
  * @internal
  */
-function generateRoutes(
+export function generateRoutes(
   resourceName: string,
   actions?: Record<string, ActionDef>,
   relations?: Record<string, RelationDef>

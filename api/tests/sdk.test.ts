@@ -262,7 +262,7 @@ describe('api/sdk.ts - SDK Generation', () => {
         const generator = new SDKGenerator([userResource])
         const methods = generator.generateMethods(userResource)
 
-        expect(methods).toContain('list:')
+        expect(methods).toContain('async list(')
         expect(methods).toContain('Promise<User[]>')
       })
 
@@ -270,7 +270,7 @@ describe('api/sdk.ts - SDK Generation', () => {
         const generator = new SDKGenerator([userResource])
         const methods = generator.generateMethods(userResource)
 
-        expect(methods).toContain('get:')
+        expect(methods).toContain('async get(')
         expect(methods).toContain('id: string')
         expect(methods).toContain('Promise<User>')
       })
@@ -279,7 +279,7 @@ describe('api/sdk.ts - SDK Generation', () => {
         const generator = new SDKGenerator([userResource])
         const methods = generator.generateMethods(userResource)
 
-        expect(methods).toContain('create:')
+        expect(methods).toContain('async create(')
         expect(methods).toContain("Omit<User, '$id'>")
       })
 
@@ -287,7 +287,7 @@ describe('api/sdk.ts - SDK Generation', () => {
         const generator = new SDKGenerator([userResource])
         const methods = generator.generateMethods(userResource)
 
-        expect(methods).toContain('update:')
+        expect(methods).toContain('async update(')
         expect(methods).toContain('Partial<')
       })
 
@@ -295,7 +295,7 @@ describe('api/sdk.ts - SDK Generation', () => {
         const generator = new SDKGenerator([userResource])
         const methods = generator.generateMethods(userResource)
 
-        expect(methods).toContain('delete:')
+        expect(methods).toContain('async delete(')
         expect(methods).toContain('Promise<void>')
       })
 
@@ -427,7 +427,7 @@ describe('api/sdk.ts - SDK Generation', () => {
       const code = generator.generate()
 
       expect(code).toContain('comments:')
-      expect(code).toContain('list:')
+      expect(code).toContain('async list(')
     })
 
     it('should generate belongsTo relation methods', () => {

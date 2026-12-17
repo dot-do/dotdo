@@ -93,6 +93,18 @@ describe('OpenAPI Generation', () => {
       expect(spec.components.schemas.User.required).toContain('id')
       expect(spec.components.schemas.User.required).toContain('name')
       expect(spec.components.schemas.User.required).not.toContain('age')
+      expect(spec.components.schemas.User.required).not.toContain('active')
+    })
+
+    it('preserves operation IDs and explicit parameters with or without a Hono route', () => {
+      const app = new Hono()
+      const id = { name: 'id', in: 'path' as const, required: true, schema: { type: 'integer' } }
+      const operations = { 'GET /users/:id': { operationId: 'lookup', parameters: [id] } }
+      const before = generateOpenAPI({ app, operations })
+      app.get('/users/:id', c => c.json({}))
+      const after = generateOpenAPI({ app, operations })
+      expect(after).toStrictEqual(before)
+      expect(after.paths['/users/{id}'].get).toMatchObject({ operationId: 'lookup', parameters: [id] })
     })
 
     it('should generate schemas from resource definitions', () => {

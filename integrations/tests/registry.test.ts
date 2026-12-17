@@ -331,6 +331,20 @@ describe('IntegrationRegistry', () => {
       expect(initOrder).toEqual(['high-priority', 'medium-priority', 'low-priority'])
     })
 
+    it('leaves explicitly manual integrations for init, even with a supplied config', async () => {
+      const manual = createTestIntegration('manual')
+      registry.register(() => manual, { autoInit: false })
+      registry.register(createTestFactory('automatic'))
+      const config = { apiKey: 'test-key' }
+
+      const results = await registry.initAll({ manual: config, automatic: config })
+      expect([...results]).toEqual([['automatic', null]])
+      expect(manual.status).toBe('uninitialized')
+
+      await registry.init('manual', config)
+      expect(manual.status).toBe('ready')
+    })
+
     it('should skip autoInit integrations without config', async () => {
       const integration = createTestIntegration('auto-init-no-config')
       registry.register(integration, { autoInit: true })
@@ -676,13 +690,13 @@ describe('Result helper functions', () => {
       const originalError = new Error('Original')
       const result = errorResult('ERROR_CODE', 'Error message', originalError)
 
-      expect(result.error.originalError).toBe(originalError)
+      expect(result.error?.originalError).toBe(originalError)
     })
 
     it('should set retryable flag', () => {
       const result = errorResult('RATE_LIMIT', 'Rate limited', undefined, true)
 
-      expect(result.error.retryable).toBe(true)
+      expect(result.error?.retryable).toBe(true)
     })
   })
 })

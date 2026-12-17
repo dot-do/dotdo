@@ -55,7 +55,7 @@ export type {
 
 // Client interface and factory
 export type { FinancialClient } from './client'
-export { createStripeClient } from './client'
+export { createStripeClient } from './client.js'
 
 // Providers
-export { StripeProvider } from './providers'
+export { StripeProvider } from './providers/index.js'

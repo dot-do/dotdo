@@ -10,11 +10,11 @@
  * - Half-open state for testing recovery
  * - Automatic circuit closure on recovery
  *
- * This is a self-contained implementation that does not depend on @dotdo/do.
- *
  * @module @dotdo/integrations/circuit-breaker
  */
 
+import { CircuitBreaker, type CircuitBreakerConfig, type CircuitState, type CircuitStats } from '@dotdo/utils/circuit-breaker'
+import { errorResult } from './registry.js'
 import type {
   Integration,
   IntegrationConfig,
@@ -22,94 +22,8 @@ import type {
   IntegrationMethods,
 } from './types'
 
-// ============================================================================
-// Circuit Breaker Types
-// ============================================================================
-
-/**
- * Circuit breaker states
- */
-export type CircuitState = 'closed' | 'open' | 'half_open'
-
-/**
- * Statistics tracked by the circuit breaker
- */
-export interface CircuitStats {
-  /** Total number of requests */
-  totalRequests: number
-
-  /** Number of successful requests */
-  successCount: number
-
-  /** Number of failed requests */
-  failureCount: number
-
-  /** Number of requests rejected due to open circuit */
-  rejectedCount: number
-
-  /** Number of timeout failures */
-  timeoutCount: number
-
-  /** Current consecutive failure count */
-  consecutiveFailures: number
-
-  /** Current consecutive success count */
-  consecutiveSuccesses: number
-
-  /** Last failure time */
-  lastFailureTime: number | null
-
-  /** Last success time */
-  lastSuccessTime: number | null
-
-  /** Time circuit was opened */
-  circuitOpenedAt: number | null
-
-  /** Average latency of successful requests (ms) */
-  avgLatencyMs: number
-
-  /** 95th percentile latency (ms) */
-  p95LatencyMs: number
-
-  /** Current state */
-  state: CircuitState
-}
-
-/**
- * Result of a circuit breaker execution
- */
-type CircuitBreakerResult<T> =
-  | { success: true; value: T; latencyMs: number; fromCache?: boolean }
-  | { success: false; error: Error; rejected: boolean; fallbackUsed: boolean }
-
-/**
- * Configuration for circuit breaker protected integration
- */
-export interface CircuitBreakerIntegrationConfig {
-  /** Number of failures before opening the circuit (default: 5) */
-  failureThreshold?: number
-
-  /** Time in ms to wait before transitioning from OPEN to HALF_OPEN (default: 30000) */
-  resetTimeoutMs?: number
-
-  /** Number of successful requests in HALF_OPEN needed to close circuit (default: 3) */
-  successThreshold?: number
-
-  /** Request timeout in ms - requests taking longer count as failures (default: 10000) */
-  timeoutMs?: number
-
-  /** Percentage of requests to allow in HALF_OPEN state (default: 0.1 = 10%) */
-  halfOpenRequestRatio?: number
-
-  /** Called when circuit state changes */
-  onStateChange?: (integrationName: string, fromState: CircuitState, toState: CircuitState) => void
-
-  /** Called on each failure */
-  onFailure?: (integrationName: string, error: Error, stats: CircuitStats) => void
-
-  /** Called on each success */
-  onSuccess?: (integrationName: string, latencyMs: number, stats: CircuitStats) => void
-}
+export type { CircuitState, CircuitStats }
+export type CircuitBreakerIntegrationConfig = Omit<CircuitBreakerConfig, 'name'>
 
 /**
  * Default circuit breaker configuration for integrations
@@ -125,332 +39,35 @@ export const DEFAULT_CIRCUIT_BREAKER_CONFIG: Required<CircuitBreakerIntegrationC
   onSuccess: () => {},
 }
 
-// ============================================================================
-// Internal Circuit Breaker Implementation
-// ============================================================================
+// The breaker tracks rejected promises. Adapt retryable service failures
+// without losing the original response or penalizing invalid requests.
+class RetryableFailure extends Error {
+  readonly result: IntegrationResult
 
-/**
- * Internal circuit breaker implementation for integrations
- */
-class IntegrationCircuitBreaker {
-  private state: CircuitState = 'closed'
-  private config: Required<CircuitBreakerIntegrationConfig>
-  private stats: CircuitStats
-  private latencies: number[] = []
-  private readonly maxLatencySamples = 100
-
-  constructor(
-    private readonly name: string,
-    config: CircuitBreakerIntegrationConfig
-  ) {
-    this.config = { ...DEFAULT_CIRCUIT_BREAKER_CONFIG, ...config }
-
-    this.stats = {
-      totalRequests: 0,
-      successCount: 0,
-      failureCount: 0,
-      rejectedCount: 0,
-      timeoutCount: 0,
-      consecutiveFailures: 0,
-      consecutiveSuccesses: 0,
-      lastFailureTime: null,
-      lastSuccessTime: null,
-      circuitOpenedAt: null,
-      avgLatencyMs: 0,
-      p95LatencyMs: 0,
-      state: 'closed',
-    }
-  }
-
-  getState(): CircuitState {
-    return this.state
-  }
-
-  getStats(): CircuitStats {
-    return { ...this.stats, state: this.state }
-  }
-
-  getName(): string {
-    return this.name
-  }
-
-  isAllowingRequests(): boolean {
-    this.checkStateTransition()
-    return this.state === 'closed' || (this.state === 'half_open' && this.shouldAllowHalfOpenRequest())
-  }
-
-  async execute<T>(
-    operation: () => Promise<T>,
-    fallback?: () => T | Promise<T>
-  ): Promise<CircuitBreakerResult<T>> {
-    this.stats.totalRequests++
-    this.checkStateTransition()
-
-    // Check if circuit is open
-    if (this.state === 'open') {
-      this.stats.rejectedCount++
-      return this.handleRejection(fallback)
-    }
-
-    // In half-open state, only allow a percentage of requests through
-    if (this.state === 'half_open' && !this.shouldAllowHalfOpenRequest()) {
-      this.stats.rejectedCount++
-      return this.handleRejection(fallback)
-    }
-
-    // Execute the operation with timeout
-    const startTime = Date.now()
-    try {
-      const result = await this.executeWithTimeout(operation)
-      const latencyMs = Date.now() - startTime
-
-      this.recordSuccess(latencyMs)
-      return { success: true, value: result, latencyMs }
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error))
-
-      // Check if it was a timeout
-      if (err.message === 'Circuit breaker timeout') {
-        this.stats.timeoutCount++
-      }
-
-      this.recordFailure(err)
-      return this.handleFailure(err, fallback)
-    }
-  }
-
-  forceOpen(): void {
-    this.transitionTo('open')
-  }
-
-  forceClose(): void {
-    this.transitionTo('closed')
-    this.stats.consecutiveFailures = 0
-    this.stats.consecutiveSuccesses = 0
-  }
-
-  reset(): void {
-    this.state = 'closed'
-    this.stats = {
-      totalRequests: 0,
-      successCount: 0,
-      failureCount: 0,
-      rejectedCount: 0,
-      timeoutCount: 0,
-      consecutiveFailures: 0,
-      consecutiveSuccesses: 0,
-      lastFailureTime: null,
-      lastSuccessTime: null,
-      circuitOpenedAt: null,
-      avgLatencyMs: 0,
-      p95LatencyMs: 0,
-      state: 'closed',
-    }
-    this.latencies = []
-  }
-
-  private async executeWithTimeout<T>(operation: () => Promise<T>): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const timeoutId = setTimeout(() => {
-        reject(new Error('Circuit breaker timeout'))
-      }, this.config.timeoutMs)
-
-      operation()
-        .then((result) => {
-          clearTimeout(timeoutId)
-          resolve(result)
-        })
-        .catch((error) => {
-          clearTimeout(timeoutId)
-          reject(error)
-        })
-    })
-  }
-
-  private checkStateTransition(): void {
-    if (this.state === 'open' && this.stats.circuitOpenedAt) {
-      const timeSinceOpen = Date.now() - this.stats.circuitOpenedAt
-      if (timeSinceOpen >= this.config.resetTimeoutMs) {
-        this.transitionTo('half_open')
-      }
-    }
-  }
-
-  private transitionTo(newState: CircuitState): void {
-    if (this.state !== newState) {
-      const oldState = this.state
-      this.state = newState
-
-      if (newState === 'open') {
-        this.stats.circuitOpenedAt = Date.now()
-      } else if (newState === 'closed') {
-        this.stats.circuitOpenedAt = null
-      }
-
-      this.config.onStateChange(this.name, oldState, newState)
-    }
-  }
-
-  private recordSuccess(latencyMs: number): void {
-    this.stats.successCount++
-    this.stats.consecutiveSuccesses++
-    this.stats.consecutiveFailures = 0
-    this.stats.lastSuccessTime = Date.now()
-
-    // Update latency tracking
-    this.latencies.push(latencyMs)
-    if (this.latencies.length > this.maxLatencySamples) {
-      this.latencies.shift()
-    }
-    this.updateLatencyStats()
-
-    this.config.onSuccess(this.name, latencyMs, this.getStats())
-
-    // In half-open state, check if we should close the circuit
-    if (this.state === 'half_open' && this.stats.consecutiveSuccesses >= this.config.successThreshold) {
-      this.transitionTo('closed')
-    }
-  }
-
-  private recordFailure(error: Error): void {
-    this.stats.failureCount++
-    this.stats.consecutiveFailures++
-    this.stats.consecutiveSuccesses = 0
-    this.stats.lastFailureTime = Date.now()
-
-    this.config.onFailure(this.name, error, this.getStats())
-
-    // Check if we should open the circuit
-    if (this.state === 'closed' && this.stats.consecutiveFailures >= this.config.failureThreshold) {
-      this.transitionTo('open')
-    }
-
-    // In half-open state, any failure opens the circuit again
-    if (this.state === 'half_open') {
-      this.transitionTo('open')
-    }
-  }
-
-  private shouldAllowHalfOpenRequest(): boolean {
-    return Math.random() < this.config.halfOpenRequestRatio
-  }
-
-  private async handleRejection<T>(fallback?: () => T | Promise<T>): Promise<CircuitBreakerResult<T>> {
-    if (fallback) {
-      try {
-        await fallback()
-        return { success: false, error: new Error('Circuit open'), rejected: true, fallbackUsed: true }
-      } catch {
-        return { success: false, error: new Error('Circuit open and fallback failed'), rejected: true, fallbackUsed: false }
-      }
-    }
-    return { success: false, error: new Error('Circuit open'), rejected: true, fallbackUsed: false }
-  }
-
-  private async handleFailure<T>(error: Error, fallback?: () => T | Promise<T>): Promise<CircuitBreakerResult<T>> {
-    if (fallback) {
-      try {
-        await fallback()
-        return { success: false, error, rejected: false, fallbackUsed: true }
-      } catch {
-        return { success: false, error, rejected: false, fallbackUsed: false }
-      }
-    }
-    return { success: false, error, rejected: false, fallbackUsed: false }
-  }
-
-  private updateLatencyStats(): void {
-    if (this.latencies.length === 0) {
-      this.stats.avgLatencyMs = 0
-      this.stats.p95LatencyMs = 0
-      return
-    }
-
-    const sum = this.latencies.reduce((a, b) => a + b, 0)
-    this.stats.avgLatencyMs = sum / this.latencies.length
-
-    const sorted = [...this.latencies].sort((a, b) => a - b)
-    const p95Index = Math.floor(sorted.length * 0.95)
-    this.stats.p95LatencyMs = sorted[p95Index] ?? sorted[sorted.length - 1] ?? 0
+  constructor(result: Extract<IntegrationResult, { success: false }>) {
+    super(result.error.message)
+    this.result = result
   }
 }
 
-// ============================================================================
-// Integration Method Wrapping
-// ============================================================================
-
-/**
- * Wraps an integration method with circuit breaker protection
- */
-function wrapMethod<T>(
-  circuit: IntegrationCircuitBreaker,
-  method: (...args: unknown[]) => Promise<IntegrationResult<T>>,
-  methodName: string
-): (...args: unknown[]) => Promise<IntegrationResult<T>> {
-  return async (...args: unknown[]): Promise<IntegrationResult<T>> => {
-    const result = await circuit.execute(
-      async () => method(...args),
-      // Fallback returns a circuit open error
-      () => ({
-        success: false as const,
-        error: {
-          code: 'CIRCUIT_OPEN',
-          message: `Circuit breaker is open for method ${methodName}. Service may be unavailable.`,
-          retryable: true,
-        },
-      })
-    )
-
-    if (result.success) {
-      return result.value as IntegrationResult<T>
-    }
-
-    // If circuit is open/rejected, the fallback result is used
-    if (result.rejected && result.fallbackUsed) {
-      return {
-        success: false,
-        error: {
-          code: 'CIRCUIT_OPEN',
-          message: `Circuit breaker is open. Service may be unavailable.`,
-          retryable: true,
-        },
-      }
-    }
-
-    // Operation failed but circuit may still be closed
-    return {
-      success: false,
-      error: {
-        code: 'INTEGRATION_ERROR',
-        message: result.error.message,
-        originalError: result.error,
-        retryable: true,
-      },
-    }
-  }
-}
-
-/**
- * Create circuit breaker protected methods for an integration
- */
-function createProtectedMethods<TMethods extends IntegrationMethods>(
-  circuit: IntegrationCircuitBreaker,
-  methods: TMethods
-): TMethods {
-  const protectedMethods = {} as Record<string, (...args: unknown[]) => Promise<IntegrationResult>>
-
+function createProtectedMethods<TMethods extends IntegrationMethods>(circuit: CircuitBreaker, methods: TMethods): TMethods {
+  const wrapped: IntegrationMethods = {}
   for (const [name, method] of Object.entries(methods)) {
-    if (typeof method === 'function') {
-      protectedMethods[name] = wrapMethod(circuit, method as (...args: unknown[]) => Promise<IntegrationResult>, name)
+    if (typeof method !== 'function') continue
+    wrapped[name] = async (...args) => {
+      const result = await circuit.execute(async () => {
+        const response = await method.apply(methods, args)
+        if (!response.success && response.error.retryable) throw new RetryableFailure(response)
+        return response
+      })
+      if (result.success) return result.value
+      if (result.error instanceof RetryableFailure) return result.error.result
+      if (result.rejected) return errorResult('CIRCUIT_OPEN', 'Circuit breaker is open. Service may be unavailable.', undefined, true)
+      return errorResult('INTEGRATION_ERROR', result.error.message, result.error, true)
     }
   }
-
-  return protectedMethods as TMethods
+  return wrapped as TMethods
 }
-
-// ============================================================================
-// Public API
-// ============================================================================
 
 /**
  * Circuit breaker protected integration wrapper
@@ -462,7 +79,7 @@ export class CircuitBreakerIntegration<
   TConfig extends IntegrationConfig = IntegrationConfig,
   TMethods extends IntegrationMethods = IntegrationMethods
 > implements Integration<TConfig, TMethods> {
-  private readonly circuit: IntegrationCircuitBreaker
+  private readonly circuit: CircuitBreaker
   private readonly wrappedIntegration: Integration<TConfig, TMethods>
   private readonly _methods: TMethods
 
@@ -471,7 +88,7 @@ export class CircuitBreakerIntegration<
     circuitConfig?: CircuitBreakerIntegrationConfig
   ) {
     this.wrappedIntegration = integration
-    this.circuit = new IntegrationCircuitBreaker(integration.name, circuitConfig ?? {})
+    this.circuit = new CircuitBreaker({ ...DEFAULT_CIRCUIT_BREAKER_CONFIG, ...circuitConfig, name: integration.name })
     this._methods = createProtectedMethods(this.circuit, integration.methods)
   }
 
@@ -584,7 +201,7 @@ export class IntegrationCircuitBreakerRegistry {
   private readonly defaultConfig: CircuitBreakerIntegrationConfig
 
   constructor(defaultConfig?: CircuitBreakerIntegrationConfig) {
-    this.defaultConfig = { ...DEFAULT_CIRCUIT_BREAKER_CONFIG, ...defaultConfig }
+    this.defaultConfig = { ...defaultConfig }
   }
 
   /**
@@ -632,11 +249,7 @@ export class IntegrationCircuitBreakerRegistry {
    * Get all circuit stats for all wrapped integrations
    */
   getAllCircuitStats(): Record<string, CircuitStats> {
-    const stats: Record<string, CircuitStats> = {}
-    for (const [name, wrapped] of this.wrappedIntegrations) {
-      stats[name] = wrapped.getCircuitStats()
-    }
-    return stats
+    return Object.fromEntries(Array.from(this.wrappedIntegrations, ([name, wrapped]) => [name, wrapped.getCircuitStats()]))
   }
 
   /**

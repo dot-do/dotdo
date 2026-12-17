@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { MockAgent, setGlobalDispatcher, getGlobalDispatcher } from 'undici'
-import { createDataClient, DataMode } from '../data'
-import type { DataClient, DataClientOptions } from '../data'
+import { createDataClient, type DataClient } from '../data'
 
 // Store original dispatcher
 const originalDispatcher = getGlobalDispatcher()
 
 // Mock WebSocket
 class MockWebSocket {
-  public readyState = 1 // OPEN
+  static readonly OPEN = 1
+  public readyState = MockWebSocket.OPEN
   public onopen: ((event: Event) => void) | null = null
   public onclose: ((event: CloseEvent) => void) | null = null
   public onmessage: ((event: MessageEvent) => void) | null = null
@@ -21,7 +21,7 @@ class MockWebSocket {
     // Simulate async connection
     setTimeout(() => {
       if (this.onopen) {
-        this.onopen({ type: 'open' })
+        this.onopen(new Event('open'))
       }
     }, 0)
   }
@@ -33,24 +33,24 @@ class MockWebSocket {
     this.sentMessages.push(data)
   }
 
-  close(code?: number, reason?: string) {
+  close() {
     this.readyState = 3 // CLOSED
     if (this.onclose) {
-      this.onclose({ type: 'close', code, reason, wasClean: true })
+      this.onclose(new Event('close') as CloseEvent)
     }
   }
 
   // Simulate receiving a message from server
   simulateMessage(data: unknown) {
     if (this.onmessage) {
-      this.onmessage({ type: 'message', data: JSON.stringify(data) })
+      this.onmessage(new MessageEvent('message', { data: JSON.stringify(data) }))
     }
   }
 
   // Simulate error
   simulateError() {
     if (this.onerror) {
-      this.onerror({ type: 'error' })
+      this.onerror(new Event('error'))
     }
   }
 
@@ -136,8 +136,20 @@ describe('Data Layer - REST Mode', () => {
     }).reply(204, {})
 
     await client.delete('customers', '1')
-    // If we get here without error, the delete succeeded
-    expect(true).toBe(true)
+    mockAgent.assertNoPendingInterceptors()
+  })
+
+  it('treats ids as path segments on every REST operation', async () => {
+    const id = 'C/D#8'
+    const path = '/customers/C%2FD%238'
+    const customer = { $id: id, $type: 'Customer' }
+    mockPool.intercept({ path, method: 'GET' }).reply(200, customer)
+    mockPool.intercept({ path, method: 'PUT' }).reply(200, customer)
+    mockPool.intercept({ path, method: 'DELETE' }).reply(204, {})
+    expect(await client.get('customers', id)).toEqual(customer)
+    expect(await client.update('customers', id, {})).toEqual(customer)
+    await client.delete('customers', id)
+    mockAgent.assertNoPendingInterceptors()
   })
 
   it('should list data via HTTP GET', async () => {
@@ -213,93 +225,59 @@ describe('Data Layer - TanStack DB Mode', () => {
     expect(mockWs!.readyState).toBe(1) // OPEN
   })
 
-  it('should sync data via WebSocket on create', async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10))
+  it.each(['create', 'update'] as const)('sends %s over WebSocket', async (type) => {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const data = { name: 'Charlie' }
+    const result = type === 'create'
+      ? client.create('customers', data)
+      : client.update('customers', '3', data)
 
-    // Ensure WebSocket is connected
-    expect(mockWs!.readyState).toBe(1)
+    expect(mockWs!.sentMessages).toHaveLength(1)
+    const request = JSON.parse(mockWs!.sentMessages[0]!)
+    expect(request).toMatchObject({ type, resource: 'customers', data })
+    if (type === 'update') expect(request.id).toBe('3')
 
-    const newCustomer = { name: 'Charlie' }
-    const expectedResult = { $id: '3', $type: 'Customer', ...newCustomer }
-
-    // Setup fallback fetch just in case
-    mockPool.intercept({
-      path: '/customers',
-      method: 'POST',
-    }).reply(201, expectedResult)
-
-    // Create a promise that will send the message and wait for response
-    const createPromise = (async () => {
-      const promise = client.create('customers', newCustomer)
-
-      // Wait a tick for the message to be sent
-      await new Promise((r) => setTimeout(r, 5))
-
-      // Check if message was sent via WebSocket
-      if (mockWs!.sentMessages.length > 0) {
-        const sentMessage = mockWs!.sentMessages[mockWs!.sentMessages.length - 1]
-        const request = JSON.parse(sentMessage)
-
-        // Simulate server response with the requestId
-        mockWs!.simulateMessage({
-          requestId: request.requestId,
-          type: 'create',
-          resource: 'customers',
-          data: expectedResult,
-        })
-      }
-
-      return promise
-    })()
-
-    const result = await createPromise
-
-    expect(result).toEqual(expectedResult)
+    const customer = { $id: '3', $type: 'Customer', ...data }
+    mockWs!.simulateMessage({ requestId: request.requestId, data: customer })
+    expect(await result).toEqual(customer)
   })
 
-  it('should sync data via WebSocket on update', async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10))
+  it('rejects a failed write without retrying over REST', async () => {
+    const deletion = client.delete('customers', '3')
+    const { requestId } = JSON.parse(mockWs!.sentMessages[0]!)
+    mockWs!.simulateMessage({ requestId, error: 'server rejected write' })
+    await expect(deletion).rejects.toThrow('server rejected write')
+    const update = client.update('customers', '3', {})
+    const request = JSON.parse(mockWs!.sentMessages[1]!)
+    mockWs!.simulateMessage({ requestId: request.requestId, error: { message: 'bad update' } })
+    await expect(update).rejects.toThrow('bad update')
+  })
 
-    // Ensure WebSocket is connected
-    expect(mockWs!.readyState).toBe(1)
+  it('rejects pending requests and does not reconnect after disconnect', async () => {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    vi.useFakeTimers()
+    try {
+      const result = client.get('customers', '1')
+      client.disconnect()
+      await expect(result).rejects.toThrow('disconnected')
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.advanceTimersByTimeAsync(30000)
+      expect(MockWebSocket.instances).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
-    const updates = { name: 'Charlie Updated' }
-    const expectedResult = { $id: '3', $type: 'Customer', ...updates }
-
-    // Setup fallback fetch just in case
-    mockPool.intercept({
-      path: '/customers/3',
-      method: 'PUT',
-    }).reply(200, expectedResult)
-
-    // Create a promise that will send the message and wait for response
-    const updatePromise = (async () => {
-      const promise = client.update('customers', '3', updates)
-
-      // Wait a tick for the message to be sent
-      await new Promise((r) => setTimeout(r, 5))
-
-      // Check if message was sent via WebSocket
-      if (mockWs!.sentMessages.length > 0) {
-        const sentMessage = mockWs!.sentMessages[mockWs!.sentMessages.length - 1]
-        const request = JSON.parse(sentMessage)
-
-        // Simulate server response with the requestId
-        mockWs!.simulateMessage({
-          requestId: request.requestId,
-          type: 'update',
-          resource: 'customers',
-          id: '3',
-          data: expectedResult,
-        })
-      }
-
-      return promise
-    })()
-
-    const result = await updatePromise
-
-    expect(result).toEqual(expectedResult)
+  it('cancels a scheduled reconnect when switched to REST', async () => {
+    vi.useFakeTimers()
+    try {
+      mockWs!.close()
+      client.setMode('rest')
+      await vi.advanceTimersByTimeAsync(30000)
+      expect(MockWebSocket.instances).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('should support real-time updates via WebSocket broadcast', async () => {
@@ -366,6 +344,23 @@ describe('Data Layer - Mode Switching', () => {
     await mockAgent.close()
   })
 
+  it('does not let an earlier mode overwrite data after a delayed REST write', async () => {
+    global.WebSocket = MockWebSocket as any
+    const baseUrl = 'https://api.test.dotdo.dev'
+    const pool = mockAgent.get(baseUrl)
+    const client = createDataClient({ mode: 'tanstack-db', baseUrl, cache: true })
+    MockWebSocket.getLatest()!.readyState = 0
+    const before = { $id: '1', $type: 'Customer', name: 'before' }
+    const after = { ...before, name: 'after' }
+    pool.intercept({ path: '/customers/1', method: 'PUT' }).reply(200, before).delay(30)
+    pool.intercept({ path: '/customers/1', method: 'PUT' }).reply(200, after)
+    const old = client.update('customers', '1', before)
+    client.setMode('rest')
+    await client.update('customers', '1', after)
+    await old
+    expect(await client.get('customers', '1')).toEqual(after)
+  })
+
   it('should switch from REST to TanStack DB mode', async () => {
     global.WebSocket = MockWebSocket as any
 
@@ -376,14 +371,18 @@ describe('Data Layer - Mode Switching', () => {
 
     expect(client.getMode()).toBe('rest')
 
+    const listener = vi.fn()
+    client.onUpdate(listener)
     client.setMode('tanstack-db')
 
     await new Promise((resolve) => setTimeout(resolve, 10))
 
     expect(client.getMode()).toBe('tanstack-db')
     const ws = MockWebSocket.getLatest()
-    expect(ws).toBeDefined()
-
+    expect(ws?.url).toBe('wss://api.test.dotdo.dev/sync')
+    const update = { type: 'broadcast', resource: 'customers', id: '123' }
+    ws!.simulateMessage(update)
+    expect(listener).toHaveBeenCalledWith(update)
     client.disconnect()
   })
 
@@ -404,6 +403,9 @@ describe('Data Layer - Mode Switching', () => {
     expect(client.getMode()).toBe('rest')
     const ws = MockWebSocket.getLatest()
     expect(ws?.readyState).toBe(3) // CLOSED
+    const customer = { $id: '1', $type: 'Customer' }
+    mockAgent.get('https://api.test.dotdo.dev').intercept({ path: '/customers/1' }).reply(200, customer)
+    expect(await client.get('customers', '1')).toEqual(customer)
   })
 })
 
@@ -443,22 +445,15 @@ describe('Data Layer - Optimistic Updates', () => {
 
     // Should have optimistic ID
     expect(result.$id).toMatch(/^optimistic-/)
-    expect(result.name).toBe('Dave')
+    expect(result['name']).toBe('Dave')
   })
 
   it('should update optimistic result when server responds', async () => {
     const newCustomer = { name: 'Eve' }
 
     // Wait for the real response to come back in the background
-    let realResponse: Thing | null = null
-    const updates: unknown[] = []
-
-    client.onUpdate((update) => {
-      updates.push(update)
-      if (update.data) {
-        realResponse = update.data
-      }
-    })
+    const onUpdate = vi.fn()
+    client.onUpdate(onUpdate)
 
     mockPool.intercept({
       path: '/customers',
@@ -469,10 +464,11 @@ describe('Data Layer - Optimistic Updates', () => {
 
     // Should have optimistic ID
     expect(result.$id).toMatch(/^optimistic-/)
-    expect(result.name).toBe('Eve')
+    expect(result['name']).toBe('Eve')
 
-    // Wait for background request to complete
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledWith({
+      type: 'create', resource: 'customers', data: { $id: '5', $type: 'Customer', ...newCustomer },
+    }))
   })
 })
 
@@ -509,9 +505,22 @@ describe('Data Layer - Cache Invalidation', () => {
     }).reply(200, mockData)
 
     const result1 = await client.get('customers', '1')
+    result1['name'] = 'local edit'
     const result2 = await client.get('customers', '1')
+    expect(result2).toEqual(mockData)
+    result2['name'] = 'second local edit'
+    expect(await client.get('customers', '1')).toEqual(mockData)
+  })
 
-    expect(result1).toEqual(result2)
+  it('cannot overwrite a successful update with an older in-flight read', async () => {
+    const before = { $id: '1', $type: 'Customer', name: 'before' }
+    const after = { ...before, name: 'after' }
+    mockPool.intercept({ path: '/customers/1', method: 'GET' }).reply(200, before).delay(30)
+    mockPool.intercept({ path: '/customers/1', method: 'PUT' }).reply(200, after)
+    const pending = client.get('customers', '1')
+    await client.update('customers', '1', after)
+    expect(await pending).toEqual(before)
+    expect(await client.get('customers', '1')).toEqual(after)
   })
 
   it('should invalidate cache on update', async () => {
@@ -577,7 +586,6 @@ describe('Data Layer - Cache Invalidation', () => {
     client.invalidateCache('customers', '1')
     await client.get('customers', '1')
 
-    // Both requests should have gone through
-    expect(true).toBe(true)
+    mockAgent.assertNoPendingInterceptors()
   })
 })

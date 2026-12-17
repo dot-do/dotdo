@@ -1,50 +1,14 @@
 #!/usr/bin/env node
-/**
- * @dotdo/db CLI
- *
- * Command-line interface for @dotdo/db database management.
- *
- * Commands:
- *   init              Initialize a .db directory with schema template
- *   schema            Show/validate schema from .db/index.ts
- *   types             List all entity types
- *   query <type>      Query entities with filtering (MongoDB-style)
- *   get <type> <id>   Get single entity by ID
- *   create <type>     Create entity (JSON from stdin or args)
- *   update <id>       Update entity
- *   delete <id>       Delete entity
- *   import <type>     Import from JSON/CSV/TSV
- *   export <type>     Export to JSON/CSV/Parquet
- *   push              Push to db.headless.ly
- *   pull              Pull from db.headless.ly
- *   sync              Bidirectional sync with CDC conflict resolution
- *   generate          Generate TypeScript types from schema
- *   stats             Show database statistics
- *   doctor            Validate schema and data integrity
- *
- * Usage:
- *   db init [directory]
- *   db query <type> [filter]
- *   db import <type> <file>
- *   db export <type> <file>
- */
-
-import { registry } from './registry'
-import { parseArgs, print, printError } from './types'
-import { initCommand } from './commands/init'
-import { schemaCommand } from './commands/schema'
-import { typesCommand } from './commands/types'
-import { queryCommand } from './commands/query'
-import { getCommand } from './commands/get'
-import { createCommand } from './commands/create'
-import { updateCommand } from './commands/update'
-import { deleteCommand } from './commands/delete'
-import { importCommand } from './commands/import'
-import { exportCommand } from './commands/export'
-import { pushCommand, pullCommand, syncCommand } from './commands/sync'
-import { generateCommand } from './commands/generate'
-import { statsCommand } from './commands/stats'
-import { doctorCommand } from './commands/doctor'
+import { pathToFileURL } from 'node:url'
+import { registry } from './registry.ts'
+import { parseArgs, print, printError } from './types.ts'
+import { initCommand } from './commands/init.ts'
+import { schemaCommand } from './commands/schema.ts'
+import { typesCommand } from './commands/types.ts'
+import { importCommand } from './commands/import.ts'
+import { generateCommand } from './commands/generate.ts'
+import { statsCommand } from './commands/stats.ts'
+import { doctorCommand } from './commands/doctor.ts'
 
 // =============================================================================
 // Register Built-in Commands
@@ -61,7 +25,7 @@ registry.register({
 registry.register({
   name: 'schema',
   description: 'Show/validate schema from .db/index.ts',
-  usage: 'db schema [show|validate|diff]',
+  usage: 'db schema [show|validate]',
   category: 'Database',
   execute: schemaCommand
 })
@@ -76,87 +40,11 @@ registry.register({
 })
 
 registry.register({
-  name: 'query',
-  description: 'Query entities with filtering',
-  usage: 'db query <type> [filter] [--where key=value] [--limit n]',
-  category: 'Data',
-  aliases: ['find'],
-  execute: queryCommand
-})
-
-registry.register({
-  name: 'get',
-  description: 'Get single entity by ID',
-  usage: 'db get <type> <id>',
-  category: 'Data',
-  execute: getCommand
-})
-
-registry.register({
-  name: 'create',
-  description: 'Create a new entity',
-  usage: 'db create <type> <json-data>',
-  category: 'Data',
-  aliases: ['add', 'insert'],
-  execute: createCommand
-})
-
-registry.register({
-  name: 'update',
-  description: 'Update an existing entity',
-  usage: 'db update <type> <id> <json-data>',
-  category: 'Data',
-  aliases: ['set'],
-  execute: updateCommand
-})
-
-registry.register({
-  name: 'delete',
-  description: 'Delete an entity',
-  usage: 'db delete <type> <id> [--force]',
-  category: 'Data',
-  aliases: ['rm', 'remove'],
-  execute: deleteCommand
-})
-
-registry.register({
   name: 'import',
-  description: 'Import data from JSON/NDJSON/CSV/TSV',
-  usage: 'db import <type> <file> [--format json|ndjson|csv|tsv]',
+  description: 'Preview JSON/NDJSON/CSV/TSV data',
+  usage: 'db import <type> <file> --dry-run [--format json|ndjson|csv|tsv]',
   category: 'Data',
   execute: importCommand
-})
-
-registry.register({
-  name: 'export',
-  description: 'Export data to JSON/NDJSON/CSV/Parquet',
-  usage: 'db export <type> [file] [--format json|ndjson|csv|parquet]',
-  category: 'Data',
-  execute: exportCommand
-})
-
-registry.register({
-  name: 'push',
-  description: 'Push local database to remote (db.headless.ly)',
-  usage: 'db push [--visibility public|private]',
-  category: 'Sync',
-  execute: pushCommand
-})
-
-registry.register({
-  name: 'pull',
-  description: 'Pull remote database to local',
-  usage: 'db pull [owner/database]',
-  category: 'Sync',
-  execute: pullCommand
-})
-
-registry.register({
-  name: 'sync',
-  description: 'Bidirectional sync with conflict resolution',
-  usage: 'db sync [--strategy local-wins|remote-wins|newest]',
-  category: 'Sync',
-  execute: syncCommand
 })
 
 registry.register({
@@ -179,7 +67,7 @@ registry.register({
 registry.register({
   name: 'doctor',
   description: 'Validate schema and data integrity',
-  usage: 'db doctor [--fix]',
+  usage: 'db doctor',
   category: 'Database',
   execute: doctorCommand
 })
@@ -190,91 +78,24 @@ registry.register({
 
 const VERSION = '0.1.0'
 
-const HELP_TEXT = `
-@dotdo/db CLI v${VERSION}
-
-A command-line interface for @dotdo/db database management.
-
-USAGE:
-  db <command> [options]
-
-COMMANDS:
-  Database:
-    init [directory]              Initialize a .db directory
-    schema [show|validate|diff]   Show/validate database schema
-    types                         List all entity types
-    stats [type]                  Show database statistics
-    doctor [--fix]                Validate schema and data integrity
-
-  Data:
-    query <type> [filter]         Query entities (MongoDB-style filter)
-    get <type> <id>               Get single entity by ID
-    create <type> <data>          Create new entity
-    update <type> <id> <data>     Update entity
-    delete <type> <id>            Delete entity
-    import <type> <file>          Import from JSON/CSV/TSV file
-    export <type> [file]          Export to JSON/CSV/Parquet
-
-  Sync:
-    push                          Push to db.headless.ly
-    pull [owner/database]         Pull from db.headless.ly
-    sync                          Bidirectional sync with CDC
-
-  Development:
-    generate [--output path]      Generate TypeScript types
-
-OPTIONS:
-  -h, --help                      Show this help message
-  -v, --version                   Show version number
-  -d, --directory <path>          Database directory (default: .db)
-  -f, --format <format>           Output format: json, table, csv
-  -l, --limit <n>                 Limit number of results
-  -p, --pretty                    Pretty print JSON output
-  --json                          Output as JSON
-  --quiet                         Suppress non-essential output
-
-EXAMPLES:
-  # Initialize a database
-  db init
-
-  # List entity types
-  db types
-
-  # Query all customers
-  db query Organization '{"type": "customer"}'
-
-  # Create a new contact
-  db create Contact '{"name": "Alice", "email": "alice@example.com"}'
-
-  # Import data from CSV
-  db import Industry industries.csv
-
-  # Export data to JSON
-  db export Organization orgs.json
-
-  # Generate TypeScript types
-  db generate
-
-  # Push to remote
-  db push --visibility public
-
-ENVIRONMENT:
-  HEADLESSLY_DB_REMOTE    Remote database endpoint (e.g., db.headless.ly)
-  HEADLESSLY_API_KEY      API key for remote operations
-
-For more info: https://db.headless.ly/docs
-`
+function showHelp() {
+  print(`@dotdo/db CLI v${VERSION}`)
+  for (const [category, commands] of registry.byCategory()) {
+    print(`\n${category}`)
+    for (const command of commands) print(`  ${command.usage}  ${command.description}`)
+  }
+}
 
 // =============================================================================
 // Re-exports
 // =============================================================================
 
-export { parseArgs, print, printError, printSuccess } from './types'
-export type { ParsedArgs } from './types'
-export { registry } from './registry'
-export type { Command, CommandRegistry } from './registry'
-export { getContext, resetContext } from './db-context'
-export type { DBConfig, DBContext, SchemaInfo } from './db-context'
+export { parseArgs, print, printError, printSuccess } from './types.ts'
+export type { ParsedArgs } from './types.ts'
+export { registry } from './registry.ts'
+export type { Command, CommandRegistry } from './registry.ts'
+export { getContext, resetContext } from './db-context.ts'
+export type { DBConfig, DBContext, SchemaInfo } from './db-context.ts'
 
 // =============================================================================
 // Main Entry Point
@@ -287,27 +108,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   try {
     const parsed = parseArgs(argv)
 
-    // Handle help
-    if (parsed.options.help) {
-      print(HELP_TEXT)
-      return 0
-    }
-
-    // Handle version
     if (parsed.options.version) {
       print(`db v${VERSION}`)
       return 0
     }
-
-    // No command provided
-    if (!parsed.command) {
-      print(HELP_TEXT)
-      return 0
-    }
-
-    // Handle 'help' as a special case
-    if (parsed.command === 'help') {
-      print(HELP_TEXT)
+    if (parsed.options.help || !parsed.command || parsed.command === 'help') {
+      showHelp()
       return 0
     }
 
@@ -328,11 +134,6 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   }
 }
 
-// Run CLI if this is the main module
-if (
-  process.argv[1]?.endsWith('/cli/index.js') ||
-  process.argv[1]?.endsWith('/cli/index.ts') ||
-  process.argv[1]?.endsWith('/db-cli.js')
-) {
-  main().then((code) => process.exit(code))
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await main()
 }

@@ -24,8 +24,8 @@
       "import": "./dist/assertions.js"
     },
     "./miniflare": {
-      "types": "./dist/miniflare.d.ts",
-      "import": "./dist/miniflare.js"
+      "types": "./dist/miniflare-utils.d.ts",
+      "import": "./dist/miniflare-utils.js"
     }
   },
   "files": [

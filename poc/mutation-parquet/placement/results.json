@@ -1,0 +1,189 @@
+{
+  "synthetic": true,
+  "currency": "USD",
+  "hotSQL": {
+    "baseline": 5,
+    "managed": {
+      "account": 2626.7652,
+      "paid": 2621.7652,
+      "unit": 2613.4064
+    },
+    "self": {
+      "account": 72.7064,
+      "paid": 134.119008,
+      "unit": 133.924608
+    },
+    "host": {
+      "extraNode": true,
+      "machine": 45,
+      "operations": 15,
+      "network": 2.654208,
+      "io": 3.7584,
+      "total": 66.412608
+    },
+    "paidSaving": 2487.646192,
+    "unitSaving": 2479.481792,
+    "monthly": 2479.481792,
+    "reserve": 55,
+    "net90": 7383.445376
+  },
+  "wall": {
+    "baseline": 5,
+    "managed": {
+      "account": 18.851829,
+      "paid": 13.851829,
+      "unit": 4.151058
+    },
+    "self": {
+      "account": 9.875881,
+      "paid": 64.877164,
+      "unit": 60.014767
+    },
+    "host": {
+      "extraNode": true,
+      "machine": 45,
+      "operations": 15,
+      "network": 0.000531,
+      "io": 0.000752,
+      "total": 60.001283
+    },
+    "paidSaving": -51.025334,
+    "unitSaving": -55.863709,
+    "monthly": -55.863709,
+    "reserve": 55,
+    "net90": -222.591127
+  },
+  "tiny": {
+    "baseline": 5,
+    "managed": {
+      "account": 18.851829,
+      "paid": 13.851829,
+      "unit": 0.004065
+    },
+    "self": {
+      "account": 9.875881,
+      "paid": 64.877164,
+      "unit": 60.014767
+    },
+    "host": {
+      "extraNode": true,
+      "machine": 45,
+      "operations": 15,
+      "network": 0.000531,
+      "io": 0.000752,
+      "total": 60.001283
+    },
+    "paidSaving": -51.025334,
+    "unitSaving": -60.010702,
+    "monthly": -60.010702,
+    "reserve": 55,
+    "net90": -235.032105
+  },
+  "tinyFleet10000": {
+    "managed": {
+      "workerRequests": 25920000,
+      "workerCpuMs": 25920000,
+      "doRequests": 25920000,
+      "doGBSeconds": 165888,
+      "sqlReads": 77760000,
+      "sqlWrites": 25920000,
+      "sqlGB": 2,
+      "r2Writes": 0,
+      "r2Reads": 0,
+      "r2GB": 0
+    },
+    "fleetAlone": {
+      "plan": 5,
+      "workerRequests": 4.776,
+      "workerCpuMs": 0,
+      "doRequests": 3.75,
+      "doGBSeconds": 0,
+      "sqlReads": 0,
+      "sqlWrites": 0,
+      "sqlGB": 0,
+      "r2Writes": 0,
+      "r2Reads": 0,
+      "r2GB": 0,
+      "total": 13.526
+    }
+  },
+  "trace": [
+    {
+      "epoch": 1,
+      "current": "managed",
+      "streak": 1,
+      "recommendation": "hold",
+      "reason": "confirming"
+    },
+    {
+      "epoch": 2,
+      "current": "managed",
+      "streak": 2,
+      "recommendation": "hold",
+      "reason": "confirming"
+    },
+    {
+      "epoch": 3,
+      "current": "managed",
+      "streak": 3,
+      "recommendation": "review-self",
+      "reason": "sustained savings"
+    },
+    {
+      "epoch": 4,
+      "current": "self",
+      "streak": 0,
+      "recommendation": "hold",
+      "reason": "cooldown"
+    },
+    {
+      "epoch": 5,
+      "current": "self",
+      "streak": 0,
+      "recommendation": "hold",
+      "reason": "cooldown"
+    },
+    {
+      "epoch": 6,
+      "current": "self",
+      "streak": 0,
+      "recommendation": "hold",
+      "reason": "cooldown"
+    },
+    {
+      "epoch": 7,
+      "current": "self",
+      "streak": 0,
+      "recommendation": "hold",
+      "reason": "cooldown"
+    },
+    {
+      "epoch": 8,
+      "current": "self",
+      "streak": 1,
+      "recommendation": "hold",
+      "reason": "confirming"
+    },
+    {
+      "epoch": 9,
+      "current": "self",
+      "streak": 2,
+      "recommendation": "hold",
+      "reason": "confirming"
+    },
+    {
+      "epoch": 10,
+      "current": "self",
+      "streak": 3,
+      "recommendation": "review-managed",
+      "reason": "sustained savings"
+    },
+    {
+      "epoch": 11,
+      "current": "managed",
+      "streak": 0,
+      "recommendation": "hold",
+      "reason": "cooldown"
+    }
+  ]
+}

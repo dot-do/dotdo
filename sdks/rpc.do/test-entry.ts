@@ -7,4 +7,4 @@
  * @module rpc.do/test-entry
  */
 
-export { DO, type DOEnv, type DOOptions } from '../do/DO'
+export { DO, type DOEnv, type DOOptions } from '../../do/DO'

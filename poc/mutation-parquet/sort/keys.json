@@ -1,0 +1,9 @@
+{
+  "runtime": "Miniflare Worker simulation only",
+  "minifiedBytes": 748,
+  "keys": 5000,
+  "pages": 40,
+  "maxPageBytes": 2783,
+  "requestsBytes": 108640,
+  "responsesBytes": 15734
+}

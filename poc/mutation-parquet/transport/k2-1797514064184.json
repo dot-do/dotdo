@@ -1,0 +1,51 @@
+{
+  "started": "2026-12-17T13:26:37.290Z",
+  "checkProduce": false,
+  "binding": true,
+  "shardedOnly": true,
+  "rows": 5000,
+  "width": 100,
+  "rowBytes": 700,
+  "http": {
+    "list 200": 2,
+    "create 200": 4,
+    "delete 200": 4
+  },
+  "failures": [],
+  "runs": [
+    {
+      "streams": 4,
+      "accepted": 5000,
+      "verified": 0,
+      "acked": 0,
+      "cleanup": {
+        "absent": true,
+        "created": 4,
+        "deleted": 4,
+        "unauthorizedStatus": 403,
+        "requests": 5,
+        "workerAbsent": true
+      },
+      "sends": [
+        {
+          "colo": "ORD",
+          "streams": 4,
+          "lanes": 4,
+          "accepted": 5000,
+          "elapsedMs": 7558,
+          "acceptedPerSec": 662,
+          "sendMs": {
+            "samples": 50,
+            "p50": 492,
+            "p95": 1472,
+            "p99": 1601,
+            "max": 1601
+          },
+          "clientMs": 7827
+        }
+      ]
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-17T13:27:44.184Z"
+}

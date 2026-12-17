@@ -22,7 +22,7 @@ import type {
   WebhookHandler,
   StripeConfig,
 } from './types'
-import { StripeProvider } from './providers/stripe-provider'
+import { StripeProvider } from './providers/stripe-provider.js'
 
 /**
  * Financial client interface for billing and payment operations

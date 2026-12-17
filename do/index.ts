@@ -1068,7 +1068,7 @@ export {
  * ```
  *
  * Also exports Business-as-Code foundation classes:
- * - Business: Core business analytics (MRR, ARR, Churn, NRR)
+ * - Business: Subclass hooks for MRR, churn and NRR, with ARR derived from MRR
  * - SaaS: Software as a Service
  * - IaaS: Infrastructure as a Service
  * - PaaS: Platform as a Service

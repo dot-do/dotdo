@@ -12,12 +12,10 @@
   },
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
-    "@dotdo/types": "workspace:*",
-    "@dotdo/do": "workspace:*",
-    "@dotdo/billing": "workspace:*",
     "hono": "^4.7.0"
   },
   "devDependencies": {

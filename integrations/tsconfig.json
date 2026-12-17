@@ -1,11 +1,5 @@
 {
-  "extends": "../tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": ".",
-    "noEmit": true
-  },
-  "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "tests/**", "vitest.config.ts"],
-  "references": []
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": { "noEmit": true },
+  "references": [{ "path": "../utils/tsconfig.build.json" }]
 }

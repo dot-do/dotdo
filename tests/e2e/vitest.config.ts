@@ -1,7 +1,8 @@
 // E2E Test Configuration for testing SDKs against live deployed Workers
 // See do-luhm.27, do-f8cq, do-iidr.20
 import { defineConfig } from 'vitest/config'
-import { resolve } from 'path'
+import { resolve } from 'node:path'
+import { workspaceAliases } from '../../vitest.aliases'
 
 export default defineConfig({
   test: {
@@ -30,7 +31,7 @@ export default defineConfig({
     fileParallelism: false,
 
     // Root directory for resolving paths
-    root: resolve(__dirname),
+    root: __dirname,
 
     // Setup file runs before tests (only for live worker tests)
     // Note: integration.test.ts uses mock server, doesn't need WORKER_URL setup
@@ -77,19 +78,13 @@ export default defineConfig({
     },
   },
 
-  // Resolve aliases for workspace packages
   resolve: {
     alias: {
-      'rpc.do': resolve(__dirname, '../rpc.do/src'),
-      'rpc.do/cli/repl': resolve(__dirname, '../rpc.do/src/cli/repl'),
-      'rpc.do/cli/pull': resolve(__dirname, '../rpc.do/src/cli/pull'),
-      'rpc.do/cli/eval': resolve(__dirname, '../rpc.do/src/cli/eval'),
-      'rpc.do/transport/fetch': resolve(__dirname, '../rpc.do/src/transport/fetch'),
-      'sdk.do': resolve(__dirname, '../sdk.do/src'),
-      'platform.do': resolve(__dirname, '../platform.do/src'),
-      '@dotdo/auth': resolve(__dirname, '../auth'),
-      '@dotdo/oauth': resolve(__dirname, '../oauth/src'),
-      '@dotdo/utils': resolve(__dirname, '../utils'),
+      // These tests also exercise CLI internals outside the public rpc.do exports.
+      'rpc.do/cli/repl': resolve(__dirname, '../../sdks/rpc.do/cli/repl.ts'),
+      'rpc.do/cli/pull': resolve(__dirname, '../../sdks/rpc.do/cli/pull.ts'),
+      'rpc.do/cli/eval': resolve(__dirname, '../../sdks/rpc.do/cli/eval.ts'),
+      ...workspaceAliases,
     },
   },
 })

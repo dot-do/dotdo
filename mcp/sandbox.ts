@@ -1,7 +1,7 @@
 // Secure sandbox environment for code execution with $ context injection
 import { evaluate } from 'ai-evaluate'
 import type { WorkflowContext } from '@dotdo/do'
-import { getErrorMessage } from '@dotdo/rpc'
+import { getErrorMessage } from '@dotdo/db/errors'
 
 export interface SandboxPermissions {
   allowSend?: boolean

@@ -38,7 +38,7 @@
  * ```
  */
 
-export { createAPI } from './app'
+export { createAPI } from './app.js'
 
 // Resource definition
 export {
@@ -58,7 +58,7 @@ export {
   type HookDef,
   type ComputedFieldDef,
   type RouteDefinitions,
-} from './resource'
+} from './resource.js'
 
 // HATEOAS link generation
 export {
@@ -76,7 +76,7 @@ export {
   type HATEOASResponse,
   type ResourceConfig,
   type APIRootConfig,
-} from './hateoas'
+} from './hateoas.js'
 export {
   generateOpenAPI,
   OpenAPIGenerator,
@@ -99,8 +99,8 @@ export {
   type SecurityRequirementObject,
   type TagObject,
   type GenerateOpenAPIOptions
-} from './openapi'
-export { generateSDK } from './sdk'
+} from './openapi.js'
+export { generateSDK } from './sdk.js'
 export {
   generateMCPTools,
   generateMCPServerConfig,
@@ -109,7 +109,7 @@ export {
   type JSONSchema,
   type JSONSchemaProperty,
   type MCPServerConfig
-} from './codegen/mcp'
+} from './codegen/mcp.js'
 
 // Rate limiting middleware
 export {
@@ -120,7 +120,7 @@ export {
   type RateLimitConfig,
   type RateLimitTier,
   type RateLimitResult,
-} from './middleware/rate-limit'
+} from './middleware/rate-limit.js'
 
 // Body size limit middleware
 export {
@@ -131,4 +131,4 @@ export {
   MAX_ALLOWED_BODY_SIZE,
   type BodySizeLimitConfig,
   type BodySizeValidationResult,
-} from './middleware/body-size-limit'
+} from './middleware/body-size-limit.js'

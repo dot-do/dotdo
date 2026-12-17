@@ -76,10 +76,12 @@
     "@dotdo/rpc": "workspace:^",
     "@dotdo/utils": "workspace:^",
     "hono": "^4.11.4",
+    "js-yaml": "^4.1.1",
     "zod": "^3.24.0"
   },
   "devDependencies": {
     "@dotdo/test-utils": "workspace:*",
+    "@types/js-yaml": "^4.0.9",
     "typescript": "^5.7.3"
   }
 }

@@ -1,0 +1,70 @@
+{
+  "start": 1797519632444,
+  "checkedAt": "2026-12-17T15:02:47.486Z",
+  "scope": {
+    "tenant": "test-org",
+    "environment": "preview",
+    "ns": "example.invalid/catalog/1797519632444",
+    "branch": "main",
+    "gen": 1
+  },
+  "parquet": {
+    "accepted": 2000,
+    "live": 1400,
+    "liveDigest": "b65c9f7d58700e949c7c39dff63180c9fe1e6379e8ec7fe9a53ac8df2ee0e84b",
+    "elapsedMs": 267
+  },
+  "queries": [
+    {
+      "metric": "mutations",
+      "elapsedMs": 3241,
+      "data": [
+        {
+          "mutations": 2000
+        }
+      ],
+      "metrics": {
+        "bytes_scanned": 165715,
+        "files_scanned": 6
+      }
+    },
+    {
+      "metric": "mutationsByType",
+      "elapsedMs": 863,
+      "data": [
+        {
+          "type": "Dataset",
+          "mutations": 500
+        },
+        {
+          "type": "Repository",
+          "mutations": 1500
+        }
+      ],
+      "metrics": {
+        "bytes_scanned": 165715,
+        "files_scanned": 6
+      }
+    },
+    {
+      "metric": "positions",
+      "elapsedMs": 501,
+      "count": 2200,
+      "hash": "73400c4f7ba97c06ed4d6b6541b68756f68d95d8f1c4c010da771b6d09a36aec",
+      "metrics": {
+        "bytes_scanned": 165715,
+        "files_scanned": 6
+      }
+    },
+    {
+      "metric": "latest",
+      "elapsedMs": 1743,
+      "count": 1400,
+      "hash": "b65c9f7d58700e949c7c39dff63180c9fe1e6379e8ec7fe9a53ac8df2ee0e84b",
+      "metrics": {
+        "bytes_scanned": 91295,
+        "files_scanned": 6
+      }
+    }
+  ]
+}

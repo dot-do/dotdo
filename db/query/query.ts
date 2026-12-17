@@ -6,8 +6,8 @@
 import type { Thing, ThingsStore, BaseThing } from '../entities/things'
 import type { RelationshipsStore } from '../entities/relationships'
 import type { JsonValue, StorableData } from '../utils/types'
-import { toThingId } from '../utils/branded-types'
-import { DbValidationError } from '../utils/errors'
+import { toThingId } from '../utils/branded-types.js'
+import { DbValidationError } from '../utils/errors.js'
 
 // ============================================================
 // Query Limits Configuration (do-bgr1)

@@ -30,6 +30,35 @@ type DynamicProxy = any
 // ============================================================================
 
 describe('$ Proxy core', () => {
+  it('calls a flat method with one string argument instead of treating it as an entity', async () => {
+    const transport = createMockTransport(async () => ({ result: 'Hello, World!' }))
+    const { createClient } = await import('..')
+    const client = createClient<{ greet(name: string): Promise<string> }>('http://test', { transport })
+
+    expect(await client.greet('World')).toBe('Hello, World!')
+    expect(transport.send).toHaveBeenCalledWith({ method: 'greet', args: ['World'] })
+  })
+
+  it('preserves the fetch wire format for both URL and options clients', async () => {
+    const { createClient } = await import('..')
+    const fetch = vi.fn(async () => Response.json({ name: 'Alice' }))
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const options = { url: 'https://test.local', correlationId: 'test-id' }
+      type API = { users: { get(id: string): Promise<{ name: string }> } }
+      for (const client of [createClient<API>(options), createClient<API>(options.url, options)]) {
+        expect(await client.users.get('42')).toEqual({ name: 'Alice' })
+        expect(fetch).toHaveBeenLastCalledWith('https://test.local/rpc', expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({ 'X-Correlation-ID': 'test-id' }),
+          body: JSON.stringify({ method: 'users.get', args: ['42'] }),
+        }))
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('$.things.create() returns promise', async () => {
     const mockTransport = createMockTransport(() =>
       Promise.resolve({ result: { $id: '123' } })
@@ -62,27 +91,26 @@ describe('$ Proxy core', () => {
     })
   })
 
-  it('$.on.Customer.signup() registers handler', async () => {
-    const mockTransport = createMockTransport()
+  it('uses the transport-only options form shown in the quick start', async () => {
     const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-    const handler = vi.fn()
-
-    $.on.Customer.signup(handler)
-    // Handler should be registered (implementation detail)
-    // For now, just verify no errors are thrown and handler is captured
+    const transport = createMockTransport(async () => ({ result: 'ok' }))
+    const client = createClient<{ greet(name: string): Promise<string> }>({ transport })
+    expect(await client.greet('World')).toBe('ok')
+    expect(transport.send).toHaveBeenCalledWith({ method: 'greet', args: ['World'] })
+    expect(() => createClient({})).toThrow(/url or transport/)
   })
 
-  it('$.every.Monday.at("9am") creates schedule', async () => {
-    const mockTransport = createMockTransport()
-    const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-    const handler = vi.fn()
-
-    const schedule = $.every.Monday.at('9am')
-    expect(typeof schedule).toBe('function')
+  it('preserves structured HTTP errors through the default fetch transport', async () => {
+    const { createClient, NotFoundError } = await import('..')
+    vi.stubGlobal('fetch', async () => Response.json({
+      type: 'NotFoundError', message: 'No user', code: 'USER_MISSING',
+    }, { status: 404 }))
+    try {
+      const client = createClient<{ lookup(): Promise<void> }>('https://test.local')
+      await expect(client.lookup()).rejects.toBeInstanceOf(NotFoundError)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('nested property access builds method paths', async () => {
@@ -160,81 +188,28 @@ describe('$ Proxy entity access', () => {
 // Event Handler Tests ($.on namespace)
 // ============================================================================
 
-describe('$.on event handlers', () => {
-  it('$.on.Entity.action() stores handler', async () => {
-    const mockTransport = createMockTransport()
+describe('client event and schedule registrations', () => {
+  it('hands the full paths and handlers to the configured registrars without making RPC calls', async () => {
     const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
+    const transport = createMockTransport()
+    const registerEvent = vi.fn()
+    const registerSchedule = vi.fn()
+    const $: DynamicProxy = createClient({ transport, registerEvent, registerSchedule })
     const handler = vi.fn()
-
-    // Register handler - should not throw
-    $.on.User.created(handler)
-
-    // Verify handler is accessible (implementation will track these)
-    expect(true).toBe(true) // Placeholder - actual verification TBD
-  })
-
-  it('$.on supports deeply nested event paths', async () => {
-    const mockTransport = createMockTransport()
-    const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-    const handler = vi.fn()
-
-    // Should support arbitrary nesting
     $.on.Order.item.added(handler)
-    $.on.Payment.status.changed(handler)
-  })
-})
-
-// ============================================================================
-// Schedule DSL Tests ($.every namespace)
-// ============================================================================
-
-describe('$.every scheduling DSL', () => {
-  it('$.every.day returns callable', async () => {
-    const mockTransport = createMockTransport()
-    const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-
-    const schedule = $.every.day
-    expect(typeof schedule).toBe('function')
+    $.every.hour(handler)
+    $.every.Monday.at('9am')(handler)
+    expect(registerEvent).toHaveBeenCalledWith(['Order', 'item', 'added'], handler)
+    expect(registerSchedule).toHaveBeenNthCalledWith(1, ['hour'], handler)
+    expect(registerSchedule).toHaveBeenNthCalledWith(2, ['Monday', 'at:9am'], handler)
+    expect(transport.send).not.toHaveBeenCalled()
   })
 
-  it('$.every.hour returns callable', async () => {
-    const mockTransport = createMockTransport()
+  it('rejects unsupported registration rather than retaining unreachable callbacks', async () => {
     const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-
-    const schedule = $.every.hour
-    expect(typeof schedule).toBe('function')
-  })
-
-  it('$.every.Monday.at("9am") chains correctly', async () => {
-    const mockTransport = createMockTransport()
-    const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-
-    const schedule = $.every.Monday.at('9am')
-    expect(typeof schedule).toBe('function')
-
-    // Calling the schedule should register the handler
-    const handler = vi.fn()
-    schedule(handler)
-  })
-
-  it('$.every.day.at("6pm") returns callable', async () => {
-    const mockTransport = createMockTransport()
-    const { createClient } = await import('..')
-
-    const $: DynamicProxy = createClient('http://test', { transport: mockTransport })
-
-    const schedule = $.every.day.at('6pm')
-    expect(typeof schedule).toBe('function')
+    const $: DynamicProxy = createClient('http://test', { transport: createMockTransport() })
+    expect(() => $.on.User.created(vi.fn())).toThrow(/registerEvent/)
+    expect(() => $.every.Monday.at('9am')(vi.fn())).toThrow(/registerSchedule/)
   })
 })
 

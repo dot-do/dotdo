@@ -630,7 +630,7 @@ export class WebSocketTransport implements Transport {
    * Reject all pending requests with an error.
    */
   private rejectPendingRequests(code: string, message: string): void {
-    for (const [id, pending] of this.pendingRequests) {
+    for (const pending of this.pendingRequests.values()) {
       if (pending.timeoutId) {
         clearTimeout(pending.timeoutId)
       }

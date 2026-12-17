@@ -1,0 +1,121 @@
+{
+  "started": "2026-12-17T13:32:59.548Z",
+  "checkProduce": false,
+  "binding": false,
+  "shardedOnly": false,
+  "rows": 5000,
+  "width": 100,
+  "rowBytes": 700,
+  "http": {
+    "list 200": 4,
+    "create 200": 5,
+    "subscribe 200": 5,
+    "produce 200": 100,
+    "consume 200": 100,
+    "ack 200": 100,
+    "tail 200": 5,
+    "unsubscribe 200": 5,
+    "delete 200": 5
+  },
+  "failures": [],
+  "runs": [
+    {
+      "streams": 1,
+      "accepted": 5000,
+      "verified": 5000,
+      "acked": 5000,
+      "cleanup": {
+        "absent": true,
+        "created": 1,
+        "deleted": 1
+      },
+      "produceMs": 33964,
+      "verifiedReadMs": 34361,
+      "ackMs": 34461,
+      "producedPerSec": 147,
+      "ackedPerSec": 145,
+      "latencyMs": {
+        "produce": {
+          "samples": 50,
+          "p50": 523,
+          "p95": 1443,
+          "max": 1716
+        },
+        "consume": {
+          "samples": 50,
+          "p50": 386,
+          "p95": 722,
+          "max": 1050
+        },
+        "ack": {
+          "samples": 50,
+          "p50": 82,
+          "p95": 404,
+          "max": 523
+        },
+        "sentToRead": {
+          "samples": 5000,
+          "p50": 940,
+          "p95": 2099,
+          "max": 2225
+        },
+        "serverReceiptToRead": {
+          "samples": 5000,
+          "p50": 625,
+          "p95": 1187,
+          "max": 1579
+        }
+      }
+    },
+    {
+      "streams": 4,
+      "accepted": 5000,
+      "verified": 5000,
+      "acked": 5000,
+      "cleanup": {
+        "absent": true,
+        "created": 4,
+        "deleted": 4
+      },
+      "produceMs": 8522,
+      "verifiedReadMs": 8828,
+      "ackMs": 8914,
+      "producedPerSec": 587,
+      "ackedPerSec": 561,
+      "latencyMs": {
+        "produce": {
+          "samples": 50,
+          "p50": 528,
+          "p95": 1246,
+          "max": 1582
+        },
+        "consume": {
+          "samples": 50,
+          "p50": 372,
+          "p95": 615,
+          "max": 731
+        },
+        "ack": {
+          "samples": 50,
+          "p50": 104,
+          "p95": 238,
+          "max": 289
+        },
+        "sentToRead": {
+          "samples": 5000,
+          "p50": 1225,
+          "p95": 1857,
+          "max": 2096
+        },
+        "serverReceiptToRead": {
+          "samples": 5000,
+          "p50": 779,
+          "p95": 1188,
+          "max": 1481
+        }
+      }
+    }
+  ],
+  "ok": true,
+  "finished": "2026-12-17T13:33:57.512Z"
+}

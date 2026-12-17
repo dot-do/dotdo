@@ -1,0 +1,131 @@
+{
+  "runtime": "Local Node with in-memory objects, whole-file coalescing through 256 KiB per file on both paths",
+  "scopes": 96,
+  "verified": "All columns checked against ordered outgoing mutations after tombstones and authorization",
+  "cases": [
+    {
+      "scenario": "sparse",
+      "rows": 96,
+      "control": {
+        "ranges": 97,
+        "dataBytes": 159182,
+        "pinnedGets": 98,
+        "pinnedBytes": 170745,
+        "coldGets": 194,
+        "coldBytes": 216345,
+        "pinBytes": 45600
+      },
+      "filtered": {
+        "ranges": 3,
+        "dataBytes": 5585,
+        "pinnedGets": 4,
+        "pinnedBytes": 17148,
+        "coldGets": 100,
+        "coldBytes": 82836,
+        "pinBytes": 65688
+      },
+      "ratios": {
+        "ranges": 32.333,
+        "dataBytes": 28.502,
+        "pinnedGets": 24.5,
+        "pinnedBytes": 9.957,
+        "coldGets": 1.94,
+        "coldBytes": 2.612,
+        "pinBytes": 0.694
+      }
+    },
+    {
+      "scenario": "missing",
+      "rows": 0,
+      "control": {
+        "ranges": 97,
+        "dataBytes": 159182,
+        "pinnedGets": 98,
+        "pinnedBytes": 170745,
+        "coldGets": 194,
+        "coldBytes": 216345,
+        "pinBytes": 45600
+      },
+      "filtered": {
+        "ranges": 1,
+        "dataBytes": 2274,
+        "pinnedGets": 2,
+        "pinnedBytes": 13837,
+        "coldGets": 98,
+        "coldBytes": 79525,
+        "pinBytes": 65688
+      },
+      "ratios": {
+        "ranges": 97,
+        "dataBytes": 70.001,
+        "pinnedGets": 49,
+        "pinnedBytes": 12.34,
+        "coldGets": 1.98,
+        "coldBytes": 2.72,
+        "pinBytes": 0.694
+      }
+    },
+    {
+      "scenario": "dense",
+      "rows": 192,
+      "control": {
+        "ranges": 97,
+        "dataBytes": 159182,
+        "pinnedGets": 98,
+        "pinnedBytes": 170745,
+        "coldGets": 194,
+        "coldBytes": 216345,
+        "pinBytes": 45600
+      },
+      "filtered": {
+        "ranges": 97,
+        "dataBytes": 159182,
+        "pinnedGets": 98,
+        "pinnedBytes": 170745,
+        "coldGets": 194,
+        "coldBytes": 236433,
+        "pinBytes": 65688
+      },
+      "ratios": {
+        "ranges": 1,
+        "dataBytes": 1,
+        "pinnedGets": 1,
+        "pinnedBytes": 1,
+        "coldGets": 1,
+        "coldBytes": 0.915,
+        "pinBytes": 0.694
+      }
+    },
+    {
+      "scenario": "baseFallback",
+      "rows": 97,
+      "control": {
+        "ranges": 97,
+        "dataBytes": 159182,
+        "pinnedGets": 98,
+        "pinnedBytes": 170745,
+        "coldGets": 194,
+        "coldBytes": 216345,
+        "pinBytes": 45600
+      },
+      "filtered": {
+        "ranges": 97,
+        "dataBytes": 159182,
+        "pinnedGets": 98,
+        "pinnedBytes": 170745,
+        "coldGets": 194,
+        "coldBytes": 236433,
+        "pinBytes": 65688
+      },
+      "ratios": {
+        "ranges": 1,
+        "dataBytes": 1,
+        "pinnedGets": 1,
+        "pinnedBytes": 1,
+        "coldGets": 1,
+        "coldBytes": 0.915,
+        "pinBytes": 0.694
+      }
+    }
+  ]
+}

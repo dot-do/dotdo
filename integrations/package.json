@@ -51,10 +51,13 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -b tsconfig.json",
     "prepublishOnly": "npm run build",
     "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@dotdo/utils": "workspace:^"
   },
   "devDependencies": {
     "typescript": "^5.7.3"

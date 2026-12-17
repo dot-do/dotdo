@@ -1,19 +1,11 @@
 // OpenAPI 3.0 spec generation from Hono routes and Zod schemas
 import type { Hono } from 'hono'
-import type { ZodTypeAny } from 'zod'
+import { checkOptionalParameter } from 'hono/utils/url'
+import { parseRoutePath } from './route-path.js'
+import { dump } from 'js-yaml'
+import { z, type ZodTypeAny } from 'zod'
 import type { ResourceDefinition } from './resource'
 import type { StorableData } from '@dotdo/db'
-
-// Hono internal route type for extracting routes from Hono apps
-interface HonoRoute {
-  method?: string
-  path?: string
-}
-
-// Type for Hono app with routes (internal structure)
-interface HonoAppWithRoutes {
-  routes?: HonoRoute[]
-}
 
 // OpenAPI 3.0 types
 export interface OpenAPISpec {
@@ -159,6 +151,10 @@ type OperationConfig = Omit<Partial<OperationObject>, 'requestBody' | 'responses
   responses?: Record<string, { schema?: string; description?: string }>
 }
 
+function pathParameters(names: Set<string>): ParameterObject[] {
+  return Array.from(names, name => ({ name, in: 'path', required: true, schema: { type: 'string' } }))
+}
+
 // Generator configuration
 export interface GenerateOpenAPIOptions {
   app: Hono
@@ -200,7 +196,7 @@ export interface GenerateOpenAPIOptions {
  * ```
  */
 export class OpenAPIGenerator {
-  private schemas: Record<string, SchemaObject> = {}
+  private schemas: Record<string, SchemaObject> = Object.create(null)
 
   /**
    * Converts a Zod schema to an OpenAPI 3.0 schema object.
@@ -236,116 +232,55 @@ export class OpenAPIGenerator {
    * ```
    */
   zodToOpenAPI(zodSchema: ZodTypeAny): SchemaObject {
-    const def = zodSchema._def
+    return this.convert(zodSchema, 0)
+  }
 
-    // Handle ZodString
-    if (def.typeName === 'ZodString') {
-      const schema: SchemaObject = { type: 'string' }
+  private convert(schema: ZodTypeAny, depth: number): SchemaObject {
+    // Only inspect actual Zod nodes. Arbitrary objects can mimic _def with callable properties.
+    if (!(schema instanceof z.ZodType) || depth >= 64) return { type: 'object' }
+    const child = (inner: ZodTypeAny) => this.convert(inner, depth + 1)
 
-      // Check for format validators
-      if (def.checks) {
-        for (const check of def.checks) {
-          if (check.kind === 'email') {
-            schema.format = 'email'
-          } else if (check.kind === 'url') {
-            schema.format = 'uri'
-          } else if (check.kind === 'uuid') {
-            schema.format = 'uuid'
-          } else if (check.kind === 'min') {
-            schema.minLength = check.value
-          } else if (check.kind === 'max') {
-            schema.maxLength = check.value
-          } else if (check.kind === 'regex') {
-            schema.pattern = check.regex.source
-          }
+    if (schema instanceof z.ZodString) {
+      const result: SchemaObject = { type: 'string' }
+      for (const check of schema._def.checks) {
+        switch (check.kind) {
+          case 'email': case 'uuid': result.format = check.kind; break
+          case 'url': result.format = 'uri'; break
+          case 'min': result.minLength = check.value; break
+          case 'max': result.maxLength = check.value; break
+          case 'regex': result.pattern = check.regex.source; break
         }
       }
-
-      return schema
+      return result
     }
-
-    // Handle ZodNumber
-    if (def.typeName === 'ZodNumber') {
-      const schema: SchemaObject = { type: 'number' }
-
-      if (def.checks) {
-        for (const check of def.checks) {
-          if (check.kind === 'min') {
-            schema.minimum = check.value
-          } else if (check.kind === 'max') {
-            schema.maximum = check.value
-          }
-        }
-      }
-
-      return schema
+    if (schema instanceof z.ZodNumber) {
+      const result: SchemaObject = { type: schema.isInt ? 'integer' : 'number' }
+      if (schema.minValue !== null) result.minimum = schema.minValue
+      if (schema.maxValue !== null) result.maximum = schema.maxValue
+      return result
     }
-
-    // Handle ZodBoolean
-    if (def.typeName === 'ZodBoolean') {
-      return { type: 'boolean' }
-    }
-
-    // Handle ZodObject
-    if (def.typeName === 'ZodObject') {
-      const properties: Record<string, SchemaObject> = {}
-      const required: string[] = []
-      const shape = def.shape()
-
-      for (const [key, value] of Object.entries(shape)) {
-        properties[key] = this.zodToOpenAPI(value as ZodTypeAny)
-
-        // Check if field is required (not optional)
-        const fieldDef = (value as ZodTypeAny)._def
-        if (fieldDef.typeName !== 'ZodOptional') {
-          required.push(key)
-        }
-      }
-
+    if (schema instanceof z.ZodBoolean) return { type: 'boolean' }
+    if (schema instanceof z.ZodObject) {
+      const fields = Object.entries(schema.shape as z.ZodRawShape)
+      const required = fields
+        .filter(([, field]) => !(field instanceof z.ZodOptional || field instanceof z.ZodDefault))
+        .map(([key]) => key)
       return {
         type: 'object',
-        properties,
+        properties: Object.fromEntries(fields.map(([key, field]) => [key, child(field)])),
         ...(required.length > 0 && { required })
       }
     }
-
-    // Handle ZodArray
-    if (def.typeName === 'ZodArray') {
-      return {
-        type: 'array',
-        items: this.zodToOpenAPI(def.type)
-      }
+    if (schema instanceof z.ZodArray) return { type: 'array', items: child(schema.element) }
+    if (schema instanceof z.ZodOptional) return child(schema.unwrap())
+    if (schema instanceof z.ZodDefault) {
+      const result = child(schema.removeDefault())
+      // Runtime-only defaults may need request state that isn't available during documentation.
+      try { result.default = schema._def.defaultValue() } catch { /* omit unavailable defaults */ }
+      return result
     }
-
-    // Handle ZodOptional
-    if (def.typeName === 'ZodOptional') {
-      return this.zodToOpenAPI(def.innerType)
-    }
-
-    // Handle ZodDefault
-    if (def.typeName === 'ZodDefault') {
-      const schema = this.zodToOpenAPI(def.innerType)
-      schema.default = def.defaultValue()
-      return schema
-    }
-
-    // Handle ZodEnum
-    if (def.typeName === 'ZodEnum') {
-      return {
-        type: 'string',
-        enum: def.values
-      }
-    }
-
-    // Handle ZodLiteral
-    if (def.typeName === 'ZodLiteral') {
-      return {
-        type: typeof def.value as string,
-        enum: [def.value]
-      }
-    }
-
-    // Fallback
+    if (schema instanceof z.ZodEnum) return { type: 'string', enum: schema.options }
+    if (schema instanceof z.ZodLiteral) return { type: typeof schema.value, enum: [schema.value] }
     return { type: 'object' }
   }
 
@@ -370,7 +305,7 @@ export class OpenAPIGenerator {
    * ```
    */
   honoPathToOpenAPI(honoPath: string): string {
-    return honoPath.replace(/:([^/]+)/g, '{$1}')
+    return parseRoutePath(honoPath).path
   }
 
   /**
@@ -395,22 +330,7 @@ export class OpenAPIGenerator {
    * ```
    */
   extractPathParams(honoPath: string): ParameterObject[] {
-    const params: ParameterObject[] = []
-    const matches = honoPath.matchAll(/:([^/]+)/g)
-
-    for (const match of matches) {
-      const paramName = match[1]
-      if (paramName !== undefined) {
-        params.push({
-          name: paramName,
-          in: 'path',
-          required: true,
-          schema: { type: 'string' }
-        })
-      }
-    }
-
-    return params
+    return pathParameters(parseRoutePath(honoPath).names)
   }
 
   /**
@@ -436,6 +356,7 @@ export class OpenAPIGenerator {
    * ```
    */
   registerSchema(name: string, zodSchema: ZodTypeAny): void {
+    if (!/^[a-zA-Z0-9._-]+$/.test(name) || Object.hasOwn(this.schemas, name)) return
     this.schemas[name] = this.zodToOpenAPI(zodSchema)
   }
 
@@ -541,194 +462,62 @@ export function generateOpenAPI(options: GenerateOpenAPIOptions): OpenAPISpec {
     generator.registerSchema(resource.name, resource.schema)
   }
 
-  // Extract routes from Hono app
+  // A configured operation can also describe a route before it's registered in Hono.
   const paths: PathsObject = {}
-  const routes = (app as HonoAppWithRoutes).routes || []
+  const content = (schema: string) => ({
+    'application/json': { schema: { $ref: '#/components/schemas/' + schema } }
+  })
+  const routes = new Map<string, OperationConfig>()
+  for (const { method, path } of app.routes) routes.set(method + ' ' + path, {})
+  for (const [key, config] of Object.entries(operations)) routes.set(key, config)
 
-  // Process routes from Hono
-  for (const route of routes) {
-    const method = route.method?.toLowerCase()
-    const path = route.path
-
-    if (!method || !path) continue
-
-    const openAPIPath = generator.honoPathToOpenAPI(path)
-
-    if (!paths[openAPIPath]) {
-      paths[openAPIPath] = {}
+  for (const [key, config] of routes) {
+    const [verb, path] = key.split(' ')
+    const method = verb?.toLowerCase() as keyof PathItemObject
+    if (!path?.startsWith('/') || !['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace'].includes(method)) continue
+    const { parameters = [], requestBody, responses, ...operation } = config
+    const shared = {
+      ...operation,
+      ...(requestBody && { requestBody: { required: true, content: content(requestBody.schema) } }),
+      responses: responses
+        ? Object.fromEntries(Object.entries(responses).map(([status, response]) => [status, {
+            description: response.description ?? status + ' response',
+            ...(response.schema && { content: content(response.schema) })
+          }]))
+        : { '200': { description: 'Successful response' } }
     }
-
-    // Build operation object
-    const operationKey = `${route.method} ${path}`
-    const operationConfig = operations[operationKey] || {}
-
-    const operation: OperationObject = {
-      summary: operationConfig.summary,
-      description: operationConfig.description,
-      tags: operationConfig.tags,
-      parameters: [
-        ...generator.extractPathParams(path),
-        ...(operationConfig.parameters || [])
-      ],
-      responses: {}
-    }
-
-    // Add request body if specified
-    if (operationConfig.requestBody) {
-      operation.requestBody = {
-        required: true,
-        content: {
-          'application/json': {
-            schema: {
-              $ref: `#/components/schemas/${operationConfig.requestBody.schema}`
-            }
-          }
-        }
+    // OpenAPI path parameters are always required. Model optional Hono
+    // parameters with separate operations, keeping the ID on the full path.
+    const variants = checkOptionalParameter(path) ?? [path]
+    for (const variant of variants) {
+      const parsed = parseRoutePath(variant)
+      const item = paths[parsed.path] ??= {}
+      const full = variant === variants.at(-1)
+      const explicit = full ? parameters : parameters.filter(p => p.in !== 'path' || parsed.names.has(p.name))
+      for (const p of explicit) if (p.in === 'path') parsed.names.delete(p.name)
+      item[method] = {
+        ...shared,
+        ...(!full && { operationId: undefined }),
+        parameters: [...pathParameters(parsed.names), ...explicit],
       }
-    }
-
-    // Add responses
-    if (operationConfig.responses) {
-      for (const [status, response] of Object.entries(operationConfig.responses)) {
-        operation.responses[status] = {
-          description: response.description || `${status} response`,
-          ...(response.schema && {
-            content: {
-              'application/json': {
-                schema: {
-                  $ref: `#/components/schemas/${response.schema}`
-                }
-              }
-            }
-          })
-        }
-      }
-    } else {
-      // Default response
-      operation.responses['200'] = {
-        description: 'Successful response'
-      }
-    }
-
-    // Add security if specified
-    if (operationConfig.security) {
-      operation.security = operationConfig.security
-    }
-
-    paths[openAPIPath][method as keyof PathItemObject] = operation
-  }
-
-  // Also generate paths from operation configs that might not be in routes yet
-  for (const [operationKey, config] of Object.entries(operations)) {
-    const parts = operationKey.split(' ')
-    const method = parts[0]
-    const path = parts[1]
-    if (!method || !path) continue
-    const openAPIPath = generator.honoPathToOpenAPI(path)
-    const methodLower = method.toLowerCase() as keyof PathItemObject
-
-    if (!paths[openAPIPath]) {
-      paths[openAPIPath] = {}
-    }
-
-    if (!paths[openAPIPath][methodLower]) {
-      const operation: OperationObject = {
-        summary: config.summary,
-        description: config.description,
-        tags: config.tags,
-        parameters: [
-          ...generator.extractPathParams(path),
-          ...(config.parameters || [])
-        ],
-        responses: {}
-      }
-
-      if (config.requestBody) {
-        operation.requestBody = {
-          required: true,
-          content: {
-            'application/json': {
-              schema: {
-                $ref: `#/components/schemas/${config.requestBody.schema}`
-              }
-            }
-          }
-        }
-      }
-
-      if (config.responses) {
-        for (const [status, response] of Object.entries(config.responses)) {
-          operation.responses[status] = {
-            description: response.description || `${status} response`,
-            ...(response.schema && {
-              content: {
-                'application/json': {
-                  schema: {
-                    $ref: `#/components/schemas/${response.schema}`
-                  }
-                }
-              }
-            })
-          }
-        }
-      } else {
-        operation.responses['200'] = {
-          description: 'Successful response'
-        }
-      }
-
-      if (config.security) {
-        operation.security = config.security
-      }
-
-      paths[openAPIPath][methodLower] = operation
     }
   }
 
-  // Build security schemes
-  const securitySchemes: Record<string, SecuritySchemeObject> = {}
-  for (const [name, scheme] of Object.entries(security)) {
-    securitySchemes[name] = scheme as SecuritySchemeObject
-  }
-
-  // Build the complete spec
-  const spec: OpenAPISpec = {
+  return {
     openapi: '3.0.3',
-    info: {
-      title: info.title || 'API',
-      version: info.version || '1.0.0',
-      description: info.description,
-      termsOfService: info.termsOfService,
-      contact: info.contact,
-      license: info.license
-    },
+    info: { ...info, title: info.title || 'API', version: info.version || '1.0.0' },
     paths,
     components: {
       schemas: generator.getSchemas(),
-      ...(Object.keys(securitySchemes).length > 0 && { securitySchemes })
-    }
+      ...(Object.keys(security).length > 0 && { securitySchemes: { ...security } })
+    },
+    ...(servers && { servers }),
+    ...(tags && { tags })
   }
-
-  if (servers) {
-    spec.servers = servers
-  }
-
-  if (tags) {
-    spec.tags = tags
-  }
-
-  return spec
 }
 
 /**
  * Converts an OpenAPI specification object to YAML format.
- *
- * This function serializes the OpenAPI spec to YAML without external
- * dependencies. It handles:
- * - Nested objects and arrays
- * - Proper indentation
- * - String quoting for special characters (colons, hashes, newlines)
- * - Null and undefined values
  *
  * @param spec - The OpenAPI specification object to convert
  * @returns The YAML-formatted string representation
@@ -777,51 +566,7 @@ export function specToYAML(spec: OpenAPISpec): string {
     throw new Error('Missing required field: components')
   }
 
-  function indent(level: number): string {
-    return '  '.repeat(level)
-  }
-
-  function valueToYAML(value: unknown, level = 0): string {
-    if (value === null || value === undefined) {
-      return 'null'
-    }
-
-    if (typeof value === 'string') {
-      // Quote strings that contain special characters
-      if (value.includes('\n') || value.includes(':') || value.includes('#')) {
-        return `"${value.replace(/"/g, '\\"')}"`
-      }
-      return value
-    }
-
-    if (typeof value === 'number' || typeof value === 'boolean') {
-      return String(value)
-    }
-
-    if (Array.isArray(value)) {
-      if (value.length === 0) return '[]'
-      return '\n' + value.map(item =>
-        `${indent(level + 1)}- ${valueToYAML(item, level + 1).trim()}`
-      ).join('\n')
-    }
-
-    if (typeof value === 'object') {
-      const entries = Object.entries(value).filter(([_, v]) => v !== undefined)
-      if (entries.length === 0) return '{}'
-
-      return '\n' + entries.map(([key, val]) => {
-        const yamlValue = valueToYAML(val, level + 1)
-        if (yamlValue.startsWith('\n')) {
-          return `${indent(level + 1)}${key}:${yamlValue}`
-        }
-        return `${indent(level + 1)}${key}: ${yamlValue}`
-      }).join('\n')
-    }
-
-    return String(value)
-  }
-
-  return valueToYAML(spec).trim()
+  return dump(spec, { noRefs: true, lineWidth: -1 })
 }
 
 /**

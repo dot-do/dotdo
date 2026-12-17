@@ -6,7 +6,6 @@
     "baseUrl": ".",
     "paths": {},
     "types": ["node"],
-    "moduleResolution": "node",
     "composite": false,
     "declaration": true,
     "declarationMap": true,

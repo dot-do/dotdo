@@ -25,13 +25,12 @@
  * @module @dotdo/mcp/cli
  */
 
-import { createMCPServer } from './server'
-import { searchTool } from './search'
-import { fetchTool } from './fetch'
-import { doTool } from './do'
-import { createReadStream, createWriteStream } from 'fs'
-import { createInterface } from 'readline'
-import { createScopedLogger, LogLevel } from '@dotdo/utils'
+import { createMCPServer, type MCPServer } from './server.js'
+import { realpathSync } from 'node:fs'
+import { once } from 'node:events'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+import { createScopedLogger, LogLevel } from '@dotdo/utils/logger'
 
 const logger = createScopedLogger({ level: LogLevel.INFO, prefix: '[mcp]' })
 
@@ -103,8 +102,6 @@ OPTIONS:
   --verbose        Enable verbose logging
 
 TOOLS:
-  - search         Search Things in a DO
-  - fetch          Fetch web content
   - do             Execute code in DO sandbox
 
 MCP INTEGRATION:
@@ -129,159 +126,65 @@ function showVersion(): void {
   console.log('0.0.1')
 }
 
-/**
- * Handle a single JSON-RPC message
- */
-async function handleMessage(
-  server: ReturnType<typeof createMCPServer>,
-  message: Record<string, unknown>,
-  verbose: boolean
-): Promise<unknown> {
-  const { method, params, id } = message
-
-  if (verbose) {
-    logger.debug(`[mcp] <- ${method}`, params)
-  }
-
+// Route stdio JSON-RPC through the same in-process handlers as HTTP.
+async function handleLine(server: MCPServer, line: string, verbose: boolean) {
+  let message
   try {
-    let result: unknown
+    message = JSON.parse(line)
+  } catch {
+    return { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }
+  }
+  const { method, params, id } = message ?? {}
+  const reply = { jsonrpc: '2.0', id: id ?? null }
+  if (message?.jsonrpc !== '2.0' || typeof method !== 'string') {
+    return { ...reply, error: { code: -32600, message: 'Invalid request' } }
+  }
+  if (id === undefined) return // Notifications have no replies.
+  if (verbose) console.error('[mcp] Request', method)
 
-    switch (method) {
-      case 'initialize':
-        result = {
-          protocolVersion: '2024-11-05',
-          capabilities: { tools: {} },
-          serverInfo: { name: 'dotdo-mcp', version: '0.0.1' },
-        }
-        break
-
-      case 'tools/list':
-        result = {
-          tools: server.tools.map((t) => ({
-            name: t.name,
-            description: t.description,
-            inputSchema: t.inputSchema,
-          })),
-        }
-        break
-
-      case 'tools/call': {
-        const { name, arguments: args } = params as { name: string; arguments: unknown }
-        const tool = server.tools.find((t) => t.name === name)
-        if (!tool) {
-          return {
-            jsonrpc: '2.0',
-            id,
-            error: { code: -32601, message: `Tool not found: ${name}` },
-          }
-        }
-        const toolResult = await tool.execute(args)
-        // Preserve type information by using appropriate content type
-        if (typeof toolResult === 'string') {
-          // Strings: return directly without double-stringifying
-          result = {
-            content: [{ type: 'text', text: toolResult }],
-          }
-        } else {
-          // Objects, arrays, and primitives: return as structured JSON
-          result = {
-            content: [{ type: 'json', data: toolResult }],
-          }
-        }
-        break
-      }
-
-      case 'notifications/initialized':
-        // Client notification, no response needed
-        return null
-
-      default:
-        return {
-          jsonrpc: '2.0',
-          id,
-          error: { code: -32601, message: `Method not found: ${method}` },
-        }
+  if (method !== 'initialize' && method !== 'tools/list' && method !== 'tools/call') {
+    return { ...reply, error: { code: -32601, message: 'Method not found: ' + method } }
+  }
+  if (method === 'tools/call' && typeof params?.name !== 'string') {
+    return { ...reply, error: { code: -32602, message: 'Tool name is required' } }
+  }
+  const list = method === 'tools/list'
+  try {
+    const response = await server.fetch(new Request('http://local/mcp/' + (list ? 'tools' : method), {
+      method: list ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: list ? undefined : JSON.stringify(params ?? {}),
+    }))
+    if (response.status === 404) {
+      return { ...reply, error: { code: -32601, message: 'Tool not found: ' + params.name } }
     }
-
-    if (verbose) {
-      logger.debug(`[mcp] -> response`, result)
-    }
-
-    return { jsonrpc: '2.0', id, result }
+    return { ...reply, result: await response.json() }
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    return {
-      jsonrpc: '2.0',
-      id,
-      error: { code: -32603, message: errorMessage },
-    }
+    return { ...reply, error: { code: -32603, message: error instanceof Error ? error.message : String(error) } }
   }
 }
 
-/**
- * Run stdio transport server
- */
-async function runStdioServer(verbose: boolean): Promise<void> {
-  const server = createMCPServer({ name: 'dotdo-mcp', version: '0.0.1' })
-
-  // Register tools
-  server.addTool(searchTool)
-  server.addTool(fetchTool)
-  server.addTool(doTool)
-
-  if (verbose) {
-    logger.debug('[mcp] Starting stdio server with tools:', server.tools.map((t) => t.name))
+export async function runStdioServer(
+  server: MCPServer,
+  verbose: boolean,
+  input: NodeJS.ReadableStream = process.stdin,
+  output: NodeJS.WritableStream = process.stdout
+): Promise<void> {
+  const lines = createInterface({ input, terminal: false })
+  for await (const line of lines) {
+    if (!line.trim()) continue
+    const response = await handleLine(server, line, verbose)
+    if (response && !output.write(JSON.stringify(response) + '\n')) await once(output, 'drain')
   }
-
-  // Set up stdin/stdout for JSON-RPC
-  const rl = createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: false,
-  })
-
-  rl.on('line', async (line) => {
-    if (!line.trim()) return
-
-    try {
-      const message = JSON.parse(line)
-      const response = await handleMessage(server, message, verbose)
-
-      if (response) {
-        process.stdout.write(JSON.stringify(response) + '\n')
-      }
-    } catch (error) {
-      const errorResponse = {
-        jsonrpc: '2.0',
-        id: null,
-        error: { code: -32700, message: 'Parse error' },
-      }
-      process.stdout.write(JSON.stringify(errorResponse) + '\n')
-    }
-  })
-
-  rl.on('close', () => {
-    if (verbose) {
-      logger.debug('[mcp] stdin closed, shutting down')
-    }
-    process.exit(0)
-  })
 }
 
 /**
  * Run HTTP server
  */
-async function runHttpServer(port: number, verbose: boolean): Promise<void> {
-  const server = createMCPServer({ name: 'dotdo-mcp', version: '0.0.1' })
-
-  // Register tools
-  server.addTool(searchTool)
-  server.addTool(fetchTool)
-  server.addTool(doTool)
-
+async function runHttpServer(server: MCPServer, port: number, verbose: boolean): Promise<void> {
   if (verbose) {
-    logger.debug(`Starting HTTP server on port ${port}`)
-    logger.debug('Tools:', server.tools.map((t) => t.name))
+    logger.info(`Starting HTTP server on port ${port}`)
+    logger.info('Tools:', server.tools.map((t) => t.name))
   }
 
   // Use Node's built-in http server
@@ -315,7 +218,7 @@ async function runHttpServer(port: number, verbose: boolean): Promise<void> {
     res.end(await response.text())
   })
 
-  httpServer.listen(port, () => {
+  httpServer.listen(port, 'localhost', () => {
     logger.info(`dotdo-mcp HTTP server running on http://localhost:${port}`)
     logger.info('Endpoints:')
     logger.info(`  POST /mcp/initialize   - Initialize server`)
@@ -341,23 +244,19 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     return
   }
 
+  const { doTool } = await import('./do.js')
+  const server = createMCPServer()
+  // Standalone mode has no backing stores for the search and fetch factories.
+  server.addTool(doTool)
   if (options.http) {
-    await runHttpServer(options.port, options.verbose)
+    await runHttpServer(server, options.port, options.verbose)
   } else {
-    await runStdioServer(options.verbose)
+    await runStdioServer(server, options.verbose)
   }
 }
 
-// Run if this is the main module
-const isMain =
-  typeof process !== 'undefined' &&
-  process.argv[1] &&
-  (import.meta.url === `file://${process.argv[1]}` ||
-    import.meta.url === `file://${process.argv[1]}.ts` ||
-    process.argv[1].endsWith('/mcp/cli.ts') ||
-    process.argv[1].endsWith('/mcp/cli'))
-
-if (isMain) {
+// npm invokes the CLI through a bin symlink.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     logger.error('Error:', error)
     process.exit(1)

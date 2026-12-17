@@ -29,6 +29,7 @@
 
 import type { RPCMessage, RPCResponse, SerializedError } from '../types'
 import type { Transport, TransportOptions, TransportState } from './types'
+import { isSerializedError } from '../errors'
 
 /**
  * HTTP header name for correlation ID.
@@ -66,20 +67,6 @@ export function generateCorrelationId(): string {
   }
   // Fallback for environments without crypto.randomUUID
   return `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 11)}`
-}
-
-/**
- * Check if a value is a serialized error
- */
-function isSerializedError(value: unknown): value is SerializedError {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'code' in value &&
-    'message' in value &&
-    typeof (value as SerializedError).code === 'string' &&
-    typeof (value as SerializedError).message === 'string'
-  )
 }
 
 /**
