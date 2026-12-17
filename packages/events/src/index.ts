@@ -14,8 +14,9 @@ import type { Event, EventId, OrgId } from '@dotdo/types'
  * @see https://developers.cloudflare.com/pipelines/streams/
  */
 export interface PipelineStream {
-  send(message: unknown): Promise<void>
-  sendBatch(messages: unknown[]): Promise<void>
+  send(records: Record<string, unknown>[]): Promise<void>
+  /** Legacy batch adapter. Native Pipeline bindings use send(records). */
+  sendBatch?(messages: unknown[]): Promise<void>
 }
 
 // ============================================================================
@@ -24,7 +25,9 @@ export interface PipelineStream {
 
 export interface EventEmitterOptions {
   /** Pipeline stream binding */
-  pipeline: PipelineStream
+  pipeline?: PipelineStream
+  /** Persist the same event locally before queueing it for delivery. */
+  onEvent?: (event: Event) => void | Promise<void>
   /** Organization ID for all events */
   orgId?: OrgId
   /** DO ID for correlation */
@@ -38,45 +41,45 @@ export interface EventEmitterOptions {
 }
 
 export class EventEmitter {
-  private pipeline: PipelineStream
-  private orgId?: OrgId
-  private doId?: string
-  private doClass?: string
-  private batchSize: number
-  private flushIntervalMs: number
+  private readonly options: EventEmitterOptions
   private buffer: Event[] = []
   private flushTimer?: ReturnType<typeof setTimeout>
 
   constructor(options: EventEmitterOptions) {
-    this.pipeline = options.pipeline
-    this.orgId = options.orgId
-    this.doId = options.doId
-    this.doClass = options.doClass
-    this.batchSize = options.batchSize ?? 100
-    this.flushIntervalMs = options.flushIntervalMs ?? 1000
+    this.options = { ...options }
   }
 
   /**
    * Emit a single event
    */
   async emit<T>(event: Omit<Event<T>, 'id' | 'timestamp' | 'orgId'> & { orgId?: OrgId }): Promise<EventId> {
+    const { orgId, doId, doClass, onEvent, pipeline, batchSize = 100 } = this.options
+    if (orgId !== undefined && event.orgId !== undefined && orgId !== event.orgId) {
+      throw new Error('Conflicting event organization')
+    }
     const id = crypto.randomUUID() as EventId
     const fullEvent: Event<T> = {
       ...event,
       id,
       timestamp: new Date(),
-      orgId: event.orgId ?? this.orgId,
+      orgId: event.orgId ?? orgId,
       metadata: {
         ...event.metadata,
-        doId: this.doId,
-        doClass: this.doClass,
+        ...(doId !== undefined && { doId }),
+        ...(doClass !== undefined && { doClass }),
       },
-    } as Event<T>
+    }
 
-    this.buffer.push(fullEvent as Event)
+    // Snapshot before local persistence so a rejected clone cannot partially record usage.
+    const queued = pipeline && structuredClone(fullEvent)
+    const persisted = onEvent?.(fullEvent)
+    if (persisted) await persisted
+    if (!queued) return id
+    this.buffer.push(queued)
 
-    if (this.buffer.length >= this.batchSize) {
-      await this.flush()
+    if (this.buffer.length >= batchSize) {
+      // Delivery may be retried. The event is already accepted under this id.
+      await this.flush().catch(() => this.scheduleFlush())
     } else {
       this.scheduleFlush()
     }
@@ -102,13 +105,15 @@ export class EventEmitter {
    * Flush buffered events to Pipeline
    */
   async flush(): Promise<void> {
-    if (this.buffer.length === 0) return
+    const { pipeline } = this.options
+    if (!pipeline || this.buffer.length === 0) return
 
     const events = this.buffer.splice(0, this.buffer.length)
     this.clearFlushTimer()
 
     try {
-      await this.pipeline.sendBatch(events)
+      if (pipeline.sendBatch) await pipeline.sendBatch(events)
+      else await pipeline.send(events.map(event => ({ ...event, timestamp: event.timestamp.toISOString() })))
     } catch (error) {
       // On failure, put events back in buffer
       this.buffer.unshift(...events)
@@ -122,7 +127,7 @@ export class EventEmitter {
     this.flushTimer = setTimeout(() => {
       this.flushTimer = undefined
       this.flush().catch(console.error)
-    }, this.flushIntervalMs)
+    }, this.options.flushIntervalMs ?? 1000)
   }
 
   private clearFlushTimer(): void {

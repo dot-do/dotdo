@@ -226,4 +226,4 @@ export function analyticsQuery(): AnalyticsQueryBuilder {
 
 export type { AnalyticsQuery, AnalyticsResult, MaterializedView, Period } from '@dotdo/types'
 export { R2SqlEngine, type R2SqlOptions, type R2SqlResult } from './r2-sql.ts'
-export { SQLiteUsage, InvalidAnalyticsQuery, type UsageStorage } from './usage.ts'
+export { SQLiteUsage, InvalidAnalyticsQuery, type UsageInput, type UsageStorage } from './usage.ts'

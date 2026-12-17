@@ -1,6 +1,8 @@
 import type { AnalyticsQuery, AnalyticsResult, Event, OrgId, Period } from '@dotdo/types'
 import type { QueryEngine } from './index.js'
 
+export type UsageInput = Omit<Event, 'timestamp'> & { timestamp: Date | string }
+
 export interface UsageStorage {
   exec<Row extends Record<string, string | number | null>>(
     sql: string, ...bindings: (string | number)[]
@@ -47,17 +49,21 @@ export class SQLiteUsage implements QueryEngine {
     this.initialized = true
   }
 
-  record(event: Event): void {
+  record(event: UsageInput): void {
     if (event.type !== 'usage.recorded') return
     const { metric, value } = (event.data ?? {}) as Record<string, unknown>
     const doId = event.metadata?.doId ?? this.doId ?? ''
     if ((event.orgId !== undefined && event.orgId !== this.orgId) ||
         (this.doId !== undefined && this.doId !== doId)) throw new Error('Conflicting usage scope')
+    const time = event.timestamp
+    const timestamp = time instanceof Date ? time.getTime() : Date.parse(time)
+    if (!Number.isFinite(timestamp) || (typeof time === 'string' && new Date(timestamp).toISOString() !== time)) {
+      throw new Error('Invalid usage timestamp')
+    }
     if (typeof event.id !== 'string' || !event.id || typeof doId !== 'string' || typeof metric !== 'string' || !metric ||
-        typeof value !== 'number' || !Number.isFinite(value) || !Number.isFinite(event.timestamp.getTime())) throw new Error('Invalid usage event')
+        typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Invalid usage event')
 
     this.init()
-    const timestamp = event.timestamp.getTime()
     const rows = this.sql.exec(`INSERT INTO usage_events (org_id, event_id, do_id, metric, value, timestamp)
       VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(org_id, event_id) DO NOTHING RETURNING event_id`,

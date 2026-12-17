@@ -13,18 +13,16 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "test": "vitest"
+    "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
-    "@dotdo/types": "workspace:*",
-    "@dotdo/do": "workspace:*",
+    "@dotdo/analytics": "workspace:*",
     "@dotdo/models": "workspace:*",
-    "stripe": "^17.0.0"
+    "@dotdo/types": "workspace:*",
+    "hono": "^4.7.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250115.0",
-    "@cloudflare/vitest-pool-workers": "^0.8.0",
-    "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "typescript": "^5.7.3"
   }
 }

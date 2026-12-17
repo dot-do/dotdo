@@ -99,10 +99,13 @@ export interface DataTierConfig {
 // Model Builders
 // ============================================================================
 
-export function createSaaSModel(config: Omit<SaaSModel, 'type'>): SaaSModel {
+export function createSaaSModel(config: Omit<SaaSModel, 'type' | 'tiers'> & { tiers?: PlanTier[] }): SaaSModel {
+  const tiers = config.pricing.tiers ?? config.tiers ?? []
   return {
     ...config,
     type: 'saas',
+    tiers,
+    pricing: { ...config.pricing, tiers },
     billingRules: config.billingRules ?? { cycle: 'monthly', currency: 'USD' },
   }
 }
@@ -260,7 +263,6 @@ export const postgresDoModel: SaaSModel = createSaaSModel({
   },
   eventMappings: [commonEventMappings.queries, commonEventMappings.storage],
   billingRules: { cycle: 'monthly', currency: 'USD', invoiceDay: 1 },
-  tiers: [], // populated from pricing.tiers
 })
 
 /**

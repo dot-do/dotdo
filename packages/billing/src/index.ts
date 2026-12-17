@@ -13,8 +13,9 @@ import type {
   Period,
   Entitlement,
   EntitlementCheck,
-  Event,
+  EventId,
 } from '@dotdo/types'
+import { SQLiteUsage, type UsageInput, type UsageStorage } from '@dotdo/analytics'
 import type { BusinessModel, PlanTier } from '@dotdo/models'
 
 // ============================================================================
@@ -22,68 +23,99 @@ import type { BusinessModel, PlanTier } from '@dotdo/models'
 // ============================================================================
 
 export interface BillingServiceOptions {
-  /** Stripe API key */
+  /** Unsupported by the local service. */
   stripeApiKey?: string
-  /** Organization ID */
   orgId: OrgId
+  meterService?: InvoiceGeneratorOptions['meterService']
 }
 
+/** Keeps a single monthly subscription for the lifetime of this instance. Drafts only, no payments. */
 export class BillingService {
-  private orgId: OrgId
-  private stripeApiKey?: string
+  private readonly orgId: OrgId
+  private readonly invoices?: InvoiceGenerator
+  private subscription: Subscription | null = null
+  private billingDay = 1
 
-  constructor(options: BillingServiceOptions) {
-    this.orgId = options.orgId
-    this.stripeApiKey = options.stripeApiKey
+  constructor({ orgId, stripeApiKey, meterService }: BillingServiceOptions) {
+    if (stripeApiKey !== undefined) throw new Error('Local billing does not support Stripe')
+    this.orgId = orgId
+    if (meterService) this.invoices = new InvoiceGenerator({ orgId, meterService })
   }
 
-  /**
-   * Create a subscription
-   */
   async createSubscription(input: {
+    /** Must match the invoice model's ID. Defaults to 'default'. */
+    modelId?: string
     planId: string
     paymentMethodId?: string
     trialDays?: number
   }): Promise<Subscription> {
-    // Implementation would create Stripe subscription
-    const now = new Date()
-    const periodEnd = new Date(now)
-    periodEnd.setMonth(periodEnd.getMonth() + 1)
+    if (input.paymentMethodId !== undefined) throw new Error('Local billing does not support payment methods')
+    const existing = this.current
+    if (existing && existing.status !== 'canceled') throw new Error('Already has a subscription')
+    const trialDays = input.trialDays ?? 0
+    if (!Number.isInteger(trialDays) || trialDays < 0) throw new Error('Invalid trial length')
 
-    return {
+    const now = new Date()
+    this.billingDay = now.getUTCDate()
+    this.subscription = {
       id: crypto.randomUUID() as SubscriptionId,
       orgId: this.orgId,
-      modelId: 'default',
+      modelId: input.modelId ?? 'default',
       planId: input.planId,
-      status: input.trialDays ? 'trialing' : 'active',
+      status: trialDays ? 'trialing' : 'active',
       currentPeriodStart: now,
-      currentPeriodEnd: periodEnd,
-      trialEnd: input.trialDays ? new Date(now.getTime() + input.trialDays * 86400000) : undefined,
+      currentPeriodEnd: this.nextPeriodEnd(now),
+      trialEnd: trialDays ? new Date(now.getTime() + trialDays * 86400000) : undefined,
     }
+    return structuredClone(this.subscription)
   }
 
-  /**
-   * Get current subscription
-   */
+  private nextPeriodEnd(start: Date): Date {
+    // Clamp to the last available day without losing the original anniversary.
+    const end = new Date(start)
+    end.setUTCMonth(start.getUTCMonth() + 2, 0)
+    end.setUTCDate(Math.min(this.billingDay, end.getUTCDate()))
+    return end
+  }
+
+  private get current(): Subscription | null {
+    const sub = this.subscription
+    if (!sub) return null
+    const now = Date.now()
+    if (sub.canceledAt && sub.canceledAt.getTime() <= now) {
+      sub.status = 'canceled'
+      return sub
+    }
+    if (sub.trialEnd && sub.trialEnd.getTime() <= now) sub.status = 'active'
+    while (sub.currentPeriodEnd.getTime() <= now) {
+      sub.currentPeriodStart = sub.currentPeriodEnd
+      sub.currentPeriodEnd = this.nextPeriodEnd(sub.currentPeriodStart)
+    }
+    return sub
+  }
+
   async getSubscription(): Promise<Subscription | null> {
-    // Would query from storage
-    return null
+    return structuredClone(this.current)
   }
 
-  /**
-   * Cancel subscription
-   */
+  /** canceledAt is the effective time, including a scheduled end-of-period cancellation. */
   async cancelSubscription(subscriptionId: SubscriptionId, atPeriodEnd = true): Promise<Subscription> {
-    // Would update Stripe subscription
-    throw new Error('Not implemented')
+    const sub = this.current
+    if (!sub || sub.id !== subscriptionId) throw new Error('Unknown subscription')
+    if (sub.status !== 'canceled') sub.canceledAt = atPeriodEnd ? sub.currentPeriodEnd : new Date()
+    return structuredClone(this.current!)
   }
 
-  /**
-   * Generate invoice from usage
-   */
   async generateInvoice(period: Period, model: BusinessModel): Promise<Invoice> {
-    // Would aggregate usage events and apply pricing
-    throw new Error('Not implemented')
+    if (!this.invoices) throw new Error('A meter service is required to generate invoices')
+    const sub = this.current
+    if (!sub || sub.status !== 'active') throw new Error('No active subscription')
+    if (period.start.getTime() !== sub.currentPeriodStart.getTime() || period.end.getTime() !== sub.currentPeriodEnd.getTime()) {
+      throw new Error('Invoice must cover the current subscription period')
+    }
+    const tier = model.pricing.tiers?.find(tier => tier.id === sub.planId)
+    if (tier && tier.interval !== 'month') throw new Error('Local billing supports only monthly plans')
+    return this.invoices.generate(period, model, sub)
   }
 }
 
@@ -93,86 +125,34 @@ export class BillingService {
 
 export interface MeterServiceOptions {
   orgId: OrgId
-  sql: SqlStorage
+  sql: UsageStorage
 }
 
 export class MeterService {
-  private orgId: OrgId
-  private sql: SqlStorage
+  readonly orgId: OrgId
+  private readonly usage: SQLiteUsage
 
   constructor(options: MeterServiceOptions) {
+    if (!options.orgId) throw new Error('Organization required for billing')
     this.orgId = options.orgId
-    this.sql = options.sql
+    this.usage = new SQLiteUsage(options)
   }
 
-  /**
-   * Initialize schema
-   */
   async init(): Promise<void> {
-    this.sql.exec(`
-      CREATE TABLE IF NOT EXISTS usage_events (
-        id TEXT PRIMARY KEY,
-        metric TEXT NOT NULL,
-        value REAL NOT NULL,
-        timestamp TEXT NOT NULL,
-        event_id TEXT,
-        metadata TEXT
-      );
-      CREATE INDEX IF NOT EXISTS idx_usage_metric_ts ON usage_events(metric, timestamp);
-    `)
+    this.usage.init()
   }
 
-  /**
-   * Record usage from event
-   */
-  async record(event: Event): Promise<void> {
-    const usageData = event.data as { metric?: string; value?: number }
-    if (!usageData.metric || usageData.value === undefined) return
-
-    this.sql.exec(
-      `INSERT INTO usage_events (id, metric, value, timestamp, event_id, metadata)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      crypto.randomUUID(),
-      usageData.metric,
-      usageData.value,
-      event.timestamp.toISOString(),
-      event.id,
-      JSON.stringify(event.metadata ?? {})
-    )
+  async record(event: UsageInput): Promise<void> {
+    this.usage.record(event)
   }
 
-  /**
-   * Get aggregated usage for a metric
-   */
   async getUsage(metric: string, period: Period): Promise<number> {
-    const cursor = this.sql.exec(
-      `SELECT SUM(value) as total FROM usage_events
-       WHERE metric = ? AND timestamp >= ? AND timestamp < ?`,
-      metric,
-      period.start.toISOString(),
-      period.end.toISOString()
-    )
-    const row = [...cursor][0] as { total: number } | undefined
-    return row?.total ?? 0
+    const data = this.usage.getAllUsage(period, [metric])
+    return Object.hasOwn(data, metric) ? data[metric] : 0
   }
 
-  /**
-   * Get all usage for a period
-   */
   async getAllUsage(period: Period): Promise<Record<string, number>> {
-    const cursor = this.sql.exec(
-      `SELECT metric, SUM(value) as total FROM usage_events
-       WHERE timestamp >= ? AND timestamp < ?
-       GROUP BY metric`,
-      period.start.toISOString(),
-      period.end.toISOString()
-    )
-    const result: Record<string, number> = {}
-    for (const row of cursor) {
-      const r = row as { metric: string; total: number }
-      result[r.metric] = r.total
-    }
-    return result
+    return this.usage.getAllUsage(period)
   }
 }
 
@@ -182,19 +162,17 @@ export class MeterService {
 
 export interface EntitlementServiceOptions {
   orgId: OrgId
-  sql: SqlStorage
+  /** @deprecated The meter owns its database. */
+  sql?: UsageStorage
   meterService: MeterService
 }
 
 export class EntitlementService {
-  private orgId: OrgId
-  private sql: SqlStorage
-  private meterService: MeterService
+  readonly meterService: MeterService
   private plan?: PlanTier
 
   constructor(options: EntitlementServiceOptions) {
-    this.orgId = options.orgId
-    this.sql = options.sql
+    if (options.orgId !== options.meterService.orgId) throw new Error('Conflicting meter organization')
     this.meterService = options.meterService
   }
 
@@ -221,7 +199,7 @@ export class EntitlementService {
       return { allowed: false, reason: 'No plan configured' }
     }
 
-    const limit = this.plan.limits[metric]
+    const limit = Object.hasOwn(this.plan.limits, metric) ? this.plan.limits[metric] : undefined
     if (limit === undefined || limit === -1) {
       // No limit or unlimited
       return { allowed: true }
@@ -232,7 +210,8 @@ export class EntitlementService {
 
     if (usage >= limit) {
       // Check for overage pricing
-      if (this.plan.overageRates?.[metric]) {
+      const rates = this.plan.overageRates
+      if (rates && Object.hasOwn(rates, metric) && rates[metric]) {
         return {
           allowed: true,
           reason: 'Over limit, overage rates apply',
@@ -285,18 +264,18 @@ export class EntitlementService {
 
   private getCurrentBillingPeriod(): Period {
     const now = new Date()
-    const start = new Date(now.getFullYear(), now.getMonth(), 1)
-    const end = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+    const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
     return { start, end }
   }
 }
 
 export class EntitlementError extends Error {
-  constructor(
-    message: string,
-    public details: Record<string, unknown>
-  ) {
+  readonly details: Record<string, unknown>
+
+  constructor(message: string, details: Record<string, unknown>) {
     super(message)
+    this.details = details
     this.name = 'EntitlementError'
   }
 }
@@ -307,78 +286,63 @@ export class EntitlementError extends Error {
 
 export interface InvoiceGeneratorOptions {
   orgId: OrgId
-  meterService: MeterService
+  meterService: Pick<MeterService, 'orgId' | 'getAllUsage'>
 }
 
 export class InvoiceGenerator {
-  private orgId: OrgId
-  private meterService: MeterService
+  private readonly meterService: InvoiceGeneratorOptions['meterService']
 
-  constructor(options: InvoiceGeneratorOptions) {
-    this.orgId = options.orgId
-    this.meterService = options.meterService
+  constructor({ orgId, meterService }: InvoiceGeneratorOptions) {
+    if (meterService.orgId !== orgId) throw new Error('Meter belongs to another organization')
+    this.meterService = meterService
   }
 
   /**
    * Generate invoice for a period using a business model
    */
   async generate(period: Period, model: BusinessModel, subscription: Subscription): Promise<Invoice> {
-    const usage = await this.meterService.getAllUsage(period)
-    const lineItems = this.calculateLineItems(usage, model)
+    const { orgId, id: subscriptionId, modelId, planId } = subscription
+    if (orgId !== this.meterService.orgId) throw new Error('Subscription belongs to another organization')
+    if (modelId !== model.id) throw new Error('Subscription model mismatch')
+    const tier = structuredClone(model.pricing.tiers?.find(tier => tier.id === planId))
+    if (!tier) throw new Error(`Unknown plan ${planId} for model ${modelId}`)
 
-    const subtotal = lineItems.reduce((sum, item) => sum + item.amount, 0)
-    const tax = 0 // Would calculate based on region
-
-    return {
-      id: crypto.randomUUID() as InvoiceId,
-      orgId: this.orgId,
-      subscriptionId: subscription.id,
-      period,
-      lineItems,
-      subtotal,
-      tax,
-      total: subtotal + tax,
-      status: 'draft',
-    }
-  }
-
-  private calculateLineItems(usage: Record<string, number>, model: BusinessModel): LineItem[] {
-    const lineItems: LineItem[] = []
-    const pricing = model.pricing
-
-    // Find the plan tier if SaaS
-    const tier = pricing.tiers?.[0] // Simplified - would look up actual tier
-
-    // Base subscription
-    if (tier) {
+    period = structuredClone(period)
+    // Usage before the paid interval cannot accrue overage charges.
+    const start = subscription.trialEnd && subscription.trialEnd > period.start
+      ? new Date(subscription.trialEnd) : period.start
+    if (!(start < period.end)) throw new Error('No billable interval in invoice period')
+    const usage = await this.meterService.getAllUsage({ start, end: period.end })
+    const lineItems: LineItem[] = [
+      { description: `${tier.name} Plan`, quantity: 1, unitPrice: tier.price, amount: tier.price },
+    ]
+    for (const [metric, rate] of Object.entries(tier.overageRates ?? {})) {
+      if (!rate || !Object.hasOwn(usage, metric)) continue
+      const limit = Object.hasOwn(tier.limits, metric) ? tier.limits[metric] : 0
+      const quantity = usage[metric] - limit
+      if (limit === -1 || quantity <= 0) continue
+      const unitPrice = rate * 100 // Rates are dollars per unit, invoice amounts are cents.
       lineItems.push({
-        description: `${tier.name} Plan`,
-        quantity: 1,
-        unitPrice: tier.price,
-        amount: tier.price,
+        description: `${metric} overage (${quantity} units)`,
+        metric,
+        quantity,
+        unitPrice,
+        amount: Math.round(quantity * unitPrice),
       })
     }
 
-    // Usage-based items
-    for (const [metric, value] of Object.entries(usage)) {
-      const limit = tier?.limits[metric] ?? 0
-      const overage = Math.max(0, value - limit)
-
-      if (overage > 0 && tier?.overageRates?.[metric]) {
-        const rate = tier.overageRates[metric]
-        const amount = Math.round(overage * rate * 100) // cents
-
-        lineItems.push({
-          description: `${metric} overage (${overage} units)`,
-          metric,
-          quantity: overage,
-          unitPrice: rate * 100,
-          amount,
-        })
-      }
+    const subtotal = lineItems.reduce((sum, item) => sum + item.amount, 0)
+    return {
+      id: crypto.randomUUID() as InvoiceId,
+      orgId,
+      subscriptionId,
+      period,
+      lineItems,
+      subtotal,
+      tax: 0,
+      total: subtotal,
+      status: 'draft',
     }
-
-    return lineItems
   }
 }
 
@@ -386,14 +350,18 @@ export class InvoiceGenerator {
 // Billing Middleware (for .do services)
 // ============================================================================
 
-import { MiddlewareHandler } from 'hono'
+import type { MiddlewareHandler } from 'hono'
 
 export interface BillingMiddlewareOptions {
   entitlementService: EntitlementService
-  meterService: MeterService
+  /** @deprecated The entitlement service supplies the meter. */
+  meterService?: MeterService
 }
 
-export function createBillingMiddleware(options: BillingMiddlewareOptions) {
+export function createBillingMiddleware({ entitlementService, meterService }: BillingMiddlewareOptions) {
+  if (meterService && meterService !== entitlementService.meterService) {
+    throw new Error('Entitlements and billing must use the same meter')
+  }
   return {
     /**
      * Meter usage for a request
@@ -404,8 +372,8 @@ export function createBillingMiddleware(options: BillingMiddlewareOptions) {
 
         // Record usage after successful response
         if (c.res.status < 400) {
-          await options.meterService.record({
-            id: crypto.randomUUID() as any,
+          await entitlementService.meterService.record({
+            id: crypto.randomUUID() as EventId,
             type: 'usage.recorded',
             timestamp: new Date(),
             data: { metric, value: 1 },
@@ -419,7 +387,7 @@ export function createBillingMiddleware(options: BillingMiddlewareOptions) {
      */
     checkLimit(metric: string): MiddlewareHandler {
       return async (c, next) => {
-        const check = await options.entitlementService.checkLimit(metric)
+        const check = await entitlementService.checkLimit(metric)
 
         if (!check.allowed) {
           return c.json(
@@ -442,7 +410,7 @@ export function createBillingMiddleware(options: BillingMiddlewareOptions) {
      */
     checkFeature(feature: string): MiddlewareHandler {
       return async (c, next) => {
-        const allowed = options.entitlementService.checkFeature(feature)
+        const allowed = entitlementService.checkFeature(feature)
 
         if (!allowed) {
           return c.json(

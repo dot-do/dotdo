@@ -4,23 +4,33 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.4",
-  "description": "Business-as-Code: Events → Models → Billing",
+  "description": "Business-as-Code: Events \u2192 Models \u2192 Billing",
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
     "test": "vitest",
     "test:run": "vitest run",
-    "typecheck": "turbo typecheck",
+    "typecheck": "pnpm build && tsc -p packages/tsconfig.tests.json",
     "lint": "eslint packages/*/src",
-    "clean": "turbo clean && rm -rf node_modules"
+    "clean": "turbo clean && rm -rf node_modules",
+    "test:v4": "pnpm typecheck && node --experimental-strip-types --test packages/*/test/*.test.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.0",
     "@cloudflare/workers-types": "^4.20250115.0",
+    "@types/js-yaml": "4.0.9",
+    "@types/node": "25.0.9",
+    "@vitest/runner": "3.2.6",
+    "@vitest/snapshot": "3.2.6",
     "eslint": "^9.18.0",
+    "js-yaml": "4.1.1",
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.6.0",
     "turbo": "^2.4.0",
     "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "undici": "7.18.2",
+    "vitest": "^3.2.6",
+    "zod": "3.25.76"
   },
   "dependencies": {
     "hono": "^4.7.0",

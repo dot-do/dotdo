@@ -8,8 +8,8 @@
  */
 
 import { Hono } from 'hono'
-import { EventEmitter, PipelineStream } from '@dotdo/events'
-import { Analytics, QueryEngine } from '@dotdo/analytics'
+import { EventEmitter, createUsageEvent, type PipelineStream } from '@dotdo/events'
+import { Analytics, InvalidAnalyticsQuery, SQLiteUsage, type QueryEngine } from '@dotdo/analytics'
 import type { OrgId, Period, AnalyticsQuery, AnalyticsResult } from '@dotdo/types'
 
 // ============================================================================
@@ -66,26 +66,15 @@ export abstract class DO implements DurableObject {
     this.env = env
     this.app = new Hono()
 
-    // Set up event emitter
-    const pipeline = env.EVENTS_PIPELINE
-    if (pipeline && !options.disableEvents) {
-      this.events = new EventEmitter({
-        pipeline,
-        orgId: options.orgId ?? (env.ORG_ID as OrgId | undefined),
-        doId: ctx.id.toString(),
-        doClass: this.constructor.name,
-      })
-    } else {
-      // Null emitter if no pipeline
-      this.events = new NullEventEmitter() as unknown as EventEmitter
-    }
-
-    // Set up analytics
-    this.analytics = new Analytics({
-      orgId: options.orgId ?? (env.ORG_ID as OrgId | undefined),
-      doId: ctx.id.toString(),
-      realtimeEngine: options.queryEngine ?? this.createDefaultQueryEngine(),
+    const orgId = options.orgId ?? (env.ORG_ID as OrgId | undefined)
+    const doId = ctx.id.toString()
+    const local = options.queryEngine ? undefined : new SQLiteUsage({ sql: this.sql, orgId, doId })
+    this.events = new EventEmitter({
+      pipeline: options.disableEvents ? undefined : env.EVENTS_PIPELINE,
+      orgId, doId, doClass: this.constructor.name,
+      onEvent: local && (event => local.record(event)),
     })
+    this.analytics = new Analytics({ orgId, doId, realtimeEngine: options.queryEngine ?? local })
 
     // Lifecycle event
     this.events.emit({
@@ -110,9 +99,23 @@ export abstract class DO implements DurableObject {
 
     // Analytics endpoint
     this.app.post('/analytics', async (c) => {
-      const query = await c.req.json<AnalyticsQuery>()
-      const result = await this.analytics.query(query)
-      return c.json(result)
+      const input = await c.req.json().catch(() => null)
+      const { metrics, filters, groupBy, period } = input ?? {}
+      if (!Array.isArray(metrics) || !metrics.length || !metrics.every(m => typeof m === 'string' && m) ||
+          typeof period?.start !== 'string' || typeof period?.end !== 'string' ||
+          (groupBy !== undefined && !['minute', 'hour', 'day', 'week', 'month'].includes(groupBy)) ||
+          (filters !== undefined && (!filters || typeof filters !== 'object' || Array.isArray(filters)))) {
+        return c.json({ error: 'Invalid analytics query' }, 400)
+      }
+      const start = new Date(period.start)
+      const end = new Date(period.end)
+      if (!(start < end)) return c.json({ error: 'Invalid analytics period' }, 400)
+      try {
+        return c.json(await this.analytics.query({ metrics, filters, groupBy, period: { start, end } }))
+      } catch (error) {
+        if (error instanceof InvalidAnalyticsQuery) return c.json({ error: error.message }, 400)
+        throw error
+      }
     })
   }
 
@@ -126,6 +129,7 @@ export abstract class DO implements DurableObject {
 
     try {
       const response = await this.app.fetch(request)
+      success = response.ok
       return response
     } catch (e) {
       success = false
@@ -146,13 +150,6 @@ export abstract class DO implements DurableObject {
         },
       })
     }
-  }
-
-  /**
-   * Create default query engine using DO SQLite
-   */
-  private createDefaultQueryEngine(): QueryEngine {
-    return new SQLiteQueryEngine(this.ctx.storage.sql)
   }
 
   /**
@@ -188,10 +185,7 @@ export abstract class DO implements DurableObject {
    * Record a usage event
    */
   protected async recordUsage(metric: string, value: number, unit?: string): Promise<void> {
-    await this.events.emit({
-      type: 'usage.recorded',
-      data: { metric, value, unit },
-    })
+    await this.events.emit(createUsageEvent({ metric, value, unit }))
   }
 
   /**
@@ -199,104 +193,6 @@ export abstract class DO implements DurableObject {
    */
   protected async recordEvent<T>(type: string, data: T): Promise<void> {
     await this.events.emit({ type, data })
-  }
-}
-
-// ============================================================================
-// SQLite Query Engine
-// ============================================================================
-
-class SQLiteQueryEngine implements QueryEngine {
-  private storage: SqlStorage
-
-  constructor(storage: SqlStorage) {
-    this.storage = storage
-  }
-
-  async query(q: AnalyticsQuery): Promise<AnalyticsResult> {
-    // Build SQL from analytics query
-    const metricSelects = q.metrics.map((m) => `SUM(CASE WHEN metric = '${m}' THEN value ELSE 0 END) as "${m}"`)
-    const groupByClause = q.groupBy ? this.buildGroupBy(q.groupBy) : ''
-    const whereClause = this.buildWhere(q)
-
-    const sql = `
-      SELECT ${metricSelects.join(', ')}${groupByClause ? ', ' + groupByClause : ''}
-      FROM usage_events
-      ${whereClause}
-      ${groupByClause ? 'GROUP BY ' + groupByClause : ''}
-      ORDER BY timestamp DESC
-    `
-
-    const cursor = this.storage.exec(sql)
-    const data = [...cursor] as Record<string, unknown>[]
-
-    return {
-      data,
-      period: q.period,
-      computedAt: new Date(),
-    }
-  }
-
-  capabilities() {
-    return {
-      name: 'db4-sqlite' as const,
-      maxMemoryMB: 128, // DO memory limit
-      supportsWindowFunctions: true,
-      supportsCTE: true,
-      supportsJSON: true,
-      latencyProfile: 'hot' as const,
-    }
-  }
-
-  private buildGroupBy(interval: string): string {
-    switch (interval) {
-      case 'minute':
-        return "strftime('%Y-%m-%d %H:%M', timestamp)"
-      case 'hour':
-        return "strftime('%Y-%m-%d %H', timestamp)"
-      case 'day':
-        return "strftime('%Y-%m-%d', timestamp)"
-      case 'week':
-        return "strftime('%Y-%W', timestamp)"
-      case 'month':
-        return "strftime('%Y-%m', timestamp)"
-      default:
-        return ''
-    }
-  }
-
-  private buildWhere(q: AnalyticsQuery): string {
-    const conditions: string[] = []
-
-    conditions.push(`timestamp >= '${q.period.start.toISOString()}'`)
-    conditions.push(`timestamp < '${q.period.end.toISOString()}'`)
-
-    if (q.filters) {
-      for (const [key, value] of Object.entries(q.filters)) {
-        if (value !== undefined) {
-          conditions.push(`${key} = '${value}'`)
-        }
-      }
-    }
-
-    return conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : ''
-  }
-}
-
-// ============================================================================
-// Null Event Emitter (for when no pipeline is configured)
-// ============================================================================
-
-class NullEventEmitter {
-  async emit(): Promise<string> {
-    return 'null'
-  }
-  async emitBatch(): Promise<string[]> {
-    return []
-  }
-  async flush(): Promise<void> {}
-  get pendingCount(): number {
-    return 0
   }
 }
 

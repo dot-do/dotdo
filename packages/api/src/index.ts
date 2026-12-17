@@ -143,45 +143,82 @@ export interface RateLimitOptions {
   windowMs: number
   /** Key function (default: IP) */
   keyFn?: (c: { req: { header: (name: string) => string | undefined } }) => string
-  /** Storage for rate limit data */
+  /** Shared stores use clock-aligned windows. Local windows start on each key's first request. */
   store?: RateLimitStore
 }
 
 export interface RateLimitStore {
+  /** Return zero for a missing or expired key. */
   get(key: string): Promise<number>
   set(key: string, value: number, ttlMs: number): Promise<void>
 }
 
-export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
-  const keyFn = options.keyFn ?? ((c) => c.req.header('CF-Connecting-IP') ?? 'unknown')
+function localCounter(windowMs: number) {
+  const entries = new Map<string, { count: number; expires: number }>()
+  return (key: string, now: number) => {
+    // First-hit windows have a fixed duration, so insertion order is expiry order.
+    for (const [id, entry] of entries) {
+      if (entry.expires > now) break
+      entries.delete(id)
+    }
+    let entry = entries.get(key)
+    if (!entry) {
+      entry = { count: 0, expires: now + windowMs }
+      entries.set(key, entry)
+    }
+    return { count: ++entry.count, expires: entry.expires }
+  }
+}
 
-  // In-memory store (for single-worker, use KV for distributed)
-  const memoryStore = new Map<string, { count: number; expires: number }>()
+// Serialize read-modify-write for each store and key within this isolate.
+// A get/set store cannot guarantee atomic increments across isolates.
+const pendingWrites = new WeakMap<RateLimitStore, Map<string, Promise<number>>>()
+
+function sharedCounter(store: RateLimitStore, windowMs: number) {
+  let pending = pendingWrites.get(store)
+  if (!pending) {
+    pending = new Map()
+    pendingWrites.set(store, pending)
+  }
+  return async (id: string, now: number) => {
+    // The store returns only a count, so derive a common reset time from the clock.
+    const expires = now - now % windowMs + windowMs
+    const key = `ratelimit:${windowMs}:${expires}:${id}`
+    const increment = async () => {
+      const count = (await store.get(key)) + 1
+      await store.set(key, count, expires - now)
+      return count
+    }
+    const previous = pending.get(key)
+    const write = previous ? previous.then(increment, increment) : increment()
+    pending.set(key, write)
+    try {
+      return { count: await write, expires }
+    } finally {
+      if (pending.get(key) === write) pending.delete(key)
+    }
+  }
+}
+
+export function rateLimit({ max, windowMs, keyFn, store }: RateLimitOptions): MiddlewareHandler {
+  if (!Number.isSafeInteger(windowMs) || windowMs <= 0) throw new RangeError('windowMs must be a positive integer')
+  const increment = store ? sharedCounter(store, windowMs) : localCounter(windowMs)
 
   return async (c, next) => {
-    const key = `ratelimit:${keyFn(c)}`
+    const key = keyFn ? keyFn(c) : c.req.header('CF-Connecting-IP') ?? 'unknown'
     const now = Date.now()
+    const { count, expires } = await increment(key, now)
 
-    let entry = memoryStore.get(key)
+    c.header('X-RateLimit-Limit', String(max))
+    c.header('X-RateLimit-Remaining', String(Math.max(0, max - count)))
+    c.header('X-RateLimit-Reset', String(Math.ceil(expires / 1000)))
 
-    if (!entry || entry.expires < now) {
-      entry = { count: 0, expires: now + options.windowMs }
-    }
-
-    entry.count++
-    memoryStore.set(key, entry)
-
-    // Set rate limit headers
-    c.res.headers.set('X-RateLimit-Limit', String(options.max))
-    c.res.headers.set('X-RateLimit-Remaining', String(Math.max(0, options.max - entry.count)))
-    c.res.headers.set('X-RateLimit-Reset', String(Math.ceil(entry.expires / 1000)))
-
-    if (entry.count > options.max) {
+    if (count > max) {
       return c.json(
         {
           error: 'Too Many Requests',
           message: 'Rate limit exceeded',
-          retryAfter: Math.ceil((entry.expires - now) / 1000),
+          retryAfter: Math.ceil((expires - now) / 1000),
         },
         429
       )
