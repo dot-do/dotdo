@@ -12,14 +12,14 @@ const hooks = registerHooks({
     return next(specifier,context)
   }
 })
-const {withPreview,resumeCleanup} = await import('./cloud.ts')
+const {withPreview,resumeCleanup,cooldown} = await import('./cloud.ts')
 hooks.deregister()
 
 // Exercise the same controller against a strict in-process control plane. No
 // Wrangler invocation, credential access or external network request is allowed.
 function mock(t:TestContext,endurance=false) {
   const trace={
-    calls:0, created:'2026-12-17T15:00:00.000Z', bulk:[] as string[][], partial:false, malformed:false, wrongAck:false,
+    failures:[] as number[], calls:0, created:'2026-12-17T15:00:00.000Z', bulk:[] as string[][], partial:false, malformed:false, wrongAck:false,
     active:()=>!!(worker || jobs.size || queues.size || consumer || cron || notice),
     state:()=>({consumer,cron,notice,bucket,worker})
   }
@@ -35,6 +35,7 @@ function mock(t:TestContext,endurance=false) {
     if (url.startsWith('https://'+bucket+'.test.workers.dev')) return new Response('forbidden',{status:403})
     assert(url.startsWith('https://api.cloudflare.com/client/v4/accounts/offline/'))
     trace.calls++
+    if (trace.failures.length) return new Response(null,{status:trace.failures.shift(),headers:{'retry-after':'1'}})
     const {pathname,searchParams} = new URL(url)
     const path = pathname.replace('/client/v4/accounts/offline','')
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : undefined
@@ -163,6 +164,31 @@ function mock(t:TestContext,endurance=false) {
   t.mock.method(globalThis,'fetch',responder)
   return {objects,queues,trace,space}
 }
+
+test('control plane refreshes one read and waits on rate limits only for cleanup',async t=>{
+  const {trace,space}=mock(t)
+  let receipt=''
+  const plan:Definition={spaces:[{...space,order:'strict',owners:['a']}],expires:Date.now()+150000,
+    principals:[{actor:'x',session:'s',hash:'a'.repeat(64),write:true,operate:true,scopes:[space]}]}
+  assert.equal(cooldown(null),301000)
+  assert.equal(cooldown('3'),4000)
+  assert.equal(cooldown(new Date(9000).toUTCString(),1000),9000)
+  let rateAt=0
+  await assert.rejects(withPreview(plan,async ctx=>{
+    receipt=ctx.receipt
+    const calls=trace.calls
+    trace.failures.push(401)
+    assert.deepEqual(await ctx.list(),[])
+    assert.equal(trace.calls,calls+2)
+    rateAt=Date.now()
+    trace.failures.push(429)
+    await ctx.list()
+  }),/controller HTTP 429/)
+  assert(Date.now()-rateAt>=2000)
+  const report=JSON.parse(await readFile(receipt,'utf8'))
+  assert(report.verified && report.cleanup.bucket && report.requests===trace.calls)
+  await rm(receipt)
+})
 
 test('isolated preview handles pause, replay and callback failure with verified cleanup', async t => {
   const {objects,trace,space}=mock(t)

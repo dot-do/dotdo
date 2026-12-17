@@ -36,6 +36,7 @@ interface State {
   verified?:string
   expires:number
   requests:number
+  blockedUntil?:number
   bytesRead:number
   counts:Record<string,number>
   namespaces?:string[]
@@ -76,11 +77,17 @@ type Namespace = {script:string,use_sqlite:boolean,id:string}
 type Bucket = {name:string,creation_date?:string}
 type Reply<T> = {success:boolean,result:T,result_info?:{total_count?:number,cursor?:string,is_truncated?:boolean,delimited?:string[]},errors?:{code:number}[]}
 
+class AccountUnavailable extends Error {}
+export function cooldown(value:string|null,now=Date.now()) {
+  const ms=value && /^\d+$/.test(value) ? Number(value)*1000 : Date.parse(value??'')-now
+  return Number.isSafeInteger(ms) && ms>0 ? ms+1000 : 301_000
+}
+
 async function retry<T>(job:()=>Promise<T>, attempts=5) {
   for (let i=1;;i++) {
     try { return await job() }
     catch (error) {
-      if (i >= attempts) throw error
+      if (error instanceof AccountUnavailable || i >= attempts) throw error
       await delay(Math.min(5000,750*2**(i-1)))
     }
   }
@@ -99,6 +106,9 @@ class Trial {
   private get endurance() { return this.state.profile==='endurance' }
   private writes=Promise.resolve()
   private cleaning = false
+  private refreshed = false
+  private stopped = false
+  private waited = false
   private faults = new Map<string,string>()
   private quarantined = false
   private canceled = false
@@ -143,8 +153,15 @@ class Trial {
     guard(!this.canceled && Date.now()<this.state.expires,'preview expired or cancelled')
   }
   cancel() { this.canceled = true }
-  async request(path:string,method='GET',payload?:unknown) {
+  async request(path:string,method='GET',payload?:unknown):Promise<Response> {
     if (!this.cleaning) this.check()
+    if (this.stopped) throw new AccountUnavailable('controller suspended')
+    const wait=(this.state.blockedUntil??0)-Date.now()
+    if (wait>0) {
+      if (!this.cleaning || this.waited || wait>302000) throw new AccountUnavailable('controller cooling down')
+      this.waited=true
+      await delay(wait+1)
+    }
     if (this.endurance) {
       guard(this.state.requests<(this.cleaning?1400:720),'controller request limit')
       this.state.requests++
@@ -162,9 +179,33 @@ class Trial {
       headers['content-type']='application/json'
       body = JSON.stringify(payload)
     }
+    let reply:Response
     try {
-      return await fetch(this.account+path,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(20000)})
+      reply=await fetch(this.account+path,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(20000)})
     } catch { throw Error(method+' '+path.split('/')[1]+' request failed') }
+    if (reply.status===429) {
+      const until=Date.now()+cooldown(reply.headers.get('retry-after'))
+      this.state.blockedUntil=Math.max(this.state.blockedUntil??0,until)
+      await reply.body?.cancel()
+      await this.save('control plane HTTP 429')
+      if (this.cleaning && !this.waited && method==='GET') return this.request(path)
+      throw new AccountUnavailable('controller HTTP 429')
+    }
+    if (reply.status===401) {
+      await reply.body?.cancel()
+      this.stopped=true
+      if (this.refreshed) throw new AccountUnavailable('controller HTTP 401 after refresh')
+      this.refreshed=true
+      await this.save('control plane HTTP 401')
+      const fresh=await session()
+      guard(fresh.account===this.auth.account,'unexpected controller account')
+      this.auth.token=fresh.token
+      this.stopped=false
+      // Reconcile from inventory instead of reissuing a write with unclear outcome.
+      if (method==='GET') return this.request(path)
+      throw new AccountUnavailable('controller HTTP 401 during write')
+    }
+    return reply
   }
   async api<T>(path:string,method='GET',payload?:unknown,absent?:number):Promise<T> {
     const r = await this.request(path,method,payload)
@@ -597,6 +638,10 @@ class Trial {
     guard(!await this.bucketInfo(),'bucket remains')
   }
   async cleanup() {
+    if (this.endurance && this.state.counts.beforeCleanup===undefined) {
+      this.state.counts.beforeCleanup=this.state.requests
+      await this.save('endurance cleanup starting')
+    }
     this.cleaning = true
     const {created,cleanup} = this.state
     const failures:string[] = []
@@ -609,7 +654,7 @@ class Trial {
       } catch (e) {
         // Only log sanitized API statuses. Do not persist platform response bodies.
         const msg = e instanceof Error && /^(GET|PUT|POST|DELETE) [a-z_]+ HTTP \d+ code \d+$/.test(e.message) ? ' '+e.message : ''
-        failures.push(kind+msg)
+        failures.push(kind+msg+(e instanceof AccountUnavailable?' control plane unavailable':''))
       }
     }
     if (created.worker && (!cleanup.worker || (this.endurance && !cleanup.consumer))) {

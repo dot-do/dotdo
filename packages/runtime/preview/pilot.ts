@@ -296,7 +296,15 @@ async function run(ctx:Preview) {
 console.log('Evidence',output)
 await record('started',limits)
 try {
-  await withPreview(definition,run)
+  await withPreview(definition,async ctx=>{
+    try { await run(ctx) }
+    catch (e) {
+      const text=e instanceof Error?e.message:String(e)
+      const known=/^(pilot [a-z ]+|controller [a-z ]+|controller HTTP \d+|preview: [a-zA-Z0-9_ -]{1,80})$/.test(text)
+      await record('workload failure',{reason:known?text:'unclassified',digest:sha256(text),previous:events.at(-1)?.stage})
+      throw e
+    }
+  })
   const {cleanup,counts,requests,verified}=JSON.parse(await readFile(receipt,'utf8'))
   assert(verified && Object.values(cleanup).every(Boolean))
   await record('verified teardown',{cleanup,counts,requests,verified})
