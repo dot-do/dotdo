@@ -4,6 +4,7 @@ import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Miniflare} from 'miniflare'
+import {createDurableProvider} from 'ai-database/durable'
 import {verifyVersion, type Head} from 'digital-objects/durable-contract'
 import {connect, type Input} from '../src/client.ts'
 import {writer, type Space} from '../src/definition.ts'
@@ -99,12 +100,32 @@ test('restore after a lost fence reply, restart, staging and interrupted publica
   assert.equal(record.retired.length,1)
   assert.deepEqual(record.retired[0].audited,expected)
   assert.match(record.retired[0].archive,/^[a-f0-9]{64}$/)
-  const next = await current().mutate({...checkout,act:'new',key:'buyer-b',reserve:{order:'B'}},2)
+  const route=(type:string,id:string)=>writer(scope,type,id)
+  const purchase={act:'new',key:'buyer-b',step:0,order:'B'}
+  await assert.rejects(createDurableProvider({client:c,scope,route}).reserve(type,'first',purchase),/stale_generation/)
+  const generations=Object.fromEntries(restored.heads.map(h=>[h.owner,h.gen]))
+  let lose=true
+  const client=connect(dev.url,dev.token,async (...args)=>{
+    const res=await fetch(...args)
+    if (lose && res.ok) {
+      lose=false
+      await res.arrayBuffer()
+      throw Error('lost_response')
+    }
+    return res
+  })
+  const provider=createDurableProvider({client,scope,route,generations})
+  await assert.rejects(provider.reserve(type,'first',purchase),/lost_response/)
+  generations[owner]++
+  const next=await provider.reserve(type,'first',purchase)
+  assert.equal(next.gen,2)
+  assert.deepEqual(await current().mutate({...checkout,act:'new',key:'buyer-b',reserve:{order:'B'}},2),next)
   assert.deepEqual(next.result,{order:'B',print:42})
   await c.sync(scope)
   // The original post-cut deletion survives independently of the live writer.
   const third = await c.restore(scope,{owner,commit:before.commit,expected:next})
   assert.equal(byOwner(third.heads).gen,3)
+  await assert.rejects(provider.reserve(type,'first',purchase),/stale_generation/)
   assert.equal((await current().get(type,'first'))?.deleted,1)
   assert.deepEqual(await incoming(),[neighbour])
   await assert.rejects(c.restore(scope,request),/fenced/)
