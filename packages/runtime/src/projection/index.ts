@@ -3,13 +3,13 @@ import { audit, commit, covered, identity, latest, pinOf, writeProof } from './a
 import { Files, type Bucket } from './files.ts'
 import { check, compare, docKey, edgeKey, shard, type Answer, type Doc, type Edge, type Manifest,
   type Pin, type PublishOptions, type Query, type ReadOptions } from './model.ts'
-import type { ProjectionMeter, ProjectorPool } from './model.ts'
-import { distribute, fold, indexReverse, project, PublicationFiles, reverseTail } from './parts.ts'
+import type { ParallelReads, ProjectionMeter, ProjectorPool } from './model.ts'
+import { distribute, fold, indexReverse, project, prune, PublicationFiles, reverseTail, summarize } from './parts.ts'
 import { matchTarget } from './targets.ts'
 
 export type { Bucket } from './files.ts'
 export type { Answer, Doc, Edge, Pin, PublishOptions, Query, ReadOptions, Stats,
-  ProjectionMeter, ProjectorCount, ProjectorPool } from './model.ts'
+  ParallelReads, ProjectionMeter, ProjectorCount, ProjectorPool } from './model.ts'
 export { GapError, type Missing } from './audit.ts'
 
 function validate(query:Query) {
@@ -47,7 +47,8 @@ async function select(files:Files, pin:Manifest, query:Query):Promise<(Doc|Edge)
   const accept = (r:Doc|Edge) => (!query.type || query.type === r.type) && (query.includeDeleted || !r.deleted)
   if (query.kind === 'point' || query.kind === 'where') {
     const id = query.kind === 'point' ? query.id : undefined
-    const parts = id ? pin.docs.filter(p => p.shard === shard(id,pin.buckets)) : pin.docs
+    let parts = id ? pin.docs.filter(p => p.shard === shard(id,pin.buckets)) : pin.docs
+    if (files.parallelReads>1) parts = prune(parts,query)
     const docs = await fold<Doc>(files,scope,parts,id ? {id:{$eq:id}} : undefined)
     const predicates = query.kind === 'where' ? Object.entries(query.where) : []
     // A non-key predicate can change on update. Apply it only after selecting
@@ -70,6 +71,7 @@ async function select(files:Files, pin:Manifest, query:Query):Promise<(Doc|Edge)
   }
   const id = query.kind === 'outgoing' ? query.id : undefined
   if (id) parts = parts.filter(p => p.shard === shard(id,pin.buckets))
+  if (files.parallelReads>1) parts = prune(parts,query)
   const filter = { ...(id && {id:{$eq:id}}), ...(query.verb && {verb:{$eq:query.verb}}) }
   const edges = await fold<Edge>(files,scope,parts,filter)
   return [...edges.values()].filter(r => accept(r) && (!id || id === r.id) &&
@@ -81,15 +83,18 @@ export class Projection {
   readonly bucket:Bucket
   readonly buckets:number
   readonly reverseBuckets:number
+  readonly parallelReads:ParallelReads
   readonly projectors?:ProjectorPool
   readonly onProjection?:(meter:ProjectionMeter)=>void
-  constructor(bucket:Bucket, {projectors,buckets = projectors ? 16 : 1,reverseBuckets = 4,onProjection}:{
-    buckets?:number,reverseBuckets?:number,projectors?:ProjectorPool,onProjection?:(meter:ProjectionMeter)=>void
+  constructor(bucket:Bucket, {projectors,buckets = projectors ? 16 : 1,reverseBuckets = 4,onProjection,parallelReads=1}:{
+    buckets?:number,reverseBuckets?:number,parallelReads?:ParallelReads,projectors?:ProjectorPool,onProjection?:(meter:ProjectionMeter)=>void
   } = {}) {
     check([buckets,reverseBuckets].every(n => Number.isInteger(n) && n >= 1 && n <= 128), 'invalid partition count')
     this.bucket = bucket
     this.buckets = buckets
     this.reverseBuckets = reverseBuckets
+    check([1,4,8].includes(parallelReads),'invalid read concurrency')
+    this.parallelReads = parallelReads
     this.projectors = projectors
     this.onProjection = onProjection
   }
@@ -128,6 +133,7 @@ export class Projection {
         const {docs,rels} = this.projectors
           ? await distribute(files,scope,buckets,old,accepted,heads,reset,!!options.compact,this.projectors,meter)
           : await project(files,scope,buckets,old,accepted,reset,!!options.compact)
+        if (this.parallelReads>1) summarize({docs,rels},old,buckets,accepted)
         finishPhase()
         phase = 'commitMs'
         const proof = await writeProof(files,accepted,old)
@@ -174,7 +180,7 @@ export class Projection {
     const scopes = new Set(allowed.map(scopeKey))
     check(atLeast === undefined || (Array.isArray(atLeast) && atLeast.length &&
       atLeast.every(h => scopes.has(scopeKey(h)))), 'wrong receipt scope')
-    const files = new Files(this.bucket,options.maxBytes)
+    const files = new Files(this.bucket,options.maxBytes,this.parallelReads)
     const pins:Manifest[] = []
     for (const [i,scope] of allowed.entries()) {
       const pin = await latest(files,scope,asOf?.[i])

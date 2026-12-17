@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { parquetMetadataAsync, parquetReadObjects, type ParquetQueryFilter } from 'hyparquet'
+import { coalesceByteRanges, parquetPlan } from 'hyparquet/src/plan.js'
 import { parquetWriteBuffer } from 'hyparquet-writer'
 import { sha256 } from 'digital-objects/durable-contract'
-import { check, counters, type Doc, type Edge, type Part } from './model.ts'
+import { check, counters, type Doc, type Edge, type ParallelReads, type Part } from './model.ts'
 
 // Common subset of the managed binding and Miniflare's Node-facing bucket.
 type Meta = {etag:string,size:number}
@@ -21,10 +22,12 @@ export class Files {
   readonly bucket: Bucket
   readonly stats = counters()
   readonly maxBytes: number
-  constructor(bucket: Bucket, maxBytes = 32 << 20) {
+  readonly parallelReads: ParallelReads
+  constructor(bucket: Bucket, maxBytes = 32 << 20, parallelReads:ParallelReads = 1) {
     check(Number.isSafeInteger(maxBytes) && maxBytes > 0, 'invalid read budget')
     this.bucket = bucket
     this.maxBytes = maxBytes
+    this.parallelReads = parallelReads
   }
 
   charge(bytes:number) {
@@ -94,13 +97,36 @@ export class Files {
       return bytes
     }
     stats.files++
-    // Coalesce small reads. Large fragments use verified ranges with footer
-    // length pinned by the manifest and primary-key row-group pruning.
-    const file = size <= 65536 ? await slice(0) : {byteLength:size,slice}
+    // Our writer lays out contiguous column chunks between the four-byte
+    // header and the footer. Unfiltered reads need all those bytes. Combine
+    // them with the footer in one request at the same byte cost.
+    const large = size>65536
+    const full = large && this.parallelReads>1 && (!filter || !Object.keys(filter).length)
+    const body = full ? await slice(4) : undefined
+    const file = !large ? await slice(0) : body ? {byteLength:size,slice(start:number,end=size) {
+      check(start>=4 && end<=size,'unavailable: unexpected Parquet range')
+      return body.slice(start-4,end-4)
+    }} : {byteLength:size,slice}
     const metadata = await parquetMetadataAsync(file,{initialFetchSize:footer})
     stats.footerBytes += footer
     stats.groups += metadata.row_groups.length
     check(metadata.num_rows === BigInt(part.rows), 'unavailable: unexpected row count')
+    if (this.parallelReads>1 && large && !full) {
+      // Hyparquet normally issues all row-group GETs concurrently. Merge
+      // touching ranges only, retaining point pruning and exact byte budgets.
+      // Issue disjoint ranges serially per file. fold bounds concurrent files.
+      const {fetches} = parquetPlan({file,metadata,filter,rowFormat:'object'})
+      const buffers:{startByte:number,endByte:number,bytes:ArrayBuffer}[] = []
+      for (const {startByte,endByte} of coalesceByteRanges(fetches)) {
+        buffers.push({startByte,endByte,bytes:await slice(startByte,endByte)})
+      }
+      const cached = {byteLength:size,slice(start:number,end=size):ArrayBuffer {
+        const range = buffers.find(b=>b.startByte<=start && end<=b.endByte)
+        check(range,'unavailable: unexpected Parquet range')
+        return range.bytes.slice(start-range.startByte,end-range.startByte)
+      }}
+      return await parquetReadObjects({file:cached,metadata,filter}) as T[]
+    }
     return await parquetReadObjects({file,metadata,filter}) as T[]
   }
 }

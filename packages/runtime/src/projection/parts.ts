@@ -2,7 +2,7 @@ import { canonical, scopeKey, sha256, validateHead, verifyVersion, type Head, ty
 import type { ParquetQueryFilter } from 'hyparquet'
 import { head, identity, root } from './audit.ts'
 import { Files, type Bucket } from './files.ts'
-import type { PartitionJob, PartitionProduct, ProjectorPool, ProjectionMeter } from './model.ts'
+import type { PartitionJob, PartitionProduct, ProjectorPool, ProjectionMeter, Query } from './model.ts'
 import { check, compare, docKey, edgeKey, shard, type Doc, type Edge, type Manifest, type Part, type Reverse } from './model.ts'
 import { urlTarget } from './targets.ts'
 
@@ -10,13 +10,102 @@ const keyOf = (row:Doc|Edge) => 'verb' in row ? edgeKey(row) : docKey(row)
 const host = (ref:string) => urlTarget(ref)?.host ?? ref
 export const maxDeltas = 4
 
+// Compact, versioned Bloom filters live inside the authenticated manifests.
+// Hash collisions only add work. Predicates still run on actual winning rows.
+function mask(...value:unknown[]) {
+  const n = shard(JSON.stringify(value),2**32)
+  return (1n<<BigInt(n&127)) | (1n<<BigInt((n>>>8)&127)) | (1n<<BigInt((n>>>16)&127))
+}
+
+function reference(ref:string, exact:boolean) {
+  const url = urlTarget(ref)
+  return mask(exact?'ref':'host',(exact ? url?.href : url?.host) ?? ref)
+}
+
+function hint(p:Part) {
+  return p.bloom1 && /^[a-f0-9]{1,32}$/.test(p.bloom1) ? BigInt('0x'+p.bloom1) : undefined
+}
+
+// Derive summaries at the coordinator from authenticated owner rows.
+// A compaction ORs the previous summaries.
+// Extra bits from overwritten values and removed generations are harmless.
+export function summarize(parts:Pick<Manifest,'docs'|'rels'>, old:Manifest|undefined, buckets:number, rows:Version[]) {
+  const byShard = groups(rows,r=>shard(r.id,buckets))
+  for (const kind of ['docs','rels'] as const) {
+    const prior = groups(old?.[kind]??[],p=>p.shard)
+    for (const [stripe,run] of groups(parts[kind],p=>p.shard)) {
+      const last = run.at(-1)!
+      const before = prior.get(stripe)??[]
+      if (before.some(p=>p.name===last.name)) continue
+      const changes = byShard.get(stripe)??[]
+      const prefix = run.length===1 ? before.map(hint) : []
+      if (changes.length>32 || prefix.includes(undefined)) continue
+      let bits = prefix.reduce<bigint>((a,b)=>a|b!,0n)
+      for (const row of changes) {
+        bits |= mask('type',row.type) | mask('id',row.id)
+        if (kind==='docs') {
+          const data = row.data ? JSON.parse(row.data) : {}
+          for (const [key,value] of Object.entries(data)) {
+            if (value===null || typeof value!=='object') bits |= mask('field',key,value)
+          }
+        } else {
+          for (const {ref,verb} of row.rels) bits |= mask('verb',verb) | reference(ref,true) | reference(ref,false)
+        }
+      }
+      last.bloom1 = bits.toString(16)
+    }
+  }
+}
+
+export function prune(parts:Part[], query:Query) {
+  let keys = query.type ? mask('type',query.type) : 0n
+  if ('id' in query && query.id) keys |= mask('id',query.id)
+  if ('verb' in query && query.verb) keys |= mask('verb',query.verb)
+  if (query.kind==='incoming' && query.target) keys |= reference(query.target,!query.match || query.match==='exact')
+  let fields = 0n
+  if (query.kind==='where') {
+    for (const [key,value] of Object.entries(query.where)) fields |= mask('field',key,value)
+  }
+  if (!keys && !fields) return parts
+  const scan = new Set<number>()
+  return parts.filter(p=>{
+    const bits = hint(p)
+    if (bits!==undefined && (bits&keys)!==keys) return false
+    // An update can stop matching a mutable field. Once a match is
+    // possible, retain every later delta in this shard, even tombstones.
+    if (!fields || scan.has(p.shard)) return true
+    if (bits!==undefined && (bits&fields)!==fields) return false
+    scan.add(p.shard)
+    return true
+  })
+}
+
 export async function fold<T extends Doc|Edge>(files:Files, scope:Scope, parts:Part[], filter?:ParquetQueryFilter) {
   const winners = new Map<string,T>()
-  for (const part of parts) {
-    for (const row of await files.read<T>(part,filter)) {
+  const accept = (rows:T[]) => {
+    for (const row of rows) {
       check(scopeKey(row) === scopeKey(scope), 'unavailable: wrong fragment scope')
       winners.set(keyOf(row),row)
       check(winners.size <= 32768,'unavailable: row budget exceeded')
+    }
+  }
+  for (let i=0;i<parts.length;) {
+    const start=i
+    let rows=0, bytes=0
+    do {
+      rows+=parts[i].rows
+      bytes+=parts[i++].size
+    } while (i<parts.length && i-start<files.parallelReads &&
+      rows+parts[i].rows<=32768 && bytes+parts[i].size<=(4<<20))
+    if (i===start+1) accept(await files.read<T>(parts[start],filter))
+    else {
+      // Do not let a slow stale base overwrite a newer tombstone. Drain
+      // outstanding requests on error, then fold strictly in manifest order.
+      const wave = await Promise.allSettled(parts.slice(start,i).map(p=>files.read<T>(p,filter)))
+      for (const result of wave) {
+        if (result.status==='rejected') throw result.reason
+        accept(result.value)
+      }
     }
   }
   return winners
@@ -279,6 +368,7 @@ function inspectProduct(job:PartitionJob, product:PartitionProduct) {
         if (!parts.length) continue
       }
       uploads.push(parts.at(-1)!)
+      check(parts.at(-1)!.bloom1===undefined,'untrusted projection summary')
     }
   }
   return uploads

@@ -50,7 +50,11 @@ export interface Part {
   size: number
   footer: number
   rows: number
+  /** Optional versioned membership summary. Absence requires a scan. */
+  bloom1?: string
 }
+
+export type ParallelReads = 1 | 4 | 8
 
 // Only a successfully committed manifest may enter the time-travel archive.
 export interface Manifest extends Pin {
