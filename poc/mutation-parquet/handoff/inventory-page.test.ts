@@ -11,7 +11,12 @@ test('inventory retains only resource counts, status and cursors',()=>{
   assert.deepEqual(inventoryPage('workers/subdomain',true,{success:true,result:{subdomain:'private'}}),
     {kind:'subdomain',enabled:true})
   assert.deepEqual(inventoryPage('queues',false,{errors:[{code:123,message:'private'}]}),{kind:'error',code:123})
-  assert.throws(()=>inventoryPage('queues',true,{success:true,result:[],result_info:{cursor:42}}),/cursor/)
+  for (const value of [42,0,false]) {
+    for (const result_info of [{cursor:value},{cursors:{after:value}}]) {
+      assert.throws(()=>inventoryPage('queues',true,{success:true,result:[],result_info}),/cursor/)
+    }
+  }
+  assert.equal(inventoryPage('queues',true,{success:true,result:[],result_info:{cursor:'',cursors:{after:'next'}}}).cursor,'next')
   assert.throws(()=>inventoryPage('queues',true,{success:true,result:[],result_info:{total_count:-1}}),/count/)
   assert.throws(()=>inventoryPage('queues',true,{success:true,result:null}),/inventory response/)
 })

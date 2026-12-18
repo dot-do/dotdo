@@ -25,7 +25,9 @@ export function inventoryPage(path:string,ok:boolean,reply:unknown) {
   assert(Array.isArray(list),'unexpected inventory response')
   const info=reply.result_info ?? {}
   assert(record(info) && (info.cursors==null || record(info.cursors)),'invalid pagination')
-  const cursor=info.cursor || info.cursors?.after || ''
-  assert(typeof cursor==='string','invalid inventory cursor')
+  const direct=info.cursor ?? ''
+  const after=info.cursors?.after ?? ''
+  assert(typeof direct==='string' && typeof after==='string','invalid inventory cursor')
+  const cursor=direct || after
   return {kind:'list',size:list.length,cursor,pages:total(info.total_pages),count:total(info.total_count)} as const
 }
