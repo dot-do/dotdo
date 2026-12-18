@@ -1,0 +1,149 @@
+{
+  "started": "2026-12-18T11:15:16.080Z",
+  "verified": true,
+  "revisions": {
+    "dotdo": "323f4ea7692130e02331f25d7e6083b3001d3201",
+    "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d"
+  },
+  "node": "v22.23.3",
+  "evidence": [
+    {
+      "command": "git archive dotdo 323f4ea7692130e02331f25d7e6083b3001d3201",
+      "status": 0,
+      "elapsed": 39,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "extract dotdo",
+      "status": 0,
+      "elapsed": 43,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "git archive primitives.org.ai 809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "status": 0,
+      "elapsed": 86,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "extract primitives.org.ai",
+      "status": 0,
+      "elapsed": 219,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "node --test score.test.ts release-audit.test.ts",
+      "status": 0,
+      "elapsed": 4300,
+      "hash": "f79c77c3fce4c881e20d4306b9d33084eba0d8bafb5c3f8ffedbf8c7abedf38c",
+      "summary": [
+        "# tests 4",
+        "# pass 4",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# duration_ms 4236.877125"
+      ]
+    },
+    {
+      "command": "pnpm --filter primitives --filter digital-objects --filter ai-database... install --frozen-lockfile --offline --ignore-scripts",
+      "status": 0,
+      "elapsed": 14478,
+      "hash": "b160eef7ddde1b8283b9f10a8e6ba29f2bd6270de835f6c48f31cdd397571c96",
+      "summary": []
+    },
+    {
+      "command": "pnpm -r --filter ai-database... exec tsc -p tsconfig.json",
+      "status": 0,
+      "elapsed": 7150,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "pnpm run test:owner",
+      "status": 0,
+      "elapsed": 3926,
+      "hash": "094ecae182234b1ccaa47d78e5f9cfb07358d4341497162d4a341bb5fcda729e",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  29 passed (29)"
+      ]
+    },
+    {
+      "command": "pnpm run test",
+      "status": 0,
+      "elapsed": 6953,
+      "hash": "0ac0fd1fef632441046b9090f5ac8a353ddda6a4f402df6d3bd9113319e1480c",
+      "summary": [
+        " Test Files  27 passed | 1 skipped (28)",
+        "      Tests  888 passed | 18 skipped (906)"
+      ]
+    },
+    {
+      "command": "pnpm exec vitest run test/durable-provider.test.ts test/digital-objects-integration.test.ts test/dataloader.test.ts test/edge-direction.test.ts test/provider-capabilities.test.ts test/memory-provider.test.ts test/db-provider-port.test.ts test/docs-rels-schema.test.ts test/forward-exact.test.ts test/backward-exact.test.ts test/context.test.ts test/events.test.ts test/schema.test.ts test/batch-loading.test.ts",
+      "status": 0,
+      "elapsed": 3606,
+      "hash": "ccf4d53fa6883ff19cbef83b4f16ea43bfc7a5b1829e1eb720ac06b94b7f0e33",
+      "summary": [
+        " Test Files  14 passed (14)",
+        "      Tests  394 passed (394)"
+      ]
+    },
+    {
+      "command": "AI_DATABASE_WORKER_SUITE=core pnpm exec vitest run --config vitest.offline-workers.config.ts",
+      "status": 0,
+      "elapsed": 1781,
+      "hash": "18d9eb81f5fc0c048a86bcd33c98d3000ca5086b7074214e0e11241d40599535",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  62 passed (62)"
+      ]
+    },
+    {
+      "command": "npm ci --offline --no-audit --no-fund",
+      "status": 0,
+      "elapsed": 2489,
+      "hash": "db5d30a8f769bf65e16136e302f924e0dd0c657dfb4d5fa4188f2f40b6bb4bf8",
+      "summary": []
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --target ES2023 --module ESNext --moduleResolution Bundler --types node --skipLibCheck --allowImportingTsExtensions --noEmit --strict ../../poc/mutation-parquet/handoff/accept.ts ../../poc/mutation-parquet/handoff/latency.ts ../../poc/mutation-parquet/handoff/overlap.ts ../../poc/mutation-parquet/handoff/release-audit.ts ../../poc/mutation-parquet/handoff/release-audit.test.ts ../../poc/mutation-parquet/handoff/score.ts ../../poc/mutation-parquet/handoff/score.test.ts ../../poc/mutation-parquet/handoff/series.ts",
+      "status": 0,
+      "elapsed": 619,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "npm run typecheck",
+      "status": 0,
+      "elapsed": 2476,
+      "hash": "1f576f189118b2730b462fb78bfba5a6711003cceb7a20eea88dc2c718e304ea",
+      "summary": []
+    },
+    {
+      "command": "npm run build",
+      "status": 0,
+      "elapsed": 1380,
+      "hash": "9ebc54ac27e1186fd70f27eae693e8ca1b0593290ce26c64b9faf4e4346eb9b2",
+      "summary": []
+    },
+    {
+      "command": "npm run test",
+      "status": 0,
+      "elapsed": 170607,
+      "hash": "0180d07ddc6810266bcb14e25d91146bf6f1f209c4e7e2c26b63482acf23b76e",
+      "summary": [
+        "# tests 249",
+        "# pass 248",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 1",
+        "# duration_ms 170420.170041"
+      ]
+    }
+  ]
+}
