@@ -7,6 +7,7 @@ import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {pathToFileURL} from 'node:url'
 import {tmpdir} from 'node:os'
+import {provenance} from './overlap.ts'
 
 const [campaign,source]=process.argv.slice(2)
 assert(process.argv.length<=4 && /^receipt-\d{13}$/.test(campaign))
@@ -18,6 +19,7 @@ const {plan,runs}=JSON.parse(bytes.toString())
 assert(plan.campaign===campaign && plan.scored===false && runs.length===2*plan.pairs && [1,3].includes(plan.pairs))
 const names=readdirSync(root,{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>x.name)
 const seen=new Set<string>()
+const auditedBuilds=new Set<string>()
 type Sample={id:string,pair:number,candidate:boolean,pass:boolean,clock:number,verified:number,
   dbSha256:string,resultSha256:string,p50:number,p95:number,p99:number,max:number,upperMiddle:number}
 const measured:Sample[]=[]
@@ -42,6 +44,19 @@ for(const [i,run] of runs.entries()) {
     r.id.startsWith(r.variant+'-') && r.revision.driver===plan.frozen.driver &&
     r.workloadHash===hash(Buffer.from(JSON.stringify(r.fixed))) &&
     (plan.diagnostics?r.revision.stallWitness===plan.frozen.witness && !!r.stalls:!r.stalls))
+  if(plan.archiveMode) {
+    const lanes=candidate?2:1
+    const version=JSON.stringify(r.revision)
+    assert(r.variant===run.variant && r.revision.archiveBinding===run.archiveInventory.bindingSha256 &&
+      r.revision.archiveMode===plan.archiveMode && r.revision.archiveLanes===String(lanes) &&
+      run.childSignal===null && run.childStatus===(pass?0:1) &&
+      !existsSync(join(dir,'result.pending')) && !existsSync(join(dir,'state')))
+    if(!auditedBuilds.has(version)) {
+      const sources=provenance(r.revision,plan.frozen)
+      assert(sources.frozen && sources.changes.length===0 && sources.planHashMismatchesAtChildRefs.length===0)
+      auditedBuilds.add(version)
+    }
+  }
   function sealed() {
     assert(!['-wal','-shm','-journal'].some(s=>existsSync(path+s)))
     const m=lstatSync(path)

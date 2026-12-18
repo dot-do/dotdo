@@ -84,7 +84,7 @@ function manifest(revision:Refs,paired:boolean) {
   return {files,sha256:digest(entries),count:entries.length}
 }
 
-function provenance(revision:Frozen,frozen?:Frozen) {
+export function provenance(revision:Frozen,frozen?:Frozen) {
   const child=manifest(revision,!!frozen)
   const mismatches=(m:ReturnType<typeof manifest>,expected:Frozen,keys:string[]) =>
     keys.filter(k=>m.files[pinned[k]]!==expected[k])
