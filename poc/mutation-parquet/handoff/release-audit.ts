@@ -22,7 +22,7 @@ const totals={clientRequests:0,mutationAttempts:0,controllerRequests:0,objectDel
   graphQLRequests:0,independentBucketChecks:0,independentS3Requests:0}
 const counts:Record<string,{passed:number,rejected:number}>={}
 let micro=0
-const settled=[]
+const settled:{id:string,scenario:string,status:ReturnType<typeof status>,verifiedTeardown:string,sha256:string}[]=[]
 const observed=new Set<string>()
 const hosted=new Map<string,ReturnType<typeof load>>()
 for(const name of names.filter(s=>s.startsWith('window-'))) {
@@ -304,7 +304,7 @@ for (const file of names.filter(s=>s.startsWith('pilot-'))) {
   totals.objectDeletes+=count(i.counts.objectsDeleted)
   totals.objectBytes+=count(i.counts.objectBytes)
   pilots.set(id,{started,inventory:i.inventorySHA256,verified:i.verified})
-  settled.push({id,scenario,status:status(ok),verifiedTeardown:i.verified,sha256:checksums.get(file)})
+  settled.push({id,scenario,status:status(ok),verifiedTeardown:i.verified,sha256:checksums.get(file)!})
 }
 assert.equal(hosted.size,observed.size)
 assert.equal(aborted.size,rejected.size)
