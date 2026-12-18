@@ -153,7 +153,7 @@ import runtime,{Owner,Registry} from '../src/worker.ts'
 import {registry} from '../src/registry.ts'
 export {Owner,Registry}
 export default {
-  async fetch(request:Request,env:any) {
+  async fetch(request:Request,env:import('../src/worker.ts').Env) {
     if(new URL(request.url).pathname==='/replay') {
       const {id,registrySql,...sample}=await request.json()
       try { return Response.json(await registry(env).recordSample(sample.committed,sample)) }

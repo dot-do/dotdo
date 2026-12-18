@@ -1,3 +1,4 @@
+import {inventoryPage} from './inventory-page.ts'
 import {session} from '../transport/pipeline-session.mjs'
 import assert from 'node:assert/strict'
 
@@ -20,23 +21,20 @@ export async function inventory() {
       assert(++requests <= 40, 'inventory request cap')
       const r = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000),
         headers:{authorization:'Bearer '+token}})
-      const reply = await r.json() as any
-      if (!r.ok || !reply.success) {
-        counts[path] = {status:r.status,code:Number(reply.errors?.[0]?.code) || null}
+      const info = inventoryPage(path,r.ok,await r.json())
+      if (info.kind==='error') {
+        counts[path] = {status:r.status,code:info.code}
         break
       }
-      if (path==='workers/subdomain') {
-        counts[path] = Boolean(reply.result?.subdomain)
+      if (info.kind==='subdomain') {
+        counts[path] = info.enabled
         break
       }
-      const list = reply.result?.buckets ?? reply.result
-      assert(Array.isArray(list), 'unexpected inventory response')
-      count += list.length
-      const info = reply.result_info
-      cursor = info?.cursor || info?.cursors?.after || ''
-      if (!cursor && !(page < info?.total_pages) && !(list.length && count < info?.total_count && page < 10)) {
-        counts[path] = info?.total_count == null || info.total_count === count ? count :
-          {partial:count, reported:info.total_count,pages:page}
+      count += info.size
+      cursor = info.cursor
+      if (!cursor && page >= (info.pages ?? 0) && !(info.size && count < (info.count ?? 0) && page < 10)) {
+        counts[path] = info.count == null || info.count === count ? count :
+          {partial:count, reported:info.count,pages:page}
         break
       }
       assert(!cursor || !cursors.has(cursor),'repeated cursor')

@@ -189,7 +189,20 @@ Start the local development server:
 npm run dev          # Start Wrangler dev server at http://localhost:8787
 ```
 
-The v4 workspace uses pnpm and Node 22.19 or later for testing. From the repository root, run `pnpm install --frozen-lockfile` and `pnpm test:v4` to build the seven packages, check the test types and run their SQLite and HTTP regressions.
+The v4 workspace uses pnpm and Node 22.19 or later. From a clean repository root, build the pinned database and owner before testing all eight packages.
+
+```bash
+git submodule update --init -- primitives
+(
+  cd primitives &&
+  pnpm --filter primitives --filter digital-objects --filter ai-database... install --frozen-lockfile --ignore-scripts &&
+  pnpm -r --filter ai-database... exec tsc -p tsconfig.json
+) &&
+pnpm install --frozen-lockfile --ignore-scripts &&
+pnpm test:v4
+```
+
+This checks the package builds, test types and top-level SQLite and HTTP regressions. Run `pnpm --filter @dotdo/runtime test` for the complete runtime suite. See the [private runtime guide](packages/runtime/README.md) for local `dotdo dev` and the [runbook](packages/runtime/RUNBOOK.md) for offline acceptance and recovery.
 
 The legacy packages use Vitest.
 
@@ -1018,10 +1031,7 @@ Make sure you've installed dependencies:
 npm install
 ```
 
-To link the v4 workspace packages from a repository checkout, run
-```bash
-pnpm install --frozen-lockfile
-```
+For the v4 workspace, follow the [development setup](#development). The pinned `primitives` submodule must be initialized and built before checking the runtime.
 
 #### "Durable Object binding not found"
 

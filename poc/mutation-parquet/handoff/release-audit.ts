@@ -440,13 +440,21 @@ assert.deepEqual(hour.timings.commitToQuery,hourPilot.events.find((e:{stage:stri
 
 // Host-side inventory is invisible in the deployment bundle. Require a
 // per-arm physical scan record even when both arms use receipt publication.
-function checkArchive(plan:Record<string,any>,r:Record<string,any>) {
+type ArchivePlan={archiveMode?:string,archiveHandles:number,rate:number,seconds:number,frozen:Record<string,string>}
+type ArchiveRun={
+  id:string,candidate:boolean,pass:boolean,variant:string,childSignal:string|null,childStatus:number|null
+  archiveInventory?:import('../../../packages/runtime/src/archive-stats.ts').ArchiveStats & {
+    mode:string,bindingSha256:string,elapsedMs:{n:number,p50:number,p95:number,p99:number,max:number}
+  }
+}
+function checkArchive(plan:ArchivePlan,r:ArchiveRun) {
   const mode=plan.archiveMode
   if(!mode) {
     assert(!r.archiveInventory && !r.id.includes('-lanes'))
     return
   }
   const lanes=r.candidate?(mode==='lanes4'?4:2):1,i=r.archiveInventory
+  assert(i,'missing inventory for archive run')
   const variant=(lanes>1||mode==='lanes-only'?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
   assert(['lanes','lanes-only','lanes4'].includes(mode) && plan.archiveHandles===8192 && i.mode===mode &&
     i.lanes===lanes && i.handles===8192 && r.variant===variant && r.childSignal===null && r.childStatus===(r.pass?0:1) &&
@@ -459,7 +467,7 @@ function checkArchive(plan:Record<string,any>,r:Record<string,any>) {
     (lanes>1 ? i.peakReserved===8192 && i.poolStarts===1+count(i.poolRestarts) : !i.poolStarts && !i.poolRestarts))
   const {p50,p95,p99,max}=i.elapsedMs
   assert(0<=p50 && p50<=p95 && p95<=p99 && p99<=max && max<25000 && i.perLane.length===lanes)
-  for(const k of ['files','bytes'])assert.equal(i[k],i.perLane.reduce((a:number,b:Record<string,number>)=>a+count(b[k]),0))
+  for(const k of ['files','bytes'] as const)assert.equal(i[k],i.perLane.reduce((a,b)=>a+count(b[k]),0))
   for(const k of ['archive','archiveLane','archivePool','archiveStats','service','local','profile'])assert(hex(plan.frozen[k]))
 }
 const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{

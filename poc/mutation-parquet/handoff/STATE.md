@@ -4,6 +4,12 @@
 
 The original preview branches are backed up on GitHub at dotdo `7a82999f` and primitives `809f8c05`. The v4 integration starts at `c5397b34` and uses the pinned `primitives` submodule. Run `git submodule update --init -- primitives` and follow the [runbook](../../../packages/runtime/RUNBOOK.md). Earlier sibling paths and hosted measurements below refer to the original checkouts. This port preserves the v4 scoring changes and newer owner gap and snapshot checks. Production migration and publishing remain out of scope.
 
+[Primitives #53](https://github.com/dot-org-ai/primitives.org.ai/pull/53) merged into main at `6b683d30`. The pinned `bedde685` is its parent with an identical source tree. Both reviewers approved. GitHub contracts passed. The 49 RPC and 48 workflow Worker failures matched [main](https://github.com/dot-org-ai/primitives.org.ai/actions/runs/50186497912) by failed test name and first exception in [the PR run](https://github.com/dot-org-ai/primitives.org.ai/actions/runs/50291815661). The unchanged `ai-workflows` tree is `27e2de89`. Separately, [31 legacy database migration failures](../../../primitives/packages/ai-database/OFFLINE-WORKERS.md) also reproduce on the base.
+
+[Dotdo #73](https://github.com/dot-do/dotdo/pull/73) targets v4 only. [Clean archive receipt](integration/accept-ef4e874e.json) at `ef4e874e` and `bedde685` records 41 owner, 903 object, 429 selected database, 62 core Worker, 248 runtime and five audit checks passing. Eighteen legacy object tests and one opt-in runtime test were skipped. The separate large paging run passed all seven tests. After review, the clean checkout instructions, binding fixture types and offline inventory parser were updated. The six audit and inventory checks and eleven affected Worker fixture tests passed locally. No hosted tests or billing were added for this integration.
+
+**Promotion remains separate.** The v4/main simulation at `c5397b34` and `b13d63f8` conflicted at `ai/primitives`. Review the legacy CLI and package exports, binding and state migration, and main CI before promotion. The current main-targeted workflows can deploy to production and publish packages. Neither is authorized by the preview.
+
 ## Preview history
 
 **[Current release checks, cleanup status and campaign continuation](RELEASE.md)** — Follow this record for results after P9. At 16:44 UTC P9 was rejected and its entire temporary inventory was verified absent. The strict consumer regression passed at 91c342f7 / b2a2f49.

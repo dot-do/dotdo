@@ -30,7 +30,7 @@ jobs:
       - name: Verify runtime recovery, queries and offline preview tools
         working-directory: packages/runtime
         run: node --test --test-concurrency=2 test/*/*.test.ts preview/*.test.ts bench/*.test.ts
-      - run: node --test poc/mutation-parquet/handoff/score.test.ts poc/mutation-parquet/handoff/release-audit.test.ts
+      - run: node --test poc/mutation-parquet/handoff/*.test.ts
       - run: pnpm exec vitest run --root api --config vitest.node.config.ts
       - run: pnpm exec vitest run --root db --config vitest.node.config.ts tests/cli.test.ts
       - run: pnpm exec vitest run --root app --config vitest.node.config.ts tests/admin.test.ts tests/data.test.ts

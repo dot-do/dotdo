@@ -23,7 +23,25 @@ test('release audit detects inconsistent custody, switch order, phase and pairin
   assert(report.topology.some((m:{completeCoverage:boolean})=>m.completeCoverage))
   assert(report.topology.some((m:{matched:number})=>m.matched===0))
   assert(report.windows.some((w:{pass:boolean,exact:boolean})=>w.exact && !w.pass))
-  function reject(name:string,change:(x:Record<string,any>)=>void) {
+  // Only the fields deliberately corrupted by each negative test.
+  type PilotEvent={stage:string,details:{
+    shadows:unknown[],owners:{pending?:number}[],proof:{files:{key:string}[]},absent:string,noReply:Record<string,number>
+  }}
+  type Fixtures={
+    pilot:{inventory:{cleanup:{bucket:boolean}},events:PilotEvent[]}
+    matrix:{runs:{coverage:{phasesByOwner:{delete:{min:number}}}}[]}
+    receipt:{plan:{candidateFirst:boolean,archiveMode:string},runs:{
+      dbSha256:string,pass:boolean,archiveInventory:{hashBarriers:number},childSignal:string|null
+    }[]}
+    latency:{description:{p95:{ratio:number}},measured:{p50:number}[]}
+    inventory:{summary:{wallMs:{p95:number}}[],runs:{statBarriers:number}[]}
+    query:{series:{blocks:number[][][],windowSha256:string}[]}
+    overlap:{measurement:{pending:{p95:number},commitToQuery:{p50:number}}}
+    live:{partial:boolean}
+    window:{controllerSHA256:string,independent:{verified:number,replay:{positions:number},timings:{commitToQuery:{p95:number}}}}
+    aborted:{admitted:number}
+  }
+  function reject<K extends keyof Fixtures>(name:`${K}-${string}`,change:(x:Fixtures[K])=>void) {
     const path=join(evidence,name+'.json')
     const original=readFileSync(path)
     const data=JSON.parse(original.toString())
@@ -40,7 +58,7 @@ test('release audit detects inconsistent custody, switch order, phase and pairin
     assert(i>0)
     p.events.splice(i+1,0,...p.events.splice(i,1))
   })
-  reject('matrix-1797537250123',m=>{m.runs.at(-1).coverage.phasesByOwner.delete.min=1})
+  reject('matrix-1797537250123',m=>{m.runs.at(-1)!.coverage.phasesByOwner.delete.min=1})
   reject('receipt-1797528302072',p=>{p.runs[1].dbSha256=p.runs[0].dbSha256})
   reject('latency-1797537737311',l=>{l.description.p95.ratio*=2})
   reject('latency-1797528302072',l=>{l.measured[1].p50++})
@@ -59,19 +77,22 @@ test('release audit detects inconsistent custody, switch order, phase and pairin
   reject('window-h18',w=>{w.controllerSHA256='a'.repeat(64)})
   reject('receipt-1797549457798',r=>{r.runs[0].archiveInventory.hashBarriers--})
   reject('receipt-1797549457798',r=>{r.runs[1].childSignal='SIGTERM'})
-  reject('pilot-1797549712849',p=>{p.events.at(-2).details.shadows.pop()})
+  reject('pilot-1797549712849',p=>{p.events.at(-2)!.details.shadows.pop()})
   reject('pilot-1797550947083',p=>{
     const m=p.events.find((e:{stage:string})=>e.stage==='managed copy confirmed while original withheld')
+    assert(m)
     delete m.details.owners[0].pending
   })
   reject('pilot-1797550947083',p=>{
     const m=p.events.find((e:{stage:string})=>e.stage==='managed copy confirmed while original withheld')
-    m.details.proof.files.at(-1).key=m.details.absent
+    assert(m)
+    m.details.proof.files.at(-1)!.key=m.details.absent
   })
   reject('window-h10',w=>{w.independent.verified--})
   reject('aborted-1797538728981',a=>{a.admitted=131})
   reject('pilot-1797538113596',p=>{
     const o=p.events.find((e:{stage:string})=>e.stage==='transport observations')
+    assert(o)
     o.details.noReply={'mutate-socket':1}
   })
   assert.equal(run().stdout,first.stdout)

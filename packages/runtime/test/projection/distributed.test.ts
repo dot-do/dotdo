@@ -18,7 +18,7 @@ import {Projection} from '../../src/projection/index.ts'
 import {Projector,projectors} from '../../src/projection/distributed.ts'
 export {Projector}
 export default {
-  async fetch(request:Request, env:any) {
+  async fetch(request:Request, env:{INDEX:R2Bucket,PROJECTORS:DurableObjectNamespace<Projector>}) {
     const {count,scope,heads,rows,options,fault,buckets,overlap} = await request.json()
     const pool = projectors(env.PROJECTORS,count)
     const run = pool.run

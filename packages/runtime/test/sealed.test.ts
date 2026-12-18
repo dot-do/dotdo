@@ -17,7 +17,7 @@ const worker = `
 import {sendSealed,expandSealed,sealedMeter} from '../src/sealed.ts'
 import {Projection} from '../src/projection/index.ts'
 export default {
-  async fetch(request:Request,env:any) {
+  async fetch(request:Request,env:{INDEX:R2Bucket}) {
     const {scope,heads,rows,fail} = await request.json()
     const meter=sealedMeter()
     const bucket=env.INDEX

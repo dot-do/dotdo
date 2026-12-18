@@ -52,7 +52,7 @@ try {
   const sibling=join(dir,'dotdo/primitives')
   const runtime=join(dir,'dotdo/packages/runtime')
   run(join(dir,'dotdo/poc/mutation-parquet/handoff'),process.execPath,
-    ['--test','score.test.ts','release-audit.test.ts'])
+    ['--test','score.test.ts','release-audit.test.ts','inventory-page.test.ts'])
   run(sibling,'pnpm',['--filter','primitives','--filter','digital-objects','--filter','ai-database...',
     'install','--frozen-lockfile','--offline','--ignore-scripts'])
   run(sibling,'pnpm',['-r','--filter','ai-database...','exec','tsc','-p','tsconfig.json'])
@@ -67,7 +67,7 @@ try {
     'AI_DATABASE_WORKER_SUITE=core pnpm exec vitest run --config vitest.offline-workers.config.ts',
     {AI_DATABASE_WORKER_SUITE:'core',WRANGLER_SEND_METRICS:'false'})
   run(runtime,'npm',['ci','--offline','--no-audit','--no-fund'])
-  const auditFiles=['accept','latency','overlap','release-audit','release-audit.test','score','score.test','series']
+  const auditFiles=['accept','inventory-page','inventory-page.test','latency','overlap','release-audit','release-audit.test','score','score.test','series']
   run(runtime,process.execPath,['node_modules/typescript/bin/tsc','--target','ES2023','--module','ESNext',
     '--moduleResolution','Bundler','--types','node','--skipLibCheck','--allowImportingTsExtensions','--noEmit','--strict',
     ...auditFiles.map(file=>'../../poc/mutation-parquet/handoff/'+file+'.ts')])
