@@ -44,6 +44,8 @@ test('release audit detects inconsistent custody, switch order, phase and pairin
   reject('latency-1797528302072',l=>{l.measured[1].p50++})
   reject('receipt-1797560032387',r=>{r.plan.candidateFirst=true})
   reject('receipt-1797560032387',r=>{r.plan.archiveMode='lanes4'})
+  reject('inventory-width-3fedc3ce',s=>{s.summary[2].wallMs.p95--})
+  reject('inventory-width-3fedc3ce',s=>{s.runs[2].statBarriers--})
   reject('overlap-w7',o=>{o.measurement.pending.p95--})
   reject('overlap-w6',o=>{o.measurement.commitToQuery.p50++})
   reject('receipt-1797552212037',r=>{r.runs[0].pass=true})

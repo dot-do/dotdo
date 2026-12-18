@@ -302,3 +302,11 @@ The [repeat](evidence/receipt-1797560032387.json) at 7ab8f973 / 809f8c0 had an i
 | [W9 receipts and two workers](evidence/window-w9.json) | 7,200 | 43,200 | 1,801 | 35 / 109 / 129 | 1,608 | [522](evidence/overlap-w9.json) |
 
 [Matched query improvements](evidence/latency-1797560032387.json) of **29.71× p50, 10.90× p95 and 9.44× p99** describe one admitted local pair. The final ten minutes were 9.66× and 8.64× at p95 and p99. Including managed sink confirmation, whole-hour p95 improved 1.09×. PUT attempts rose by 12,783. Both SQL series lose continuity on restart. No all-in claim. 156 positions exceeded 121 ms, all managed. Screen four-way inventory on identical bytes under the same 8,192 descriptor grant. Keep the full barrier, second stat pass, cadence, reserve, interruption and final audit.
+
+### Archive width and short pairs · 18 December UTC
+
+3fedc3ce / 809f8c0 added opt-in four-worker checks and explicit paired order. Inline remains the default. 24 focused tests and TypeScript passed. The upgraded verifier reproduced W6–W9, including W6 rejection.
+
+- [Fixed-file width](evidence/inventory-width-3fedc3ce.json). Run `node bench/archive-width.ts` from the runtime. 3,688 files, 7,491,802 bytes. All 189 scans satisfied both barriers over every file. Three rotations with one fresh process per arm, one startup and 20 warm samples each. Warm p50/p95 wall ms were 57.25/72.04 inline, 38.68/47.48 on two and 24.76/36.31 on four. Four versus two saved 36% at p50 and 24% at p95. Median process CPU rose from 63.32 to 71.26 ms and peak sampled RSS from 222,625,792 to 267,993,088 bytes. Cold start and warm OS caches limit portability.
+- [Three short pairs](evidence/receipt-1797568229145.json) passed all 360 changes with [medians](evidence/latency-1797568229145.json) of 1,044/1,082/2,076 → 36/61/552 ms. p99 is the maximum at this sample count. Publication PUT attempts rose 876 → 1,176.
+- Next use `node bench/receipt-pairs.ts --local 3600 2 --lanes4 --diagnostics --candidate-first` to reverse the previous order. Use a fresh control. The receipt pins the width and order before offers. Keep all failures. Require full source, settled process, archive, query, interruption and recovery witnesses. No changes to hosted traffic or resources.

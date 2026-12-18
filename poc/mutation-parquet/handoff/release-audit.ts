@@ -546,6 +546,38 @@ const latency=latencyFiles.map(file=>{
   assert.deepEqual(m.description,description)
   return {file,description,allPassed:m.allPassed,scored:false}
 })
+// Fixed-file screen. Aggregate wall percentiles from raw warm samples.
+// The process CPU and memory readings are descriptive, never a provider bill.
+for(const name of names.filter(n=>n.startsWith('inventory-width-'))) {
+  const screen=load(name)
+  const widths=[1,2,4]
+  assert(screen.schema===1 && screen.smoke===false && screen.handles===8192 && screen.count===3688 &&
+    screen.warmPerPass===20 && screen.runs.length===9 && hex(screen.namesSha256) &&
+    count(screen.bytes)>0 && screen.summary.length===3)
+  const quantiles=(rows:number[])=>{
+    const a=[...rows].sort((a,b)=>a-b)
+    assert(a.every(x=>x>0 && x<25000))
+    return {p50:a[Math.ceil(a.length*.5)-1],p95:a[Math.ceil(a.length*.95)-1]}
+  }
+  for(const [i,r] of screen.runs.entries()) {
+    const pass=Math.floor(i/3),width=widths[(i+pass)%3]
+    assert(r.width===width && r.pass===pass+1 && r.workers===(width===1?0:width) &&
+      !r.failures && r.completed===21 && r.hashBarriers===21 && r.statBarriers===21 &&
+      r.visits===screen.count*21 && r.bytesRead===screen.bytes*21 &&
+      r.perScan.length===width && r.peakReserved===(width===1?screen.count:8192) &&
+      r.warm.n===20 && r.warmWallMs.length===20)
+    for(const key of ['files','bytes'])
+      assert.equal(r.perScan.reduce((n:number,v:Record<string,number>)=>n+count(v[key]),0),
+        key==='files'?screen.count:screen.bytes)
+    assert.deepEqual(quantiles(r.warmWallMs),r.warm.wallMs)
+  }
+  for(const [index,s] of screen.summary.entries()) {
+    const arms=screen.runs.filter((r:{width:number})=>r.width===s.width)
+    assert(s.width===widths[index] && arms.length===3 && s.n===60)
+    assert.deepEqual(quantiles(arms.flatMap((r:{warmWallMs:number[]})=>r.warmWallMs)),s.wallMs)
+    assert.equal(s.peakRssBytes,Math.max(...arms.map((r:{peakRssBytes:number})=>count(r.peakRssBytes))))
+  }
+}
 const compactRehearsals=['1797549712849','1797550947083'].map((id,index)=>{
   const matched=settled.find(v=>v.id===id)
   const p=load('pilot-'+id+'.json')
