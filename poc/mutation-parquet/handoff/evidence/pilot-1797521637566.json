@@ -1,0 +1,114 @@
+{
+  "started": "2026-12-17T15:33:57.566Z",
+  "dotdo": "0bc72473e516ed81e08eb7493a2b886b568213d9",
+  "primitives": "f0ed1ecfdf6f34b7c196a2221fcb1c2b354430ee",
+  "limits": {
+    "clientRequests": 300,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "stats": {
+    "requests": 0,
+    "mutations": 0,
+    "bytes": 0,
+    "queryReads": 0,
+    "queryBytes": 0
+  },
+  "events": [
+    {
+      "time": "2026-12-17T15:33:57.600Z",
+      "stage": "started"
+    },
+    {
+      "time": "2026-12-17T15:35:48.837Z",
+      "stage": "rejected",
+      "details": {
+        "message": "preview cleanup incomplete: notifications, queue DELETE queues HTTP 400 code 11017, bucket"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-5a7b5b0dedc3d62a0ae936f6"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_5a7b5b0dedc3d62a0ae936f6_streams",
+        "idHash": "3a3751e621b5ff8beb1816aee159e2186b1a4177085d94f49dd9f9b80f7978cb"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_5a7b5b0dedc3d62a0ae936f6_sinks",
+        "idHash": "3f7713b6e06d6736117fe1de0c1165a689d7c5b36e707a3d8a17bb882dd212ef"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_5a7b5b0dedc3d62a0ae936f6_pipelines",
+        "idHash": "f50dc3fb6001da1c77b58cbc1cc8ebd28d38c92750ac9c7d54baaa927efad3fa"
+      },
+      {
+        "kind": "dlq",
+        "name": "dotdo-trial-5a7b5b0dedc3d62a0ae936f6-dlq",
+        "idHash": "740dbe9f58ef9a61822ab7e24449f189a433b890932aca604a6a897d42f11dfd"
+      },
+      {
+        "kind": "queue",
+        "name": "dotdo-trial-5a7b5b0dedc3d62a0ae936f6-queue",
+        "idHash": "4aa2d95b8100872b16705904d0db09d9cd806390eebb750671fab96a42cbcdcc"
+      }
+    ],
+    "verified": "2026-12-17T15:36:15.560Z",
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "objectsDeleted": 0,
+      "objectBytes": 0
+    },
+    "controlRequests": 82,
+    "bytesRead": 0,
+    "cleanup": {
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "dlq": true,
+      "notifications": true,
+      "queue": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T15:34:05.651Z allocated isolated preview ID",
+      "2026-12-17T15:34:11.620Z verified isolated names",
+      "2026-12-17T15:34:11.627Z creating bucket",
+      "2026-12-17T15:34:12.279Z created bucket",
+      "2026-12-17T15:34:15.028Z creating streams",
+      "2026-12-17T15:34:16.412Z created streams",
+      "2026-12-17T15:34:16.421Z creating sinks",
+      "2026-12-17T15:34:17.855Z created sinks",
+      "2026-12-17T15:34:17.860Z creating pipelines",
+      "2026-12-17T15:34:19.494Z created pipelines",
+      "2026-12-17T15:34:20.171Z creating dlq",
+      "2026-12-17T15:34:22.137Z created dlq",
+      "2026-12-17T15:34:22.144Z creating queue",
+      "2026-12-17T15:34:23.827Z created queue",
+      "2026-12-17T15:34:55.911Z verified absent pipelines",
+      "2026-12-17T15:35:00.211Z verified absent streams",
+      "2026-12-17T15:35:04.412Z verified absent sinks",
+      "2026-12-17T15:35:24.763Z verified absent dlq",
+      "2026-12-17T15:35:48.827Z cleanup incomplete",
+      "2026-12-17T15:36:06.046Z cleanup resumed",
+      "2026-12-17T15:36:10.095Z verified absent notifications",
+      "2026-12-17T15:36:11.355Z verified absent queue",
+      "2026-12-17T15:36:15.552Z verified absent bucket",
+      "2026-12-17T15:36:15.560Z cleanup verified"
+    ],
+    "inventorySHA256": "6fae5f91de4f8034c947153f7ce616b98e0b52394875f39b80ecf11d5ac5f1b9",
+    "pilotSHA256": "3eb96eb630d1566afcc41a71cf13ef07f026551f1f3e2054781cf9e00392ab29"
+  }
+}

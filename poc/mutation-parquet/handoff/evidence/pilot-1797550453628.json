@@ -1,0 +1,420 @@
+{
+  "scenario": "acceptance",
+  "campaign": 1797550453627,
+  "serving": {
+    "projectors": 1,
+    "intake": "checkpoint",
+    "transport": "journal",
+    "shards": 1,
+    "parallelReads": 4,
+    "overlap": true
+  },
+  "rollbackSchema": 1,
+  "started": "2026-12-17T23:34:13.628Z",
+  "dotdo": "ce70f12340f9209677b40c6cbb8d9ecf7d7ada37",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "limits": {
+    "clientRequests": 300,
+    "queryReads": 20000,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "estimatedUSD": 0.39305,
+  "stats": {
+    "retries": 0,
+    "requests": 110,
+    "mutations": 13,
+    "bytes": 33299,
+    "queryReads": 75,
+    "queryBytes": 146015
+  },
+  "events": [
+    {
+      "time": "2026-12-17T23:34:13.654Z",
+      "stage": "started"
+    },
+    {
+      "time": "2026-12-17T23:34:40.867Z",
+      "stage": "preview ready"
+    },
+    {
+      "time": "2026-12-17T23:35:42.758Z",
+      "stage": "owner restarted after discarded response"
+    },
+    {
+      "time": "2026-12-17T23:35:43.704Z",
+      "stage": "operator receipt and history exported before retry"
+    },
+    {
+      "time": "2026-12-17T23:35:45.250Z",
+      "stage": "lost response and rollback verified"
+    },
+    {
+      "time": "2026-12-17T23:35:47.202Z",
+      "stage": "two writers and tenant denial verified"
+    },
+    {
+      "time": "2026-12-17T23:36:10.860Z",
+      "stage": "actual sink complete with consumer stopped",
+      "details": {
+        "unique": 6,
+        "duplicates": 0,
+        "missing": [],
+        "complete": true,
+        "files": [
+          {
+            "key": "inbox/01a2865c-b4a6-73f1-bd1d-3e8c92e9da35.json.gz",
+            "sha256": "9a81db5cb4a1f619c4e594889192a5beac7b7a33e49908ee1b727d3c95b11d47",
+            "bytes": 1097,
+            "decodedBytes": 5140,
+            "rows": 6
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T23:36:16.128Z",
+      "stage": "schema mismatch and prepublication interruption rejected"
+    },
+    {
+      "time": "2026-12-17T23:36:25.453Z",
+      "stage": "two readers and DB snapshot at audited cut",
+      "details": {
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "e7b21741dbf7c7b543fcccf2cc4155bfecf67b0171642747dc39f942c5706546",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "a73f0402f8afee4819343d1e2a17bf67369f8a64c066844af28eb0a4cff283bd"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "61b78f4ba7ce5c7e4f164ddb763265b0ff6daaf33195d5535fa15a371db132b7",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "3",
+                "digest": "dd87454409cded8845a70231221463880b3b4794311a93f839788fb1d4bc99c9"
+              }
+            ],
+            "commit": "7349ea680207f0c14b4a75c023a8948ba27502ad1976fe55e2bf6a33e1044caf"
+          }
+        ],
+        "rows": [
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "obj": "61b78f4ba7ce5c7e4f164ddb763265b0ff6daaf33195d5535fa15a371db132b7",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "3",
+            "digest": "dd87454409cded8845a70231221463880b3b4794311a93f839788fb1d4bc99c9",
+            "type": "Post",
+            "id": "0",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          },
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "east",
+            "obj": "e7b21741dbf7c7b543fcccf2cc4155bfecf67b0171642747dc39f942c5706546",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "1",
+            "digest": "a73f0402f8afee4819343d1e2a17bf67369f8a64c066844af28eb0a4cff283bd",
+            "type": "Post",
+            "id": "1",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          }
+        ],
+        "stats": {
+          "reads": 4,
+          "bytes": 5446,
+          "metadataBytes": 2704,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1624,
+          "groups": 1,
+          "indexedScopes": 1,
+          "pendingFiles": 0
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T23:37:35.048Z",
+      "stage": "absent final interval detected without a later write",
+      "details": {
+        "unique": 6,
+        "duplicates": 0,
+        "missing": [
+          {
+            "head": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "obj": "61b78f4ba7ce5c7e4f164ddb763265b0ff6daaf33195d5535fa15a371db132b7",
+              "epoch": 1,
+              "seq": "4",
+              "digest": "dde658f95c05641ffafb38bf3df6e2a33a992e68cad471b0cf1aa47b3e2655ec"
+            },
+            "from": "4",
+            "to": "4"
+          }
+        ],
+        "complete": false,
+        "files": [
+          {
+            "key": "inbox/01a2865c-b4a6-73f1-bd1d-3e8c92e9da35.json.gz",
+            "sha256": "9a81db5cb4a1f619c4e594889192a5beac7b7a33e49908ee1b727d3c95b11d47",
+            "bytes": 1097,
+            "decodedBytes": 5140,
+            "rows": 6
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T23:37:41.548Z",
+      "stage": "history replay reached sink and published",
+      "details": {
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "e7b21741dbf7c7b543fcccf2cc4155bfecf67b0171642747dc39f942c5706546",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "a73f0402f8afee4819343d1e2a17bf67369f8a64c066844af28eb0a4cff283bd"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "61b78f4ba7ce5c7e4f164ddb763265b0ff6daaf33195d5535fa15a371db132b7",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "4",
+                "digest": "dde658f95c05641ffafb38bf3df6e2a33a992e68cad471b0cf1aa47b3e2655ec"
+              }
+            ],
+            "commit": "558ff7e2d05db720cdc5f174baee4fbde6bcdbdfbe6ccddb7a1e4eb5404924f6"
+          }
+        ],
+        "rows": [
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "east",
+            "obj": "e7b21741dbf7c7b543fcccf2cc4155bfecf67b0171642747dc39f942c5706546",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "1",
+            "digest": "a73f0402f8afee4819343d1e2a17bf67369f8a64c066844af28eb0a4cff283bd",
+            "type": "Post",
+            "id": "1",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          }
+        ],
+        "stats": {
+          "reads": 4,
+          "bytes": 7747,
+          "metadataBytes": 2799,
+          "files": 2,
+          "ranges": 2,
+          "footerBytes": 3159,
+          "groups": 2,
+          "indexedScopes": 1,
+          "pendingFiles": 0
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T23:37:46.630Z",
+      "stage": "previous cut checked before rollback"
+    },
+    {
+      "time": "2026-12-17T23:38:08.745Z",
+      "stage": "workload failure",
+      "details": {
+        "reason": "unclassified",
+        "digest": "97b03ad700330f9b481c1c56e3526846e903d32f9fce209e3320bb94e27cf0d8",
+        "previous": "previous cut checked before rollback"
+      }
+    },
+    {
+      "time": "2026-12-17T23:38:27.158Z",
+      "stage": "rejected",
+      "details": {
+        "message": "The expression evaluated to a falsy value:\n\n  assert(proof.complete)\n"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-35abf024851787f98b31c5a8"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_35abf024851787f98b31c5a8_streams",
+        "idHash": "313fe95b96ab0907cb846f48e426423da691efcd031f454df5997f37696744c0"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_35abf024851787f98b31c5a8_sinks",
+        "idHash": "23c551809a14de0ed81a3b550c729cd2f73d8ec6d2fa7b73262790c2c46bff3d"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_35abf024851787f98b31c5a8_pipelines",
+        "idHash": "e633768e02aa9855983d95584bdf1d9d1252ce3c71b2887e505d81c9e4d75a23"
+      },
+      {
+        "kind": "dlq",
+        "name": "dotdo-trial-35abf024851787f98b31c5a8-dlq",
+        "idHash": "b14d7b5f1ee1e9eab5f682fe9aaf47cce0dd37c43469f440bd0b7d46d6df7c69"
+      },
+      {
+        "kind": "queue",
+        "name": "dotdo-trial-35abf024851787f98b31c5a8-queue",
+        "idHash": "fd7ce349ef177f7f1da24549789741f9785a9c0c38451aaf7f1275464460dfa2"
+      },
+      {
+        "kind": "worker",
+        "name": "dotdo-trial-35abf024851787f98b31c5a8"
+      }
+    ],
+    "verified": "2026-12-17T23:38:27.149Z",
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 2,
+      "objectsDeleted": 39,
+      "objectBytes": 66002
+    },
+    "controlRequests": 172,
+    "bytesRead": 23785,
+    "cleanup": {
+      "consumer": true,
+      "cron": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T23:34:24.050Z allocated isolated preview ID",
+      "2026-12-17T23:34:26.445Z verified isolated names",
+      "2026-12-17T23:34:26.450Z creating bucket",
+      "2026-12-17T23:34:27.579Z created bucket",
+      "2026-12-17T23:34:29.247Z creating streams",
+      "2026-12-17T23:34:30.848Z created streams",
+      "2026-12-17T23:34:30.853Z creating sinks",
+      "2026-12-17T23:34:32.315Z created sinks",
+      "2026-12-17T23:34:32.321Z creating pipelines",
+      "2026-12-17T23:34:33.846Z created pipelines",
+      "2026-12-17T23:34:34.293Z creating dlq",
+      "2026-12-17T23:34:35.065Z created dlq",
+      "2026-12-17T23:34:35.072Z creating queue",
+      "2026-12-17T23:34:35.868Z created queue",
+      "2026-12-17T23:34:37.388Z inbox notification verified",
+      "2026-12-17T23:34:37.636Z creating worker",
+      "2026-12-17T23:34:38.678Z created worker",
+      "2026-12-17T23:34:39.181Z verified 3 private SQLite namespaces",
+      "2026-12-17T23:34:40.855Z authenticated preview reachable, anonymous 403, bundle 2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+      "2026-12-17T23:36:13.215Z injected inbox/fault-25cd573be857897eeb1e289e.json",
+      "2026-12-17T23:36:14.857Z removed inbox/fault-25cd573be857897eeb1e289e.json",
+      "2026-12-17T23:36:17.074Z attached consumer and dead-letter queue",
+      "2026-12-17T23:36:17.327Z scheduled periodic reconciliation",
+      "2026-12-17T23:36:27.877Z stopped consumer",
+      "2026-12-17T23:37:01.373Z control plane HTTP 401",
+      "2026-12-17T23:37:05.655Z control plane session refreshed in 4264 ms",
+      "2026-12-17T23:37:32.748Z quarantine inbox/01a2865d-c7a6-7631-bb93-1cfad7ca3db2.json.gz 931092e01e22c76a3951b81156263a56b9f25bb71ab9767f86d6e05fd81c0ea9",
+      "2026-12-17T23:37:35.996Z attached consumer and dead-letter queue",
+      "2026-12-17T23:37:36.370Z scheduled periodic reconciliation",
+      "2026-12-17T23:37:43.240Z restored inbox/01a2865d-c7a6-7631-bb93-1cfad7ca3db2.json.gz",
+      "2026-12-17T23:38:10.575Z stopped consumer",
+      "2026-12-17T23:38:10.585Z verified absent consumer",
+      "2026-12-17T23:38:12.817Z verified absent notifications",
+      "2026-12-17T23:38:13.723Z verified absent worker",
+      "2026-12-17T23:38:14.001Z verified absent classes",
+      "2026-12-17T23:38:16.528Z verified absent pipelines",
+      "2026-12-17T23:38:17.628Z verified absent streams",
+      "2026-12-17T23:38:18.425Z verified absent sinks",
+      "2026-12-17T23:38:18.983Z verified absent queue",
+      "2026-12-17T23:38:19.564Z verified absent dlq",
+      "2026-12-17T23:38:27.142Z verified absent bucket",
+      "2026-12-17T23:38:27.149Z cleanup verified"
+    ],
+    "inventorySHA256": "d6bdafccbd85fe6defe56f2cd6d2d255dcc1b79f718fcd3df4b59d6291f098d8",
+    "pilotSHA256": "ebb3e53c3361b0cb21a98765a442c3f0ed7d4d626ceb960cb20a666fa9ae5a8c"
+  }
+}

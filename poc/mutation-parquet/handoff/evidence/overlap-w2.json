@@ -1,0 +1,60 @@
+{
+  "label": "w2",
+  "id": "checkpoint-1-1-2-3600-1797524678334",
+  "windowSha256": "1cdbadb936dc7317745f57a1c24aca3cb8a8868192ebfbf0e75cf2f40dec2a6a",
+  "resultSha256": "32bfe8c6f3c31ab4f424a73a92c84294608ef45a441816a9d50e4dd20e6b0361",
+  "evidenceSha256": "1a7d80a78cb3ce19ba56f7344634d6c02b98fc932a74b70d02d3e470ebbcbd9d",
+  "scope": "Committed host sources and lockfile only. Installed artifacts and uncommitted edits unknown.",
+  "workerSha256": "57f0490e5ff152fc9b75dde36f97294ec57d7df3d1aa3678f7e9801b19cc2028",
+  "sources": {
+    "harness": {
+      "dotdo": "33b4fc5c598633ad8baf903d8f3fd6868b31b65d",
+      "primitives": "3f116ea3f48fb2b88fcc23bbd97a08567c9f10b5",
+      "sourceFiles": 23,
+      "sourceSha256": "9cf14a8314a3f28f865db4800aebd23dea0385ce0abd1aa86d38dc27df16ce87",
+      "childHashMismatches": []
+    }
+  },
+  "independentPass": false,
+  "scored": false,
+  "measurement": {
+    "clock": "v2-extrapolated",
+    "commitToQuery": {
+      "n": 7200,
+      "p50": 1077.51708984375,
+      "p95": 1365.1748046875,
+      "p99": 3488.283935546875,
+      "max": 8018.298095703125
+    },
+    "dispatchToQuery": {
+      "n": 7200,
+      "p50": 1082.573486328125,
+      "p95": 1377.910400390625,
+      "p99": 3503.77001953125,
+      "max": 8047.7353515625
+    },
+    "pending": {
+      "n": 7200,
+      "p50": 1080.50537109375,
+      "p95": 1370.0244140625,
+      "p99": 3502.38623046875,
+      "max": 8018.298095703125
+    },
+    "contiguousSinkAndQueryMs": {
+      "n": 7200,
+      "p50": 1080.50537109375,
+      "p95": 1370.0244140625,
+      "p99": 3502.38623046875,
+      "max": 8018.298095703125
+    },
+    "dispatchedAfterFault": 3599,
+    "acknowledgedReadAndSeenBeforeEnd": 3597,
+    "reportedRecoveryMs": 1027.4287109375,
+    "requiresManagedConfirmation": false,
+    "overlap": {
+      "seq": 3602,
+      "cut": 1778,
+      "recoveryMs": 1033.3046875
+    }
+  }
+}

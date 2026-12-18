@@ -1,0 +1,3336 @@
+{
+  "scenario": "endurance-compact",
+  "campaignId": "hosted-hour-3",
+  "started": "2026-12-17T20:40:58.157Z",
+  "limits": {
+    "seconds": 4380,
+    "clientRequests": 8000,
+    "attemptedMutations": 4320,
+    "requestBytes": 25165824,
+    "queryReads": 60000,
+    "controllerRequests": 1200,
+    "controllerTotalRequests": 1880,
+    "controllerRequestsPerFiveMinutes": 1100,
+    "maxRolls": 400,
+    "controllerBytes": 67108864,
+    "maxEvidenceBytes": 536870912,
+    "rate": 1,
+    "intervalMs": 15000,
+    "maxArchiveBytes": 67108864,
+    "offerSeconds": 3600,
+    "cpuMs": 1000
+  },
+  "meters": {
+    "workerRequests": 8100,
+    "doRequests": 160000,
+    "activeGBSeconds": 1681.92,
+    "sqlWrites": 180000,
+    "sqlReads": 3000000,
+    "r2A": 45000,
+    "r2B": 240000,
+    "queueOps": 5000,
+    "transformGB": 0.1,
+    "jsonSinkGB": 0.1,
+    "r2GBMonths": 0.2,
+    "sqlGBMonths": 0.2
+  },
+  "estimatedUSD": 0.7340540000000001,
+  "dotdo": "1e55c46871bd804cf41d448a46eb3d009444ad69",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "stats": {
+    "requests": 4934,
+    "mutations": 3960,
+    "bytes": 2898989,
+    "queryReads": 2641,
+    "queryBytes": 7277965,
+    "retries": 0,
+    "mutationRetries": 0,
+    "denials": 2,
+    "applicationErrors": 2,
+    "transportErrors": 0,
+    "managedPolls": 240
+  },
+  "events": [
+    {
+      "time": "2026-12-17T20:40:58.186Z",
+      "stage": "started",
+      "details": {
+        "limits": {
+          "seconds": 4380,
+          "clientRequests": 8000,
+          "attemptedMutations": 4320,
+          "requestBytes": 25165824,
+          "queryReads": 60000,
+          "controllerRequests": 1200,
+          "controllerTotalRequests": 1880,
+          "controllerRequestsPerFiveMinutes": 1100,
+          "maxRolls": 400,
+          "controllerBytes": 67108864,
+          "maxEvidenceBytes": 536870912,
+          "rate": 1,
+          "intervalMs": 15000,
+          "maxArchiveBytes": 67108864,
+          "offerSeconds": 3600,
+          "cpuMs": 1000
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T20:41:37.116Z",
+      "stage": "preview ready",
+      "details": {
+        "nameHash": "68533665907f2b96213dcfd6894b606ad0215a8d685a6cb0f172412aeab21dba",
+        "revision": {
+          "dotdo": "1e55c46871bd804cf41d448a46eb3d009444ad69",
+          "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "de33ae652fa425d31316802279287115dd52171031b71998cd8931f6dc492ef7",
+          "frontiers": "67ee29a095c333d4e4565a75248926983db52d5160868d892190297828ea9ef3",
+          "cadence": "every-eligible-v1",
+          "cadenceSha256": "1e9d2d5eb442cb9586ea73a04cbca4a529c4547fcee6968a0dc4a7148759641a",
+          "stallWitness": "4b832697e572d2fd5b0c79d317220510a33fd7d1193b5d115b298aaf124201c7",
+          "wire": "70d5f7a5f507062b08b27638ad4c0eecf5830fa45fc33746f7f369b05f10e0a0",
+          "checker": "65feead921bc64e514ec2501f7a9e1fe6af401150df5004756540f6d63859294",
+          "runner": "9c78717ed5521f4e966694735a0ff9a6daed88aede270f17f89ea3c5a55abf3f",
+          "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd"
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T21:46:09.616Z",
+      "stage": "transport observations",
+      "details": {
+        "noReply": {},
+        "timeouts": {},
+        "statuses": {
+          "telemetry-200": 2,
+          "status-200": 244,
+          "query-403": 2,
+          "sync-200": 2,
+          "query-200": 2,
+          "mutate-200": 3960,
+          "advance-200": 240,
+          "query-session-200": 241,
+          "history-200": 239,
+          "advance-409": 1,
+          "sync-503": 1
+        },
+        "terminalGets": 324,
+        "terminalGetMs": 173847.4550379957,
+        "initialGets": 324,
+        "initialGetMs": 209377.21287700356
+      }
+    },
+    {
+      "time": "2026-12-17T21:46:09.623Z",
+      "stage": "bounded window",
+      "details": {
+        "id": "hosted-compact-3600-1797540058157",
+        "campaignId": "hosted-hour-3",
+        "variant": "compact",
+        "revision": {
+          "dotdo": "1e55c46871bd804cf41d448a46eb3d009444ad69",
+          "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "de33ae652fa425d31316802279287115dd52171031b71998cd8931f6dc492ef7",
+          "frontiers": "67ee29a095c333d4e4565a75248926983db52d5160868d892190297828ea9ef3",
+          "cadence": "every-eligible-v1",
+          "cadenceSha256": "1e9d2d5eb442cb9586ea73a04cbca4a529c4547fcee6968a0dc4a7148759641a",
+          "stallWitness": "4b832697e572d2fd5b0c79d317220510a33fd7d1193b5d115b298aaf124201c7",
+          "wire": "70d5f7a5f507062b08b27638ad4c0eecf5830fa45fc33746f7f369b05f10e0a0",
+          "checker": "65feead921bc64e514ec2501f7a9e1fe6af401150df5004756540f6d63859294",
+          "runner": "9c78717ed5521f4e966694735a0ff9a6daed88aede270f17f89ea3c5a55abf3f",
+          "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd"
+        },
+        "startedAt": "2026-12-17T20:42:37.891Z",
+        "fixed": {
+          "version": 3,
+          "format": "pipeline",
+          "owners": 1,
+          "order": "strict",
+          "projectors": 1,
+          "intervalMs": 15000,
+          "slots": 4,
+          "phases": [
+            "create",
+            "update",
+            "unlink",
+            "relink",
+            "delete"
+          ],
+          "payload": "384 ASCII bytes, alternating integer/string tier",
+          "hot": "https://schema.org.ai/Dataset",
+          "repo": "https://github.com/vercel/next.js",
+          "grants": "one private namespace and an explicit unauthorized control",
+          "schedule": "fixed monotonic arrivals, balanced slots, same-key FIFO, no catch-up credit",
+          "retryEvery": 10,
+          "compactEvery": 4,
+          "deferredReverseEvery": 3,
+          "warmup": "empty sync, roster and access check",
+          "drain": "final compact sync, archive and full shadow",
+          "endpoint": "last of six pinned authorized probe replies, from owner row time and request bounds",
+          "reads": [
+            "all docs",
+            "all outgoing",
+            "all incoming",
+            "hot incoming",
+            "typed equality",
+            "point"
+          ],
+          "p99BudgetMs": 45000,
+          "pendingBudgetMs": 90000,
+          "maxInflight": 256,
+          "maxArchiveBytes": 67108864,
+          "maxSchedulingLagMs": 250,
+          "clock": "utc-endpoints-v1",
+          "maxOffered": 3600,
+          "maxCalls": 8000,
+          "maxEvidenceBytes": 536870912,
+          "recoveryHours": 24,
+          "ramp": [
+            1,
+            2,
+            5,
+            10
+          ],
+          "ownersHash": "af0408c9b63b51b352907f73f2e37b3d388894958ce66849827c82181f77e6be",
+          "replay": "fresh Miniflare R2 from independently read sink, batches of 512, final six pinned reads",
+          "interruption": "reject publication before head after midpoint, resume with repair and compaction",
+          "offerSeconds": 3600,
+          "reserveSeconds": 300,
+          "maxClockDriftMs": 10,
+          "maxFileBytes": 16777216
+        },
+        "workloadHash": "10606e133c1750387b5e0e98170fb96d2c4c3ee7508f3eb2e40a440023450c4c",
+        "transport": "pipeline",
+        "rate": 1,
+        "seconds": 3600,
+        "windowSeconds": 3900,
+        "planned": 3600,
+        "offered": 3600,
+        "accepted": 3600,
+        "committed": 3600,
+        "audited": 3600,
+        "sinkVerified": 3600,
+        "queryable": 3600,
+        "verified": 3600,
+        "exact": true,
+        "backlogStable": true,
+        "pass": false,
+        "capacityFailure": false,
+        "generatorLimited": true,
+        "observerLimited": false,
+        "clockUncertain": false,
+        "finalPending": 0,
+        "p99Ms": 19590,
+        "averages": [
+          3.2333333333333334,
+          3.8833333333333333
+        ],
+        "stableTrend": true,
+        "oldestPendingMs": 47249,
+        "timings": {
+          "commitToQuery": {
+            "n": 3600,
+            "p50": 11723,
+            "p95": 18394,
+            "p99": 19590,
+            "max": 33493
+          },
+          "responseToQuery": {
+            "n": 3600,
+            "p50": 11621.772705078125,
+            "p95": 18277.093505859375,
+            "p99": 19462.766357421875,
+            "max": 33416.302734375
+          },
+          "dispatchToQuery": {
+            "n": 3600,
+            "p50": 11844.0810546875,
+            "p95": 18658.568359375,
+            "p99": 19900.364990234375,
+            "max": 33804.5849609375
+          },
+          "arrivalToQuery": {
+            "n": 3600,
+            "p50": 11850.21630859375,
+            "p95": 18659.769287109375,
+            "p99": 19900.12353515625,
+            "max": 33805.727783203125
+          },
+          "pending": {
+            "n": 3600,
+            "p50": 25534,
+            "p95": 37660,
+            "p99": 41886,
+            "max": 47249
+          },
+          "commitToSink": {
+            "n": 3600,
+            "p50": 25534,
+            "p95": 37660,
+            "p99": 41886,
+            "max": 47249
+          }
+        },
+        "meters": {
+          "receiptPolls": 0,
+          "watchdogPolls": 0,
+          "hints": 0,
+          "mergedHints": 0,
+          "journalPolls": 0,
+          "jointPolls": 0,
+          "maxAuditDelayMs": 0,
+          "sessions": 241,
+          "sessionHits": 3240,
+          "calls": 5581,
+          "attempts": 3960,
+          "retries": 360,
+          "historyPages": 239,
+          "status": 2,
+          "query": 1450,
+          "queryReads": 2641,
+          "queryBytes": 7277965,
+          "metadataBytes": 702857,
+          "footerBytes": 3788735,
+          "polls": 244,
+          "compactions": 61,
+          "repairAttempts": 3,
+          "waits": 1,
+          "missedTicks": 0,
+          "archiveLists": 243,
+          "archiveReads": 648,
+          "archiveBytes": 1332392,
+          "segmentReads": 0,
+          "segmentReadBytes": 0,
+          "duplicates": 222,
+          "observerMs": 419491.4345703125,
+          "observerMisses": 0,
+          "clockSamples": 11934,
+          "maxEpochDriftMs": 16.238525390625,
+          "maxClockDriftMs": 1.37255859375,
+          "maxSchedulingLagMs": 3217.085205078125,
+          "maxQueuedMs": 1219.136474609375,
+          "maxInFlight": 6,
+          "maxOutstanding": 34,
+          "maxPending": 7,
+          "maxReverseTail": 1,
+          "lastReverseTail": 0,
+          "peakRssBytes": 175292416,
+          "maxClockSkewLowerBoundMs": 0
+        },
+        "observedVerifiedPerSecond": 0.9445893952112425,
+        "warmupMs": 3583.12939453125,
+        "fillMs": 18918.642822265625,
+        "offerMs": 3600000.3017578125,
+        "drainMs": 29666.750244140625,
+        "verificationMs": 177929.56274414062,
+        "activeMs": 3811179.744140625,
+        "elapsedMs": 3811179.7763671875,
+        "cuts": 241,
+        "interrupted": 1797541962138.909,
+        "recovered": 1797541980279.8572,
+        "recoveredUnderLoad": true,
+        "stalls": {
+          "schema": 1,
+          "timeOrigin": 1797540057764.602,
+          "periodMs": 50,
+          "thresholdMs": 100,
+          "keep": 8,
+          "main": {
+            "start": {
+              "perfMs": 100154.872458,
+              "utc": 1797540157919
+            },
+            "end": {
+              "perfMs": 3911302.95575,
+              "utc": 1797543969084
+            },
+            "ticks": 75423,
+            "maxGapMs": 4181.6579590002075,
+            "gaps": {
+              "count": 4,
+              "totalMs": 5666.362125000451,
+              "maxMs": 4181.6579590002075,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3349744.495791,
+                    "utc": 1797543407523
+                  },
+                  "end": {
+                    "perfMs": 3353926.15375,
+                    "utc": 1797543411705
+                  },
+                  "ms": 4181.6579590002075
+                },
+                {
+                  "start": {
+                    "perfMs": 3353926.15375,
+                    "utc": 1797543411705
+                  },
+                  "end": {
+                    "perfMs": 3355144.904875,
+                    "utc": 1797543412924
+                  },
+                  "ms": 1218.7511249999516
+                },
+                {
+                  "start": {
+                    "perfMs": 3909376.944,
+                    "utc": 1797543967158
+                  },
+                  "end": {
+                    "perfMs": 3909535.244041,
+                    "utc": 1797543967316
+                  },
+                  "ms": 158.3000409998931
+                },
+                {
+                  "start": {
+                    "perfMs": 3911195.30275,
+                    "utc": 1797543968976
+                  },
+                  "end": {
+                    "perfMs": 3911302.95575,
+                    "utc": 1797543969084
+                  },
+                  "ms": 107.6530000003986
+                }
+              ]
+            }
+          },
+          "peer": {
+            "start": {
+              "perfMs": 100154.470375,
+              "utc": 1797540157919
+            },
+            "end": {
+              "perfMs": 3911303.68375,
+              "utc": 1797543969085
+            },
+            "ticks": 75157,
+            "maxGapMs": 78.27154099999461,
+            "gaps": {
+              "count": 0,
+              "totalMs": 0,
+              "maxMs": 0,
+              "top": []
+            }
+          },
+          "correlation": {
+            "complete": true,
+            "mixed": {
+              "count": 0,
+              "totalMs": 0,
+              "maxMs": 0,
+              "top": []
+            },
+            "mainOnly": {
+              "count": 4,
+              "totalMs": 5666.362125000451,
+              "maxMs": 4181.6579590002075,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3349744.495791,
+                    "utc": 1797543407523
+                  },
+                  "end": {
+                    "perfMs": 3353926.15375,
+                    "utc": 1797543411705
+                  },
+                  "ms": 4181.6579590002075
+                },
+                {
+                  "start": {
+                    "perfMs": 3353926.15375,
+                    "utc": 1797543411705
+                  },
+                  "end": {
+                    "perfMs": 3355144.904875,
+                    "utc": 1797543412924
+                  },
+                  "ms": 1218.7511249999516
+                },
+                {
+                  "start": {
+                    "perfMs": 3909376.944,
+                    "utc": 1797543967158
+                  },
+                  "end": {
+                    "perfMs": 3909535.244041,
+                    "utc": 1797543967316
+                  },
+                  "ms": 158.3000409998931
+                },
+                {
+                  "start": {
+                    "perfMs": 3911195.30275,
+                    "utc": 1797543968976
+                  },
+                  "end": {
+                    "perfMs": 3911302.95575,
+                    "utc": 1797543969084
+                  },
+                  "ms": 107.6530000003986
+                }
+              ]
+            }
+          },
+          "phases": {
+            "sample": {
+              "count": 11934,
+              "totalMs": 226.614648001545,
+              "maxMs": 3.9230829998850822,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 1669549.57125,
+                    "utc": 1797541727320
+                  },
+                  "end": {
+                    "perfMs": 1669553.494333,
+                    "utc": 1797541727324
+                  },
+                  "ms": 3.9230829998850822
+                },
+                {
+                  "start": {
+                    "perfMs": 122627.755666,
+                    "utc": 1797540180392
+                  },
+                  "end": {
+                    "perfMs": 122630.759125,
+                    "utc": 1797540180395
+                  },
+                  "ms": 3.003458999999566
+                },
+                {
+                  "start": {
+                    "perfMs": 2960491.787333,
+                    "utc": 1797543018269
+                  },
+                  "end": {
+                    "perfMs": 2960494.192333,
+                    "utc": 1797543018271
+                  },
+                  "ms": 2.404999999795109
+                },
+                {
+                  "start": {
+                    "perfMs": 3861503.373166,
+                    "utc": 1797543919284
+                  },
+                  "end": {
+                    "perfMs": 3861505.179625,
+                    "utc": 1797543919286
+                  },
+                  "ms": 1.8064589998684824
+                },
+                {
+                  "start": {
+                    "perfMs": 2582913.38025,
+                    "utc": 1797542640689
+                  },
+                  "end": {
+                    "perfMs": 2582914.492166,
+                    "utc": 1797542640690
+                  },
+                  "ms": 1.1119160000234842
+                },
+                {
+                  "start": {
+                    "perfMs": 3559393.092583,
+                    "utc": 1797543617173
+                  },
+                  "end": {
+                    "perfMs": 3559394.062875,
+                    "utc": 1797543617174
+                  },
+                  "ms": 0.9702919996343553
+                },
+                {
+                  "start": {
+                    "perfMs": 3260653.595625,
+                    "utc": 1797543318432
+                  },
+                  "end": {
+                    "perfMs": 3260654.565458,
+                    "utc": 1797543318433
+                  },
+                  "ms": 0.9698330000974238
+                },
+                {
+                  "start": {
+                    "perfMs": 2133519.753791,
+                    "utc": 1797542191292
+                  },
+                  "end": {
+                    "perfMs": 2133520.561583,
+                    "utc": 1797542191293
+                  },
+                  "ms": 0.807791999541223
+                }
+              ]
+            },
+            "record": {
+              "count": 487,
+              "totalMs": 56.922992001709645,
+              "maxMs": 5.100707999896258,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 2178300.09325,
+                    "utc": 1797542236073
+                  },
+                  "end": {
+                    "perfMs": 2178305.193958,
+                    "utc": 1797542236078
+                  },
+                  "ms": 5.100707999896258
+                },
+                {
+                  "start": {
+                    "perfMs": 3559402.369708,
+                    "utc": 1797543617182
+                  },
+                  "end": {
+                    "perfMs": 3559406.616375,
+                    "utc": 1797543617186
+                  },
+                  "ms": 4.246666999999434
+                },
+                {
+                  "start": {
+                    "perfMs": 2957172.508083,
+                    "utc": 1797543014950
+                  },
+                  "end": {
+                    "perfMs": 2957175.603208,
+                    "utc": 1797543014953
+                  },
+                  "ms": 3.0951249999925494
+                },
+                {
+                  "start": {
+                    "perfMs": 121788.56275,
+                    "utc": 1797540179553
+                  },
+                  "end": {
+                    "perfMs": 121790.160791,
+                    "utc": 1797540179555
+                  },
+                  "ms": 1.5980410000047414
+                },
+                {
+                  "start": {
+                    "perfMs": 1626352.495625,
+                    "utc": 1797541684123
+                  },
+                  "end": {
+                    "perfMs": 1626353.804875,
+                    "utc": 1797541684124
+                  },
+                  "ms": 1.3092499999329448
+                },
+                {
+                  "start": {
+                    "perfMs": 3077388.053333,
+                    "utc": 1797543135166
+                  },
+                  "end": {
+                    "perfMs": 3077389.040083,
+                    "utc": 1797543135167
+                  },
+                  "ms": 0.9867500001564622
+                },
+                {
+                  "start": {
+                    "perfMs": 2749668.389166,
+                    "utc": 1797542807445
+                  },
+                  "end": {
+                    "perfMs": 2749668.891291,
+                    "utc": 1797542807445
+                  },
+                  "ms": 0.502125000115484
+                },
+                {
+                  "start": {
+                    "perfMs": 2432164.431708,
+                    "utc": 1797542489938
+                  },
+                  "end": {
+                    "perfMs": 2432164.894958,
+                    "utc": 1797542489939
+                  },
+                  "ms": 0.4632500000298023
+                }
+              ]
+            },
+            "sql": {
+              "count": 11124,
+              "totalMs": 2282.0441649963323,
+              "maxMs": 40.83816700009629,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3105709.905458,
+                    "utc": 1797543163488
+                  },
+                  "end": {
+                    "perfMs": 3105750.743625,
+                    "utc": 1797543163528
+                  },
+                  "ms": 40.83816700009629
+                },
+                {
+                  "start": {
+                    "perfMs": 711711.254458,
+                    "utc": 1797540769479
+                  },
+                  "end": {
+                    "perfMs": 711743.318875,
+                    "utc": 1797540769511
+                  },
+                  "ms": 32.06441700004507
+                },
+                {
+                  "start": {
+                    "perfMs": 3417943.352916,
+                    "utc": 1797543475722
+                  },
+                  "end": {
+                    "perfMs": 3417972.76525,
+                    "utc": 1797543475752
+                  },
+                  "ms": 29.41233400022611
+                },
+                {
+                  "start": {
+                    "perfMs": 3398709.84675,
+                    "utc": 1797543456489
+                  },
+                  "end": {
+                    "perfMs": 3398735.479666,
+                    "utc": 1797543456515
+                  },
+                  "ms": 25.632916000206023
+                },
+                {
+                  "start": {
+                    "perfMs": 454709.953,
+                    "utc": 1797540512476
+                  },
+                  "end": {
+                    "perfMs": 454730.916,
+                    "utc": 1797540512497
+                  },
+                  "ms": 20.963000000047032
+                },
+                {
+                  "start": {
+                    "perfMs": 1031867.653541,
+                    "utc": 1797541089637
+                  },
+                  "end": {
+                    "perfMs": 1031883.311708,
+                    "utc": 1797541089652
+                  },
+                  "ms": 15.658167000045069
+                },
+                {
+                  "start": {
+                    "perfMs": 1930935.885666,
+                    "utc": 1797541988708
+                  },
+                  "end": {
+                    "perfMs": 1930950.620333,
+                    "utc": 1797541988722
+                  },
+                  "ms": 14.734667000127956
+                },
+                {
+                  "start": {
+                    "perfMs": 718709.339625,
+                    "utc": 1797540776477
+                  },
+                  "end": {
+                    "perfMs": 718723.253541,
+                    "utc": 1797540776491
+                  },
+                  "ms": 13.913915999932215
+                }
+              ]
+            },
+            "arrival": {
+              "count": 3600,
+              "totalMs": 25.55147800044506,
+              "maxMs": 0.15166700002737343,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 1331710.611416,
+                    "utc": 1797541389481
+                  },
+                  "end": {
+                    "perfMs": 1331710.763083,
+                    "utc": 1797541389481
+                  },
+                  "ms": 0.15166700002737343
+                },
+                {
+                  "start": {
+                    "perfMs": 3580710.478958,
+                    "utc": 1797543638490
+                  },
+                  "end": {
+                    "perfMs": 3580710.614166,
+                    "utc": 1797543638490
+                  },
+                  "ms": 0.13520799996331334
+                },
+                {
+                  "start": {
+                    "perfMs": 2178709.43425,
+                    "utc": 1797542236482
+                  },
+                  "end": {
+                    "perfMs": 2178709.543291,
+                    "utc": 1797542236482
+                  },
+                  "ms": 0.10904100025072694
+                },
+                {
+                  "start": {
+                    "perfMs": 3640709.599208,
+                    "utc": 1797543698489
+                  },
+                  "end": {
+                    "perfMs": 3640709.694625,
+                    "utc": 1797543698489
+                  },
+                  "ms": 0.09541699988767505
+                },
+                {
+                  "start": {
+                    "perfMs": 658710.494166,
+                    "utc": 1797540716478
+                  },
+                  "end": {
+                    "perfMs": 658710.575791,
+                    "utc": 1797540716478
+                  },
+                  "ms": 0.0816249999916181
+                },
+                {
+                  "start": {
+                    "perfMs": 1180710.581291,
+                    "utc": 1797541238480
+                  },
+                  "end": {
+                    "perfMs": 1180710.660833,
+                    "utc": 1797541238481
+                  },
+                  "ms": 0.0795420000795275
+                },
+                {
+                  "start": {
+                    "perfMs": 3316710.225541,
+                    "utc": 1797543374489
+                  },
+                  "end": {
+                    "perfMs": 3316710.284166,
+                    "utc": 1797543374489
+                  },
+                  "ms": 0.058625000063329935
+                },
+                {
+                  "start": {
+                    "perfMs": 2173711.657458,
+                    "utc": 1797542231485
+                  },
+                  "end": {
+                    "perfMs": 2173711.711458,
+                    "utc": 1797542231485
+                  },
+                  "ms": 0.05400000000372529
+                }
+              ]
+            },
+            "send": {
+              "count": 3600,
+              "totalMs": 20.63499400144792,
+              "maxMs": 0.33062499994412065,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 2196710.827041,
+                    "utc": 1797542254484
+                  },
+                  "end": {
+                    "perfMs": 2196711.157666,
+                    "utc": 1797542254484
+                  },
+                  "ms": 0.33062499994412065
+                },
+                {
+                  "start": {
+                    "perfMs": 1850711.3405,
+                    "utc": 1797541908483
+                  },
+                  "end": {
+                    "perfMs": 1850711.537916,
+                    "utc": 1797541908483
+                  },
+                  "ms": 0.1974160000681877
+                },
+                {
+                  "start": {
+                    "perfMs": 1729712.5345,
+                    "utc": 1797541787483
+                  },
+                  "end": {
+                    "perfMs": 1729712.683166,
+                    "utc": 1797541787484
+                  },
+                  "ms": 0.1486659999936819
+                },
+                {
+                  "start": {
+                    "perfMs": 182710.656,
+                    "utc": 1797540240476
+                  },
+                  "end": {
+                    "perfMs": 182710.766916,
+                    "utc": 1797540240476
+                  },
+                  "ms": 0.11091600000509061
+                },
+                {
+                  "start": {
+                    "perfMs": 3542709.94025,
+                    "utc": 1797543600490
+                  },
+                  "end": {
+                    "perfMs": 3542710.011916,
+                    "utc": 1797543600490
+                  },
+                  "ms": 0.07166599994525313
+                },
+                {
+                  "start": {
+                    "perfMs": 103710.647333,
+                    "utc": 1797540161475
+                  },
+                  "end": {
+                    "perfMs": 103710.706375,
+                    "utc": 1797540161475
+                  },
+                  "ms": 0.059041999993496574
+                },
+                {
+                  "start": {
+                    "perfMs": 3074711.020333,
+                    "utc": 1797543132489
+                  },
+                  "end": {
+                    "perfMs": 3074711.075666,
+                    "utc": 1797543132489
+                  },
+                  "ms": 0.055333000142127275
+                },
+                {
+                  "start": {
+                    "perfMs": 3345709.251541,
+                    "utc": 1797543403488
+                  },
+                  "end": {
+                    "perfMs": 3345709.306791,
+                    "utc": 1797543403488
+                  },
+                  "ms": 0.05525000020861626
+                }
+              ]
+            },
+            "attempt": {
+              "count": 3960,
+              "totalMs": 23.70285899612645,
+              "maxMs": 0.4078749995678663,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 2839711.25125,
+                    "utc": 1797542897488
+                  },
+                  "end": {
+                    "perfMs": 2839711.659125,
+                    "utc": 1797542897488
+                  },
+                  "ms": 0.4078749995678663
+                },
+                {
+                  "start": {
+                    "perfMs": 2033929.842166,
+                    "utc": 1797542091702
+                  },
+                  "end": {
+                    "perfMs": 2033930.162708,
+                    "utc": 1797542091702
+                  },
+                  "ms": 0.3205420000012964
+                },
+                {
+                  "start": {
+                    "perfMs": 993866.872458,
+                    "utc": 1797541051636
+                  },
+                  "end": {
+                    "perfMs": 993867.132333,
+                    "utc": 1797541051636
+                  },
+                  "ms": 0.25987499998882413
+                },
+                {
+                  "start": {
+                    "perfMs": 3318718.291125,
+                    "utc": 1797543376497
+                  },
+                  "end": {
+                    "perfMs": 3318718.455166,
+                    "utc": 1797543376497
+                  },
+                  "ms": 0.16404099995270371
+                },
+                {
+                  "start": {
+                    "perfMs": 794003.663583,
+                    "utc": 1797540851772
+                  },
+                  "end": {
+                    "perfMs": 794003.801083,
+                    "utc": 1797540851772
+                  },
+                  "ms": 0.1375000000698492
+                },
+                {
+                  "start": {
+                    "perfMs": 1754170.758541,
+                    "utc": 1797541811942
+                  },
+                  "end": {
+                    "perfMs": 1754170.890125,
+                    "utc": 1797541811942
+                  },
+                  "ms": 0.13158399984240532
+                },
+                {
+                  "start": {
+                    "perfMs": 944111.204625,
+                    "utc": 1797541001880
+                  },
+                  "end": {
+                    "perfMs": 944111.332208,
+                    "utc": 1797541001880
+                  },
+                  "ms": 0.12758299999404699
+                },
+                {
+                  "start": {
+                    "perfMs": 1373916.454958,
+                    "utc": 1797541431687
+                  },
+                  "end": {
+                    "perfMs": 1373916.571166,
+                    "utc": 1797541431687
+                  },
+                  "ms": 0.11620800010859966
+                }
+              ]
+            },
+            "receipt": {
+              "count": 3600,
+              "totalMs": 60.324652007824625,
+              "maxMs": 0.4199999999254942,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 1754170.061458,
+                    "utc": 1797541811941
+                  },
+                  "end": {
+                    "perfMs": 1754170.481458,
+                    "utc": 1797541811942
+                  },
+                  "ms": 0.4199999999254942
+                },
+                {
+                  "start": {
+                    "perfMs": 691271.20825,
+                    "utc": 1797540749039
+                  },
+                  "end": {
+                    "perfMs": 691271.603416,
+                    "utc": 1797540749039
+                  },
+                  "ms": 0.3951660000020638
+                },
+                {
+                  "start": {
+                    "perfMs": 153871.639791,
+                    "utc": 1797540211636
+                  },
+                  "end": {
+                    "perfMs": 153871.931166,
+                    "utc": 1797540211637
+                  },
+                  "ms": 0.2913750000006985
+                },
+                {
+                  "start": {
+                    "perfMs": 402954.882083,
+                    "utc": 1797540460721
+                  },
+                  "end": {
+                    "perfMs": 402955.109541,
+                    "utc": 1797540460721
+                  },
+                  "ms": 0.22745800000848249
+                },
+                {
+                  "start": {
+                    "perfMs": 1499177.752666,
+                    "utc": 1797541556948
+                  },
+                  "end": {
+                    "perfMs": 1499177.893541,
+                    "utc": 1797541556948
+                  },
+                  "ms": 0.1408750000409782
+                },
+                {
+                  "start": {
+                    "perfMs": 1697950.464416,
+                    "utc": 1797541755721
+                  },
+                  "end": {
+                    "perfMs": 1697950.592583,
+                    "utc": 1797541755721
+                  },
+                  "ms": 0.12816699990071356
+                },
+                {
+                  "start": {
+                    "perfMs": 1430907.437208,
+                    "utc": 1797541488677
+                  },
+                  "end": {
+                    "perfMs": 1430907.561625,
+                    "utc": 1797541488678
+                  },
+                  "ms": 0.1244169999845326
+                },
+                {
+                  "start": {
+                    "perfMs": 1424030.806333,
+                    "utc": 1797541481801
+                  },
+                  "end": {
+                    "perfMs": 1424030.912125,
+                    "utc": 1797541481801
+                  },
+                  "ms": 0.10579199995845556
+                }
+              ]
+            },
+            "retry": {
+              "count": 360,
+              "totalMs": 83496.13033299873,
+              "maxMs": 660.9881670000032,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 194195.503333,
+                    "utc": 1797540251960
+                  },
+                  "end": {
+                    "perfMs": 194856.4915,
+                    "utc": 1797540252621
+                  },
+                  "ms": 660.9881670000032
+                },
+                {
+                  "start": {
+                    "perfMs": 3254364.636166,
+                    "utc": 1797543312143
+                  },
+                  "end": {
+                    "perfMs": 3254998.556166,
+                    "utc": 1797543312777
+                  },
+                  "ms": 633.9200000003912
+                },
+                {
+                  "start": {
+                    "perfMs": 1213976.616333,
+                    "utc": 1797541271747
+                  },
+                  "end": {
+                    "perfMs": 1214604.1625,
+                    "utc": 1797541272374
+                  },
+                  "ms": 627.5461670001969
+                },
+                {
+                  "start": {
+                    "perfMs": 2654188.666416,
+                    "utc": 1797542711964
+                  },
+                  "end": {
+                    "perfMs": 2654725.958291,
+                    "utc": 1797542712502
+                  },
+                  "ms": 537.2918750001118
+                },
+                {
+                  "start": {
+                    "perfMs": 3624004.252375,
+                    "utc": 1797543681784
+                  },
+                  "end": {
+                    "perfMs": 3624433.144708,
+                    "utc": 1797543682213
+                  },
+                  "ms": 428.89233299996704
+                },
+                {
+                  "start": {
+                    "perfMs": 464109.638958,
+                    "utc": 1797540521876
+                  },
+                  "end": {
+                    "perfMs": 464501.872958,
+                    "utc": 1797540522268
+                  },
+                  "ms": 392.23399999999674
+                },
+                {
+                  "start": {
+                    "perfMs": 374064.748625,
+                    "utc": 1797540431831
+                  },
+                  "end": {
+                    "perfMs": 374442.058,
+                    "utc": 1797540432208
+                  },
+                  "ms": 377.30937500001164
+                },
+                {
+                  "start": {
+                    "perfMs": 524141.406958,
+                    "utc": 1797540581908
+                  },
+                  "end": {
+                    "perfMs": 524511.257041,
+                    "utc": 1797540582278
+                  },
+                  "ms": 369.85008299996844
+                }
+              ]
+            },
+            "publish": {
+              "count": 243,
+              "totalMs": 725923.7858310007,
+              "maxMs": 6146.238833999727,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3058709.612666,
+                    "utc": 1797543116487
+                  },
+                  "end": {
+                    "perfMs": 3064855.8515,
+                    "utc": 1797543122633
+                  },
+                  "ms": 6146.238833999727
+                },
+                {
+                  "start": {
+                    "perfMs": 2248709.810375,
+                    "utc": 1797542306483
+                  },
+                  "end": {
+                    "perfMs": 2253510.508458,
+                    "utc": 1797542311284
+                  },
+                  "ms": 4800.698083000258
+                },
+                {
+                  "start": {
+                    "perfMs": 2563709.187708,
+                    "utc": 1797542621484
+                  },
+                  "end": {
+                    "perfMs": 2568335.06175,
+                    "utc": 1797542626110
+                  },
+                  "ms": 4625.87404199969
+                },
+                {
+                  "start": {
+                    "perfMs": 2623709.005,
+                    "utc": 1797542681485
+                  },
+                  "end": {
+                    "perfMs": 2628107.601541,
+                    "utc": 1797542685883
+                  },
+                  "ms": 4398.5965410000645
+                },
+                {
+                  "start": {
+                    "perfMs": 3418708.17125,
+                    "utc": 1797543476487
+                  },
+                  "end": {
+                    "perfMs": 3423105.778625,
+                    "utc": 1797543480885
+                  },
+                  "ms": 4397.607374999672
+                },
+                {
+                  "start": {
+                    "perfMs": 2698708.9675,
+                    "utc": 1797542756485
+                  },
+                  "end": {
+                    "perfMs": 2702903.867458,
+                    "utc": 1797542760680
+                  },
+                  "ms": 4194.899958000053
+                },
+                {
+                  "start": {
+                    "perfMs": 3208708.15175,
+                    "utc": 1797543266486
+                  },
+                  "end": {
+                    "perfMs": 3212658.575458,
+                    "utc": 1797543270437
+                  },
+                  "ms": 3950.4237079997547
+                },
+                {
+                  "start": {
+                    "perfMs": 1618708.915166,
+                    "utc": 1797541676479
+                  },
+                  "end": {
+                    "perfMs": 1622644.37475,
+                    "utc": 1797541680415
+                  },
+                  "ms": 3935.4595840000547
+                }
+              ]
+            },
+            "query": {
+              "count": 241,
+              "totalMs": 198994.869038001,
+              "maxMs": 3111.9435830000148,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 166869.577708,
+                    "utc": 1797540224634
+                  },
+                  "end": {
+                    "perfMs": 169981.521291,
+                    "utc": 1797540227746
+                  },
+                  "ms": 3111.9435830000148
+                },
+                {
+                  "start": {
+                    "perfMs": 2672166.684833,
+                    "utc": 1797542729942
+                  },
+                  "end": {
+                    "perfMs": 2674060.990916,
+                    "utc": 1797542731837
+                  },
+                  "ms": 1894.306083000265
+                },
+                {
+                  "start": {
+                    "perfMs": 2987580.7325,
+                    "utc": 1797543045358
+                  },
+                  "end": {
+                    "perfMs": 2989302.033625,
+                    "utc": 1797543047079
+                  },
+                  "ms": 1721.301125000231
+                },
+                {
+                  "start": {
+                    "perfMs": 2746594.707416,
+                    "utc": 1797542804371
+                  },
+                  "end": {
+                    "perfMs": 2748218.457916,
+                    "utc": 1797542805995
+                  },
+                  "ms": 1623.750500000082
+                },
+                {
+                  "start": {
+                    "perfMs": 3106773.456625,
+                    "utc": 1797543164551
+                  },
+                  "end": {
+                    "perfMs": 3108223.427291,
+                    "utc": 1797543166001
+                  },
+                  "ms": 1449.9706659996882
+                },
+                {
+                  "start": {
+                    "perfMs": 2568335.086958,
+                    "utc": 1797542626110
+                  },
+                  "end": {
+                    "perfMs": 2569716.682541,
+                    "utc": 1797542627492
+                  },
+                  "ms": 1381.5955830002204
+                },
+                {
+                  "start": {
+                    "perfMs": 3526825.49475,
+                    "utc": 1797543584605
+                  },
+                  "end": {
+                    "perfMs": 3528186.599958,
+                    "utc": 1797543585966
+                  },
+                  "ms": 1361.1052079997025
+                },
+                {
+                  "start": {
+                    "perfMs": 3286809.845583,
+                    "utc": 1797543344588
+                  },
+                  "end": {
+                    "perfMs": 3288134.808916,
+                    "utc": 1797543345913
+                  },
+                  "ms": 1324.9633329999633
+                }
+              ]
+            },
+            "history": {
+              "count": 241,
+              "totalMs": 32532.465036999405,
+              "maxMs": 214.49833299964666,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 2583028.436083,
+                    "utc": 1797542640804
+                  },
+                  "end": {
+                    "perfMs": 2583242.934416,
+                    "utc": 1797542641018
+                  },
+                  "ms": 214.49833299964666
+                },
+                {
+                  "start": {
+                    "perfMs": 122631.883875,
+                    "utc": 1797540180397
+                  },
+                  "end": {
+                    "perfMs": 122844.692166,
+                    "utc": 1797540180609
+                  },
+                  "ms": 212.80829099999391
+                },
+                {
+                  "start": {
+                    "perfMs": 2569716.787458,
+                    "utc": 1797542627492
+                  },
+                  "end": {
+                    "perfMs": 2569927.766166,
+                    "utc": 1797542627703
+                  },
+                  "ms": 210.978708000388
+                },
+                {
+                  "start": {
+                    "perfMs": 2236353.733791,
+                    "utc": 1797542294127
+                  },
+                  "end": {
+                    "perfMs": 2236544.446041,
+                    "utc": 1797542294318
+                  },
+                  "ms": 190.7122499998659
+                },
+                {
+                  "start": {
+                    "perfMs": 2658659.871291,
+                    "utc": 1797542716436
+                  },
+                  "end": {
+                    "perfMs": 2658844.589625,
+                    "utc": 1797542716620
+                  },
+                  "ms": 184.718334000092
+                },
+                {
+                  "start": {
+                    "perfMs": 3033555.034833,
+                    "utc": 1797543091332
+                  },
+                  "end": {
+                    "perfMs": 3033738.432375,
+                    "utc": 1797543091516
+                  },
+                  "ms": 183.3975419998169
+                },
+                {
+                  "start": {
+                    "perfMs": 1112120.218708,
+                    "utc": 1797541169890
+                  },
+                  "end": {
+                    "perfMs": 1112297.730583,
+                    "utc": 1797541170067
+                  },
+                  "ms": 177.51187500008382
+                },
+                {
+                  "start": {
+                    "perfMs": 722169.031958,
+                    "utc": 1797540779937
+                  },
+                  "end": {
+                    "perfMs": 722343.064125,
+                    "utc": 1797540780111
+                  },
+                  "ms": 174.03216699999757
+                }
+              ]
+            },
+            "source": {
+              "count": 3600,
+              "totalMs": 325.8472299911082,
+              "maxMs": 20.505458999890834,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3033716.628791,
+                    "utc": 1797543091494
+                  },
+                  "end": {
+                    "perfMs": 3033737.13425,
+                    "utc": 1797543091515
+                  },
+                  "ms": 20.505458999890834
+                },
+                {
+                  "start": {
+                    "perfMs": 3033700.464833,
+                    "utc": 1797543091478
+                  },
+                  "end": {
+                    "perfMs": 3033716.055208,
+                    "utc": 1797543091493
+                  },
+                  "ms": 15.590374999679625
+                },
+                {
+                  "start": {
+                    "perfMs": 3033690.060083,
+                    "utc": 1797543091467
+                  },
+                  "end": {
+                    "perfMs": 3033699.984333,
+                    "utc": 1797543091477
+                  },
+                  "ms": 9.924250000156462
+                },
+                {
+                  "start": {
+                    "perfMs": 1336814.494333,
+                    "utc": 1797541394585
+                  },
+                  "end": {
+                    "perfMs": 1336823.317208,
+                    "utc": 1797541394594
+                  },
+                  "ms": 8.82287500007078
+                },
+                {
+                  "start": {
+                    "perfMs": 1862550.413708,
+                    "utc": 1797541920322
+                  },
+                  "end": {
+                    "perfMs": 1862557.280875,
+                    "utc": 1797541920329
+                  },
+                  "ms": 6.867166999960318
+                },
+                {
+                  "start": {
+                    "perfMs": 3676783.034208,
+                    "utc": 1797543734563
+                  },
+                  "end": {
+                    "perfMs": 3676789.009708,
+                    "utc": 1797543734569
+                  },
+                  "ms": 5.975499999709427
+                },
+                {
+                  "start": {
+                    "perfMs": 1877781.318666,
+                    "utc": 1797541935553
+                  },
+                  "end": {
+                    "perfMs": 1877787.018083,
+                    "utc": 1797541935559
+                  },
+                  "ms": 5.699417000170797
+                },
+                {
+                  "start": {
+                    "perfMs": 362629.237,
+                    "utc": 1797540420395
+                  },
+                  "end": {
+                    "perfMs": 362634.372583,
+                    "utc": 1797540420400
+                  },
+                  "ms": 5.135582999966573
+                }
+              ]
+            },
+            "capture": {
+              "count": 241,
+              "totalMs": 386837.2473460019,
+              "maxMs": 7978.474042000249,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3348886.092791,
+                    "utc": 1797543406665
+                  },
+                  "end": {
+                    "perfMs": 3356864.566833,
+                    "utc": 1797543414643
+                  },
+                  "ms": 7978.474042000249
+                },
+                {
+                  "start": {
+                    "perfMs": 1442207.928583,
+                    "utc": 1797541499978
+                  },
+                  "end": {
+                    "perfMs": 1447122.368333,
+                    "utc": 1797541504892
+                  },
+                  "ms": 4914.439749999903
+                },
+                {
+                  "start": {
+                    "perfMs": 3543630.459041,
+                    "utc": 1797543601410
+                  },
+                  "end": {
+                    "perfMs": 3548399.461583,
+                    "utc": 1797543606179
+                  },
+                  "ms": 4769.002542000264
+                },
+                {
+                  "start": {
+                    "perfMs": 2056480.266333,
+                    "utc": 1797542114253
+                  },
+                  "end": {
+                    "perfMs": 2060206.506625,
+                    "utc": 1797542117979
+                  },
+                  "ms": 3726.240291999886
+                },
+                {
+                  "start": {
+                    "perfMs": 2072913.673625,
+                    "utc": 1797542130686
+                  },
+                  "end": {
+                    "perfMs": 2076369.670083,
+                    "utc": 1797542134142
+                  },
+                  "ms": 3455.996458000038
+                },
+                {
+                  "start": {
+                    "perfMs": 1157089.989833,
+                    "utc": 1797541214860
+                  },
+                  "end": {
+                    "perfMs": 1160274.138666,
+                    "utc": 1797541218044
+                  },
+                  "ms": 3184.1488329998683
+                },
+                {
+                  "start": {
+                    "perfMs": 858119.228666,
+                    "utc": 1797540915888
+                  },
+                  "end": {
+                    "perfMs": 861238.942708,
+                    "utc": 1797540919007
+                  },
+                  "ms": 3119.714042000007
+                },
+                {
+                  "start": {
+                    "perfMs": 541908.660125,
+                    "utc": 1797540599676
+                  },
+                  "end": {
+                    "perfMs": 544987.435166,
+                    "utc": 1797540602754
+                  },
+                  "ms": 3078.7750409999862
+                }
+              ]
+            },
+            "sink": {
+              "count": 3822,
+              "totalMs": 58.68460100473021,
+              "maxMs": 2.1225839997641742,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 3439456.629166,
+                    "utc": 1797543497236
+                  },
+                  "end": {
+                    "perfMs": 3439458.75175,
+                    "utc": 1797543497238
+                  },
+                  "ms": 2.1225839997641742
+                },
+                {
+                  "start": {
+                    "perfMs": 1939197.346333,
+                    "utc": 1797541996969
+                  },
+                  "end": {
+                    "perfMs": 1939198.234583,
+                    "utc": 1797541996970
+                  },
+                  "ms": 0.8882499998435378
+                },
+                {
+                  "start": {
+                    "perfMs": 3109683.151333,
+                    "utc": 1797543167461
+                  },
+                  "end": {
+                    "perfMs": 3109684.008708,
+                    "utc": 1797543167462
+                  },
+                  "ms": 0.8573750001378357
+                },
+                {
+                  "start": {
+                    "perfMs": 348655.80675,
+                    "utc": 1797540406422
+                  },
+                  "end": {
+                    "perfMs": 348656.467916,
+                    "utc": 1797540406422
+                  },
+                  "ms": 0.6611660000053234
+                },
+                {
+                  "start": {
+                    "perfMs": 409246.957208,
+                    "utc": 1797540467013
+                  },
+                  "end": {
+                    "perfMs": 409247.422166,
+                    "utc": 1797540467014
+                  },
+                  "ms": 0.46495799999684095
+                },
+                {
+                  "start": {
+                    "perfMs": 1459095.748916,
+                    "utc": 1797541516866
+                  },
+                  "end": {
+                    "perfMs": 1459096.153375,
+                    "utc": 1797541516866
+                  },
+                  "ms": 0.40445900009945035
+                },
+                {
+                  "start": {
+                    "perfMs": 1669555.09775,
+                    "utc": 1797541727326
+                  },
+                  "end": {
+                    "perfMs": 1669555.49725,
+                    "utc": 1797541727326
+                  },
+                  "ms": 0.399500000057742
+                },
+                {
+                  "start": {
+                    "perfMs": 1804492.984625,
+                    "utc": 1797541862264
+                  },
+                  "end": {
+                    "perfMs": 1804493.3355,
+                    "utc": 1797541862265
+                  },
+                  "ms": 0.3508750000037253
+                }
+              ]
+            },
+            "object": {
+              "count": 324,
+              "totalMs": 29.03783500022837,
+              "maxMs": 9.587917000055313,
+              "top": [
+                {
+                  "start": {
+                    "perfMs": 2959773.788666,
+                    "utc": 1797543017551
+                  },
+                  "end": {
+                    "perfMs": 2959783.376583,
+                    "utc": 1797543017560
+                  },
+                  "ms": 9.587917000055313
+                },
+                {
+                  "start": {
+                    "perfMs": 1626349.425166,
+                    "utc": 1797541684120
+                  },
+                  "end": {
+                    "perfMs": 1626352.33375,
+                    "utc": 1797541684123
+                  },
+                  "ms": 2.9085840000770986
+                },
+                {
+                  "start": {
+                    "perfMs": 2342869.289875,
+                    "utc": 1797542400643
+                  },
+                  "end": {
+                    "perfMs": 2342870.797375,
+                    "utc": 1797542400644
+                  },
+                  "ms": 1.5075000002980232
+                },
+                {
+                  "start": {
+                    "perfMs": 2749667.687125,
+                    "utc": 1797542807444
+                  },
+                  "end": {
+                    "perfMs": 2749668.350833,
+                    "utc": 1797542807444
+                  },
+                  "ms": 0.6637079999782145
+                },
+                {
+                  "start": {
+                    "perfMs": 3334325.560125,
+                    "utc": 1797543392104
+                  },
+                  "end": {
+                    "perfMs": 3334325.988458,
+                    "utc": 1797543392105
+                  },
+                  "ms": 0.428333000279963
+                },
+                {
+                  "start": {
+                    "perfMs": 1924967.356916,
+                    "utc": 1797541982739
+                  },
+                  "end": {
+                    "perfMs": 1924967.641625,
+                    "utc": 1797541982739
+                  },
+                  "ms": 0.28470900002866983
+                },
+                {
+                  "start": {
+                    "perfMs": 1669556.507291,
+                    "utc": 1797541727327
+                  },
+                  "end": {
+                    "perfMs": 1669556.790791,
+                    "utc": 1797541727327
+                  },
+                  "ms": 0.28349999990314245
+                },
+                {
+                  "start": {
+                    "perfMs": 274724.911916,
+                    "utc": 1797540332490
+                  },
+                  "end": {
+                    "perfMs": 274725.126041,
+                    "utc": 1797540332490
+                  },
+                  "ms": 0.21412499999860302
+                }
+              ]
+            }
+          },
+          "unfinished": 0
+        },
+        "maxDispatchQueueMs": 1219.16064453125,
+        "replay": {
+          "count": 3600,
+          "publications": 8,
+          "pin": {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "window.bench.example",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "window.bench.example",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "3600",
+                "digest": "f94eb03027576eb540894c6445329889486a205e50bbaa02ad6fdc99b523663d",
+                "objectSHA256": "71f208622a147a4af57640451366abe96c3ceba4b20fac39e5b8a4ffe6bb4c63"
+              }
+            ],
+            "commit": "4ac30676f1642348f6713eb9ff783d1ac5d4ae5d8ab39101256c6109d676cb92"
+          },
+          "bytes": 27885,
+          "writes": {
+            "reads": 63,
+            "bytes": 404637,
+            "putAttempts": 42,
+            "putBytes": 324143
+          }
+        },
+        "observerProcessCpuMicros": {
+          "user": 26660597,
+          "system": 12264331
+        },
+        "eventLoopP99Ms": 11.403263,
+        "evidencePath": "evidence.sqlite",
+        "failures": [
+          {
+            "stage": "offer",
+            "at": 1797543969067.8435,
+            "messageSHA256": "8ef9990b614920dae4edbf3b7f85d02a5cc7b927a3d254a24a0ba4ac2fd107c8"
+          },
+          {
+            "stage": "generator",
+            "at": 1797543969067.9236,
+            "messageSHA256": "16474a7e9a2b93d9d5ed9003a2946a600310ab774fcd546e14df2a23b82a6dc8"
+          }
+        ],
+        "scored": false,
+        "evidenceBytes": 17698816,
+        "sha256": "8a75c9b052fe47579699270c94541dbe145cb778a27935d0c7ffbb3e4524bee8",
+        "http": {
+          "requests": 4934,
+          "mutations": 3960,
+          "bytes": 2898989,
+          "queryReads": 2641,
+          "queryBytes": 7277965,
+          "retries": 0,
+          "mutationRetries": 0,
+          "denials": 2,
+          "applicationErrors": 2,
+          "transportErrors": 0,
+          "managedPolls": 240
+        },
+        "sql": {
+          "complete": false,
+          "issues": [
+            "owner_restarted",
+            "registry_restarted"
+          ],
+          "owners": 1,
+          "ownerSql": null,
+          "registrySql": null,
+          "usage": null,
+          "receipts": 3600,
+          "pendingBefore": 0,
+          "pendingAfter": 0,
+          "oldestObservedMs": 0,
+          "peakPendingPerWake": 0
+        },
+        "environment": "Semantics.dev disposable managed stream. Local independent replay. Owner frontiers SHA-256 0b015b7eb1290572996b938f2cb9ca92b70d94db78b0cc86f7b42d7c77f235c5"
+      }
+    },
+    {
+      "time": "2026-12-17T21:46:09.751Z",
+      "stage": "owner frontiers",
+      "details": {
+        "schema": 1,
+        "scored": false,
+        "benchmarkPass": false,
+        "resultSha256": "7e0222ce7de13349024603bd1095c06b25bbd69a9995c767a545ee02d3ee9345",
+        "evidenceSha256": "8a75c9b052fe47579699270c94541dbe145cb778a27935d0c7ffbb3e4524bee8",
+        "frontiersSha256": "0b015b7eb1290572996b938f2cb9ca92b70d94db78b0cc86f7b42d7c77f235c5",
+        "requests": 4934,
+        "frontierRequests": 242,
+        "frontierRetries": 0,
+        "bytes": 2898989,
+        "frontierBytes": 31702,
+        "samples": 242,
+        "failedSamples": 0,
+        "probeMs": 32171.348388671875,
+        "cadenceSha256": "1e9d2d5eb442cb9586ea73a04cbca4a529c4547fcee6968a0dc4a7148759641a",
+        "polls": {
+          "managedPolls": 240,
+          "polls": 244,
+          "attempts": 244
+        },
+        "covered": 3600,
+        "maxPending": 31,
+        "maxAuditAgeMs": 51026,
+        "maxPendingAgeMs": 51026,
+        "earlyPending": 20.633333333333333,
+        "latePending": 19.983333333333334,
+        "stable": true,
+        "pass": true,
+        "reason": null
+      }
+    },
+    {
+      "time": "2026-12-17T21:46:39.877Z",
+      "stage": "verified teardown",
+      "details": {
+        "passed": false
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "profile": "endurance",
+    "created": [
+      {
+        "kind": "bucket",
+        "nameHash": "68533665907f2b96213dcfd6894b606ad0215a8d685a6cb0f172412aeab21dba"
+      },
+      {
+        "kind": "streams",
+        "nameHash": "d63aebefa9fe0265b788068b15f00d317672a8058a1d62f4086957acc2372016",
+        "idHash": "0bcfca5c2750e1ba40a89f5b77d77f5fa981f0ddaeffb7b8c14eb6bf7161a83a"
+      },
+      {
+        "kind": "sinks",
+        "nameHash": "61208728450ac3f4feaea5f6ff0a7b244342b7193fe4a12e68acb3237b6de060",
+        "idHash": "107f38be9d3edb07e6e824b74b1fba017e90a62faf9e430f695d651de0a52d7d"
+      },
+      {
+        "kind": "pipelines",
+        "nameHash": "80b69a2fb7224623f37b1d43898f8e69ec84878ebb2cea0d08774c689e39c2f8",
+        "idHash": "dfb1a7086d78ea2016a611286e2c43eea6956fe2f028e34a202ed3102e943b4a"
+      },
+      {
+        "kind": "dlq",
+        "nameHash": "e9dec414086463f906d99800d02394cddd9d9dd67c9ba823d5c9c67ae4e3e39d",
+        "idHash": "4088bfbaa99f4995a3ba3c92d849115cdb5f70aa95368b5eb0d6b49f45c74b0e"
+      },
+      {
+        "kind": "queue",
+        "nameHash": "5a8a80d302edf1a2b7fec71df8bcc5f58c9c2d878cea3d1361cb4edcc25d2f8a",
+        "idHash": "74fd64dbb94bbbf3d4cead34da88953907129491b93e0561d7f768bd0489b69b"
+      },
+      {
+        "kind": "worker",
+        "nameHash": "68533665907f2b96213dcfd6894b606ad0215a8d685a6cb0f172412aeab21dba"
+      }
+    ],
+    "hourlyCalls": [
+      1797540067516,
+      1797540068104,
+      1797540068351,
+      1797540069053,
+      1797540069369,
+      1797540070556,
+      1797540071007,
+      1797540071975,
+      1797540072368,
+      1797540073663,
+      1797540074147,
+      1797540074945,
+      1797540075776,
+      1797540076216,
+      1797540081376,
+      1797540082989,
+      1797540084728,
+      1797540085046,
+      1797540086189,
+      1797540087078,
+      1797540088156,
+      1797540088752,
+      1797540088936,
+      1797540089874,
+      1797540090085,
+      1797540090325,
+      1797540160577,
+      1797540180610,
+      1797540195089,
+      1797540195680,
+      1797540209994,
+      1797540210780,
+      1797540227870,
+      1797540228497,
+      1797540240016,
+      1797540240618,
+      1797540241089,
+      1797540254442,
+      1797540255363,
+      1797540270008,
+      1797540270434,
+      1797540270945,
+      1797540284385,
+      1797540284897,
+      1797540285582,
+      1797540300259,
+      1797540300859,
+      1797540315469,
+      1797540315992,
+      1797540330870,
+      1797540331405,
+      1797540331956,
+      1797540345315,
+      1797540345969,
+      1797540360357,
+      1797540360867,
+      1797540376054,
+      1797540376485,
+      1797540390642,
+      1797540391106,
+      1797540391595,
+      1797540404973,
+      1797540405654,
+      1797540420403,
+      1797540421027,
+      1797540435544,
+      1797540436094,
+      1797540436849,
+      1797540451108,
+      1797540451672,
+      1797540465900,
+      1797540466544,
+      1797540479479,
+      1797540479964,
+      1797540495460,
+      1797540496070,
+      1797540496586,
+      1797540497192,
+      1797540510375,
+      1797540510914,
+      1797540525151,
+      1797540525582,
+      1797540540212,
+      1797540540723,
+      1797540541282,
+      1797540554771,
+      1797540555292,
+      1797540569887,
+      1797540570332,
+      1797540585581,
+      1797540586064,
+      1797540599676,
+      1797540600193,
+      1797540600987,
+      1797540615602,
+      1797540616568,
+      1797540631218,
+      1797540631956,
+      1797540644796,
+      1797540645424,
+      1797540660142,
+      1797540660766,
+      1797540661224,
+      1797540675650,
+      1797540676138,
+      1797540689883,
+      1797540690586,
+      1797540705459,
+      1797540705882,
+      1797540706458,
+      1797540706962,
+      1797540720117,
+      1797540720650,
+      1797540735076,
+      1797540735565,
+      1797540749690,
+      1797540750695,
+      1797540765330,
+      1797540765957,
+      1797540766485,
+      1797540780111,
+      1797540780761,
+      1797540794345,
+      1797540794881,
+      1797540810684,
+      1797540811189,
+      1797540825432,
+      1797540825961,
+      1797540826378,
+      1797540839929,
+      1797540840367,
+      1797540855278,
+      1797540856291,
+      1797540871009,
+      1797540871449,
+      1797540872028,
+      1797540885580,
+      1797540886027,
+      1797540900260,
+      1797540900907,
+      1797540915888,
+      1797540917242,
+      1797540917875,
+      1797540918395,
+      1797540930251,
+      1797540930778,
+      1797540945142,
+      1797540945859,
+      1797540960253,
+      1797540960947,
+      1797540974232,
+      1797540974747,
+      1797540975294,
+      1797540991100,
+      1797540991653,
+      1797541005700,
+      1797541006234,
+      1797541020212,
+      1797541020660,
+      1797541034823,
+      1797541035542,
+      1797541036043,
+      1797541050064,
+      1797541050853,
+      1797541065018,
+      1797541065512,
+      1797541080231,
+      1797541080724,
+      1797541095773,
+      1797541096426,
+      1797541096877,
+      1797541097521,
+      1797541110387,
+      1797541110836,
+      1797541125327,
+      1797541125804,
+      1797541139805,
+      1797541140255,
+      1797541140944,
+      1797541154963,
+      1797541155708,
+      1797541170068,
+      1797541170554,
+      1797541185340,
+      1797541185809,
+      1797541186333,
+      1797541198588,
+      1797541199300,
+      1797541214860,
+      1797541216011,
+      1797541230238,
+      1797541230895,
+      1797541232131,
+      1797541245513,
+      1797541246311,
+      1797541260090,
+      1797541261036,
+      1797541275625,
+      1797541289503,
+      1797541290046,
+      1797541290622,
+      1797541305312,
+      1797541306234,
+      1797541307340,
+      1797541320090,
+      1797541320578,
+      1797541321324,
+      1797541334073,
+      1797541334630,
+      1797541350156,
+      1797541350715,
+      1797541364930,
+      1797541365369,
+      1797541365885,
+      1797541379790,
+      1797541380342,
+      1797541394594,
+      1797541395355,
+      1797541409920,
+      1797541410384,
+      1797541424681,
+      1797541425234,
+      1797541439212,
+      1797541439680,
+      1797541454890,
+      1797541455565,
+      1797541456020,
+      1797541469960,
+      1797541470678,
+      1797541484950,
+      1797541485709,
+      1797541499978,
+      1797541500818,
+      1797541502498,
+      1797541503852,
+      1797541515107,
+      1797541515984,
+      1797541529308,
+      1797541529822,
+      1797541545538,
+      1797541546181,
+      1797541559595,
+      1797541560134,
+      1797541560656,
+      1797541574298,
+      1797541574847,
+      1797541589201,
+      1797541589690,
+      1797541605256,
+      1797541605710,
+      1797541620116,
+      1797541620747,
+      1797541621440,
+      1797541635095,
+      1797541635607,
+      1797541649846,
+      1797541650587,
+      1797541664197,
+      1797541664848,
+      1797541681334,
+      1797541682057,
+      1797541682569,
+      1797541683502,
+      1797541694872,
+      1797541710632,
+      1797541711314,
+      1797541712010,
+      1797541725358,
+      1797541726230,
+      1797541726812,
+      1797541740130,
+      1797541740809,
+      1797541755295,
+      1797541755854,
+      1797541770847,
+      1797541771468,
+      1797541785333,
+      1797541786018,
+      1797541786524,
+      1797541799524,
+      1797541800237,
+      1797541815247,
+      1797541816314,
+      1797541830177,
+      1797541830788,
+      1797541845082,
+      1797541845864,
+      1797541846427,
+      1797541860381,
+      1797541861374,
+      1797541875488,
+      1797541876140,
+      1797541891046,
+      1797541891539,
+      1797541892127,
+      1797541904661,
+      1797541905215,
+      1797541920337,
+      1797541920871,
+      1797541921355,
+      1797541935562,
+      1797541936114,
+      1797541936699,
+      1797541950819,
+      1797541951663,
+      1797541980451,
+      1797541981092,
+      1797541982217,
+      1797541982739,
+      1797541995345,
+      1797541996465,
+      1797542009686,
+      1797542010439,
+      1797542024262,
+      1797542024899,
+      1797542040373,
+      1797542041405,
+      1797542055718,
+      1797542056314,
+      1797542056803,
+      1797542069853,
+      1797542070467,
+      1797542085547,
+      1797542086065,
+      1797542100020,
+      1797542100759,
+      1797542114253,
+      1797542116076,
+      1797542117040,
+      1797542130686,
+      1797542131547,
+      1797542132429,
+      1797542133189,
+      1797542145730,
+      1797542146463,
+      1797542160580,
+      1797542161763,
+      1797542175459,
+      1797542176241,
+      1797542189678,
+      1797542190726,
+      1797542204379,
+      1797542205354,
+      1797542205923,
+      1797542220314,
+      1797542221059,
+      1797542234768,
+      1797542235369,
+      1797542250060,
+      1797542250568,
+      1797542264835,
+      1797542265761,
+      1797542266272,
+      1797542280427,
+      1797542281118,
+      1797542282023,
+      1797542294318,
+      1797542295054,
+      1797542312073,
+      1797542312869,
+      1797542313541,
+      1797542324705,
+      1797542325362,
+      1797542340058,
+      1797542340718,
+      1797542355296,
+      1797542355981,
+      1797542370577,
+      1797542371302,
+      1797542384659,
+      1797542385843,
+      1797542386502,
+      1797542399568,
+      1797542400126,
+      1797542415920,
+      1797542416575,
+      1797542429500,
+      1797542430115,
+      1797542445043,
+      1797542445759,
+      1797542446428,
+      1797542460300,
+      1797542460833,
+      1797542475099,
+      1797542475918,
+      1797542490713,
+      1797542491460,
+      1797542491902,
+      1797542492534,
+      1797542504753,
+      1797542505227,
+      1797542520200,
+      1797542520884,
+      1797542535041,
+      1797542535607,
+      1797542536145,
+      1797542550854,
+      1797542551681,
+      1797542564934,
+      1797542565451,
+      1797542579731,
+      1797542580255,
+      1797542594800,
+      1797542595832,
+      1797542596227,
+      1797542609070,
+      1797542609569,
+      1797542627703,
+      1797542628393,
+      1797542629067,
+      1797542641018,
+      1797542641718,
+      1797542655800,
+      1797542656427,
+      1797542670891,
+      1797542671903,
+      1797542687032,
+      1797542687574,
+      1797542688183,
+      1797542700937,
+      1797542702004,
+      1797542716621,
+      1797542717519,
+      1797542717887,
+      1797542731978,
+      1797542732463,
+      1797542733097,
+      1797542745951,
+      1797542746842,
+      1797542761802,
+      1797542762402,
+      1797542776251,
+      1797542776826,
+      1797542790951,
+      1797542791560,
+      1797542791946,
+      1797542806138,
+      1797542807028,
+      1797542820868,
+      1797542821378,
+      1797542835472,
+      1797542836250,
+      1797542851611,
+      1797542852293,
+      1797542852717,
+      1797542866540,
+      1797542867286,
+      1797542881062,
+      1797542881711,
+      1797542896402,
+      1797542897051,
+      1797542911661,
+      1797542912317,
+      1797542912720,
+      1797542913701,
+      1797542926013,
+      1797542926768,
+      1797542940874,
+      1797542941644,
+      1797542956085,
+      1797542956803,
+      1797542957293,
+      1797542970897,
+      1797542971466,
+      1797542986287,
+      1797542986934,
+      1797543001211,
+      1797543002410,
+      1797543016048,
+      1797543016748,
+      1797543017560,
+      1797543031573,
+      1797543032354,
+      1797543047224,
+      1797543047868,
+      1797543061573,
+      1797543062092,
+      1797543062944,
+      1797543075899,
+      1797543076492,
+      1797543091516,
+      1797543092341,
+      1797543105289,
+      1797543105961,
+      1797543123689,
+      1797543124403,
+      1797543124879,
+      1797543125492,
+      1797543136396,
+      1797543137009,
+      1797543150915,
+      1797543151428,
+      1797543152068,
+      1797543166132,
+      1797543166932,
+      1797543181511,
+      1797543182371,
+      1797543195414,
+      1797543196266,
+      1797543211175,
+      1797543211775,
+      1797543212278,
+      1797543226200,
+      1797543226753,
+      1797543240977,
+      1797543241767,
+      1797543256228,
+      1797543256856,
+      1797543271765,
+      1797543272245,
+      1797543272725,
+      1797543286415,
+      1797543286875,
+      1797543287347,
+      1797543301278,
+      1797543302352,
+      1797543316401,
+      1797543317746,
+      1797543318434,
+      1797543330300,
+      1797543331203,
+      1797543346062,
+      1797543346655,
+      1797543361033,
+      1797543361674,
+      1797543375114,
+      1797543376448,
+      1797543390879,
+      1797543391703,
+      1797543392105,
+      1797543406665,
+      1797543412923,
+      1797543413750,
+      1797543414199,
+      1797543420979,
+      1797543435688,
+      1797543436460,
+      1797543451080,
+      1797543451962,
+      1797543452405,
+      1797543453024,
+      1797543466190,
+      1797543467063,
+      1797543482187,
+      1797543482894,
+      1797543496055,
+      1797543496680,
+      1797543510287,
+      1797543510745,
+      1797543511527,
+      1797543526734,
+      1797543527257,
+      1797543540434,
+      1797543541446,
+      1797543555854,
+      1797543556936,
+      1797543570464,
+      1797543571047,
+      1797543571496,
+      1797543586105,
+      1797543587269,
+      1797543601410,
+      1797543603880,
+      1797543615839,
+      1797543616667,
+      1797543631518,
+      1797543632292,
+      1797543632726,
+      1797543645351,
+      1797543645984,
+      1797543659628,
+      1797543660551,
+      1797543675354,
+      1797543676451,
+      1797543677060,
+      1797543677655,
+      1797543689817,
+      1797543690573,
+      1797543704796,
+      1797543705364,
+      1797543705925,
+      1797543720126,
+      1797543720892,
+      1797543734580,
+      1797543735188,
+      1797543749946,
+      1797543750467,
+      1797543765176,
+      1797543765703,
+      1797543768449,
+      1797543789301,
+      1797543790019,
+      1797543790629,
+      1797543791672,
+      1797543792841,
+      1797543793284,
+      1797543793666,
+      1797543794604,
+      1797543795103,
+      1797543795506,
+      1797543795944,
+      1797543796267,
+      1797543796826,
+      1797543797539,
+      1797543797977,
+      1797543798412,
+      1797543798789,
+      1797543799311,
+      1797543799756,
+      1797543800284,
+      1797543800808,
+      1797543801251,
+      1797543801616,
+      1797543802199,
+      1797543802626,
+      1797543803040,
+      1797543803514,
+      1797543803956,
+      1797543804333,
+      1797543804750,
+      1797543805145,
+      1797543805512,
+      1797543805935,
+      1797543806497,
+      1797543806994,
+      1797543807673,
+      1797543808259,
+      1797543808647,
+      1797543808967,
+      1797543809617,
+      1797543810079,
+      1797543810587,
+      1797543810979,
+      1797543811363,
+      1797543811732,
+      1797543812407,
+      1797543812988,
+      1797543813414,
+      1797543813915,
+      1797543814263,
+      1797543814742,
+      1797543815097,
+      1797543815640,
+      1797543816376,
+      1797543816941,
+      1797543817436,
+      1797543817996,
+      1797543818360,
+      1797543818991,
+      1797543819503,
+      1797543819987,
+      1797543820336,
+      1797543820753,
+      1797543821197,
+      1797543821603,
+      1797543822014,
+      1797543822522,
+      1797543822973,
+      1797543823433,
+      1797543823951,
+      1797543824301,
+      1797543824752,
+      1797543825222,
+      1797543825771,
+      1797543826262,
+      1797543826683,
+      1797543827058,
+      1797543827561,
+      1797543828015,
+      1797543828403,
+      1797543828937,
+      1797543829628,
+      1797543830202,
+      1797543830694,
+      1797543831211,
+      1797543831638,
+      1797543832094,
+      1797543832875,
+      1797543833310,
+      1797543833759,
+      1797543834081,
+      1797543834795,
+      1797543835259,
+      1797543835742,
+      1797543836255,
+      1797543836690,
+      1797543837170,
+      1797543837621,
+      1797543838064,
+      1797543838566,
+      1797543839036,
+      1797543839601,
+      1797543840009,
+      1797543840457,
+      1797543841060,
+      1797543841546,
+      1797543842078,
+      1797543842808,
+      1797543843302,
+      1797543843956,
+      1797543844945,
+      1797543845724,
+      1797543846565,
+      1797543847238,
+      1797543847643,
+      1797543848305,
+      1797543849043,
+      1797543849447,
+      1797543850008,
+      1797543850764,
+      1797543851274,
+      1797543851896,
+      1797543852450,
+      1797543853083,
+      1797543853574,
+      1797543854033,
+      1797543854617,
+      1797543855212,
+      1797543855599,
+      1797543856230,
+      1797543856855,
+      1797543857373,
+      1797543857913,
+      1797543858507,
+      1797543858965,
+      1797543859403,
+      1797543859841,
+      1797543860335,
+      1797543860870,
+      1797543861479,
+      1797543861955,
+      1797543862530,
+      1797543862944,
+      1797543863385,
+      1797543863816,
+      1797543864337,
+      1797543864773,
+      1797543865334,
+      1797543865806,
+      1797543866317,
+      1797543866700,
+      1797543867139,
+      1797543867574,
+      1797543868005,
+      1797543868449,
+      1797543869047,
+      1797543869415,
+      1797543869953,
+      1797543870429,
+      1797543870994,
+      1797543871464,
+      1797543872253,
+      1797543872684,
+      1797543873087,
+      1797543873490,
+      1797543874018,
+      1797543874634,
+      1797543875078,
+      1797543875493,
+      1797543875989,
+      1797543876392,
+      1797543876815,
+      1797543877398,
+      1797543877850,
+      1797543878341,
+      1797543878970,
+      1797543879502,
+      1797543879873,
+      1797543880270,
+      1797543880720,
+      1797543881400,
+      1797543881796,
+      1797543882267,
+      1797543882646,
+      1797543883322,
+      1797543883679,
+      1797543884136,
+      1797543884500,
+      1797543884920,
+      1797543885305,
+      1797543885645,
+      1797543886138,
+      1797543886646,
+      1797543887208,
+      1797543887763,
+      1797543888225,
+      1797543888634,
+      1797543889325,
+      1797543889767,
+      1797543890388,
+      1797543890756,
+      1797543891303,
+      1797543891931,
+      1797543892350,
+      1797543892859,
+      1797543893367,
+      1797543893942,
+      1797543894352,
+      1797543894788,
+      1797543895340,
+      1797543895966,
+      1797543896590,
+      1797543897061,
+      1797543897440,
+      1797543897893,
+      1797543898347,
+      1797543898687,
+      1797543899316,
+      1797543899736,
+      1797543900174,
+      1797543900894,
+      1797543901640,
+      1797543902999,
+      1797543904543,
+      1797543905866,
+      1797543906770,
+      1797543907912,
+      1797543908774,
+      1797543909532,
+      1797543910015,
+      1797543910960,
+      1797543911411,
+      1797543911943,
+      1797543912394,
+      1797543912958,
+      1797543913473,
+      1797543913972,
+      1797543914519,
+      1797543914986,
+      1797543915597,
+      1797543916119,
+      1797543916553,
+      1797543917202,
+      1797543917729,
+      1797543918554,
+      1797543919286,
+      1797543919974,
+      1797543920420,
+      1797543920984,
+      1797543921568,
+      1797543922073,
+      1797543922868,
+      1797543923347,
+      1797543923704,
+      1797543924575,
+      1797543925018,
+      1797543925530,
+      1797543926031,
+      1797543926630,
+      1797543927384,
+      1797543928978,
+      1797543929547,
+      1797543930127,
+      1797543930732,
+      1797543931169,
+      1797543931788,
+      1797543932513,
+      1797543933329,
+      1797543933766,
+      1797543934419,
+      1797543935050,
+      1797543935447,
+      1797543935873,
+      1797543936440,
+      1797543937329,
+      1797543937856,
+      1797543938315,
+      1797543938899,
+      1797543939391,
+      1797543939968,
+      1797543940416,
+      1797543940764,
+      1797543941362,
+      1797543941767,
+      1797543942396,
+      1797543942817,
+      1797543943314,
+      1797543944083,
+      1797543944609,
+      1797543945102,
+      1797543945525,
+      1797543945945,
+      1797543946586,
+      1797543947022,
+      1797543947542,
+      1797543948119,
+      1797543948822,
+      1797543949180,
+      1797543949663,
+      1797543950286,
+      1797543950948,
+      1797543951600,
+      1797543951998,
+      1797543952533,
+      1797543953053,
+      1797543953594,
+      1797543954246,
+      1797543954615,
+      1797543955323,
+      1797543955769,
+      1797543956156,
+      1797543956715,
+      1797543957712,
+      1797543958098,
+      1797543958577,
+      1797543959061,
+      1797543959552,
+      1797543960362,
+      1797543960861,
+      1797543961510,
+      1797543962279,
+      1797543962895,
+      1797543963494,
+      1797543964316,
+      1797543964718,
+      1797543965298,
+      1797543966129,
+      1797543966571
+    ],
+    "namespaceHashes": [
+      "ca425e8a980a94ff460023602abae50bd7467457978d5ff3c7e8e638a8003dc4",
+      "bae1289158348f7eb9821d2b141614239eb54db369fda89b569877ad6081862f",
+      "48bc06a0a1fa4a8f62358d28e1bd9ab1c138721eb1791388fa45ff4b45bb9640"
+    ],
+    "started": "2026-12-17T20:41:07.509Z",
+    "expires": 1797544438157,
+    "verified": "2026-12-17T21:46:39.871Z",
+    "bucketCreated": "2026-12-17T20:41:13.210Z",
+    "purge": {
+      "count": 1647,
+      "bytes": 4118329,
+      "remaining": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 4,
+      "peakRolls": 324,
+      "beforeCleanup": 918,
+      "objectsDeleted": 1647,
+      "objectBytes": 4118329,
+      "objectsConfirmed": 1647
+    },
+    "controlRequests": 968,
+    "bytesRead": 1332392,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T20:41:07.509Z allocated isolated preview ID",
+      "2026-12-17T20:41:12.355Z verified isolated names",
+      "2026-12-17T20:41:12.362Z creating bucket",
+      "2026-12-17T20:41:13.654Z created bucket",
+      "2026-12-17T20:41:16.205Z inventory page 1 count 0 bucket",
+      "2026-12-17T20:41:16.212Z creating streams",
+      "2026-12-17T20:41:21.363Z created streams",
+      "2026-12-17T20:41:21.371Z creating sinks",
+      "2026-12-17T20:41:22.975Z created sinks",
+      "2026-12-17T20:41:22.983Z creating pipelines",
+      "2026-12-17T20:41:24.721Z created pipelines",
+      "2026-12-17T20:41:25.037Z creating dlq",
+      "2026-12-17T20:41:26.176Z created dlq",
+      "2026-12-17T20:41:26.183Z creating queue",
+      "2026-12-17T20:41:27.070Z created queue",
+      "2026-12-17T20:41:28.744Z inbox notification verified",
+      "2026-12-17T20:41:28.929Z creating worker",
+      "2026-12-17T20:41:29.868Z created worker",
+      "2026-12-17T20:41:30.318Z verified 3 private SQLite namespaces",
+      "2026-12-17T20:41:37.109Z authenticated preview reachable, anonymous 403, bundle 2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+      "2026-12-17T20:42:41.467Z inventory page 1 count 0 inbox",
+      "2026-12-17T20:43:01.254Z inventory page 1 count 0 inbox",
+      "2026-12-17T20:43:15.671Z inventory page 1 count 1 inbox",
+      "2026-12-17T20:43:30.774Z inventory page 1 count 2 inbox",
+      "2026-12-17T20:43:48.491Z inventory page 1 count 3 inbox",
+      "2026-12-17T20:44:00.611Z inventory page 1 count 5 inbox",
+      "2026-12-17T20:44:15.355Z inventory page 1 count 6 inbox",
+      "2026-12-17T20:44:30.427Z inventory page 1 count 8 inbox",
+      "2026-12-17T20:44:44.886Z inventory page 1 count 10 inbox",
+      "2026-12-17T20:45:00.852Z inventory page 1 count 11 inbox",
+      "2026-12-17T20:45:15.985Z inventory page 1 count 12 inbox",
+      "2026-12-17T20:45:31.397Z inventory page 1 count 14 inbox",
+      "2026-12-17T20:45:45.961Z inventory page 1 count 15 inbox",
+      "2026-12-17T20:46:00.860Z inventory page 1 count 16 inbox",
+      "2026-12-17T20:46:16.478Z inventory page 1 count 17 inbox",
+      "2026-12-17T20:46:31.100Z inventory page 1 count 19 inbox",
+      "2026-12-17T20:46:45.641Z inventory page 1 count 20 inbox",
+      "2026-12-17T20:47:01.021Z inventory page 1 count 21 inbox",
+      "2026-12-17T20:47:16.087Z inventory page 1 count 23 inbox",
+      "2026-12-17T20:47:31.663Z inventory page 1 count 24 inbox",
+      "2026-12-17T20:47:46.535Z inventory page 1 count 25 inbox",
+      "2026-12-17T20:47:59.956Z inventory page 1 count 26 inbox",
+      "2026-12-17T20:48:16.063Z inventory page 1 count 29 inbox",
+      "2026-12-17T20:48:30.906Z inventory page 1 count 30 inbox",
+      "2026-12-17T20:48:45.576Z inventory page 1 count 31 inbox",
+      "2026-12-17T20:49:00.710Z inventory page 1 count 33 inbox",
+      "2026-12-17T20:49:15.284Z inventory page 1 count 34 inbox",
+      "2026-12-17T20:49:30.325Z inventory page 1 count 35 inbox",
+      "2026-12-17T20:49:46.059Z inventory page 1 count 36 inbox",
+      "2026-12-17T20:50:00.186Z inventory page 1 count 38 inbox",
+      "2026-12-17T20:50:16.561Z inventory page 1 count 39 inbox",
+      "2026-12-17T20:50:31.949Z inventory page 1 count 40 inbox",
+      "2026-12-17T20:50:45.417Z inventory page 1 count 41 inbox",
+      "2026-12-17T20:51:00.760Z inventory page 1 count 43 inbox",
+      "2026-12-17T20:51:16.130Z inventory page 1 count 44 inbox",
+      "2026-12-17T20:51:30.580Z inventory page 1 count 45 inbox",
+      "2026-12-17T20:51:45.874Z inventory page 1 count 48 inbox",
+      "2026-12-17T20:52:00.643Z inventory page 1 count 49 inbox",
+      "2026-12-17T20:52:15.559Z inventory page 1 count 50 inbox",
+      "2026-12-17T20:52:30.686Z inventory page 1 count 51 inbox",
+      "2026-12-17T20:52:45.949Z inventory page 1 count 53 inbox",
+      "2026-12-17T20:53:00.753Z inventory page 1 count 54 inbox",
+      "2026-12-17T20:53:14.875Z inventory page 1 count 55 inbox",
+      "2026-12-17T20:53:31.182Z inventory page 1 count 56 inbox",
+      "2026-12-17T20:53:45.956Z inventory page 1 count 58 inbox",
+      "2026-12-17T20:54:00.361Z inventory page 1 count 59 inbox",
+      "2026-12-17T20:54:16.283Z inventory page 1 count 60 inbox",
+      "2026-12-17T20:54:31.442Z inventory page 1 count 62 inbox",
+      "2026-12-17T20:54:46.019Z inventory page 1 count 63 inbox",
+      "2026-12-17T20:55:00.899Z inventory page 1 count 64 inbox",
+      "2026-12-17T20:55:17.231Z inventory page 1 count 67 inbox",
+      "2026-12-17T20:55:30.771Z inventory page 1 count 68 inbox",
+      "2026-12-17T20:55:45.851Z inventory page 1 count 69 inbox",
+      "2026-12-17T20:56:00.939Z inventory page 1 count 70 inbox",
+      "2026-12-17T20:56:14.740Z inventory page 1 count 72 inbox",
+      "2026-12-17T20:56:31.647Z inventory page 1 count 73 inbox",
+      "2026-12-17T20:56:46.220Z inventory page 1 count 74 inbox",
+      "2026-12-17T20:57:00.653Z inventory page 1 count 75 inbox",
+      "2026-12-17T20:57:15.533Z inventory page 1 count 77 inbox",
+      "2026-12-17T20:57:30.845Z inventory page 1 count 78 inbox",
+      "2026-12-17T20:57:45.505Z inventory page 1 count 79 inbox",
+      "2026-12-17T20:58:00.716Z inventory page 1 count 80 inbox",
+      "2026-12-17T20:58:16.417Z inventory page 1 count 83 inbox",
+      "2026-12-17T20:58:30.829Z inventory page 1 count 84 inbox",
+      "2026-12-17T20:58:45.798Z inventory page 1 count 85 inbox",
+      "2026-12-17T20:59:00.248Z inventory page 1 count 87 inbox",
+      "2026-12-17T20:59:15.701Z inventory page 1 count 88 inbox",
+      "2026-12-17T20:59:30.548Z inventory page 1 count 89 inbox",
+      "2026-12-17T20:59:45.803Z inventory page 1 count 91 inbox",
+      "2026-12-17T20:59:59.294Z inventory page 1 count 92 inbox",
+      "2026-12-17T21:00:16.004Z inventory page 1 count 93 inbox",
+      "2026-12-17T21:00:30.888Z inventory page 1 count 95 inbox",
+      "2026-12-17T21:00:46.304Z inventory page 1 count 96 inbox",
+      "2026-12-17T21:01:01.028Z inventory page 1 count 97 inbox",
+      "2026-12-17T21:01:16.347Z inventory page 1 count 97 inbox",
+      "2026-12-17T21:01:30.037Z inventory page 1 count 99 inbox",
+      "2026-12-17T21:01:46.227Z inventory page 1 count 101 inbox",
+      "2026-12-17T21:02:00.572Z inventory page 1 count 103 inbox",
+      "2026-12-17T21:02:14.623Z inventory page 1 count 104 inbox",
+      "2026-12-17T21:02:30.707Z inventory page 1 count 105 inbox",
+      "2026-12-17T21:02:45.363Z inventory page 1 count 107 inbox",
+      "2026-12-17T21:03:00.335Z inventory page 1 count 108 inbox",
+      "2026-12-17T21:03:15.348Z inventory page 1 count 109 inbox",
+      "2026-12-17T21:03:30.372Z inventory page 1 count 110 inbox",
+      "2026-12-17T21:03:45.226Z inventory page 1 count 111 inbox",
+      "2026-12-17T21:03:59.672Z inventory page 1 count 112 inbox",
+      "2026-12-17T21:04:15.558Z inventory page 1 count 114 inbox",
+      "2026-12-17T21:04:30.669Z inventory page 1 count 115 inbox",
+      "2026-12-17T21:04:45.703Z inventory page 1 count 116 inbox",
+      "2026-12-17T21:05:00.811Z inventory page 1 count 119 inbox",
+      "2026-12-17T21:05:15.977Z inventory page 1 count 120 inbox",
+      "2026-12-17T21:05:29.814Z inventory page 1 count 121 inbox",
+      "2026-12-17T21:05:46.174Z inventory page 1 count 122 inbox",
+      "2026-12-17T21:06:00.128Z inventory page 1 count 124 inbox",
+      "2026-12-17T21:06:14.840Z inventory page 1 count 125 inbox",
+      "2026-12-17T21:06:29.683Z inventory page 1 count 126 inbox",
+      "2026-12-17T21:06:45.701Z inventory page 1 count 127 inbox",
+      "2026-12-17T21:07:00.739Z inventory page 1 count 129 inbox",
+      "2026-12-17T21:07:15.600Z inventory page 1 count 130 inbox",
+      "2026-12-17T21:07:30.578Z inventory page 1 count 131 inbox",
+      "2026-12-17T21:07:44.840Z inventory page 1 count 132 inbox",
+      "2026-12-17T21:08:02.049Z inventory page 1 count 135 inbox",
+      "2026-12-17T21:08:15.794Z inventory page 1 count 135 inbox",
+      "2026-12-17T21:08:31.307Z inventory page 1 count 137 inbox",
+      "2026-12-17T21:08:46.223Z inventory page 1 count 139 inbox",
+      "2026-12-17T21:09:00.799Z inventory page 1 count 140 inbox",
+      "2026-12-17T21:09:15.847Z inventory page 1 count 141 inbox",
+      "2026-12-17T21:09:31.459Z inventory page 1 count 142 inbox",
+      "2026-12-17T21:09:46.011Z inventory page 1 count 144 inbox",
+      "2026-12-17T21:10:00.229Z inventory page 1 count 145 inbox",
+      "2026-12-17T21:10:16.307Z inventory page 1 count 146 inbox",
+      "2026-12-17T21:10:30.780Z inventory page 1 count 147 inbox",
+      "2026-12-17T21:10:45.856Z inventory page 1 count 149 inbox",
+      "2026-12-17T21:11:01.367Z inventory page 1 count 150 inbox",
+      "2026-12-17T21:11:16.133Z inventory page 1 count 151 inbox",
+      "2026-12-17T21:11:31.531Z inventory page 1 count 153 inbox",
+      "2026-12-17T21:11:45.208Z inventory page 1 count 154 inbox",
+      "2026-12-17T21:12:00.863Z inventory page 1 count 156 inbox",
+      "2026-12-17T21:12:16.107Z inventory page 1 count 158 inbox",
+      "2026-12-17T21:12:31.657Z inventory page 1 count 159 inbox",
+      "2026-12-17T21:13:01.084Z inventory page 1 count 162 inbox",
+      "2026-12-17T21:13:16.458Z inventory page 1 count 163 inbox",
+      "2026-12-17T21:13:30.432Z inventory page 1 count 164 inbox",
+      "2026-12-17T21:13:44.891Z inventory page 1 count 165 inbox",
+      "2026-12-17T21:14:01.394Z inventory page 1 count 166 inbox",
+      "2026-12-17T21:14:16.303Z inventory page 1 count 168 inbox",
+      "2026-12-17T21:14:30.460Z inventory page 1 count 169 inbox",
+      "2026-12-17T21:14:46.058Z inventory page 1 count 170 inbox",
+      "2026-12-17T21:15:00.751Z inventory page 1 count 171 inbox",
+      "2026-12-17T21:15:16.064Z inventory page 1 count 173 inbox",
+      "2026-12-17T21:15:31.539Z inventory page 1 count 176 inbox",
+      "2026-12-17T21:15:46.456Z inventory page 1 count 177 inbox",
+      "2026-12-17T21:16:01.757Z inventory page 1 count 178 inbox",
+      "2026-12-17T21:16:16.235Z inventory page 1 count 179 inbox",
+      "2026-12-17T21:16:30.716Z inventory page 1 count 180 inbox",
+      "2026-12-17T21:16:45.347Z inventory page 1 count 182 inbox",
+      "2026-12-17T21:17:01.052Z inventory page 1 count 183 inbox",
+      "2026-12-17T21:17:15.362Z inventory page 1 count 184 inbox",
+      "2026-12-17T21:17:30.561Z inventory page 1 count 185 inbox",
+      "2026-12-17T21:17:45.754Z inventory page 1 count 187 inbox",
+      "2026-12-17T21:18:01.109Z inventory page 1 count 189 inbox",
+      "2026-12-17T21:18:15.047Z inventory page 1 count 190 inbox",
+      "2026-12-17T21:18:32.862Z inventory page 1 count 192 inbox",
+      "2026-12-17T21:18:45.354Z inventory page 1 count 193 inbox",
+      "2026-12-17T21:19:00.711Z inventory page 1 count 194 inbox",
+      "2026-12-17T21:19:15.976Z inventory page 1 count 195 inbox",
+      "2026-12-17T21:19:31.286Z inventory page 1 count 196 inbox",
+      "2026-12-17T21:19:45.830Z inventory page 1 count 198 inbox",
+      "2026-12-17T21:20:00.117Z inventory page 1 count 199 inbox",
+      "2026-12-17T21:20:16.566Z inventory page 1 count 200 inbox",
+      "2026-12-17T21:20:30.107Z inventory page 1 count 201 inbox",
+      "2026-12-17T21:20:45.753Z inventory page 1 count 203 inbox",
+      "2026-12-17T21:21:00.826Z inventory page 1 count 204 inbox",
+      "2026-12-17T21:21:15.911Z inventory page 1 count 205 inbox",
+      "2026-12-17T21:21:31.454Z inventory page 1 count 208 inbox",
+      "2026-12-17T21:21:45.220Z inventory page 1 count 209 inbox",
+      "2026-12-17T21:22:00.878Z inventory page 1 count 210 inbox",
+      "2026-12-17T21:22:15.601Z inventory page 1 count 212 inbox",
+      "2026-12-17T21:22:31.669Z inventory page 1 count 213 inbox",
+      "2026-12-17T21:22:45.443Z inventory page 1 count 214 inbox",
+      "2026-12-17T21:23:00.249Z inventory page 1 count 215 inbox",
+      "2026-12-17T21:23:15.823Z inventory page 1 count 217 inbox",
+      "2026-12-17T21:23:29.563Z inventory page 1 count 218 inbox",
+      "2026-12-17T21:23:48.387Z inventory page 1 count 220 inbox",
+      "2026-12-17T21:24:01.711Z inventory page 1 count 221 inbox",
+      "2026-12-17T21:24:16.419Z inventory page 1 count 222 inbox",
+      "2026-12-17T21:24:31.895Z inventory page 1 count 223 inbox",
+      "2026-12-17T21:24:47.566Z inventory page 1 count 225 inbox",
+      "2026-12-17T21:25:01.995Z inventory page 1 count 226 inbox",
+      "2026-12-17T21:25:17.512Z inventory page 1 count 228 inbox",
+      "2026-12-17T21:25:32.457Z inventory page 1 count 230 inbox",
+      "2026-12-17T21:25:46.835Z inventory page 1 count 231 inbox",
+      "2026-12-17T21:26:02.395Z inventory page 1 count 232 inbox",
+      "2026-12-17T21:26:16.819Z inventory page 1 count 233 inbox",
+      "2026-12-17T21:26:31.552Z inventory page 1 count 235 inbox",
+      "2026-12-17T21:26:47.017Z inventory page 1 count 236 inbox",
+      "2026-12-17T21:27:01.372Z inventory page 1 count 237 inbox",
+      "2026-12-17T21:27:16.243Z inventory page 1 count 238 inbox",
+      "2026-12-17T21:27:32.286Z inventory page 1 count 240 inbox",
+      "2026-12-17T21:27:47.281Z inventory page 1 count 241 inbox",
+      "2026-12-17T21:28:01.700Z inventory page 1 count 242 inbox",
+      "2026-12-17T21:28:17.043Z inventory page 1 count 243 inbox",
+      "2026-12-17T21:28:32.308Z inventory page 1 count 246 inbox",
+      "2026-12-17T21:28:46.758Z inventory page 1 count 247 inbox",
+      "2026-12-17T21:29:01.636Z inventory page 1 count 248 inbox",
+      "2026-12-17T21:29:16.792Z inventory page 1 count 250 inbox",
+      "2026-12-17T21:29:31.459Z inventory page 1 count 251 inbox",
+      "2026-12-17T21:29:46.927Z inventory page 1 count 252 inbox",
+      "2026-12-17T21:30:02.402Z inventory page 1 count 253 inbox",
+      "2026-12-17T21:30:16.737Z inventory page 1 count 255 inbox",
+      "2026-12-17T21:30:32.342Z inventory page 1 count 256 inbox",
+      "2026-12-17T21:30:47.861Z inventory page 1 count 257 inbox",
+      "2026-12-17T21:31:02.085Z inventory page 1 count 259 inbox",
+      "2026-12-17T21:31:16.485Z inventory page 1 count 260 inbox",
+      "2026-12-17T21:31:32.333Z inventory page 1 count 261 inbox",
+      "2026-12-17T21:31:45.949Z inventory page 1 count 262 inbox",
+      "2026-12-17T21:32:04.396Z inventory page 1 count 265 inbox",
+      "2026-12-17T21:32:16.998Z inventory page 1 count 266 inbox",
+      "2026-12-17T21:32:31.423Z inventory page 1 count 268 inbox",
+      "2026-12-17T21:32:46.922Z inventory page 1 count 269 inbox",
+      "2026-12-17T21:33:02.366Z inventory page 1 count 270 inbox",
+      "2026-12-17T21:33:16.258Z inventory page 1 count 271 inbox",
+      "2026-12-17T21:33:31.768Z inventory page 1 count 273 inbox",
+      "2026-12-17T21:33:46.746Z inventory page 1 count 274 inbox",
+      "2026-12-17T21:34:01.760Z inventory page 1 count 275 inbox",
+      "2026-12-17T21:34:16.845Z inventory page 1 count 276 inbox",
+      "2026-12-17T21:34:32.236Z inventory page 1 count 278 inbox",
+      "2026-12-17T21:34:46.865Z inventory page 1 count 280 inbox",
+      "2026-12-17T21:35:02.343Z inventory page 1 count 281 inbox",
+      "2026-12-17T21:35:17.737Z inventory page 1 count 283 inbox",
+      "2026-12-17T21:35:31.193Z inventory page 1 count 284 inbox",
+      "2026-12-17T21:35:46.643Z inventory page 1 count 285 inbox",
+      "2026-12-17T21:36:01.666Z inventory page 1 count 286 inbox",
+      "2026-12-17T21:36:16.439Z inventory page 1 count 287 inbox",
+      "2026-12-17T21:36:31.694Z inventory page 1 count 289 inbox",
+      "2026-12-17T21:36:47.545Z control plane HTTP 401",
+      "2026-12-17T21:36:53.743Z inventory page 1 count 291 inbox",
+      "2026-12-17T21:37:02.151Z inventory page 1 count 291 inbox",
+      "2026-12-17T21:37:16.452Z inventory page 1 count 292 inbox",
+      "2026-12-17T21:37:31.954Z inventory page 1 count 295 inbox",
+      "2026-12-17T21:37:47.056Z inventory page 1 count 296 inbox",
+      "2026-12-17T21:38:02.886Z inventory page 1 count 297 inbox",
+      "2026-12-17T21:38:16.674Z inventory page 1 count 298 inbox",
+      "2026-12-17T21:38:30.738Z inventory page 1 count 300 inbox",
+      "2026-12-17T21:38:47.251Z inventory page 1 count 301 inbox",
+      "2026-12-17T21:39:01.439Z inventory page 1 count 302 inbox",
+      "2026-12-17T21:39:16.928Z inventory page 1 count 303 inbox",
+      "2026-12-17T21:39:31.040Z inventory page 1 count 305 inbox",
+      "2026-12-17T21:39:47.262Z inventory page 1 count 306 inbox",
+      "2026-12-17T21:40:03.874Z inventory page 1 count 307 inbox",
+      "2026-12-17T21:40:16.656Z inventory page 1 count 308 inbox",
+      "2026-12-17T21:40:32.285Z inventory page 1 count 310 inbox",
+      "2026-12-17T21:40:45.977Z inventory page 1 count 311 inbox",
+      "2026-12-17T21:41:00.545Z inventory page 1 count 312 inbox",
+      "2026-12-17T21:41:16.442Z inventory page 1 count 315 inbox",
+      "2026-12-17T21:41:30.564Z inventory page 1 count 316 inbox",
+      "2026-12-17T21:41:45.358Z inventory page 1 count 318 inbox",
+      "2026-12-17T21:42:00.882Z inventory page 1 count 319 inbox",
+      "2026-12-17T21:42:15.178Z inventory page 1 count 320 inbox",
+      "2026-12-17T21:42:30.461Z inventory page 1 count 321 inbox",
+      "2026-12-17T21:42:45.696Z inventory page 1 count 322 inbox",
+      "2026-12-17T21:42:49.216Z inventory page 1 count 322 inbox",
+      "2026-12-17T21:43:10.012Z inventory page 1 count 324 inbox",
+      "2026-12-17T21:43:12.833Z inventory page 1 count 324 inbox",
+      "2026-12-17T21:46:09.760Z endurance cleanup starting",
+      "2026-12-17T21:46:12.242Z stopped consumer",
+      "2026-12-17T21:46:12.249Z verified absent consumer",
+      "2026-12-17T21:46:14.976Z verified absent notifications",
+      "2026-12-17T21:46:16.833Z verified absent worker",
+      "2026-12-17T21:46:17.087Z verified absent classes",
+      "2026-12-17T21:46:21.770Z verified absent pipelines",
+      "2026-12-17T21:46:23.070Z verified absent streams",
+      "2026-12-17T21:46:25.451Z verified absent sinks",
+      "2026-12-17T21:46:26.328Z verified absent queue",
+      "2026-12-17T21:46:27.068Z verified absent dlq",
+      "2026-12-17T21:46:30.289Z inventory page 1 count 1000 bucket",
+      "2026-12-17T21:46:30.913Z inventory page 2 count 647 bucket",
+      "2026-12-17T21:46:30.926Z verified inventory 1647 bytes 4118329 absent 0",
+      "2026-12-17T21:46:31.295Z deleting exact page 500 bytes 955446 sha256 1d4bf37d341bbac052bf500835a3eb3c7bab3cf1084f064b51322440a09a2bee",
+      "2026-12-17T21:46:32.428Z confirmed exact page 500 bytes 955446",
+      "2026-12-17T21:46:32.909Z deleting exact page 500 bytes 1315865 sha256 d1ab52c7f6bdcb0fdb7846b9a0a8638839a65728e3375ada2c024af81f7ebc94",
+      "2026-12-17T21:46:34.224Z confirmed exact page 500 bytes 1315865",
+      "2026-12-17T21:46:34.686Z deleting exact page 500 bytes 1429968 sha256 d24a5babd20d7a31e59dd0a1cb78662cb7d8f4b65fc27d6b33deb66a3aaf4401",
+      "2026-12-17T21:46:35.735Z confirmed exact page 500 bytes 1429968",
+      "2026-12-17T21:46:36.159Z deleting exact page 147 bytes 417050 sha256 6bd2680293b0ca0ee2626442e2f88532e0e9b480b7b1743e79f614a2b2728df6",
+      "2026-12-17T21:46:37.020Z confirmed exact page 147 bytes 417050",
+      "2026-12-17T21:46:37.750Z inventory page 1 count 0 bucket",
+      "2026-12-17T21:46:39.860Z verified absent bucket",
+      "2026-12-17T21:46:39.871Z cleanup verified"
+    ],
+    "inventorySHA256": "aa681792192d07a916fd247631b4c7439bbe6ce96395f168f83dd361f11c2a45",
+    "pilotSHA256": "a7d51a584948499800ff535751eaac5da802346800d0ebfa92cdd815b7a15f52"
+  }
+}

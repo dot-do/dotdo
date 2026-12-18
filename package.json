@@ -10,10 +10,16 @@
     "dev": "turbo dev",
     "test": "vitest",
     "test:run": "vitest run",
-    "typecheck": "pnpm build && tsc -p packages/tsconfig.tests.json",
+    "typecheck": "pnpm build && tsc -p packages/tsconfig.tests.json && pnpm --filter @dotdo/runtime typecheck",
     "lint": "eslint packages/*/src",
     "clean": "turbo clean && rm -rf node_modules",
-    "test:v4": "pnpm typecheck && node --experimental-strip-types --test packages/*/test/*.test.ts"
+    "test:v4": "pnpm typecheck && node --experimental-strip-types --test --test-concurrency=2 packages/*/test/*.test.ts"
+  },
+  "pnpm": {
+    "overrides": {
+      "@dotdo/runtime>ai-database": "link:primitives/packages/ai-database",
+      "@dotdo/runtime>digital-objects": "link:primitives/packages/digital-objects"
+    }
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.0",

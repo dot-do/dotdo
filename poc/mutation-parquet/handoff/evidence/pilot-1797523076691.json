@@ -1,0 +1,1502 @@
+{
+  "scenario": "control",
+  "started": "2026-12-17T15:57:56.691Z",
+  "dotdo": "65800cf75549df92556fb3696b8ab2709b5826fe",
+  "primitives": "7f00e13993a38456aed59d3f783e0f8496204818",
+  "limits": {
+    "clientRequests": 300,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "estimatedUSD": 0.38873,
+  "stats": {
+    "retries": 0,
+    "requests": 68,
+    "mutations": 22,
+    "bytes": 25442,
+    "queryReads": 72,
+    "queryBytes": 158864
+  },
+  "events": [
+    {
+      "time": "2026-12-17T15:57:56.713Z",
+      "stage": "started",
+      "details": {
+        "clientRequests": 300,
+        "attemptedMutations": 50,
+        "requestBytes": 10485760,
+        "seconds": 900,
+        "marginalEstimateCeilingUSD": 1
+      }
+    },
+    {
+      "time": "2026-12-17T15:58:24.503Z",
+      "stage": "preview ready",
+      "details": {
+        "name": "dotdo-trial-2f350978cc0a7bbb1eaa5095"
+      }
+    },
+    {
+      "time": "2026-12-17T15:59:50.770Z",
+      "stage": "bounded screen",
+      "details": {
+        "first": {
+          "seen": 1797523120101,
+          "committed": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "0",
+            "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "delivered": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "0",
+            "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "audited": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "0",
+            "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "published": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "0",
+            "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "receipts": 0,
+          "pending": 0,
+          "backlogCap": 10000,
+          "oldestPendingAt": null,
+          "oldestPendingMs": 0,
+          "deliveryFailures": 0,
+          "sql": {
+            "since": 1797523120054,
+            "instance": "4020446f-9275-4153-ac44-b3c2c228dcdc",
+            "statements": 6,
+            "errors": 0,
+            "rowsRead": 5,
+            "rowsWritten": 2,
+            "databaseBytes": 36864
+          },
+          "usage": {
+            "sample": 1,
+            "grants": 1,
+            "attempts": 0,
+            "failures": 0,
+            "commits": 0,
+            "replays": 0,
+            "peakPending": 0,
+            "intentBytes": 0,
+            "versionBytes": 0,
+            "receiptBytes": 0,
+            "linkChanges": 0,
+            "historyReads": 0,
+            "historyRows": 0,
+            "alarms": 0,
+            "sends": 0,
+            "sendRows": 0,
+            "sendErrors": 0
+          },
+          "egress": null,
+          "ingress": {
+            "seen": 1797523119751,
+            "colo": "ATL"
+          },
+          "id": "a447a1771e1f8badb48f4d55170b23e640fd4c0153c0b84a1c112edbadfabe73",
+          "registrySql": {
+            "since": 1797523119884,
+            "instance": "1526db57-53f6-4397-ba6b-fe28af87a296",
+            "statements": 12,
+            "errors": 0,
+            "rowsRead": 7,
+            "rowsWritten": 7,
+            "databaseBytes": 81920
+          }
+        },
+        "last": {
+          "seen": 1797523190680,
+          "committed": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "20",
+            "digest": "89acae4e08eadcb4036e1cdd15d21657ce43628a13da46b28ad7ad5dc936f69d"
+          },
+          "delivered": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "20",
+            "digest": "89acae4e08eadcb4036e1cdd15d21657ce43628a13da46b28ad7ad5dc936f69d"
+          },
+          "audited": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "20",
+            "digest": "89acae4e08eadcb4036e1cdd15d21657ce43628a13da46b28ad7ad5dc936f69d"
+          },
+          "published": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "bench.invalid/durable",
+            "branch": "main",
+            "variant": "control",
+            "owner": "writer-0",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+            "seq": "20",
+            "digest": "89acae4e08eadcb4036e1cdd15d21657ce43628a13da46b28ad7ad5dc936f69d"
+          },
+          "receipts": 20,
+          "pending": 0,
+          "backlogCap": 10000,
+          "oldestPendingAt": null,
+          "oldestPendingMs": 0,
+          "deliveryFailures": 0,
+          "sql": {
+            "since": 1797523120054,
+            "instance": "4020446f-9275-4153-ac44-b3c2c228dcdc",
+            "statements": 474,
+            "errors": 0,
+            "rowsRead": 505,
+            "rowsWritten": 116,
+            "databaseBytes": 135168
+          },
+          "usage": {
+            "sample": 2,
+            "grants": 86,
+            "attempts": 22,
+            "failures": 0,
+            "commits": 20,
+            "replays": 2,
+            "peakPending": 20,
+            "intentBytes": 11954,
+            "versionBytes": 20559,
+            "receiptBytes": 9471,
+            "linkChanges": 24,
+            "historyReads": 26,
+            "historyRows": 57,
+            "alarms": 5,
+            "sends": 10,
+            "sendRows": 37,
+            "sendErrors": 0
+          },
+          "egress": null,
+          "ingress": {
+            "seen": 1797523190635,
+            "colo": "ATL"
+          },
+          "id": "b883a15fae3789831ce4bcb3db5bb767cce574e4c902984bebf863ab88831472",
+          "registrySql": {
+            "since": 1797523119884,
+            "instance": "1526db57-53f6-4397-ba6b-fe28af87a296",
+            "statements": 362,
+            "errors": 0,
+            "rowsRead": 243,
+            "rowsWritten": 59,
+            "databaseBytes": 86016
+          }
+        },
+        "sql": {
+          "complete": true,
+          "issues": [],
+          "owners": 1,
+          "ownerSql": {
+            "statements": 468,
+            "errors": 0,
+            "rowsRead": 500,
+            "rowsWritten": 114,
+            "databaseGrowthBytes": 98304
+          },
+          "registrySql": {
+            "statements": 350,
+            "errors": 0,
+            "rowsRead": 236,
+            "rowsWritten": 52,
+            "databaseGrowthBytes": 4096
+          },
+          "usage": {
+            "sample": 1,
+            "grants": 85,
+            "attempts": 22,
+            "failures": 0,
+            "commits": 20,
+            "replays": 2,
+            "intentBytes": 11954,
+            "versionBytes": 20559,
+            "receiptBytes": 9471,
+            "linkChanges": 24,
+            "historyReads": 26,
+            "historyRows": 57,
+            "alarms": 5,
+            "sends": 10,
+            "sendRows": 37,
+            "sendErrors": 0
+          },
+          "receipts": 20,
+          "pendingBefore": 0,
+          "pendingAfter": 0,
+          "oldestObservedMs": 0,
+          "peakPendingPerWake": 20
+        },
+        "publications": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "bench.invalid/durable",
+              "branch": "main",
+              "variant": "control"
+            },
+            "source": {
+              "owners": 1,
+              "offered": 0,
+              "accepted": 0,
+              "auditMs": 125,
+              "reads": 1,
+              "bytes": 0
+            },
+            "coordinator": {
+              "reads": 2,
+              "bytes": 0,
+              "putAttempts": 2,
+              "putBytes": 807
+            },
+            "partitions": [
+              {
+                "worker": "a71e3166bb53a10fed429c746d45a6f586e5588fdb532651c4a5f37ec461c2b7",
+                "reads": 0,
+                "bytes": 0,
+                "putAttempts": 0,
+                "putBytes": 0,
+                "elapsedMs": 0,
+                "lane": 0,
+                "changes": 0,
+                "requestBytes": 588,
+                "replyBytes": 377
+              }
+            ],
+            "dispatches": 1,
+            "barrierMs": 145,
+            "commitMs": 273,
+            "reverseMs": 368,
+            "headCommitted": true,
+            "complete": true
+          },
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "bench.invalid/durable",
+              "branch": "main",
+              "variant": "control"
+            },
+            "source": {
+              "owners": 1,
+              "offered": 20,
+              "accepted": 20,
+              "auditMs": 117,
+              "reads": 1,
+              "bytes": 570
+            },
+            "coordinator": {
+              "reads": 14,
+              "bytes": 11631,
+              "putAttempts": 6,
+              "putBytes": 10901
+            },
+            "partitions": [
+              {
+                "worker": "a71e3166bb53a10fed429c746d45a6f586e5588fdb532651c4a5f37ec461c2b7",
+                "reads": 0,
+                "bytes": 0,
+                "putAttempts": 8,
+                "putBytes": 20000,
+                "elapsedMs": 1657,
+                "lane": 0,
+                "changes": 20,
+                "requestBytes": 21259,
+                "replyBytes": 1794
+              }
+            ],
+            "dispatches": 1,
+            "barrierMs": 2265,
+            "commitMs": 660,
+            "reverseMs": 1449,
+            "headCommitted": true,
+            "complete": true
+          }
+        ],
+        "result": {
+          "id": "control-1797523076691",
+          "startedAt": "2026-12-17T15:58:42.357Z",
+          "fixed": {
+            "version": 1,
+            "format": "pipeline",
+            "owners": 1,
+            "order": "strict",
+            "projectors": 1,
+            "intervalMs": 2000,
+            "slots": 4,
+            "phases": [
+              "create",
+              "update",
+              "unlink",
+              "relink",
+              "delete"
+            ],
+            "payload": "384 ASCII bytes, alternating integer/string tier",
+            "hot": "https://schema.org.ai/Dataset",
+            "repo": "https://github.com/vercel/next.js",
+            "grants": "one private namespace and an explicit unauthorized control",
+            "schedule": "open loop, balanced owner slots, same-key writes chained",
+            "retryEvery": 10,
+            "compactEvery": 4,
+            "deferredReverseEvery": 3,
+            "warmup": "empty sync, roster and access check",
+            "drain": "final compact sync, archive and full shadow",
+            "endpoint": "last response of six pinned reads, independently checked against journal",
+            "reads": [
+              "all docs",
+              "all outgoing",
+              "all incoming",
+              "hot incoming",
+              "typed equality",
+              "point"
+            ],
+            "p99BudgetMs": 45000,
+            "pendingBudgetMs": 90000,
+            "maxInflight": 256,
+            "maxCuts": 512,
+            "maxArchiveBytes": 67108864,
+            "maxSchedulingLagMs": 250
+          },
+          "workloadHash": "82e3120fc9033fe1dbceb2840076ffa78d1d8c2120fcd8888057ef95121d89d9",
+          "rate": 2,
+          "seconds": 10,
+          "planned": 20,
+          "offered": 20,
+          "accepted": 20,
+          "committed": 20,
+          "sinkVerified": 20,
+          "queryable": 20,
+          "verified": 20,
+          "pass": false,
+          "exact": true,
+          "scored": false,
+          "unscored": "Bounded admission screen. No sustained capacity bracket, replay certification or all-in billing.",
+          "p99Ms": 62038,
+          "oldestPendingMs": 63261,
+          "finalPending": 0,
+          "elapsedMs": 70398,
+          "warmupMs": 2163,
+          "offerMs": 10001,
+          "fillMs": 62145,
+          "drainMs": 53367,
+          "verificationMs": 4867,
+          "archiveVerifiedAt": 1797523185965,
+          "ratesIncludingVerification": {
+            "accepted": 0.2840989800846615,
+            "committed": 0.2840989800846615,
+            "sinkVerified": 0.2840989800846615,
+            "queryable": 0.2840989800846615,
+            "verified": 0.2840989800846615
+          },
+          "timestampSource": "owner transaction row timestamp; response timestamp is a separate client observation",
+          "unresolved": 0,
+          "observerProcessCpuMicros": {
+            "user": 211997,
+            "system": 28891
+          },
+          "billing": null,
+          "timings": {
+            "schedulingLag": {
+              "n": 20,
+              "p50": 1,
+              "p95": 2,
+              "p99": 3,
+              "max": 3
+            },
+            "generatorQueue": {
+              "n": 20,
+              "p50": 0,
+              "p95": 1,
+              "p99": 1,
+              "max": 1
+            },
+            "commitToQuery": {
+              "n": 20,
+              "p50": 56928,
+              "p95": 61539,
+              "p99": 62038,
+              "max": 62038
+            },
+            "responseToQuery": {
+              "n": 20,
+              "p50": 56824,
+              "p95": 61444,
+              "p99": 61922,
+              "max": 61922
+            },
+            "commitToObservedSink": {
+              "n": 20,
+              "p50": 58151,
+              "p95": 62762,
+              "p99": 63261,
+              "max": 63261
+            },
+            "oldestPending": {
+              "n": 20,
+              "p50": 58151,
+              "p95": 62762,
+              "p99": 63261,
+              "max": 63261
+            },
+            "arrivalToQuery": {
+              "n": 20,
+              "p50": 57145,
+              "p95": 61645,
+              "p99": 62145,
+              "max": 62145
+            },
+            "clockSkewLowerBound": {
+              "n": 20,
+              "p50": 0,
+              "p95": 0,
+              "p99": 0,
+              "max": 0
+            }
+          },
+          "meters": {
+            "sync": 21,
+            "compactions": 15,
+            "successfulCompactions": 1,
+            "ownerStatus": 2,
+            "historyPages": 1,
+            "mutationAttempts": 22,
+            "retries": 2,
+            "mutationInputBytes": 11602,
+            "receiptBytes": 10418,
+            "queryAttempts": 20,
+            "queryBytes": 158864,
+            "metadataBytes": 45088,
+            "footerBytes": 74677,
+            "queryReads": 72,
+            "ranges": 45,
+            "archiveSnapshots": 1,
+            "archiveReadBytes": 2915,
+            "archiveReads": 1,
+            "missedTicks": 0,
+            "maxInFlight": 2,
+            "maxQueued": 1,
+            "observerHashWallMs": 0,
+            "archiveWallMs": 1223,
+            "compactionWallMs": 8304
+          },
+          "pointBytes": {
+            "first": {
+              "reads": 2,
+              "bytes": 4399,
+              "metadataBytes": 2105,
+              "files": 1,
+              "ranges": 1,
+              "footerBytes": 1597,
+              "groups": 1,
+              "indexedScopes": 0,
+              "pendingFiles": 0
+            },
+            "repeated": {
+              "reads": 2,
+              "bytes": 4399,
+              "metadataBytes": 2105,
+              "files": 1,
+              "ranges": 1,
+              "footerBytes": 1597,
+              "groups": 1,
+              "indexedScopes": 0,
+              "pendingFiles": 0
+            },
+            "coldCacheVerified": false
+          },
+          "shadow": {
+            "commits": [
+              "da73615d31faf606d0984be8e9e806caaef8d39be2d5c6d08e2f98e76c6c266e"
+            ],
+            "owners": 1,
+            "documents": 4,
+            "edges": 8,
+            "deletedDocuments": 4,
+            "deletedEdges": 8,
+            "queries": 10
+          },
+          "finalProof": {
+            "unique": 20,
+            "duplicates": 17,
+            "missing": [],
+            "complete": true,
+            "files": [
+              {
+                "key": "inbox/01a284ba-90d1-72c1-9c97-fa1ddcca22e1.json.gz",
+                "sha256": "d9864a5a1a9ded7cf8b3a33c7d823fb984ae4c5292cd6adbba73d2711dcbb592",
+                "bytes": 2915,
+                "decodedBytes": 42605,
+                "rows": 37
+              }
+            ]
+          },
+          "cuts": [
+            {
+              "pin": {
+                "scope": {
+                  "tenant": "synthetic",
+                  "env": "preview",
+                  "ns": "bench.invalid/durable",
+                  "branch": "main",
+                  "variant": "control"
+                },
+                "heads": [
+                  {
+                    "tenant": "synthetic",
+                    "env": "preview",
+                    "ns": "bench.invalid/durable",
+                    "branch": "main",
+                    "variant": "control",
+                    "owner": "writer-0",
+                    "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                    "epoch": 1,
+                    "gen": 1,
+                    "seq": "20",
+                    "digest": "89acae4e08eadcb4036e1cdd15d21657ce43628a13da46b28ad7ad5dc936f69d"
+                  }
+                ],
+                "commit": "da73615d31faf606d0984be8e9e806caaef8d39be2d5c6d08e2f98e76c6c266e"
+              },
+              "start": 1797523178677,
+              "published": 1797523183649,
+              "observed": 1797523184502,
+              "compact": true,
+              "reverse": true,
+              "pendingAtPublication": 0,
+              "proof": [
+                "f3507729a56c90ed109deec0f41e806c81b7a97fee91ce6c156d9978bf258b05",
+                "846d57ae4f89fd06f69bf73d7ee5f845fe8a38665abc4eb03447c10c921aa047",
+                "846d57ae4f89fd06f69bf73d7ee5f845fe8a38665abc4eb03447c10c921aa047",
+                "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              ],
+              "queryBytes": 54479,
+              "queryReads": 24
+            }
+          ],
+          "samples": [
+            {
+              "index": 0,
+              "scheduled": 1797523122357,
+              "submitted": 1797523122358,
+              "dispatched": 1797523122358,
+              "received": 1797523122580,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "1",
+                "digest": "39a300c4280a27fa40b836883896277a588e3c1fefeb0020ca7469406946a0cf",
+                "act": "bench-000000",
+                "step": 0,
+                "key": "bench-000000",
+                "inputHash": "637f5c3bf7083d6ccd37222063488f8371036e755d07cb1a5fbbc92691c9790c",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000000"
+                }
+              },
+              "commitRowMs": 1797523122464,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 1,
+              "scheduled": 1797523122857,
+              "submitted": 1797523122857,
+              "dispatched": 1797523122857,
+              "received": 1797523123058,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "2",
+                "digest": "d2815783c54e2a2b61abf036e23026329c1fdd9a0a61dc989059479544490ef8",
+                "act": "bench-000001",
+                "step": 0,
+                "key": "bench-000001",
+                "inputHash": "abe1c477ebcbb24bd7d7ff0a9d5c4caa94c789d60aebb0f6ea35e97618068f84",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000001"
+                }
+              },
+              "commitRowMs": 1797523122963,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 2,
+              "scheduled": 1797523123357,
+              "submitted": 1797523123358,
+              "dispatched": 1797523123358,
+              "received": 1797523123546,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "3",
+                "digest": "a460202cb5d000a2126a9c191c58383486ea44a4fb0ae989920df1e55f515113",
+                "act": "bench-000002",
+                "step": 0,
+                "key": "bench-000002",
+                "inputHash": "78475ff592b2db3795593a971f178d78c1e5f9aa524c031f784bdd4fb5dd476e",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000002"
+                }
+              },
+              "commitRowMs": 1797523123456,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 3,
+              "scheduled": 1797523123857,
+              "submitted": 1797523123858,
+              "dispatched": 1797523123858,
+              "received": 1797523124116,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "4",
+                "digest": "8cc7c7b771019a7dfbcb99783539cc37e2cefe2f288dcb4f58c84689d92b76a8",
+                "act": "bench-000003",
+                "step": 0,
+                "key": "bench-000003",
+                "inputHash": "a092bd96c9cab1f57d81663d9be73d1bc3b8ca6a61ae24e75d8c0e8710b1d39a",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000003"
+                }
+              },
+              "commitRowMs": 1797523124023,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 4,
+              "scheduled": 1797523124357,
+              "submitted": 1797523124360,
+              "dispatched": 1797523124360,
+              "received": 1797523124543,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "5",
+                "digest": "f7bcf6ca43cb0f001bff1c5f2c4258998332c76e1006742569fa56ef04e7a922",
+                "act": "bench-000004",
+                "step": 0,
+                "key": "bench-000004",
+                "inputHash": "119adb8ebe490c3443c9428a0a8b63a8f3b509d0cfe600d9b69d3a46d52d382b",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000000"
+                }
+              },
+              "commitRowMs": 1797523124457,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 5,
+              "scheduled": 1797523124857,
+              "submitted": 1797523124858,
+              "dispatched": 1797523124858,
+              "received": 1797523125161,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "6",
+                "digest": "fe3ba6f8eded67ef371ccb8e39018c7e91732d50c7df83a7269ec49c7a0edf88",
+                "act": "bench-000005",
+                "step": 0,
+                "key": "bench-000005",
+                "inputHash": "316643a123f812828d5ba91bec4d3cccd4b3fed33cb0ff9c2cd409b711c49d1c",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000001"
+                }
+              },
+              "commitRowMs": 1797523125065,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 6,
+              "scheduled": 1797523125357,
+              "submitted": 1797523125358,
+              "dispatched": 1797523125359,
+              "received": 1797523125542,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "7",
+                "digest": "2b6c7c85d380a017a265fc9c7f2d402bb97b23f0dbf6d4163cca5d4cfc5949d8",
+                "act": "bench-000006",
+                "step": 0,
+                "key": "bench-000006",
+                "inputHash": "3ca483738a99f8799a452b0c47f1610a2f75cb7dfcb85d1c7d5240f532f40d47",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000002"
+                }
+              },
+              "commitRowMs": 1797523125446,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 7,
+              "scheduled": 1797523125857,
+              "submitted": 1797523125859,
+              "dispatched": 1797523125859,
+              "received": 1797523126038,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "8",
+                "digest": "0ba1071141cc3e36477841e55e3e3376cfc605e3984d87be1b47d9e5ae192991",
+                "act": "bench-000007",
+                "step": 0,
+                "key": "bench-000007",
+                "inputHash": "a1ee24efa6ba6c3c2689794b0000a2f114a5bc5a36b638ed39ba34dbc92b2c3c",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000003"
+                }
+              },
+              "commitRowMs": 1797523125945,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 8,
+              "scheduled": 1797523126357,
+              "submitted": 1797523126358,
+              "dispatched": 1797523126359,
+              "received": 1797523126615,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "9",
+                "digest": "01090184d147813da1bc979eb71ebc4774b577c64f5050ce15b615143486767b",
+                "act": "bench-000008",
+                "step": 0,
+                "key": "bench-000008",
+                "inputHash": "3c8c6ef26bcbef35db82174dc040891f5ea0979006bd04cc0a45024df63c17b4",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000000"
+                }
+              },
+              "commitRowMs": 1797523126514,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 9,
+              "scheduled": 1797523126857,
+              "submitted": 1797523126858,
+              "dispatched": 1797523126858,
+              "received": 1797523127141,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "10",
+                "digest": "c1808bac600e7933a83b397a13ab95eb890117d63db5d61214fbce5189170bae",
+                "act": "bench-000009",
+                "step": 0,
+                "key": "bench-000009",
+                "inputHash": "8c7708cf7c9c184f3b9b9bd31e3e4e002878ebc2f3a3c06b8ce1e7bf2868a285",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000001"
+                }
+              },
+              "commitRowMs": 1797523127046,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 10,
+              "scheduled": 1797523127357,
+              "submitted": 1797523127358,
+              "dispatched": 1797523127358,
+              "received": 1797523127678,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "11",
+                "digest": "c3c13c6f617505fbcad4505a4f41f737575c5a4efe89bb0a3baf0cede4d8d09b",
+                "act": "bench-000010",
+                "step": 0,
+                "key": "bench-000010",
+                "inputHash": "c98e080c02eac02fc78c99e6fab9889fbd6b4aee923bff1f3f411a786183a7eb",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000002"
+                }
+              },
+              "commitRowMs": 1797523127574,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 11,
+              "scheduled": 1797523127857,
+              "submitted": 1797523127858,
+              "dispatched": 1797523127859,
+              "received": 1797523128159,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "12",
+                "digest": "8507de2468242db229972180a9ac91ed65e6b168b3441aa3c100aefcdb1b556f",
+                "act": "bench-000011",
+                "step": 0,
+                "key": "bench-000011",
+                "inputHash": "a9a172faba001af95ea90c94c37d4a5c6eb212a97b1aee95d9f84d0478aef444",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000003"
+                }
+              },
+              "commitRowMs": 1797523128060,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 12,
+              "scheduled": 1797523128357,
+              "submitted": 1797523128358,
+              "dispatched": 1797523128358,
+              "received": 1797523128563,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "13",
+                "digest": "9b012d3935f2def7ab583a56ed1c3d4bfacdfc53f3564a218dea3576c5bbd7ed",
+                "act": "bench-000012",
+                "step": 0,
+                "key": "bench-000012",
+                "inputHash": "7e75d11a016cdf92b976bdc8ee49cd9c292a72be78187ebfbeced1475d287434",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000000"
+                }
+              },
+              "commitRowMs": 1797523128467,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 13,
+              "scheduled": 1797523128857,
+              "submitted": 1797523128856,
+              "dispatched": 1797523128856,
+              "received": 1797523129167,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "14",
+                "digest": "5e13d0992ac3be05d82bda0cc9639a7f00ef08ccbff91ae6f35ae01357a985f8",
+                "act": "bench-000013",
+                "step": 0,
+                "key": "bench-000013",
+                "inputHash": "5f328120c49ef1b8e6fcca785e2b172e4ff9490ef7c127930a28cee76e5c4bf2",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000001"
+                }
+              },
+              "commitRowMs": 1797523129059,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 14,
+              "scheduled": 1797523129357,
+              "submitted": 1797523129358,
+              "dispatched": 1797523129358,
+              "received": 1797523129554,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "15",
+                "digest": "2b0b8ad8dffb3e9a368f81d659828b28972956b2d0359a083cc30a07a1a3bf74",
+                "act": "bench-000014",
+                "step": 0,
+                "key": "bench-000014",
+                "inputHash": "8debbdaf5d807fb166aecb17dea27ddd6719b2f2f383746f471fd4a779aacd5f",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000002"
+                }
+              },
+              "commitRowMs": 1797523129453,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 15,
+              "scheduled": 1797523129857,
+              "submitted": 1797523129857,
+              "dispatched": 1797523129857,
+              "received": 1797523130188,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "16",
+                "digest": "e79dfb93845ccf0d0d2d89bf69cb94020e78f8be12d61ebbec430456c53b7144",
+                "act": "bench-000015",
+                "step": 0,
+                "key": "bench-000015",
+                "inputHash": "208b8b455f701bf66b8a57e760caed6a2919d764204f3c2de00f66cec4897819",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000003"
+                }
+              },
+              "commitRowMs": 1797523130098,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 16,
+              "scheduled": 1797523130357,
+              "submitted": 1797523130359,
+              "dispatched": 1797523130360,
+              "received": 1797523130542,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "17",
+                "digest": "6a7a83829d30ed1580ea1b6995a01e2b7cd9e0e786524ceb142c6e7a77cdc130",
+                "act": "bench-000016",
+                "step": 0,
+                "key": "bench-000016",
+                "inputHash": "cdbe94a777b967188fcdf5827475268c6149d6d894a970bc60cf84623bc7b3ff",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000000"
+                }
+              },
+              "commitRowMs": 1797523130444,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 17,
+              "scheduled": 1797523130857,
+              "submitted": 1797523130859,
+              "dispatched": 1797523130859,
+              "received": 1797523131060,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "18",
+                "digest": "a8c17e21b58d4f7b3a2150dea5089e7447f078923bd28af02cf694044b4d11ac",
+                "act": "bench-000017",
+                "step": 0,
+                "key": "bench-000017",
+                "inputHash": "7368bccf04e51313e9819e0e46683d02480ff80de06df2f7160d213eec8bd8d5",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000001"
+                }
+              },
+              "commitRowMs": 1797523130958,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 18,
+              "scheduled": 1797523131357,
+              "submitted": 1797523131359,
+              "dispatched": 1797523131359,
+              "received": 1797523131565,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "19",
+                "digest": "317b17427f8dd561d3c9be056e68ad60579835b97bf068d5011757e0eeebf150",
+                "act": "bench-000018",
+                "step": 0,
+                "key": "bench-000018",
+                "inputHash": "f3b0ac6a606e77506a8bfba2fea8903a029e452066f9d0f0bdcc39c4de16eab1",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000002"
+                }
+              },
+              "commitRowMs": 1797523131467,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            },
+            {
+              "index": 19,
+              "scheduled": 1797523131857,
+              "submitted": 1797523131857,
+              "dispatched": 1797523131857,
+              "received": 1797523132039,
+              "receipt": {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "bench.invalid/durable",
+                "branch": "main",
+                "variant": "control",
+                "owner": "writer-0",
+                "gen": 1,
+                "epoch": 1,
+                "obj": "aed1153e9e67859ced003cfacc0f69b350f44a8bd0c5a3158c175614c43f30cf",
+                "seq": "20",
+                "digest": "89acae4e08eadcb4036e1cdd15d21657ce43628a13da46b28ad7ad5dc936f69d",
+                "act": "bench-000019",
+                "step": 0,
+                "key": "bench-000019",
+                "inputHash": "5993d17526a09faf21f317b032ae35788be982fc547312d8fd7b35e6827375c6",
+                "result": {
+                  "type": "Post",
+                  "id": "post-000003"
+                }
+              },
+              "commitRowMs": 1797523131947,
+              "queryMs": 1797523184502,
+              "sinkObservedMs": 1797523185725
+            }
+          ],
+          "waits": [
+            {
+              "stage": "sink lag",
+              "at": 1797523125324,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523127262,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523129443,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523131349,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523133334,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523133553,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523136779,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523139969,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523143174,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523146373,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523149638,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523152939,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523156143,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523159447,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523162671,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523165871,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523169211,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523172442,
+              "message": "unavailable: missing sink intervals"
+            },
+            {
+              "stage": "sink lag",
+              "at": 1797523175678,
+              "message": "unavailable: missing sink intervals"
+            }
+          ],
+          "failures": [
+            {
+              "stage": "freshness",
+              "at": 1797523190592,
+              "message": "p99 exceeded"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T16:00:23.666Z",
+      "stage": "verified teardown",
+      "details": {
+        "cleanup": {
+          "cron": true,
+          "consumer": true,
+          "notifications": true,
+          "worker": true,
+          "classes": true,
+          "pipelines": true,
+          "streams": true,
+          "sinks": true,
+          "queue": true,
+          "dlq": true,
+          "bucket": true
+        },
+        "counts": {
+          "queues": 26,
+          "streams": 9,
+          "sinks": 9,
+          "pipelines": 11,
+          "anonymousRequests": 2,
+          "objectsDeleted": 15,
+          "objectBytes": 33816
+        },
+        "requests": 74,
+        "verified": "2026-12-17T16:00:23.659Z"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-2f350978cc0a7bbb1eaa5095"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_2f350978cc0a7bbb1eaa5095_streams",
+        "idHash": "6ee1bc6490e27b3a80129cb0f12a443a064c301a0ccecb7c4ac246c2c4926e0f"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_2f350978cc0a7bbb1eaa5095_sinks",
+        "idHash": "09cff72eb7ceac2544213f893b4582e9fec95871ff6fdc122eae045a27b4bbfd"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_2f350978cc0a7bbb1eaa5095_pipelines",
+        "idHash": "eaec1298b47c7f7c858392ae78d373f67c15416c871a3409342f8d53aeeda434"
+      },
+      {
+        "kind": "dlq",
+        "name": "dotdo-trial-2f350978cc0a7bbb1eaa5095-dlq",
+        "idHash": "1a2a6781b537b306dfc8c2b677228900ec6fad5ad6b9d0603b231eecc3ba4e37"
+      },
+      {
+        "kind": "queue",
+        "name": "dotdo-trial-2f350978cc0a7bbb1eaa5095-queue",
+        "idHash": "5f2b6ad8d88759c6b6f1e04023976207d08b3baa4a853ac5a996f6d3ac12882d"
+      },
+      {
+        "kind": "worker",
+        "name": "dotdo-trial-2f350978cc0a7bbb1eaa5095"
+      }
+    ],
+    "verified": "2026-12-17T16:00:23.659Z",
+    "counts": {
+      "queues": 26,
+      "streams": 9,
+      "sinks": 9,
+      "pipelines": 11,
+      "anonymousRequests": 2,
+      "objectsDeleted": 15,
+      "objectBytes": 33816
+    },
+    "controlRequests": 74,
+    "bytesRead": 2915,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T15:58:04.074Z allocated isolated preview ID",
+      "2026-12-17T15:58:07.863Z verified isolated names",
+      "2026-12-17T15:58:07.870Z creating bucket",
+      "2026-12-17T15:58:08.601Z created bucket",
+      "2026-12-17T15:58:10.408Z creating streams",
+      "2026-12-17T15:58:12.062Z created streams",
+      "2026-12-17T15:58:12.069Z creating sinks",
+      "2026-12-17T15:58:13.174Z created sinks",
+      "2026-12-17T15:58:13.180Z creating pipelines",
+      "2026-12-17T15:58:14.791Z created pipelines",
+      "2026-12-17T15:58:15.279Z creating dlq",
+      "2026-12-17T15:58:16.070Z created dlq",
+      "2026-12-17T15:58:16.078Z creating queue",
+      "2026-12-17T15:58:17.489Z created queue",
+      "2026-12-17T15:58:20.512Z inbox notification verified",
+      "2026-12-17T15:58:20.766Z creating worker",
+      "2026-12-17T15:58:21.713Z created worker",
+      "2026-12-17T15:58:24.491Z authenticated preview reachable, anonymous 403, bundle 3635cd87b5cfff4e10fc5fbd6b270d83fed37404f1077be837b87177f470ba7b",
+      "2026-12-17T15:59:53.289Z stopped consumer",
+      "2026-12-17T15:59:53.297Z verified absent consumer",
+      "2026-12-17T15:59:55.502Z verified absent notifications",
+      "2026-12-17T15:59:56.774Z verified absent worker",
+      "2026-12-17T15:59:56.970Z verified absent classes",
+      "2026-12-17T16:00:03.331Z verified absent pipelines",
+      "2026-12-17T16:00:07.300Z verified absent streams",
+      "2026-12-17T16:00:09.664Z verified absent sinks",
+      "2026-12-17T16:00:11.570Z verified absent queue",
+      "2026-12-17T16:00:14.374Z verified absent dlq",
+      "2026-12-17T16:00:23.650Z verified absent bucket",
+      "2026-12-17T16:00:23.659Z cleanup verified"
+    ],
+    "inventorySHA256": "eb3053b203f4788939c3f77e0f3cdc65c65623d2311c3350ff3d1adcd2d4029c",
+    "pilotSHA256": "d0a15d078d34251daa7349b7d8bb1d790afdcbadb5e900cd5ec7662197e824b6"
+  }
+}

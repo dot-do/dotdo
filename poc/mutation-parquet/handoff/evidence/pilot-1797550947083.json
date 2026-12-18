@@ -1,0 +1,1721 @@
+{
+  "scenario": "acceptance",
+  "campaign": 1797550947083,
+  "serving": {
+    "projectors": 1,
+    "intake": "checkpoint",
+    "transport": "journal",
+    "shards": 1,
+    "parallelReads": 4,
+    "overlap": true
+  },
+  "rollbackSchema": 1,
+  "managedSchema": 1,
+  "started": "2026-12-17T23:42:27.083Z",
+  "dotdo": "3173d1a2b3ee95f4ab8b8918d186e084589d403b",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "limits": {
+    "clientRequests": 300,
+    "queryReads": 20000,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "estimatedUSD": 0.39305,
+  "stats": {
+    "retries": 0,
+    "requests": 178,
+    "mutations": 13,
+    "bytes": 70746,
+    "queryReads": 232,
+    "queryBytes": 474785
+  },
+  "events": [
+    {
+      "time": "2026-12-17T23:42:27.112Z",
+      "stage": "started",
+      "details": {
+        "clientRequests": 300,
+        "queryReads": 20000,
+        "attemptedMutations": 50,
+        "requestBytes": 10485760,
+        "seconds": 900,
+        "marginalEstimateCeilingUSD": 1
+      }
+    },
+    {
+      "time": "2026-12-17T23:42:53.199Z",
+      "stage": "preview ready",
+      "details": {
+        "name": "dotdo-trial-ba7c6de9645ef0ce27c99c16"
+      }
+    },
+    {
+      "time": "2026-12-17T23:43:55.127Z",
+      "stage": "owner restarted after discarded response",
+      "details": {
+        "previous": "b4e9fdaf-f1fe-4064-90ca-d36cc769fd09",
+        "current": "9c517a4c-6c98-4bb5-bcf3-437d433fe18f",
+        "committed": {
+          "tenant": "synthetic",
+          "env": "preview",
+          "ns": "prints.invalid/catalog",
+          "branch": "main",
+          "variant": "control",
+          "owner": "west",
+          "gen": 1,
+          "epoch": 1,
+          "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+          "seq": "2",
+          "digest": "13164ea6eb8996146d460166cad2e43f2ddc6b6df18e5882b8d053acebdbed98"
+        },
+        "receipts": 2
+      }
+    },
+    {
+      "time": "2026-12-17T23:43:56.132Z",
+      "stage": "operator receipt and history exported before retry",
+      "details": {
+        "format": "owner-recovery-v1",
+        "pin": {
+          "tenant": "synthetic",
+          "env": "preview",
+          "ns": "prints.invalid/catalog",
+          "branch": "main",
+          "variant": "control",
+          "owner": "west",
+          "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+          "gen": 1,
+          "epoch": 1,
+          "seq": "2",
+          "digest": "13164ea6eb8996146d460166cad2e43f2ddc6b6df18e5882b8d053acebdbed98"
+        },
+        "pages": 2,
+        "bytes": 3224,
+        "sha256": "552968e3eea520af48d9d815eed78969e2893e905ffb3ae9b5c65ae1a38f2923"
+      }
+    },
+    {
+      "time": "2026-12-17T23:43:57.432Z",
+      "stage": "lost response and rollback verified",
+      "details": {
+        "sale": {
+          "tenant": "synthetic",
+          "env": "preview",
+          "ns": "prints.invalid/catalog",
+          "branch": "main",
+          "variant": "control",
+          "owner": "west",
+          "gen": 1,
+          "epoch": 1,
+          "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+          "seq": "2",
+          "digest": "13164ea6eb8996146d460166cad2e43f2ddc6b6df18e5882b8d053acebdbed98",
+          "act": "web-8",
+          "step": 1,
+          "key": "web-8",
+          "inputHash": "a86f55f44b247bde8286220e286ee4322b4b289420667e98ac51eb8413e3703b",
+          "result": {
+            "order": "order:web-8",
+            "print": 40
+          }
+        },
+        "history": [
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797551034125,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "3379f6e4-00b8-4f05-b231-094218429017",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "create",
+            "deleted": 0,
+            "rels": [],
+            "data": "{\"remaining\":1,\"next\":40}",
+            "content": "",
+            "schema": 1,
+            "h": "9124520967989416677",
+            "digest": "84c2b0404281b8f162df6375433ecf422604bd60204a226eeb72d9bfa59dc992"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "2",
+            "prev": "84c2b0404281b8f162df6375433ecf422604bd60204a226eeb72d9bfa59dc992",
+            "ts": 1797551034449,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "web-8",
+            "step": 1,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "reserve",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "reservedBy",
+                "ref": "order:web-8",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"remaining\":0.0,\"next\":41.0}",
+            "content": "",
+            "schema": 1,
+            "h": "9056248185396173289",
+            "digest": "13164ea6eb8996146d460166cad2e43f2ddc6b6df18e5882b8d053acebdbed98"
+          }
+        ],
+        "serverCommitRowMs": 1797551034449
+      }
+    },
+    {
+      "time": "2026-12-17T23:44:00.146Z",
+      "stage": "two writers and tenant denial verified",
+      "details": {}
+    },
+    {
+      "time": "2026-12-17T23:44:21.127Z",
+      "stage": "actual sink complete with consumer stopped",
+      "details": {
+        "unique": 6,
+        "duplicates": 0,
+        "missing": [],
+        "complete": true,
+        "files": [
+          {
+            "key": "inbox/01a28664-2db8-7496-aa98-93104c2b975a.json.gz",
+            "sha256": "d3848e5564e2c14f6c6091c7009ee9421b9e7b7270b1165457be9cd0a6e53949",
+            "bytes": 1098,
+            "decodedBytes": 5140,
+            "rows": 6
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T23:44:26.104Z",
+      "stage": "schema mismatch and prepublication interruption rejected",
+      "details": {}
+    },
+    {
+      "time": "2026-12-17T23:44:34.496Z",
+      "stage": "initial managed cut confirmed",
+      "details": {
+        "pin": {
+          "scope": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control"
+          },
+          "heads": [
+            {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "epoch": 1,
+              "gen": 1,
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "epoch": 1,
+              "gen": 1,
+              "seq": "3",
+              "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+            }
+          ],
+          "commit": "804d8e507c25287c3ced1ab9e789a99f8bb149d89da8559c7fbb16008eb198a3"
+        },
+        "owners": [
+          {
+            "committed": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "delivered": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "audited": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "published": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "receipts": 1,
+            "pending": 0
+          },
+          {
+            "committed": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "3",
+              "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+            },
+            "delivered": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "3",
+              "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+            },
+            "audited": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "3",
+              "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+            },
+            "published": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "3",
+              "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+            },
+            "receipts": 3,
+            "pending": 0
+          }
+        ],
+        "proof": {
+          "unique": 6,
+          "duplicates": 0,
+          "missing": [],
+          "complete": true,
+          "files": [
+            {
+              "key": "inbox/01a28664-2db8-7496-aa98-93104c2b975a.json.gz",
+              "sha256": "d3848e5564e2c14f6c6091c7009ee9421b9e7b7270b1165457be9cd0a6e53949",
+              "bytes": 1098,
+              "decodedBytes": 5140,
+              "rows": 6
+            }
+          ]
+        },
+        "polls": 1,
+        "elapsedMs": 2178.0650830000086
+      }
+    },
+    {
+      "time": "2026-12-17T23:44:34.829Z",
+      "stage": "two readers and DB snapshot at audited cut",
+      "details": {
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "3",
+                "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+              }
+            ],
+            "commit": "804d8e507c25287c3ced1ab9e789a99f8bb149d89da8559c7fbb16008eb198a3"
+          }
+        ],
+        "rows": [
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "3",
+            "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1",
+            "type": "Post",
+            "id": "0",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          },
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "east",
+            "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "1",
+            "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820",
+            "type": "Post",
+            "id": "1",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          }
+        ],
+        "stats": {
+          "reads": 4,
+          "bytes": 5446,
+          "metadataBytes": 2704,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1624,
+          "groups": 1,
+          "indexedScopes": 1,
+          "pendingFiles": 0
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T23:45:31.869Z",
+      "stage": "absent final interval detected without a later write",
+      "details": {
+        "unique": 6,
+        "duplicates": 0,
+        "missing": [
+          {
+            "head": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "epoch": 1,
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "from": "4",
+            "to": "4"
+          }
+        ],
+        "complete": false,
+        "files": [
+          {
+            "key": "inbox/01a28664-2db8-7496-aa98-93104c2b975a.json.gz",
+            "sha256": "d3848e5564e2c14f6c6091c7009ee9421b9e7b7270b1165457be9cd0a6e53949",
+            "bytes": 1098,
+            "decodedBytes": 5140,
+            "rows": 6
+          }
+        ],
+        "gap": {
+          "committed": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "seq": "4",
+            "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+          },
+          "delivered": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "seq": "4",
+            "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+          },
+          "audited": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "seq": "3",
+            "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+          },
+          "published": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "gen": 1,
+            "epoch": 1,
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "seq": "3",
+            "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+          },
+          "receipts": 4,
+          "pending": 1
+        },
+        "absent": "inbox/01a28665-3a7d-71d9-8c70-520613e1dc37.json.gz"
+      }
+    },
+    {
+      "time": "2026-12-17T23:46:09.943Z",
+      "stage": "managed copy confirmed while original withheld",
+      "details": {
+        "pin": {
+          "scope": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control"
+          },
+          "heads": [
+            {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "epoch": 1,
+              "gen": 1,
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "epoch": 1,
+              "gen": 1,
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            }
+          ],
+          "commit": "30c9da41a08bf4e0a2a6ac75cb65b1e84d6fbbee2b84a8d47ad6a2df80b583bf"
+        },
+        "owners": [
+          {
+            "committed": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "delivered": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "audited": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "published": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "1",
+              "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+            },
+            "receipts": 1,
+            "pending": 0
+          },
+          {
+            "committed": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "delivered": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "audited": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "published": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "receipts": 4,
+            "pending": 0
+          }
+        ],
+        "proof": {
+          "unique": 7,
+          "duplicates": 0,
+          "missing": [],
+          "complete": true,
+          "files": [
+            {
+              "key": "inbox/01a28664-2db8-7496-aa98-93104c2b975a.json.gz",
+              "sha256": "d3848e5564e2c14f6c6091c7009ee9421b9e7b7270b1165457be9cd0a6e53949",
+              "bytes": 1098,
+              "decodedBytes": 5140,
+              "rows": 6
+            },
+            {
+              "key": "inbox/01a28665-c569-777e-89f8-a3ec518db812.json.gz",
+              "sha256": "54b27f17a1f155f1ed97b3f9f36fe2681fb6cb625763b9e3e4f76ab742b3bd44",
+              "bytes": 480,
+              "decodedBytes": 801,
+              "rows": 1
+            }
+          ]
+        },
+        "polls": 6,
+        "elapsedMs": 30907.69833299998,
+        "absent": "inbox/01a28665-3a7d-71d9-8c70-520613e1dc37.json.gz"
+      }
+    },
+    {
+      "time": "2026-12-17T23:46:09.944Z",
+      "stage": "history replay reached sink and published",
+      "details": {
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "4",
+                "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+              }
+            ],
+            "commit": "30c9da41a08bf4e0a2a6ac75cb65b1e84d6fbbee2b84a8d47ad6a2df80b583bf"
+          }
+        ],
+        "rows": [
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "east",
+            "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "1",
+            "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820",
+            "type": "Post",
+            "id": "1",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          }
+        ],
+        "stats": {
+          "reads": 4,
+          "bytes": 7747,
+          "metadataBytes": 2799,
+          "files": 2,
+          "ranges": 2,
+          "footerBytes": 3159,
+          "groups": 2,
+          "indexedScopes": 1,
+          "pendingFiles": 0
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T23:46:14.652Z",
+      "stage": "previous cut checked before rollback",
+      "details": {
+        "commits": [
+          "804d8e507c25287c3ced1ab9e789a99f8bb149d89da8559c7fbb16008eb198a3"
+        ],
+        "owners": 2,
+        "documents": 3,
+        "edges": 5,
+        "deletedDocuments": 0,
+        "deletedEdges": 0,
+        "queries": 8
+      }
+    },
+    {
+      "time": "2026-12-17T23:47:02.420Z",
+      "stage": "managed deletion confirmed before clearing rollback",
+      "details": {
+        "pin": {
+          "scope": {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control"
+          },
+          "heads": [
+            {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "epoch": 1,
+              "gen": 1,
+              "seq": "2",
+              "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+            },
+            {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "epoch": 1,
+              "gen": 1,
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            }
+          ],
+          "commit": "ef8b3ccb57c45f128916baeb9b2e6f4b8d9f39c75bf43d754db5b47ab6ff0fd3"
+        },
+        "owners": [
+          {
+            "committed": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "2",
+              "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+            },
+            "delivered": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "2",
+              "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+            },
+            "audited": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "2",
+              "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+            },
+            "published": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "east",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+              "seq": "2",
+              "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+            },
+            "receipts": 2,
+            "pending": 0
+          },
+          {
+            "committed": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "delivered": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "audited": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "published": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "epoch": 1,
+              "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+              "seq": "4",
+              "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+            },
+            "receipts": 4,
+            "pending": 0
+          }
+        ],
+        "proof": {
+          "unique": 8,
+          "duplicates": 1,
+          "missing": [],
+          "complete": true,
+          "files": [
+            {
+              "key": "inbox/01a28664-2db8-7496-aa98-93104c2b975a.json.gz",
+              "sha256": "d3848e5564e2c14f6c6091c7009ee9421b9e7b7270b1165457be9cd0a6e53949",
+              "bytes": 1098,
+              "decodedBytes": 5140,
+              "rows": 6
+            },
+            {
+              "key": "inbox/01a28665-3a7d-71d9-8c70-520613e1dc37.json.gz",
+              "sha256": "54b27f17a1f155f1ed97b3f9f36fe2681fb6cb625763b9e3e4f76ab742b3bd44",
+              "bytes": 480,
+              "decodedBytes": 801,
+              "rows": 1
+            },
+            {
+              "key": "inbox/01a28665-c569-777e-89f8-a3ec518db812.json.gz",
+              "sha256": "54b27f17a1f155f1ed97b3f9f36fe2681fb6cb625763b9e3e4f76ab742b3bd44",
+              "bytes": 480,
+              "decodedBytes": 801,
+              "rows": 1
+            },
+            {
+              "key": "inbox/01a28666-53ac-7602-8ab3-5ade4c77206b.json.gz",
+              "sha256": "9525170a866332ebc73ea07d09508b487cba79bfbe8249a8ae601fcfaf4c5cf0",
+              "bytes": 496,
+              "decodedBytes": 864,
+              "rows": 1
+            }
+          ]
+        },
+        "polls": 1,
+        "elapsedMs": 3191.7966250000172
+      }
+    },
+    {
+      "time": "2026-12-17T23:47:02.426Z",
+      "stage": "owner balance and sink checked with rollback active",
+      "details": {
+        "remaining": 0,
+        "unique": 8,
+        "duplicates": 1,
+        "filesSHA256": "a2b542433d9fe0f6475288f9054791b721478113191f0ec6b3f029cfd04db8eb",
+        "historySHA256": "f8f062ef9579f31457fba81c9cf171db75f94461c22f5c463c649078af38b661"
+      }
+    },
+    {
+      "time": "2026-12-17T23:47:04.406Z",
+      "stage": "replacement cut checked with rollback active",
+      "details": {
+        "active": {
+          "commits": [
+            "804d8e507c25287c3ced1ab9e789a99f8bb149d89da8559c7fbb16008eb198a3"
+          ],
+          "owners": 2,
+          "documents": 3,
+          "edges": 5,
+          "deletedDocuments": 0,
+          "deletedEdges": 0,
+          "queries": 8
+        },
+        "candidate": {
+          "commits": [
+            "ef8b3ccb57c45f128916baeb9b2e6f4b8d9f39c75bf43d754db5b47ab6ff0fd3"
+          ],
+          "owners": 2,
+          "documents": 3,
+          "edges": 5,
+          "deletedDocuments": 1,
+          "deletedEdges": 3,
+          "queries": 8
+        },
+        "tailDigest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040",
+        "deletionDigest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+      }
+    },
+    {
+      "time": "2026-12-17T23:47:06.962Z",
+      "stage": "rollback, continuing writes and restoration verified",
+      "details": {
+        "schema": 1,
+        "before": {
+          "commits": [
+            "804d8e507c25287c3ced1ab9e789a99f8bb149d89da8559c7fbb16008eb198a3"
+          ],
+          "owners": 2,
+          "documents": 3,
+          "edges": 5,
+          "deletedDocuments": 0,
+          "deletedEdges": 0,
+          "queries": 8
+        },
+        "active": {
+          "commits": [
+            "804d8e507c25287c3ced1ab9e789a99f8bb149d89da8559c7fbb16008eb198a3"
+          ],
+          "owners": 2,
+          "documents": 3,
+          "edges": 5,
+          "deletedDocuments": 0,
+          "deletedEdges": 0,
+          "queries": 8
+        },
+        "candidate": {
+          "commits": [
+            "ef8b3ccb57c45f128916baeb9b2e6f4b8d9f39c75bf43d754db5b47ab6ff0fd3"
+          ],
+          "owners": 2,
+          "documents": 3,
+          "edges": 5,
+          "deletedDocuments": 1,
+          "deletedEdges": 3,
+          "queries": 8
+        },
+        "restored": {
+          "commits": [
+            "ef8b3ccb57c45f128916baeb9b2e6f4b8d9f39c75bf43d754db5b47ab6ff0fd3"
+          ],
+          "owners": 2,
+          "documents": 3,
+          "edges": 5,
+          "deletedDocuments": 1,
+          "deletedEdges": 3,
+          "queries": 8
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T23:47:19.114Z",
+      "stage": "independent sink and shadow parity",
+      "details": {
+        "proof": {
+          "unique": 8,
+          "duplicates": 1,
+          "missing": [],
+          "complete": true,
+          "files": [
+            {
+              "key": "inbox/01a28664-2db8-7496-aa98-93104c2b975a.json.gz",
+              "sha256": "d3848e5564e2c14f6c6091c7009ee9421b9e7b7270b1165457be9cd0a6e53949",
+              "bytes": 1098,
+              "decodedBytes": 5140,
+              "rows": 6
+            },
+            {
+              "key": "inbox/01a28665-3a7d-71d9-8c70-520613e1dc37.json.gz",
+              "sha256": "54b27f17a1f155f1ed97b3f9f36fe2681fb6cb625763b9e3e4f76ab742b3bd44",
+              "bytes": 480,
+              "decodedBytes": 801,
+              "rows": 1
+            },
+            {
+              "key": "inbox/01a28665-c569-777e-89f8-a3ec518db812.json.gz",
+              "sha256": "54b27f17a1f155f1ed97b3f9f36fe2681fb6cb625763b9e3e4f76ab742b3bd44",
+              "bytes": 480,
+              "decodedBytes": 801,
+              "rows": 1
+            },
+            {
+              "key": "inbox/01a28666-53ac-7602-8ab3-5ade4c77206b.json.gz",
+              "sha256": "9525170a866332ebc73ea07d09508b487cba79bfbe8249a8ae601fcfaf4c5cf0",
+              "bytes": 496,
+              "decodedBytes": 864,
+              "rows": 1
+            }
+          ]
+        },
+        "shadow": {
+          "commits": [
+            "eaf81dcb62e103272b5f8f11259ac997b1e5df4378507078077c0bc6b9f77650",
+            "8fcf37abe9d874254f4098b6d48285af79e9eee650bc374e3809771a1a99c466"
+          ],
+          "owners": 4,
+          "documents": 4,
+          "edges": 7,
+          "deletedDocuments": 1,
+          "deletedEdges": 3,
+          "queries": 15
+        },
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "2",
+                "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "4",
+                "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+              }
+            ],
+            "commit": "eaf81dcb62e103272b5f8f11259ac997b1e5df4378507078077c0bc6b9f77650"
+          },
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "research.invalid/items",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "research.invalid/items",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "8e357d8c249572e1e1ec6936caab1675e1492abcbdab2114b52d34435b63c90b",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "0",
+                "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "research.invalid/items",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "12ae41a6c002972a41a7879ca554f7eebda564ebe4a25a7a18fb756fa5e6da76",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "37e15eb8012bf1e565f63a34848f75f54dabacd5edcdec6fe3c9f1b212adb689"
+              }
+            ],
+            "commit": "8fcf37abe9d874254f4098b6d48285af79e9eee650bc374e3809771a1a99c466"
+          }
+        ],
+        "history": [
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+            "owner": "east",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797551038558,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post1",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "1",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":\"1\"}",
+            "content": "",
+            "schema": 1,
+            "h": "17249014953752327844",
+            "digest": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "84b26e581837d59e0313e2dc52b0d8c7e5aedc51ec01fca92dbcef70f5f9074c",
+            "owner": "east",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "2",
+            "prev": "9851485f25a4788add98a51ddd23fa4e941b9914b96c35ff28a9fcc14bf94820",
+            "ts": 1797551175892,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "delete",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "1",
+            "event": "delete",
+            "deleted": 1,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 1
+              },
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 1
+              }
+            ],
+            "data": "",
+            "content": "",
+            "schema": 1,
+            "h": "4868536279191960145",
+            "digest": "8bfa661cf3d955ae6ee8cf0260e9a926275596d83d777dfa42357bee505f8160"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797551034125,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "3379f6e4-00b8-4f05-b231-094218429017",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "create",
+            "deleted": 0,
+            "rels": [],
+            "data": "{\"remaining\":1,\"next\":40}",
+            "content": "",
+            "schema": 1,
+            "h": "9124520967989416677",
+            "digest": "84c2b0404281b8f162df6375433ecf422604bd60204a226eeb72d9bfa59dc992"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "2",
+            "prev": "84c2b0404281b8f162df6375433ecf422604bd60204a226eeb72d9bfa59dc992",
+            "ts": 1797551034449,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "web-8",
+            "step": 1,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "reserve",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "reservedBy",
+                "ref": "order:web-8",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"remaining\":0.0,\"next\":41.0}",
+            "content": "",
+            "schema": 1,
+            "h": "9056248185396173289",
+            "digest": "13164ea6eb8996146d460166cad2e43f2ddc6b6df18e5882b8d053acebdbed98"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "3",
+            "prev": "13164ea6eb8996146d460166cad2e43f2ddc6b6df18e5882b8d053acebdbed98",
+            "ts": 1797551037825,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post0",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "1b805655d297cb54aea443d773408c884418b672fa92051e60838a8b20353cf2",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "4",
+            "prev": "600585435af2934c259bf5d018aab6efaa949868d8429f6051f98d8b65946dd1",
+            "ts": 1797551076822,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "unlink",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "unlink",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 1
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "b0f922cf2a42d19205421986fd824ff247f68f3715e70c7692af441deed08040"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "research.invalid/items",
+            "obj": "12ae41a6c002972a41a7879ca554f7eebda564ebe4a25a7a18fb756fa5e6da76",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797551039166,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post0",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "37e15eb8012bf1e565f63a34848f75f54dabacd5edcdec6fe3c9f1b212adb689"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "812c5b471e47f33d789256129895b7e749a0fef49b1fb3b072fed8b5db19ad97",
+            "owner": "west",
+            "tenant": "unauthorized",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797551039957,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post0",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "680b984f457fd98cdea427b3be60adedc82bfe9c5697549a57f15b43ce24fedf"
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T23:47:40.972Z",
+      "stage": "verified teardown",
+      "details": {
+        "cleanup": {
+          "consumer": true,
+          "cron": true,
+          "notifications": true,
+          "worker": true,
+          "classes": true,
+          "pipelines": true,
+          "streams": true,
+          "sinks": true,
+          "queue": true,
+          "dlq": true,
+          "bucket": true
+        },
+        "counts": {
+          "queues": 24,
+          "streams": 8,
+          "sinks": 8,
+          "pipelines": 10,
+          "anonymousRequests": 2,
+          "objectsDeleted": 43,
+          "objectBytes": 74621
+        },
+        "requests": 190,
+        "verified": "2026-12-17T23:47:40.966Z"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-ba7c6de9645ef0ce27c99c16"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_ba7c6de9645ef0ce27c99c16_streams",
+        "idHash": "71fc60d7aea436342beddac2780a6a66194eb982873e412c0b6df09355fefddd"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_ba7c6de9645ef0ce27c99c16_sinks",
+        "idHash": "84173e67779565c8b6ef5761a02a03b48f0a62386127608276a96e9e68bca949"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_ba7c6de9645ef0ce27c99c16_pipelines",
+        "idHash": "d9cbc8927c27d04bfa0a01a8215cc1402b8f31010b0298bb17eee55335ef6f3e"
+      },
+      {
+        "kind": "dlq",
+        "name": "dotdo-trial-ba7c6de9645ef0ce27c99c16-dlq",
+        "idHash": "4c4683e640c92b5db26cb7d289f28bd5d646a8e72cdd7211754ed2a6193fa8d2"
+      },
+      {
+        "kind": "queue",
+        "name": "dotdo-trial-ba7c6de9645ef0ce27c99c16-queue",
+        "idHash": "c1e8fe928ec7cc52231e7b371937842640677fe481a73bae4145637df9fcc2c9"
+      },
+      {
+        "kind": "worker",
+        "name": "dotdo-trial-ba7c6de9645ef0ce27c99c16"
+      }
+    ],
+    "verified": "2026-12-17T23:47:40.966Z",
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 2,
+      "objectsDeleted": 43,
+      "objectBytes": 74621
+    },
+    "controlRequests": 190,
+    "bytesRead": 27334,
+    "cleanup": {
+      "consumer": true,
+      "cron": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T23:42:34.445Z allocated isolated preview ID",
+      "2026-12-17T23:42:37.378Z verified isolated names",
+      "2026-12-17T23:42:37.386Z creating bucket",
+      "2026-12-17T23:42:38.115Z created bucket",
+      "2026-12-17T23:42:39.975Z creating streams",
+      "2026-12-17T23:42:42.292Z created streams",
+      "2026-12-17T23:42:42.300Z creating sinks",
+      "2026-12-17T23:42:43.717Z created sinks",
+      "2026-12-17T23:42:43.725Z creating pipelines",
+      "2026-12-17T23:42:45.386Z created pipelines",
+      "2026-12-17T23:42:46.088Z creating dlq",
+      "2026-12-17T23:42:47.558Z created dlq",
+      "2026-12-17T23:42:47.569Z creating queue",
+      "2026-12-17T23:42:48.396Z created queue",
+      "2026-12-17T23:42:49.748Z inbox notification verified",
+      "2026-12-17T23:42:50.070Z creating worker",
+      "2026-12-17T23:42:51.102Z created worker",
+      "2026-12-17T23:42:51.533Z verified 3 private SQLite namespaces",
+      "2026-12-17T23:42:53.186Z authenticated preview reachable, anonymous 403, bundle 2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+      "2026-12-17T23:44:23.324Z injected inbox/fault-a89bde3c13c81e941e96be56.json",
+      "2026-12-17T23:44:24.904Z removed inbox/fault-a89bde3c13c81e941e96be56.json",
+      "2026-12-17T23:44:27.642Z attached consumer and dead-letter queue",
+      "2026-12-17T23:44:27.995Z scheduled periodic reconciliation",
+      "2026-12-17T23:44:36.656Z stopped consumer",
+      "2026-12-17T23:45:29.114Z quarantine inbox/01a28665-3a7d-71d9-8c70-520613e1dc37.json.gz 54b27f17a1f155f1ed97b3f9f36fe2681fb6cb625763b9e3e4f76ab742b3bd44",
+      "2026-12-17T23:45:32.920Z attached consumer and dead-letter queue",
+      "2026-12-17T23:45:33.627Z scheduled periodic reconciliation",
+      "2026-12-17T23:46:11.641Z restored inbox/01a28665-3a7d-71d9-8c70-520613e1dc37.json.gz",
+      "2026-12-17T23:47:08.834Z stopped consumer",
+      "2026-12-17T23:47:20.697Z stopped consumer",
+      "2026-12-17T23:47:20.703Z verified absent consumer",
+      "2026-12-17T23:47:22.861Z verified absent notifications",
+      "2026-12-17T23:47:23.948Z verified absent worker",
+      "2026-12-17T23:47:24.181Z verified absent classes",
+      "2026-12-17T23:47:28.653Z verified absent pipelines",
+      "2026-12-17T23:47:29.523Z verified absent streams",
+      "2026-12-17T23:47:30.533Z verified absent sinks",
+      "2026-12-17T23:47:31.373Z verified absent queue",
+      "2026-12-17T23:47:32.071Z verified absent dlq",
+      "2026-12-17T23:47:40.959Z verified absent bucket",
+      "2026-12-17T23:47:40.966Z cleanup verified"
+    ],
+    "inventorySHA256": "79309b459aa678cd35b0ed687c76f0fb9edc67f6313f85770a0ded91a80dd6b1",
+    "pilotSHA256": "ea4a6fb65092925560971987f2bb1d065d98b1aa99b540060eb5b3fb5eedeb8b"
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "recordedAt": "2026-12-17T16:36:59.200Z",
+  "node": "v22.23.3",
+  "hashes": {
+    "src/projection/audit.ts": "8ecea1d652a6fb0e85e78287723bc0986f15223c943b2bd465cbcb7c778a0d06",
+    "src/projection/index.ts": "6646c37f33708b28b40ba8efa4f6cfc688a16b9db38c8e60dfe5a17c018b9d11",
+    "src/projection/model.ts": "2d9a66b02790c3721cd157fdaaa81c50ce5ea44745e4557f4ff0c462624a313c",
+    "src/projection/parts.ts": "9768788a663f2eabc454370665724f97eff8b2128d56b6c5e08c0d7571297e57",
+    "test/projection/distributed.test.ts": "ad73c2648200f3d90f6a3dcdd958e28b2fd8e07897a7fdc5f6d0f93f32c5fe49",
+    "test/projection/overlap-worker.ts": "895afebfbfed00d987ea01002384c69d59e9d34951ed69bf91bd23fae3113c23",
+    "test/projection/overlap.test.ts": "664f27c8cca0702220c9c2a22d4ed9a77f5212e2e800598ca6a39b469241e1ed"
+  },
+  "condition": "Local workerd, deterministic bucket, 25 ms per scheduled storage wave, one in-process partition, five cuts in each arm. No cloud traffic.",
+  "order": [
+    "control-candidate",
+    "candidate-control",
+    "control-candidate"
+  ],
+  "samples": [
+    {
+      "control": [
+        {
+          "name": "insert",
+          "elapsedMs": 324,
+          "rounds": 12,
+          "operations": 12,
+          "gets": 3,
+          "peak": 1,
+          "bytes": 2487
+        },
+        {
+          "name": "deferred",
+          "elapsedMs": 261,
+          "rounds": 10,
+          "operations": 10,
+          "gets": 3,
+          "peak": 1,
+          "bytes": 3542
+        },
+        {
+          "name": "catchup",
+          "elapsedMs": 439,
+          "rounds": 17,
+          "operations": 17,
+          "gets": 7,
+          "peak": 1,
+          "bytes": 11559
+        },
+        {
+          "name": "compact",
+          "elapsedMs": 700,
+          "rounds": 27,
+          "operations": 27,
+          "gets": 17,
+          "peak": 1,
+          "bytes": 35508
+        },
+        {
+          "name": "generation",
+          "elapsedMs": 415,
+          "rounds": 16,
+          "operations": 16,
+          "gets": 7,
+          "peak": 1,
+          "bytes": 11200
+        }
+      ],
+      "candidate": [
+        {
+          "name": "insert",
+          "elapsedMs": 157,
+          "rounds": 6,
+          "operations": 12,
+          "gets": 3,
+          "peak": 4,
+          "bytes": 2487
+        },
+        {
+          "name": "deferred",
+          "elapsedMs": 130,
+          "rounds": 5,
+          "operations": 10,
+          "gets": 3,
+          "peak": 3,
+          "bytes": 3542
+        },
+        {
+          "name": "catchup",
+          "elapsedMs": 182,
+          "rounds": 7,
+          "operations": 17,
+          "gets": 7,
+          "peak": 5,
+          "bytes": 11559
+        },
+        {
+          "name": "compact",
+          "elapsedMs": 209,
+          "rounds": 8,
+          "operations": 21,
+          "gets": 11,
+          "peak": 9,
+          "bytes": 21999
+        },
+        {
+          "name": "generation",
+          "elapsedMs": 180,
+          "rounds": 7,
+          "operations": 15,
+          "gets": 6,
+          "peak": 5,
+          "bytes": 8996
+        }
+      ]
+    },
+    {
+      "control": [
+        {
+          "name": "insert",
+          "elapsedMs": 310,
+          "rounds": 12,
+          "operations": 12,
+          "gets": 3,
+          "peak": 1,
+          "bytes": 2487
+        },
+        {
+          "name": "deferred",
+          "elapsedMs": 260,
+          "rounds": 10,
+          "operations": 10,
+          "gets": 3,
+          "peak": 1,
+          "bytes": 3542
+        },
+        {
+          "name": "catchup",
+          "elapsedMs": 440,
+          "rounds": 17,
+          "operations": 17,
+          "gets": 7,
+          "peak": 1,
+          "bytes": 11559
+        },
+        {
+          "name": "compact",
+          "elapsedMs": 696,
+          "rounds": 27,
+          "operations": 27,
+          "gets": 17,
+          "peak": 1,
+          "bytes": 35508
+        },
+        {
+          "name": "generation",
+          "elapsedMs": 413,
+          "rounds": 16,
+          "operations": 16,
+          "gets": 7,
+          "peak": 1,
+          "bytes": 11200
+        }
+      ],
+      "candidate": [
+        {
+          "name": "insert",
+          "elapsedMs": 157,
+          "rounds": 6,
+          "operations": 12,
+          "gets": 3,
+          "peak": 4,
+          "bytes": 2487
+        },
+        {
+          "name": "deferred",
+          "elapsedMs": 129,
+          "rounds": 5,
+          "operations": 10,
+          "gets": 3,
+          "peak": 3,
+          "bytes": 3542
+        },
+        {
+          "name": "catchup",
+          "elapsedMs": 182,
+          "rounds": 7,
+          "operations": 17,
+          "gets": 7,
+          "peak": 5,
+          "bytes": 11559
+        },
+        {
+          "name": "compact",
+          "elapsedMs": 209,
+          "rounds": 8,
+          "operations": 21,
+          "gets": 11,
+          "peak": 9,
+          "bytes": 21999
+        },
+        {
+          "name": "generation",
+          "elapsedMs": 182,
+          "rounds": 7,
+          "operations": 15,
+          "gets": 6,
+          "peak": 5,
+          "bytes": 8996
+        }
+      ]
+    },
+    {
+      "control": [
+        {
+          "name": "insert",
+          "elapsedMs": 310,
+          "rounds": 12,
+          "operations": 12,
+          "gets": 3,
+          "peak": 1,
+          "bytes": 2487
+        },
+        {
+          "name": "deferred",
+          "elapsedMs": 256,
+          "rounds": 10,
+          "operations": 10,
+          "gets": 3,
+          "peak": 1,
+          "bytes": 3542
+        },
+        {
+          "name": "catchup",
+          "elapsedMs": 438,
+          "rounds": 17,
+          "operations": 17,
+          "gets": 7,
+          "peak": 1,
+          "bytes": 11559
+        },
+        {
+          "name": "compact",
+          "elapsedMs": 698,
+          "rounds": 27,
+          "operations": 27,
+          "gets": 17,
+          "peak": 1,
+          "bytes": 35508
+        },
+        {
+          "name": "generation",
+          "elapsedMs": 415,
+          "rounds": 16,
+          "operations": 16,
+          "gets": 7,
+          "peak": 1,
+          "bytes": 11200
+        }
+      ],
+      "candidate": [
+        {
+          "name": "insert",
+          "elapsedMs": 155,
+          "rounds": 6,
+          "operations": 12,
+          "gets": 3,
+          "peak": 4,
+          "bytes": 2487
+        },
+        {
+          "name": "deferred",
+          "elapsedMs": 129,
+          "rounds": 5,
+          "operations": 10,
+          "gets": 3,
+          "peak": 3,
+          "bytes": 3542
+        },
+        {
+          "name": "catchup",
+          "elapsedMs": 181,
+          "rounds": 7,
+          "operations": 17,
+          "gets": 7,
+          "peak": 5,
+          "bytes": 11559
+        },
+        {
+          "name": "compact",
+          "elapsedMs": 207,
+          "rounds": 8,
+          "operations": 21,
+          "gets": 11,
+          "peak": 9,
+          "bytes": 21999
+        },
+        {
+          "name": "generation",
+          "elapsedMs": 181,
+          "rounds": 7,
+          "operations": 15,
+          "gets": 6,
+          "peak": 5,
+          "bytes": 8996
+        }
+      ]
+    }
+  ]
+}

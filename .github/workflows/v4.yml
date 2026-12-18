@@ -19,8 +19,18 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - run: git submodule update --init -- primitives
+      - name: Build the pinned database and owner
+        working-directory: primitives
+        run: |
+          pnpm --filter primitives --filter digital-objects --filter ai-database... install --frozen-lockfile --ignore-scripts
+          pnpm -r --filter ai-database... exec tsc -p tsconfig.json
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm test:v4
+      - name: Verify runtime recovery, queries and offline preview tools
+        working-directory: packages/runtime
+        run: node --test --test-concurrency=2 test/*/*.test.ts preview/*.test.ts bench/*.test.ts
+      - run: node --test poc/mutation-parquet/handoff/*.test.ts
       - run: pnpm exec vitest run --root api --config vitest.node.config.ts
       - run: pnpm exec vitest run --root db --config vitest.node.config.ts tests/cli.test.ts
       - run: pnpm exec vitest run --root app --config vitest.node.config.ts tests/admin.test.ts tests/data.test.ts

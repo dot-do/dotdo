@@ -1,0 +1,52 @@
+import {inventoryPage} from './inventory-page.ts'
+import {session} from '../transport/pipeline-session.mjs'
+import assert from 'node:assert/strict'
+
+export async function inventory() {
+  const {account,token} = await session()
+  let requests = 0
+  const counts: Record<string, unknown> = {}
+  for (const path of ['workers/subdomain','workers/scripts','workers/durable_objects/namespaces',
+    'r2/buckets','pipelines/v1/streams','pipelines/v1/sinks','pipelines/v1/pipelines','queues']) {
+    let cursor = '', count = 0, page = 0
+    const cursors = new Set<string>()
+    do {
+      const url = new URL('https://api.cloudflare.com/client/v4/accounts/' + account + '/' + path)
+      page++
+      if (!['workers/scripts','workers/subdomain'].includes(path)) {
+        url.searchParams.set('per_page','100')
+        if (cursor) url.searchParams.set('cursor',cursor)
+        else if (page > 1) url.searchParams.set('page',String(page))
+      }
+      assert(++requests <= 40, 'inventory request cap')
+      const r = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000),
+        headers:{authorization:'Bearer '+token}})
+      const info = inventoryPage(path,r.ok,await r.json())
+      if (info.kind==='error') {
+        counts[path] = {status:r.status,code:info.code}
+        break
+      }
+      if (info.kind==='subdomain') {
+        counts[path] = info.enabled
+        break
+      }
+      count += info.size
+      cursor = info.cursor
+      if (!cursor && page >= (info.pages ?? 0) && !(info.size && count < (info.count ?? 0) && page < 10)) {
+        counts[path] = info.count == null || info.count === count ? count :
+          {partial:count, reported:info.count,pages:page}
+        break
+      }
+      assert(!cursor || !cursors.has(cursor),'repeated cursor')
+      cursors.add(cursor)
+    } while (true)
+  }
+  return {account:'Semantics.dev',checkedAt:new Date().toISOString(),counts,requests,
+    sqlCredentialHint:Boolean(process.env.BASIN_ENV_FILE || process.env.WRANGLER_BASIN_SQL_AUTH_TOKEN || process.env.CF_SEMANTICS_TOKEN),
+    r2PairHint:Boolean(process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY),created:0}
+}
+
+if (import.meta.main) {
+  assert.deepEqual(process.argv.slice(2),['--semantics'])
+  console.log(JSON.stringify(await inventory(),null,2))
+}

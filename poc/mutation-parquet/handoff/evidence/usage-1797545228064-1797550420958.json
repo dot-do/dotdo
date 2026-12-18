@@ -1,0 +1,557 @@
+{
+  "started": "2026-12-17T22:07:08.064Z",
+  "source": "Cloudflare scoped GraphQL aggregates. May be sampled or delayed. Missing rows remain unknown. R2 uses successful listed operations only. Zero ingress with nonempty sink is inconsistent.",
+  "inventorySHA256": "4b3224e69f0f43f84338dde1a58d7a070fc1d87b8eedb4219e6e7d7cf7be1457",
+  "since": "2026-12-17T22:06:00.000Z",
+  "until": "2026-12-17T23:17:00.000Z",
+  "readAt": "2026-12-17T23:33:40.957Z",
+  "requests": 16,
+  "queries": {
+    "worker": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "a4abccd34ebb224ebd28ea3123c8a4eb0e1674c1ec6768acb457252d66a68efd",
+      "responseSHA256": "b966d21460994feadeb95ea475213a20459d9909158c2e41a2827240f7c421a7"
+    },
+    "r2": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "717f09d1f90f80ae3dbf7c4cd4e59271080a535f30273f21c3145343ab6b63f1",
+      "responseSHA256": "cb81604c8cff0e32cb6d19d050a0fb1f71ba45a511eb398d5f0e384a54f8cdc2"
+    },
+    "queue": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "5a9e7b7f4c1589757ee0ad34f95276b815bc44f3b4840e4c709a32309a7a02a7",
+      "responseSHA256": "0808780e214c16f12ae50082c51d2c415b3204837544cf0bc58444f5095d51a2"
+    },
+    "dlq": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "264fc7536c59242a21c77f0ca735aab5918d18907b02c945b65d2f6ab35d74c1",
+      "responseSHA256": "b966d21460994feadeb95ea475213a20459d9909158c2e41a2827240f7c421a7"
+    },
+    "stream": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "629db72e420a4901ebd9446789b05beb2a69bff519e1da8338c6761079d58cd1",
+      "responseSHA256": "410e5a13539713b51d7ddf1c8c3c9303d9b0ed326ae5b86a3140246aecd904cc"
+    },
+    "sink": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "7372c6fa26764ece7376a548c7850c0567097762f9d40084076ed94ae7ae423a",
+      "responseSHA256": "e856ebdab69995c71cd9c4ac9a1ea8034f9be976ca1896e390daea21e624a318"
+    },
+    "calls0": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "bba555b3da8d77b59b8905d030249a29680a677f2041bc7025c2c486c9e8c14f",
+      "responseSHA256": "5dd9c867c3dd01b2be84c62673dffb9ebba0c7bcfbcb72a336262b745151c74d"
+    },
+    "usage0": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "9ce197a3db05d9af55e2e2fcd94bfda599bd0cc81a2e0f8f51488d2abf007874",
+      "responseSHA256": "7e2c1d86f5cbb19b9b67d2862735ecd5085792aad0c756a027551db20072e635"
+    },
+    "calls1": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "11c49b9ecad4d9aecf89432b703bc0a60172e219e3815a68e1e946e2afdf798a",
+      "responseSHA256": "3dca03545ef81fc70e11f28fdea67bcff805d3b13b086cd79787d5b52cebc6c0"
+    },
+    "usage1": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "67de8df453b35e116b9f7d6d792fae9c8e08f1f44cf7dc472a414e28fa335bc7",
+      "responseSHA256": "e094e09ed516f4ca0c154c7ce374f49620b7d23c6d96f9d6ec10addb47fe6dce"
+    },
+    "calls2": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "94072568c59bbbf75fe6341cd96694ceca9274380c4a510320364cac203cfe91",
+      "responseSHA256": "b966d21460994feadeb95ea475213a20459d9909158c2e41a2827240f7c421a7"
+    },
+    "usage2": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "fc10c65df14de00a1b67a9cdd1d40649769740707e4f5a51f522b1e9e22cf3f4",
+      "responseSHA256": "bb74a5834f90973f8d9229eccb09c20cb3439ac35ec6ca006746890fd0018b35"
+    },
+    "workerGrouped": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "9adae1a23e5d35d88bd3de2a6c256216ff10ff67bbb88d1a87e4bebac3f184d9",
+      "responseSHA256": "b966d21460994feadeb95ea475213a20459d9909158c2e41a2827240f7c421a7"
+    },
+    "workerWide": {
+      "since": "2026-12-17T22:00:00.000Z",
+      "until": "2026-12-17T23:33:00.000Z",
+      "querySHA256": "7f5bc9f90adb631d2064c9130742fac4db9eca3248bc79225092e14307748b04",
+      "responseSHA256": "b966d21460994feadeb95ea475213a20459d9909158c2e41a2827240f7c421a7"
+    },
+    "callsWide": {
+      "since": "2026-12-17T22:00:00.000Z",
+      "until": "2026-12-17T23:33:00.000Z",
+      "querySHA256": "e0f9a5a57395a875e0aa852bc15c7244b5fdcfea798407b56e54ee39d390ad27",
+      "responseSHA256": "47593a44d55473348cc7af312bc594882643e8cdf4543ce4fc435f56ab4559bd"
+    },
+    "usageWide": {
+      "since": "2026-12-17T22:00:00.000Z",
+      "until": "2026-12-17T23:33:00.000Z",
+      "querySHA256": "c6639abe8273033040e594a90715c5746358a23ee585236d2571bf86afb444cd",
+      "responseSHA256": "d2cb61c7bd5c8ed4cdfd5e4d9e4f0ea77f7378c64e70dc6a1731b231817bba52"
+    }
+  },
+  "failures": {
+    "workerGrouped": "incomplete diagnostic groups",
+    "workerWide": "incomplete diagnostic groups"
+  },
+  "rows": {
+    "worker": [],
+    "r2": [
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "DeleteBucket",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 326
+        },
+        "dimensions": {
+          "actionType": "CreateMultipartUpload",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 455
+        },
+        "dimensions": {
+          "actionType": "ListObjects",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 2012
+        },
+        "dimensions": {
+          "actionType": "PutObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "PutBucket",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 5
+        },
+        "dimensions": {
+          "actionType": "GetObject",
+          "actionStatus": "userError"
+        }
+      },
+      {
+        "sum": {
+          "requests": 6941
+        },
+        "dimensions": {
+          "actionType": "GetObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 330
+        },
+        "dimensions": {
+          "actionType": "CompleteMultipartUpload",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 2
+        },
+        "dimensions": {
+          "actionType": "GetBucketNotificationConfiguration",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 327
+        },
+        "dimensions": {
+          "actionType": "UploadPart",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 485
+        },
+        "dimensions": {
+          "actionType": "HeadObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "DeleteBucketNotificationConfiguration",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "GetBucketNotificationConfiguration",
+          "actionStatus": "userError"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "PutBucketNotificationConfiguration",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 2
+        },
+        "dimensions": {
+          "actionType": "PutObject",
+          "actionStatus": "userError"
+        }
+      },
+      {
+        "sum": {
+          "requests": 13
+        },
+        "dimensions": {
+          "actionType": "HeadBucket",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 2
+        },
+        "dimensions": {
+          "actionType": "HeadBucket",
+          "actionStatus": "userError"
+        }
+      },
+      {
+        "sum": {
+          "requests": 5
+        },
+        "dimensions": {
+          "actionType": "DeleteObjects",
+          "actionStatus": "success"
+        }
+      }
+    ],
+    "queue": [
+      {
+        "sum": {
+          "billableOperations": 327
+        }
+      }
+    ],
+    "dlq": [],
+    "stream": [
+      {
+        "sum": {
+          "bytesIn": 4492965,
+          "recordsIn": 3891
+        }
+      }
+    ],
+    "sink": [
+      {
+        "sum": {
+          "bytesWritten": 674343,
+          "uncompressedBytesWritten": 4307243
+        }
+      }
+    ],
+    "calls0": [
+      {
+        "sum": {
+          "requests": 159
+        }
+      }
+    ],
+    "usage0": [
+      {
+        "sum": {
+          "rowsRead": 37416,
+          "rowsWritten": 1066,
+          "duration": 11.529239168
+        }
+      }
+    ],
+    "calls1": [
+      {
+        "sum": {
+          "requests": 611
+        }
+      }
+    ],
+    "usage1": [
+      {
+        "sum": {
+          "rowsRead": 4798,
+          "rowsWritten": 1248,
+          "duration": 9.023080064
+        }
+      }
+    ],
+    "calls2": [],
+    "usage2": [
+      {
+        "sum": {
+          "rowsRead": 0,
+          "rowsWritten": 0,
+          "duration": 0.29137587200000004
+        }
+      }
+    ]
+  },
+  "usage": {
+    "r2A": 3451,
+    "r2B": 7439,
+    "workerRequests": null,
+    "workerCpuMs": null,
+    "doRequests": null,
+    "doGBSeconds": 20.843695104000002,
+    "sqlReads": 42214,
+    "sqlWrites": 2314,
+    "queueOps": null,
+    "transformGB": 0.004492965,
+    "jsonSinkGB": 0.004307243,
+    "sqlGBMonths": null,
+    "r2GBMonths": null
+  },
+  "unknown": [
+    "workerRequests",
+    "workerCpuMs",
+    "doRequests",
+    "queueOps",
+    "sqlGBMonths",
+    "r2GBMonths"
+  ],
+  "profile": "endurance",
+  "pilotSHA256": "8d4838214b40b3adc7bc052480e9603cb6a5515521413777ca298e857486ec0f",
+  "diagnostics": {
+    "workerGrouped": {
+      "since": "2026-12-17T22:06:00.000Z",
+      "until": "2026-12-17T23:17:00.000Z",
+      "querySHA256": "9adae1a23e5d35d88bd3de2a6c256216ff10ff67bbb88d1a87e4bebac3f184d9",
+      "matched": 0,
+      "expected": 1,
+      "sums": [
+        null
+      ]
+    },
+    "workerWide": {
+      "since": "2026-12-17T22:00:00.000Z",
+      "until": "2026-12-17T23:33:00.000Z",
+      "querySHA256": "7f5bc9f90adb631d2064c9130742fac4db9eca3248bc79225092e14307748b04",
+      "matched": 0,
+      "expected": 1,
+      "sums": [
+        null
+      ]
+    },
+    "callsWide": {
+      "since": "2026-12-17T22:00:00.000Z",
+      "until": "2026-12-17T23:33:00.000Z",
+      "querySHA256": "e0f9a5a57395a875e0aa852bc15c7244b5fdcfea798407b56e54ee39d390ad27",
+      "matched": 3,
+      "expected": 3,
+      "sums": [
+        {
+          "requests": 211
+        },
+        {
+          "requests": 722
+        },
+        {
+          "requests": 7
+        }
+      ]
+    },
+    "usageWide": {
+      "since": "2026-12-17T22:00:00.000Z",
+      "until": "2026-12-17T23:33:00.000Z",
+      "querySHA256": "c6639abe8273033040e594a90715c5746358a23ee585236d2571bf86afb444cd",
+      "matched": 3,
+      "expected": 3,
+      "sums": [
+        {
+          "rowsRead": 30310,
+          "rowsWritten": 711,
+          "duration": 7.721216
+        },
+        {
+          "rowsRead": 2392,
+          "rowsWritten": 624,
+          "duration": 4.482806528
+        },
+        {
+          "rowsRead": 0,
+          "rowsWritten": 0,
+          "duration": 0.15239999999999998
+        }
+      ]
+    }
+  },
+  "rawSHA256": "167a62c6286fb298497c9c558b300566be53c218defc9ea487e7efba390304a6",
+  "receiptSHA256": "ffe393c72aff39aad2e91d88eb6bccfb41d57b883a71dd41f7b7986d5d5b7d4e",
+  "priceEstimate": {
+    "priceDate": "2026-12-17",
+    "sourceHash": "36df055e8b59997647b75223749ac0862c83a5f78ccf02a73a6f8cffd8bb5e25",
+    "lines": [
+      {
+        "meter": "workerRequests",
+        "quantity": 4936,
+        "rateUSD": 3e-7,
+        "grossUSD": 0.0014808,
+        "basis": "conditional"
+      },
+      {
+        "meter": "workerCpuMs",
+        "quantity": null,
+        "rateUSD": 2e-8,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "r2A",
+        "quantity": 3451,
+        "rateUSD": 0.0000045,
+        "grossUSD": 0.0155295,
+        "basis": "scoped"
+      },
+      {
+        "meter": "r2B",
+        "quantity": 7439,
+        "rateUSD": 3.6e-7,
+        "grossUSD": 0.00267804,
+        "basis": "scoped"
+      },
+      {
+        "meter": "r2GBMonths",
+        "quantity": null,
+        "rateUSD": 0.015,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "transformGB",
+        "quantity": 0.004492965,
+        "rateUSD": 0.04,
+        "grossUSD": 0.0001797186,
+        "basis": "scoped"
+      },
+      {
+        "meter": "doRequests",
+        "quantity": null,
+        "rateUSD": 1.5e-7,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "doGBSeconds",
+        "quantity": 20.843695104000002,
+        "rateUSD": 0.0000125,
+        "grossUSD": 0.0002605461888,
+        "basis": "scoped"
+      },
+      {
+        "meter": "sqlReads",
+        "quantity": 42214,
+        "rateUSD": 1e-9,
+        "grossUSD": 0.000042214,
+        "basis": "scoped"
+      },
+      {
+        "meter": "sqlWrites",
+        "quantity": 2314,
+        "rateUSD": 0.000001,
+        "grossUSD": 0.002314,
+        "basis": "scoped"
+      },
+      {
+        "meter": "sqlGBMonths",
+        "quantity": null,
+        "rateUSD": 0.2,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "queueOps",
+        "quantity": null,
+        "rateUSD": 4e-7,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "jsonSinkGB",
+        "quantity": 0.004307243,
+        "rateUSD": 0.03,
+        "grossUSD": 0.00012921729,
+        "basis": "scoped"
+      }
+    ],
+    "missing": [
+      "workerRequests",
+      "workerCpuMs",
+      "r2GBMonths",
+      "doRequests",
+      "sqlGBMonths",
+      "queueOps"
+    ],
+    "scopedSubtotalUSD": 0.0211332360788,
+    "conditionalSubtotalUSD": 0.0226140360788,
+    "allInUSD": null,
+    "invoiceUSD": null,
+    "scoreEligible": false
+  },
+  "conflicts": [],
+  "limitations": [
+    "Request attempts, cursor rows and projection operations proxy a subset of billing meters.",
+    "No account headroom, per-resource invoice, observer spend, recovery horizon or retained history charges.",
+    "Duration assumes all configured objects active for the indicated interval. It is not measured.",
+    "Wake or counter discontinuity. SQL proxy withheld.",
+    "The HTTP and archive counters exclude projector I/O, background reconciliation and cleanup.",
+    "Archive bytes include repeated compressed reads. Neither pipeline quantity is inferred from them.",
+    "Local observer CPU is separate from Worker CPU. An admission profile is not a verified cost comparison.",
+    "Scoped values override overlapping estimates. Check sampling, delays and coverage."
+  ],
+  "eligible": false
+}
