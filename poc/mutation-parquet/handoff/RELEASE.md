@@ -291,3 +291,14 @@ At 2d73a9da / 809f8c0 the [paired receipt](evidence/receipt-1797552212037.json) 
 - [W7](evidence/window-w7.json) passed. 7,200 cuts, 43,200 proofs, 1,801 compactions and 1.846 verified/s including reserve. [Recovery](evidence/overlap-w7.json) at 562 ms and a complete new post-fault offer at 572 ms. Oldest pending 1,623 ms. The maximum query time of 633 ms coincided with the fault.
 - Control to candidate p50/p95/p99 in ms were 1,057/1,241/2,774 → 35/110/136. The ratios of 30.20×/11.28×/20.40× are diagnostic. Managed pending p95 fell only 1,248 → 1,089 ms. Publication PUT attempts grew 33,879 → 46,981. See [inventory and memory](../../../packages/runtime/bench/ARCHIVE-LANES.md).
 - Repeat the exact local command once on a quiet host with unchanged benchmark sources, both arms in the original order. Retain the control-first order as a limitation. Preserve every failure, no rate increase or cross-pair substitution.
+
+### Admitted paired local hours · 18 December UTC
+
+The [repeat](evidence/receipt-1797560032387.json) at 7ab8f973 / 809f8c0 had an identical 32-file source manifest and Worker to W6/W7. Both arms passed all checks. Two reviewers independently verified ranks and source or evidence seals. Full replays matched. There were 7,200 changes and 720 retries per arm at two offers/s plus 300 s reserve. Both verified 1.846/s. No ramp or price inference.
+
+| Trial | Cuts | Authorized proofs | Compactions | p50 / p95 / p99 ms | Oldest pending ms | Recovery during offers ms |
+|---|---:|---:|---:|---:|---:|---:|
+| [W8 checkpoint](evidence/window-w8.json) | 3,600 | 21,600 | 900 | 1,040 / 1,188 / 1,218 | 2,143 | [1,001](evidence/overlap-w8.json) |
+| [W9 receipts and two workers](evidence/window-w9.json) | 7,200 | 43,200 | 1,801 | 35 / 109 / 129 | 1,608 | [522](evidence/overlap-w9.json) |
+
+[Matched query improvements](evidence/latency-1797560032387.json) of **29.71× p50, 10.90× p95 and 9.44× p99** describe one admitted local pair. The final ten minutes were 9.66× and 8.64× at p95 and p99. Including managed sink confirmation, whole-hour p95 improved 1.09×. PUT attempts rose by 12,783. Both SQL series lose continuity on restart. No all-in claim. 156 positions exceeded 121 ms, all managed. Screen four-way inventory on identical bytes under the same 8,192 descriptor grant. Keep the full barrier, second stat pass, cadence, reserve, interruption and final audit.

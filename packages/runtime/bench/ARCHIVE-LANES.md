@@ -49,3 +49,5 @@ The [W6 and W7 receipt](../../../poc/mutation-parquet/handoff/evidence/receipt-1
 | Publication PUT attempts | 33,879 | 46,981 |
 
 Fewer inventories account for part of the benefit. Extra publication attempts, memory use, the order of the two runs and the rejected control limit the comparison. The two-worker contribution in isolation remains uncertain.
+
+The unchanged [W8 and W9 comparison](../../../poc/mutation-parquet/handoff/evidence/receipt-1797560032387.json) passed both arms. Scan p95 was 127.64 → 66.56 ms. Total host scan time fell 242.71 → 63.21 s, including 9.45 s listing, 34.33 s hashing and 19.25 s rechecking identities on W9. Sampled peak host RSS rose 222,576,640 → 273,661,952 bytes. Query reads fell 129,667 → 71,260. Publication PUT attempts rose 34,198 → 46,981.
