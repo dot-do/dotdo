@@ -68,7 +68,7 @@ function specification(t:Sustained) {
   for (const b of [maxEvidenceBytes,maxArchiveBytes]) assert(Number.isSafeInteger(b) &&
     b>=1<<20 && b<=32*1024**3,'byte budget')
   assert(!t.receipt && !t.journal || (base.format==='local' && !t.sync && intervalMs<=1000),'local publication mode')
-  assert(!t.inventory || (base.format==='local' && !t.sync && /-lanes[12]$/.test(t.variant)),'local inventory mode')
+  assert(!t.inventory || (base.format==='local' && !t.sync && /-lanes[124]$/.test(t.variant)),'local inventory mode')
   assert(t.coalesceMs===undefined || t.receipt && [0,20].includes(t.coalesceMs) &&
     t.variant.endsWith('-coalesce'+t.coalesceMs),'unlabeled or invalid receipt delay')
   assert(!t.readSegment || base.format==='pipeline','segment notices require pipeline input')

@@ -2,9 +2,13 @@
 
 Only the local service binding uses these Node workers. Hosted deployments still use the private R2 inbox. The default local reader remains inline. The paired runner sets its lane count explicitly and always grants the same 8,192 retained descriptors to the two implementations. A file descriptor is reusable only after its identity has been checked again.
 
-Every scan starts with a fresh sorted listing of the pinned directory. Two persistent workers split keys by the first hexadecimal digit. Both read and verify every byte assigned to them. Both must acknowledge the expected key sets and byte totals before the second pass checks file identities. The coordinator rejects incomplete replies, changed roots, incomplete barriers, cancellation or expiry. A failure cannot advance the checkpoint. Neither a prior checksum nor a previous worker is proof of current contents.
+Every scan starts with a fresh sorted listing of the pinned directory. Two or four persistent workers split keys into equal ranges by the first hexadecimal digit. Each reads and verifies every byte assigned to it. All must acknowledge the expected key sets and byte totals before the second pass checks file identities. The coordinator rejects incomplete replies, changed roots, incomplete barriers, cancellation or expiry. A failure cannot advance the checkpoint. Neither a prior checksum nor a previous worker is proof of current contents.
 
-The service limits admission to four outstanding operations across the two-lane host and enforces a 25-second timeout including queueing. There is one worker pair and one shared handle grant. Switching archive roots retires the pair. Idle retirement follows after three seconds. Close rejects new work and joins any ongoing scans. A failed cleanup or abnormal child exit cannot publish the paired result. The local binding separates integrity, budget and availability failures. The existing Worker maps unsuccessful inventory responses to the generic archive checksum error.
+The service limits admission to four outstanding operations across the parallel host and enforces a 25-second timeout including queueing. There is one worker pool and one shared handle grant. Switching archive roots or changing width retires the pool. Idle retirement follows after three seconds. Close rejects new work and joins any ongoing scans. A failed cleanup or abnormal child exit cannot publish the paired result. The local binding separates integrity, budget and availability failures. The existing Worker maps unsuccessful inventory responses to the generic archive checksum error.
+
+## Selecting a width
+
+Set `DOTDO_ARCHIVE_LANES` to 1 (inline, default), 2 or 4. Keep `DOTDO_ARCHIVE_HANDLES` within the file limit for the process. It is a total across all workers. Restart inline to revert. The archive format stays the same. The four-worker test uses the same SHA-256 key set, cadence, dispatch limits and independent verifier. The offline audit assigns each file to a group using its leading hexadecimal digit and checks every group's file and byte counts.
 
 ## Trials
 
@@ -15,9 +19,12 @@ node --test --test-concurrency=1 test/archive-lanes.test.ts bench/archive-profil
 node bench/receipt-pairs.ts --local 30 2 --lanes-only --diagnostics
 node bench/receipt-pairs.ts --local 30 2 --lanes --diagnostics
 node bench/receipt-pairs.ts --local 3600 2 --lanes --diagnostics
+node bench/archive-width.ts
+node bench/receipt-pairs.ts --local 30 2 --lanes4 --diagnostics
+node bench/receipt-pairs.ts --local 3600 2 --lanes4 --diagnostics --candidate-first
 ```
 
-The first comparison runs receipt-triggered journal projection, overlapping publication and a shared query session in both arms. Only the archive implementation changes. The second and third comparisons use the one-second checkpoint control and a receipt-driven candidate with parallel inventory. This measures the combined strategy. Distinguish these comparisons whenever reporting a ratio.
+The first comparison runs receipt-triggered journal projection, overlapping publication and a shared query session in both arms. Only the archive implementation changes. The second and third comparisons use the one-second checkpoint control and a receipt-driven candidate with parallel inventory. This measures the combined strategy. The width screen reuses one exact fixture in nine fresh processes. It excludes the Worker and query path. The last two commands pair the original inline checkpoint control with the four-worker receipt candidate. Short pairs alternate. The optional `--candidate-first` reverses one 120 or 3,600 second four-worker comparison. The plan records the reversal before any offers and verifiers check the order and timestamps. Distinguish these comparisons whenever reporting a ratio.
 
 Each profile freezes the Worker and 15 host sources, including the dynamically loaded worker entry. The child records completion and settles state before the parent checks the exit code and seals its result. The independent verifier binds each inventory to the actual cut, a monotonic interval, UTC samples and the archived files. A passing arm requires all scans completed, matching hash and stat barriers, no failed or cancelled scans, the original dispatch deadline, freshness and pending bounds, and successful independent recovery. Scan CPU observations include overlapping process work. Peak RSS is sampled for the host process. Avoid double counting CPU or presenting either metric as a Worker bill.
 

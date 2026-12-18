@@ -6,8 +6,9 @@ import {batchKey,laneOf,namesDigest,sameRoot,type Root} from './archive-lanes.ts
 
 if(isMainThread || !parentPort) throw Error('invalid_archive_channel')
 const port=parentPort
-const {root,index}=workerData as {root:Root,index:number}
-if(!isAbsolute(root.dir) || ![0,1].includes(index)) throw Error('invalid_archive_root')
+const {root,index,width}=workerData as {root:Root,index:number,width:2|4}
+if(!isAbsolute(root.dir) || (width!==2 && width!==4) ||
+  !Number.isInteger(index) || index<0 || index>=width) throw Error('invalid_archive_root')
 sameRoot(root)
 const inventory=new Inventory()
 let prior=0,active=false,release:(()=>void)|undefined
@@ -30,7 +31,7 @@ port.on('message',async work=>{
     sameRoot(root)
     if(!Array.isArray(keys) || keys.length>maxFiles) throw Error('archive_budget')
     for(const [i,key] of keys.entries())
-      if(typeof key!=='string' || !batchKey.test(key) || laneOf(key)!==index || (i>0 && key<=keys[i-1]))
+      if(typeof key!=='string' || !batchKey.test(key) || laneOf(key,width)!==index || (i>0 && key<=keys[i-1]))
         throw Error('invalid_archive_key')
     const digest=namesDigest(keys)
     await inventory.verify(root.dir,keys,async total=>{

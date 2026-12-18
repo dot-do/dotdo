@@ -8,7 +8,9 @@ import {Inventory,archiveHandleLimit,maxBytes,maxFiles,reserveArchiveHandles} fr
 
 export type Root={dir:string,dev:bigint,ino:bigint,birth:bigint,handles:number}
 export const batchKey=/^[a-f0-9]{64}\.ndjson$/
-export const laneOf=(key:string)=>key[0]<'8'?0:1
+// Callers first validate a lowercase hex key. Each lane takes one contiguous
+// range of the leading SHA-256 nibble, so sorting once orders every subset.
+export const laneOf=(key:string,width:2|4=2)=>width===2?(key[0]<'8'?0:1):Math.floor(parseInt(key[0],16)/4)
 export const namesDigest=(keys:string[])=>createHash('sha256').update(keys.join('\n')).digest('hex')
 export function sameRoot(root:Root) {
   const s=lstatSync(root.dir,{bigint:true})
@@ -33,8 +35,8 @@ class Lane {
   dead=false
   #waiting?:Waiter
 
-  constructor(root:Root,index:number,limit:number) {
-    const w=this.worker=new Worker(url,{workerData:{root,index},execArgv:[],trackUnmanagedFds:true,
+  constructor(root:Root,index:number,width:2|4,limit:number) {
+    const w=this.worker=new Worker(url,{workerData:{root,index,width},execArgv:[],trackUnmanagedFds:true,
       env:{DOTDO_ARCHIVE_HANDLES:String(limit)}})
     const lost=()=>this.fail()
     w.on('exit',lost)
@@ -73,8 +75,8 @@ class Lane {
   }
 }
 
-// One host FIFO across directories and exactly one resident worker pair.
-// Even a cancelled scan retains its place until both exits have settled.
+// One host FIFO across directories and exactly one resident worker pool.
+// Even a cancelled scan retains its place until all exits have settled.
 // No descriptor grant can outlive its workers or overlap a replacement.
 let pool:{root:Root,lanes:Lane[],id:number,slots:number,release:()=>void}|undefined
 let idle:NodeJS.Timeout|undefined
@@ -126,42 +128,41 @@ async function run(root:Root,inline:Inventory,scan:Scan,signal:AbortSignal,deadl
   const cancel=()=>{ if(pool?.root===root) for(const lane of pool.lanes) lane.fail() }
   signal.addEventListener('abort',cancel,{once:true})
   try {
-    if(pool && (pool.root!==root || pool.lanes.some(l=>l.dead))) await retire()
+    const {stats}=scan,width=stats.lanes
+    if(pool && (pool.root!==root || pool.lanes.length!==width || pool.lanes.some(l=>l.dead))) await retire()
     check()
     const files=await enumerate(root,check)
     check()
     scan.mark('listMs')
-    const {stats}=scan
-    if(stats.lanes===1) {
+    if(width===1) {
       await inlinePass(inline,root,files,scan,check)
     } else {
       if(!pool) {
         const grant=reserveArchiveHandles(root.handles)
         pool={root,lanes:[],id:0,slots:grant.slots,release:grant.release}
-        const first=Math.ceil(grant.slots/2)
+        const base=Math.floor(grant.slots/width),extra=grant.slots%width
         try {
-          pool.lanes.push(new Lane(root,0,first))
-          pool.lanes.push(new Lane(root,1,grant.slots-first))
+          for(let i=0;i<width;i++) pool.lanes.push(new Lane(root,i,width,base+(i<extra?1:0)))
         } catch { throw unavailable() }
         if(stats.poolStarts>0) stats.poolRestarts++
         stats.poolStarts++
       }
       const {lanes}=pool,id=++pool.id
       stats.peakReserved=Math.max(stats.peakReserved,pool.slots)
-      const groups:string[][]=[[],[]]
-      for(const key of files) groups[laneOf(key)].push(key)
+      const groups:string[][]=Array.from({length:width},()=>[])
+      for(const key of files) groups[laneOf(key,width)].push(key)
       const digests=groups.map(namesDigest)
       const exchange=(phase:'hash'|'stat')=>Promise.all(lanes.map((lane,i)=>
         lane.exchange(phase==='hash'?{id,phase,keys:groups[i]}:{id,phase},groups[i],digests[i])))
       const hashed=await exchange('hash')
-      // Both lanes must hash the exact assigned subsets of one listing
-      // before either lane is allowed to revalidate the first identity.
+      // All lanes must hash the exact assigned subsets of one listing
+      // before any lane is allowed to revalidate the first identity.
       check()
       scan.mark('hashMs')
       const checked=await exchange('stat')
       check()
       if(lanes.some((lane,i)=>lane.dead || hashed[i]!==checked[i])) throw unavailable()
-      for(let i=0;i<2;i++) scan.work[i]={files:groups[i].length,bytes:hashed[i]}
+      for(let i=0;i<width;i++) scan.work[i]={files:groups[i].length,bytes:hashed[i]}
       scan.mark('statMs')
     }
     sameRoot(root)
@@ -179,7 +180,7 @@ function finish() {
   for(const lane of pool.lanes) lane.worker.unref()
   idle=setTimeout(()=>{
     idle=undefined
-    // A failed termination leaves the dead pair quarantined. The next
+    // A failed termination leaves the dead pool quarantined. The next
     // request must retire it successfully before taking a fresh lease.
     tail=retire().catch(()=>{})
   },idleMs).unref()
@@ -210,13 +211,13 @@ async function admit(root:Root,inline:Inventory,scan:Scan,signal:AbortSignal) {
 
 export function inventoryHost(root:Root,options:ArchiveOptions) {
   const selected=String(options.archiveLanes??process.env.DOTDO_ARCHIVE_LANES??'1')
-  if(selected!=='1' && selected!=='2') throw Error('invalid_archive_lanes')
-  const lanes=selected==='1'?1:2
-  if(lanes===2 && !isMainThread) throw Error('invalid_archive_root')
+  if(selected!=='1' && selected!=='2' && selected!=='4') throw Error('invalid_archive_lanes')
+  const lanes=selected==='1'?1:selected==='2'?2:4
+  if(lanes!==1 && !isMainThread) throw Error('invalid_archive_root')
   const stats=archiveStats(lanes,root.handles)
   const inline=new Inventory(true)
   const lifetime=new AbortController()
-  const controlled=lanes===2 || options.archiveDiagnostics || !!options.onArchiveScan
+  const controlled=lanes!==1 || options.archiveDiagnostics || !!options.onArchiveScan
   async function verify(signal?:AbortSignal) {
     const scan=beginScan(stats,options)
     const abort=new AbortController()

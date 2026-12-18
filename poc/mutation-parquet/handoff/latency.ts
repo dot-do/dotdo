@@ -17,6 +17,8 @@ const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex')
 const bytes=readFileSync(join(evidence,campaign+'.json'))
 const {plan,runs}=JSON.parse(bytes.toString())
 assert(plan.campaign===campaign && plan.scored===false && runs.length===2*plan.pairs && [1,3].includes(plan.pairs))
+assert(plan.pairs===(plan.seconds===30?3:1) && (plan.candidateFirst===undefined ||
+    (plan.candidateFirst===true && plan.archiveMode==='lanes4' && plan.pairs===1)))
 const names=readdirSync(root,{withFileTypes:true}).filter(x=>x.isDirectory()).map(x=>x.name)
 const seen=new Set<string>()
 const auditedBuilds=new Set<string>()
@@ -25,7 +27,7 @@ type Sample={id:string,pair:number,candidate:boolean,pass:boolean,clock:number,v
 const measured:Sample[]=[]
 for(const [i,run] of runs.entries()) {
   const {id,dbSha256,resultSha256,pair,candidate,pass,verified}=run
-  assert(candidate===(i%4===1 || i%4===2) && pair===1+Math.floor(i/2))
+  assert(candidate===(plan.candidateFirst?i===0:i%4===1 || i%4===2) && pair===1+Math.floor(i/2))
   assert(!seen.has(id) && /^[a-z0-9-]+$/.test(id))
   seen.add(id)
   const dirs=names.filter(n=>n.startsWith('dotdo-window-'+id+'-'))
@@ -45,7 +47,11 @@ for(const [i,run] of runs.entries()) {
     r.workloadHash===hash(Buffer.from(JSON.stringify(r.fixed))) &&
     (plan.diagnostics?r.revision.stallWitness===plan.frozen.witness && !!r.stalls:!r.stalls))
   if(plan.archiveMode) {
-    const lanes=candidate?2:1
+    assert(['lanes','lanes-only','lanes4'].includes(plan.archiveMode))
+    const lanes=candidate?(plan.archiveMode==='lanes4'?4:2):1
+    const start=Number(id.split('-').at(-1))
+    const prior=i?Number(runs[i-1].id.split('-').at(-1)):Number(plan.campaign.slice(8))
+    assert(Number.isSafeInteger(start) && start>=prior+(i?plan.seconds*1000:0),'archive arm chronology')
     const version=JSON.stringify(r.revision)
     assert(r.variant===run.variant && r.revision.archiveBinding===run.archiveInventory.bindingSha256 &&
       r.revision.archiveMode===plan.archiveMode && r.revision.archiveLanes===String(lanes) &&

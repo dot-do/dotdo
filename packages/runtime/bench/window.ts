@@ -45,12 +45,12 @@ assert(values.coalesce===undefined || receipt && ['0','20'].includes(values.coal
 const coalesceMs=values.coalesce===undefined ? undefined : Number(values.coalesce)
 assert(!journal || (intake==='checkpoint' && intervalMs<=1000),'journal sweep cadence')
 const archiveMode=values['archive-mode'],laneCount=values['archive-lanes']
-const lanes=laneCount==='2'?2:1
+const lanes=laneCount==='4'?4:laneCount==='2'?2:1
 const variant=intake+(shards===1?'-one':'')+(readSession?'-session':'')+
   (receipt?'-receipt':'')+(journal?'-journal':'')+(overlap?'-overlap':'')+
   (coalesceMs===undefined?'':'-coalesce'+coalesceMs)+(archiveMode?'-lanes'+lanes:'')
 if(archiveMode!==undefined) {
-  assert((archiveMode==='lanes' || archiveMode==='lanes-only') && laneCount===String(lanes) &&
+  assert((archiveMode==='lanes' || archiveMode==='lanes-only' || archiveMode==='lanes4') && laneCount===String(lanes) &&
     process.env.DOTDO_ARCHIVE_LANES===laneCount && process.env.DOTDO_ARCHIVE_HANDLES==='8192' &&
     owners===1 && projectors===1 && intervalMs===1000 && [1,2].includes(rate) &&
     [30,120,3600].includes(seconds) && variant===laneVariant(archiveMode,lanes),'invalid archive trial')

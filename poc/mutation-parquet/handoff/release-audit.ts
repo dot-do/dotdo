@@ -446,17 +446,17 @@ function checkArchive(plan:Record<string,any>,r:Record<string,any>) {
     assert(!r.archiveInventory && !r.id.includes('-lanes'))
     return
   }
-  const lanes=r.candidate?2:1,i=r.archiveInventory
-  const variant=(lanes===2||mode==='lanes-only'?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
-  assert(['lanes','lanes-only'].includes(mode) && plan.archiveHandles===8192 && i.mode===mode &&
+  const lanes=r.candidate?(mode==='lanes4'?4:2):1,i=r.archiveInventory
+  const variant=(lanes>1||mode==='lanes-only'?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
+  assert(['lanes','lanes-only','lanes4'].includes(mode) && plan.archiveHandles===8192 && i.mode===mode &&
     i.lanes===lanes && i.handles===8192 && r.variant===variant && r.childSignal===null && r.childStatus===(r.pass?0:1) &&
     r.id.startsWith([variant,1,1,plan.rate,plan.seconds,''].join('-')) && hex(i.bindingSha256))
   const n=count(i.completed)
   assert(n>0 && n===i.attempts && n===i.hashBarriers && n===i.statBarriers && n===i.elapsedMs.n &&
-    i.parallelCompleted===(lanes===2?n:0) && i.inlineCompleted===(lanes===1?n:0) &&
+    i.parallelCompleted===(lanes>1?n:0) && i.inlineCompleted===(lanes===1?n:0) &&
     [i.failures,i.cancelled,i.rejected,i.timeouts,i.incomplete].every(x=>x===0) &&
     i.peakQueue===1 && count(i.peakReserved)<=8192 && count(i.peakRssBytes)>0 &&
-    (lanes===2 ? i.peakReserved===8192 && i.poolStarts===1+count(i.poolRestarts) : !i.poolStarts && !i.poolRestarts))
+    (lanes>1 ? i.peakReserved===8192 && i.poolStarts===1+count(i.poolRestarts) : !i.poolStarts && !i.poolRestarts))
   const {p50,p95,p99,max}=i.elapsedMs
   assert(0<=p50 && p50<=p95 && p95<=p99 && p99<=max && max<25000 && i.perLane.length===lanes)
   for(const k of ['files','bytes'])assert.equal(i[k],i.perLane.reduce((a:number,b:Record<string,number>)=>a+count(b[k]),0))
@@ -467,12 +467,19 @@ const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
   assert(plan.campaign+'.json'===file && !plan.scored && hex(plan.frozen.worker) &&
     runs.length===2*plan.pairs && [30,120,3600].includes(plan.seconds))
   const expected=plan.rate*plan.seconds
+  assert(plan.pairs===(plan.seconds===30?3:1) && (plan.candidateFirst===undefined ||
+    (plan.candidateFirst===true && plan.archiveMode==='lanes4' && plan.pairs===1)))
   for(const [i,r] of runs.entries()) {
     assert(!seenRuns.has(r.id) && hex(r.dbSha256) && hex(r.resultSha256))
     seenRuns.add(r.id)
-    assert(r.pair===1+Math.floor(i/2) && r.candidate===(i%4===1 || i%4===2) &&
+    assert(r.pair===1+Math.floor(i/2) && r.candidate===(plan.candidateFirst?i===0:i%4===1 || i%4===2) &&
       r.workload===runs[0].workload && hex(r.workload))
     assert(r.verified===expected && r.accepted===expected && r.attempts===expected+Math.ceil(expected/10))
+    if(plan.archiveMode) {
+      const start=Number(r.id.split('-').at(-1))
+      const prior=i?Number(runs[i-1].id.split('-').at(-1)):Number(plan.campaign.slice(8))
+      assert(Number.isSafeInteger(start) && start>=prior+(i?plan.seconds*1000:0),'archive arm chronology')
+    }
     checkArchive(plan,r)
     if(r.pass)assert(r.recovered && r.backlog && !r.failures.length && r.compactions>=2)
     if(plan.seconds===3600) {
@@ -494,7 +501,7 @@ const paired=names.filter(s=>s.startsWith('receipt-')).map(file=>{
         const keys=Object.keys(plan.frozen).filter(k=>!['dotdo','primitives','worker'].includes(k)).sort()
         assert(keys.length===15 && keys.every(k=>hex(plan.frozen[k])))
         assert.equal(r.archiveInventory.bindingSha256,hash(JSON.stringify([plan.archiveMode,w.variant,
-          r.candidate?2:1,8192,w.dotdo,w.primitives,plan.frozen.worker,...keys.map(k=>[k,plan.frozen[k]])])))
+          r.archiveInventory.lanes,8192,w.dotdo,w.primitives,plan.frozen.worker,...keys.map(k=>[k,plan.frozen[k]])])))
         assert.deepEqual(r.archiveInventory,a.archiveInventory)
       }
       if(plan.diagnostics)assert(a.stallWitnessSha256===plan.frozen.witness && w.reported.stalls)

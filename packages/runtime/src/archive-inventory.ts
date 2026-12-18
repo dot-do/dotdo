@@ -31,7 +31,7 @@ export function archiveHandleLimit() {
   return n
 }
 
-// The hosting thread owns one lease across both lanes, including while
+// The hosting thread owns one lease across all lanes, including while
 // workers are shutting down. Worker-local counters only subdivide that grant.
 // Existing inline handles count against it and cannot grow during the lease.
 export function reserveArchiveHandles(limit:number) {

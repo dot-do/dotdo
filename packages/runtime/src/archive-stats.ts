@@ -4,13 +4,13 @@ export type ArchiveScan={
   elapsedMs:number,files:number,bytes:number,ok:boolean,perLane:Totals[]
 }
 export type ArchiveOptions={
-  archiveLanes?:1|2
+  archiveLanes?:1|2|4
   archiveDiagnostics?:boolean
   onArchiveScan?:(event:ArchiveScan)=>void
 }
 export type Totals={files:number,bytes:number}
 export type ArchiveStats={
-  lanes:1|2,handles:number,attempts:number,completed:number,empty:number,failures:number,timeouts:number,
+  lanes:1|2|4,handles:number,attempts:number,completed:number,empty:number,failures:number,timeouts:number,
   cancelled:number,rejected:number,incomplete:number,inlineCompleted:number,parallelCompleted:number,
   hashBarriers:number,statBarriers:number,files:number,bytes:number,perLane:Totals[],
   peakReserved:number,peakQueue:number,poolStarts:number,poolRestarts:number,totalMs:number,
@@ -27,7 +27,7 @@ export function archiveError(error:unknown) {
   return 'corrupt'
 }
 
-export function archiveStats(lanes:1|2,handles:number):ArchiveStats {
+export function archiveStats(lanes:ArchiveStats['lanes'],handles:number):ArchiveStats {
   return {lanes,handles,attempts:0,completed:0,empty:0,failures:0,timeouts:0,cancelled:0,rejected:0,
     incomplete:0,inlineCompleted:0,parallelCompleted:0,hashBarriers:0,statBarriers:0,
     files:0,bytes:0,perLane:Array.from({length:lanes},()=>({files:0,bytes:0})),

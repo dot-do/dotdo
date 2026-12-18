@@ -456,12 +456,13 @@ function archiveProfile(r:ArchiveReport) {
     !['archiveMode','archiveLanes','archiveHandles','archiveBinding','archivePool','archiveLane','archiveStats','profile']
       .some(k=>Object.hasOwn(rev,k))) return
   const mode=rev.archiveMode,lanes=Number(rev.archiveLanes)
-  const journal=mode==='lanes-only' || lanes===2
+  const journal=mode==='lanes-only' || lanes>1
   const label=(journal?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
   const prefix=label+'-1-1-'+r.rate+'-'+r.seconds+'-'
   check(r.inventory && r.fixed.format==='local' && r.fixed.version===3 && r.fixed.intervalMs===1000 &&
     r.fixed.owners===1 && r.fixed.projectors===1 && [1,2].includes(r.rate) && [30,120,3600].includes(r.seconds) &&
-    (mode==='lanes' || mode==='lanes-only') && (lanes===1 || lanes===2) && String(lanes)===rev.archiveLanes &&
+    (mode==='lanes' || mode==='lanes-only' || mode==='lanes4') &&
+    (lanes===1 || lanes===(mode==='lanes4'?4:2)) && String(lanes)===rev.archiveLanes &&
     rev.archiveHandles==='8192' && r.variant===label && r.id.startsWith(prefix) &&
     /^[0-9]{13}$/.test(r.id.slice(prefix.length)),'archive_profile')
   const {fixed:f,meters:m}=r
@@ -490,7 +491,7 @@ export function archiveVerifier(db:DatabaseSync,r:ArchiveReport,clock:Pick<NonNu
   check(nonnegative(mono) && stats.lanes===lanes && stats.handles===8192,'archive_mode')
   const bins=Array.from({length:lanes},()=>({seen:[] as number[],prefix:[0],files:0,bytes:0}))
   for(const row of db.prepare('SELECT hash,bytes,seen FROM objects ORDER BY seen').iterate()) {
-    const bucket=bins[lanes===2 && parseInt(String(row.hash)[0],16)>=8 ? 1 : 0]
+    const bucket=bins[Math.floor(parseInt(String(row.hash)[0],16)*lanes/16)]
     bucket.seen.push(Number(row.seen))
     bucket.prefix.push(bucket.prefix.at(-1)!+Number(row.bytes))
   }
@@ -564,7 +565,7 @@ export function archiveVerifier(db:DatabaseSync,r:ArchiveReport,clock:Pick<NonNu
       (journal || !m.receiptPolls && !m.watchdogPolls && !m.hints && !m.mergedHints && m.status===2 &&
         m.maxAuditDelayMs===0),'archive_counters')
     check(stats.attempts===n && stats.completed===n && stats.hashBarriers===n && stats.statBarriers===n &&
-      stats.empty===empty && stats.inlineCompleted===(lanes===1?n:0) && stats.parallelCompleted===(lanes===2?n:0) &&
+      stats.empty===empty && stats.inlineCompleted===(lanes===1?n:0) && stats.parallelCompleted===(lanes>1?n:0) &&
       [stats.failures,stats.timeouts,stats.cancelled,stats.rejected,stats.incomplete].every(x=>x===0),'archive_barriers')
     check(stats.files===files && stats.bytes===bytes && stats.totalMs===totalMs &&
       stats.maxMs===maxMs && queueMs+listMs+hashMs+statMs<=totalMs+.002,'archive_totals')

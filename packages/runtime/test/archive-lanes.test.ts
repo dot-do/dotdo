@@ -24,6 +24,14 @@ const other=Array.from({length:32},(_,i)=>canonical(next(source('other'),{conten
 const both=[key(body),key(other)].sort()
 const url='https://archive.local/'
 
+// Build an independent fixture with one file for every possible first nibble.
+const nibbles=new Map<string,string>()
+for(let i=0;i<512 && nibbles.size<16;i++) {
+  const raw=canonical(next(source('quarter'),{content:'item '+i}))+'\n'
+  nibbles.set(key(raw)[0],raw)
+}
+const ordered=[...nibbles.keys()].sort().map(n=>nibbles.get(n)!)
+
 async function setup(t:TestContext,lanes='2',handles='16') {
   const dir=await mkdtemp(join(tmpdir(),'archive-lanes-'))
   let release:(()=>Promise<void>)|undefined
@@ -113,6 +121,49 @@ test('one global hash barrier before any second stat, including both non-empty l
   assert.deepEqual(await (await call()).json(),both)
 })
 
+test('four complete and disjoint nibble groups share an odd lease and one global barrier',async t=>{
+  const {dir,call,workers,stats,scans,close}=await setup(t,'4','7')
+  const all=ordered.map(key)
+  assert.equal(all.length,16)
+  for(const [i,raw] of ordered.entries()) {
+    assert.equal(laneOf(key(raw)),Math.floor(i/8))
+    assert.equal(laneOf(key(raw),4),Math.floor(i/4))
+    await writeFile(join(dir,key(raw)),raw)
+  }
+  assert.deepEqual(await (await call()).json(),all)
+  assert.equal(workers.length,4)
+  assert.equal(stats().peakReserved,7)
+  assert.throws(()=>reserveArchiveHandles(1),/archive_unavailable/)
+  const expected=[0,4,8,12].map(i=>({
+    files:4,bytes:Buffer.byteLength(ordered.slice(i,i+4).join(''))
+  }))
+  assert.deepEqual(scans[0].perLane,expected)
+  const phases:string[]=[]
+  let first=-1
+  for(const [i,worker] of workers.entries()) worker.on('message',([,phase,count])=>{
+    phases.push(phase)
+    if(phase==='hash') assert.equal(count,4)
+    if(first<0) first=i
+    // Change a file hashed by the earliest lane after the last reply but
+    // before the host can send any stat request. No partial prefix may pass.
+    if(phases.length===4) writeFileSync(join(dir,all[first*4]),'changed')
+  })
+  assert.equal((await call()).status,409)
+  assert.deepEqual(phases.slice(0,4),['hash','hash','hash','hash'])
+  assert.equal(stats().hashBarriers,2)
+  assert.equal(stats().statBarriers,1)
+  assert.equal(stats().completed,1)
+  assert.deepEqual(stats().perLane,expected)
+  assert(workers.every(w=>w.threadId===-1))
+  await writeFile(join(dir,all[first*4]),ordered[first*4])
+  assert.deepEqual(await (await call()).json(),all)
+  assert.equal(stats().poolRestarts,1)
+  await close()
+  assert(workers.every(w=>w.threadId===-1))
+  const grant=reserveArchiveHandles(8192)
+  try { assert.equal(grant.slots,8192) } finally {grant.release()}
+})
+
 test('queued requests relist later arrivals and enforce four outstanding',async t=>{
   const {path,call,workers,dir}=await setup(t)
   await writeFile(path,body)
@@ -159,6 +210,43 @@ test('lost worker or stale acknowledgement invalidates the entire scan',async t=
   assert.equal((await call()).status,503)
   await writeFile(path,changed)
   assert.equal((await call()).status,409)
+})
+
+test('missing fourth worker rolls back every lane, even with fewer handles than workers',async t=>{
+  const {dir,call,workers,stats,scans}=await setup(t,'4','3')
+  const all=ordered.map(key)
+  for(const raw of ordered) await writeFile(join(dir,key(raw)),raw)
+  const fail=(worker:Worker)=>{if(workers.length===4) void worker.terminate()}
+  process.on('worker',fail)
+  try { assert.equal((await call()).status,503) } finally {process.off('worker',fail)}
+  assert.equal(workers.length,4)
+  assert(workers.every(w=>w.threadId===-1))
+  assert.equal(stats().completed+stats().incomplete+stats().files+stats().bytes,0)
+  assert.equal(stats().failures,1)
+  assert.equal(stats().peakReserved,3)
+  assert.deepEqual(scans[0].perLane,Array(4).fill({files:0,bytes:0}))
+  const grant=reserveArchiveHandles(8192)
+  try { assert.equal(grant.slots,8192) } finally {grant.release()}
+  assert.deepEqual(await (await call()).json(),all)
+  assert.equal(stats().poolRestarts,1)
+  assert.equal(stats().completed,1)
+  assert.equal(stats().files,16)
+})
+
+test('changing explicit width on one pinned root retires the whole old pool',async t=>{
+  const {dir,workers}=await setup(t,'1')
+  const root=pinRoot(dir)
+  const pair=inventoryHost(root,{archiveLanes:2})
+  const four=inventoryHost(root,{archiveLanes:4})
+  try {
+    for(const raw of ordered) await writeFile(join(dir,key(raw)),raw)
+    for(const host of [pair,four,pair]) assert.deepEqual(await host.verify(),ordered.map(key))
+    assert.equal(workers.length,8)
+    assert(workers.slice(0,6).every(w=>w.threadId===-1))
+    assert.equal(four.snapshot().perLane.length,4)
+    assert.equal(pair.snapshot().poolRestarts,1)
+  } finally {await pair.release();await four.release()}
+  assert(workers.every(w=>w.threadId===-1))
 })
 
 test('active, queued and already aborted requests fail without lending their result to another call',async t=>{
@@ -213,7 +301,7 @@ test('idle workers release descriptors, sharing one retention ceiling with inlin
   assert.equal((await call()).status,409)
 })
 
-for(const lanes of [1,2] as const) {
+for(const lanes of [1,2,4] as const) {
   test('per-scan clocks, byte counts and two barriers per completed scan, lanes='+lanes,async t=>{
     const {path,dir,stats,scans,call,close}=await setup(t,String(lanes),'8')
     assert.deepEqual(await (await call()).json(),[])
@@ -232,7 +320,7 @@ for(const lanes of [1,2] as const) {
     assert.equal(s.hashBarriers,3)
     assert.equal(s.statBarriers,3)
     assert.equal(s.inlineCompleted,lanes===1?3:0)
-    assert.equal(s.parallelCompleted,lanes===2?3:0)
+    assert.equal(s.parallelCompleted,lanes===1?0:3)
     assert.equal(s.poolStarts,lanes===1?0:1)
     assert.equal(s.poolRestarts,0)
     assert.equal(s.peakReserved,lanes===1?2:8)
@@ -250,7 +338,7 @@ for(const lanes of [1,2] as const) {
       assert.equal(d.bytes,i===0?0:bytes)
       const expected=Array.from({length:lanes},()=>({files:0,bytes:0}))
       if(i!==0) for(const value of [body,other]) {
-        const part=expected[lanes===2?laneOf(key(value)):0]
+        const part=expected[lanes===1?0:laneOf(key(value),lanes)]
         part.files++
         part.bytes+=Buffer.byteLength(value)
       }

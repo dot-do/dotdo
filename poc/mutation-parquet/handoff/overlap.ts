@@ -224,13 +224,13 @@ async function audit(label:string,dir:string,pair?:string) {
       'pair_receipt')
     if(mode) {
       const entry=matches[0],v=a.archiveInventory
-      const lanes=entry.candidate?2:1
-      const journal=mode==='lanes-only' || lanes===2
+      const lanes=entry.candidate?(mode==='lanes4'?4:2):1
+      const journal=mode==='lanes-only' || lanes>1
       const label=(journal?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
       const revision=r.revision
       const binding=digest([mode,label,lanes,8192,revision.dotdo,revision.primitives,revision.bundle,
         ...Object.keys(pinned).sort().map(k=>[k,revision[k]])])
-      check((mode==='lanes-only' || mode==='lanes') && typeof entry.candidate==='boolean' &&
+      check((mode==='lanes-only' || mode==='lanes' || mode==='lanes4') && typeof entry.candidate==='boolean' &&
         entry.childSignal===null && entry.childStatus===(r.pass?0:1) &&
         !existsSync(join(dir,'result.pending')) && !existsSync(join(dir,'state')) &&
         plan.archiveHandles===8192 && revision.archiveMode===mode && revision.archiveHandles==='8192' &&

@@ -38,8 +38,10 @@ export function publications(dir:string) {
 if(import.meta.main) {
   const [mode,duration,offered,...options]=process.argv.slice(2)
   const diagnostics=options.includes('--diagnostics')
-  const archiveMode=options.includes('--lanes-only')?'lanes-only':options.includes('--lanes')?'lanes':undefined
-  assert(options.length===Number(diagnostics)+Number(!!archiveMode) &&
+  const candidateFirst=options.includes('--candidate-first')
+  const archiveMode=options.includes('--lanes4')?'lanes4':options.includes('--lanes-only')?'lanes-only':options.includes('--lanes')?'lanes':undefined
+  assert(!candidateFirst || (archiveMode==='lanes4' && duration!=='30'),'unexpected arm order')
+  assert(options.length===Number(diagnostics)+Number(!!archiveMode)+Number(candidateFirst) &&
     mode==='--local' && /^(30|120|3600)$/.test(duration) && /^(1|2)$/.test(offered))
   const seconds=Number(duration)
   const campaign='receipt-'+Date.now()
@@ -54,13 +56,14 @@ if(import.meta.main) {
   const pairs=seconds===30 ? 3 : 1
   const plan={campaign,seconds,diagnostics,rate:Number(offered),intervalMs:1000,pairs,frozen,archiveHandles,node:process.version,scored:false,
     ...(archiveMode && {archiveMode}),
+    ...(candidateFirst && {candidateFirst}),
     description:'Local workerd, one owner and projector, alternating isolated roots. Full publication, retries and strict replay. Unpriced.'}
   const save=(flag:string)=>writeFileSync(filename,JSON.stringify({plan,runs},null,2)+'\n',{flag,mode:0o600,flush:true})
   save('wx')
   console.log(filename)
   let workload:string|undefined
-  for (let i=0;i<pairs;i++) for(const candidate of i%2?[true,false]:[false,true]) {
-    const lanes=archiveMode && candidate ? 2 : 1
+  for (let i=0;i<pairs;i++) for(const candidate of (candidateFirst || i%2)?[true,false]:[false,true]) {
+    const lanes=archiveMode && candidate ? (archiveMode==='lanes4'?4:2) : 1
     const options=candidate || archiveMode==='lanes-only'?['--receipt','--journal','--shards','1','--session','--overlap']:[]
     if(archiveMode) options.push('--archive-mode',archiveMode,'--archive-lanes',String(lanes))
     if(diagnostics) options.push('--diagnostics')

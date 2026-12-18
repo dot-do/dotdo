@@ -15,9 +15,10 @@ export function fingerprint() {
     archiveLane:hash('../src/archive-lane.ts')}
 }
 
-export type ArchiveMode='lanes'|'lanes-only'
-export function laneVariant(mode:ArchiveMode,lanes:1|2) {
-  const journal=mode==='lanes-only' || lanes===2
+export type ArchiveMode='lanes'|'lanes-only'|'lanes4'
+export function laneVariant(mode:ArchiveMode,lanes:1|2|4) {
+  assert(lanes===1 || lanes===(mode==='lanes4'?4:2),'invalid paired archive width')
+  const journal=mode==='lanes-only' || lanes>1
   return (journal?'checkpoint-one-session-receipt-journal-overlap':'checkpoint')+'-lanes'+lanes
 }
 
