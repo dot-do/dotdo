@@ -1,0 +1,80 @@
+{
+  "label": "w5",
+  "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-3600-1797532208229",
+  "windowSha256": "1007114413e260bd439a1152398d8640061ea487b2f0c4566dcd48c4efc33ce3",
+  "resultSha256": "2675389c321e82c9607eb5ff1b1ea26a8b1dedaa64ed7300b87e25cfadbdb331",
+  "evidenceSha256": "341c42afa0171953dcbfd16df842c156c31ac6809aee84ddf1eb65590f3d7b2c",
+  "scope": "Committed host sources and lockfile only. Installed artifacts and uncommitted edits unknown.",
+  "planSha256": "3e7c5be2d1b3c244d69616628b1eaf9adb89a0b474f70111d3a057aa4cd1f456",
+  "workerSha256": "e403abdd67edd9fd8e252d4547d34eb790e48b23e0ff5b2127d502ae90821cc0",
+  "sources": {
+    "harness": {
+      "dotdo": "c334046538a486c38c82697caf490158de82a710",
+      "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "sourceFiles": 27,
+      "sourceSha256": "62d0600c65772eaaa0f2bc4b7335c830188a53b67e1dc41df7dc50158b2db1d1",
+      "childHashMismatches": []
+    },
+    "frozen": {
+      "dotdo": "50c5895fc26f12f6131cb0ba78104c0f0c49e3e9",
+      "primitives": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+      "sourceFiles": 27,
+      "sourceSha256": "5656a5ffe98d8eae2110dfc49be662fb7cf85b5c3233ac201a498e17a148a4ac"
+    },
+    "planHashMismatchesAtChildRefs": [],
+    "changes": [
+      {
+        "path": "digital-objects/src/durable-contract.ts",
+        "frozen": "4b99765ded8c74fc05268f7f643d7000094b3c09fe734ad6e7821975092e604e",
+        "child": "76a7058df6c1252aab71e9797e0af7e56770f464d2600f73b4658421844e8a13"
+      },
+      {
+        "path": "package.json",
+        "frozen": "5334139ea409d6d7883889adb4ead9e25e1b1dcc68b38927901b7aa8ed9a6c37",
+        "child": "d91b41b50d84b3e2799426b3fd54060b563877ea5c3c70e95e06301eb4409141"
+      }
+    ]
+  },
+  "independentPass": false,
+  "scored": false,
+  "measurement": {
+    "clock": "utc-endpoints-v1",
+    "commitToQuery": {
+      "n": 7200,
+      "p50": 32,
+      "p95": 142,
+      "p99": 3609,
+      "max": 23171
+    },
+    "dispatchToQuery": {
+      "n": 7200,
+      "p50": 35.613525390625,
+      "p95": 146.2265625,
+      "p99": 3619.5380859375,
+      "max": 23236.22509765625
+    },
+    "pending": {
+      "n": 7200,
+      "p50": 532,
+      "p95": 1118,
+      "p99": 3609,
+      "max": 23171
+    },
+    "contiguousSinkAndQueryMs": {
+      "n": 7200,
+      "p50": 532,
+      "p95": 1118,
+      "p99": 3609,
+      "max": 23171
+    },
+    "dispatchedAfterFault": 3599,
+    "acknowledgedReadAndSeenBeforeEnd": 3599,
+    "reportedRecoveryMs": 507.045166015625,
+    "requiresManagedConfirmation": true,
+    "overlap": {
+      "seq": 3602,
+      "cut": 3601,
+      "recoveryMs": 515.22998046875
+    }
+  }
+}

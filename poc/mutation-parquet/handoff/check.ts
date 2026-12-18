@@ -9,7 +9,7 @@ import { workerdPath, workerdVersion } from '../workerd.ts'
 const here = import.meta.dirname
 const poc = resolve(here, '..')
 const dotdo = resolve(poc, '../..')
-const primitives = resolve(process.env.PRIMITIVES_ROOT || resolve(dotdo, '../primitives.org.ai'))
+const primitives = resolve(process.env.PRIMITIVES_ROOT || resolve(dotdo, 'primitives'))
 const provider = resolve(primitives, 'packages/digital-objects/src/memory-provider.ts')
 const gitx = resolve(dotdo, 'vm/gitx/packages/core/objects/blob.ts')
 const [major,minor] = process.versions.node.split('.').map(Number)

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "status": "aborted",
+  "pass": false,
+  "scored": false,
+  "admitted": 0,
+  "prefixVerified": 131,
+  "failedIndex": 131,
+  "planned": 3600,
+  "offered": 132,
+  "accepted": 131,
+  "attempts": 146,
+  "mutationResponses": 145,
+  "unanswered": 1,
+  "intentionalRetries": 14,
+  "httpAttempts": 192,
+  "cuts": 9,
+  "proofs": 54,
+  "compactions": 3,
+  "ownerSamples": 10,
+  "terminalPending": 0,
+  "sink": {
+    "objects": 12,
+    "bytes": 25708,
+    "records": 154,
+    "duplicates": 23,
+    "hashesSha256": "4d66608bf1d47a9dd324db43c73f4d1b784e2d579aaa07d5ec8c70a785f32cac"
+  },
+  "replay": {
+    "positions": 131,
+    "queries": 6,
+    "publications": 1,
+    "matchingCommit": true,
+    "bytes": 29357,
+    "writes": {
+      "reads": 3,
+      "bytes": 3135,
+      "putAttempts": 7,
+      "putBytes": 23016
+    }
+  },
+  "pilotSHA256": "f8d92e380433f3c02ceeaf5eb4d20851ae0021812620bbb9839a422c79b95075",
+  "resultSha256": "ba358f26195c2dda959883716095b232ecd19668ecc391239f186a980778ebf9",
+  "evidenceSha256": "3064bb34bb65a5339ed06532e8a3c6bdade09cca2bb7c20b536f2628715cf80d",
+  "frontiersSha256": "c3820de89f80f31aa4fedf6868967a682e0f9f1237e03f88f0f0235205126496",
+  "workloadHash": "10606e133c1750387b5e0e98170fb96d2c4c3ee7508f3eb2e40a440023450c4c"
+}

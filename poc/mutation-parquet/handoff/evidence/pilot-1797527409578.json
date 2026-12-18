@@ -1,0 +1,509 @@
+{
+  "scenario": "endurance-control",
+  "campaignId": "hosted-pair-1",
+  "started": "2026-12-17T17:10:09.578Z",
+  "limits": {
+    "seconds": 900,
+    "clientRequests": 600,
+    "attemptedMutations": 180,
+    "requestBytes": 4194304,
+    "queryReads": 4000,
+    "controllerRequests": 720,
+    "controllerBytes": 67108864,
+    "maxEvidenceBytes": 536870912,
+    "rate": 1,
+    "intervalMs": 15000,
+    "maxArchiveBytes": 67108864,
+    "offerSeconds": 120,
+    "cpuMs": 1000
+  },
+  "meters": {
+    "workerRequests": 700,
+    "doRequests": 18000,
+    "activeGBSeconds": 345.6,
+    "sqlWrites": 25000,
+    "sqlReads": 300000,
+    "r2A": 8000,
+    "r2B": 40000,
+    "queueOps": 5000,
+    "transformGB": 0.1,
+    "jsonSinkGB": 0.1,
+    "r2GBMonths": 0.2,
+    "sqlGBMonths": 0.2
+  },
+  "estimatedUSD": 0.14963,
+  "dotdo": "c2b1ba1eb19c99e7b049e68104e4e1c258d601c3",
+  "primitives": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+  "stats": {
+    "requests": 144,
+    "mutations": 102,
+    "bytes": 79241,
+    "queryReads": 51,
+    "queryBytes": 69408,
+    "retries": 2,
+    "mutationRetries": 0,
+    "denials": 1,
+    "applicationErrors": 3,
+    "transportErrors": 2,
+    "managedPolls": 0
+  },
+  "events": [
+    {
+      "time": "2026-12-17T17:10:09.615Z",
+      "stage": "started",
+      "details": {
+        "limits": {
+          "seconds": 900,
+          "clientRequests": 600,
+          "attemptedMutations": 180,
+          "requestBytes": 4194304,
+          "queryReads": 4000,
+          "controllerRequests": 720,
+          "controllerBytes": 67108864,
+          "maxEvidenceBytes": 536870912,
+          "rate": 1,
+          "intervalMs": 15000,
+          "maxArchiveBytes": 67108864,
+          "offerSeconds": 120,
+          "cpuMs": 1000
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T17:10:46.513Z",
+      "stage": "preview ready",
+      "details": {
+        "nameHash": "e3a34388a34440195c09521314cc624d0371fd96293c7ce85146acf8f364f5c7",
+        "revision": {
+          "dotdo": "c2b1ba1eb19c99e7b049e68104e4e1c258d601c3",
+          "primitives": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "7ea05c04031b5cff7b85d24ff4013189e92b65d67f46a0dfd25519f7a3263ff2",
+          "runner": "91ffbf6c15c13dba4259ffc8488eee1b84e88347aadbcf1b6b532bbc05c00b0f",
+          "bundle": "7eeafa4954cf6bf36ea9201879c5864caf31ee7880ab5391ad3d293634e6c4bf"
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T17:12:40.410Z",
+      "stage": "bounded window",
+      "details": {
+        "id": "hosted-control-120-1797527409578",
+        "campaignId": "hosted-pair-1",
+        "variant": "control",
+        "revision": {
+          "dotdo": "c2b1ba1eb19c99e7b049e68104e4e1c258d601c3",
+          "primitives": "00a22b2a9de0aacd26bd9565cb79e88c915283d7",
+          "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17",
+          "sustained": "7ea05c04031b5cff7b85d24ff4013189e92b65d67f46a0dfd25519f7a3263ff2",
+          "runner": "91ffbf6c15c13dba4259ffc8488eee1b84e88347aadbcf1b6b532bbc05c00b0f",
+          "bundle": "7eeafa4954cf6bf36ea9201879c5864caf31ee7880ab5391ad3d293634e6c4bf"
+        },
+        "startedAt": "2026-12-17T17:11:02.997Z",
+        "fixed": {
+          "version": 3,
+          "format": "pipeline",
+          "owners": 1,
+          "order": "strict",
+          "projectors": 1,
+          "intervalMs": 15000,
+          "slots": 4,
+          "phases": [
+            "create",
+            "update",
+            "unlink",
+            "relink",
+            "delete"
+          ],
+          "payload": "384 ASCII bytes, alternating integer/string tier",
+          "hot": "https://schema.org.ai/Dataset",
+          "repo": "https://github.com/vercel/next.js",
+          "grants": "one private namespace and an explicit unauthorized control",
+          "schedule": "fixed monotonic arrivals, balanced slots, same-key FIFO, no catch-up credit",
+          "retryEvery": 10,
+          "compactEvery": 4,
+          "deferredReverseEvery": 3,
+          "warmup": "empty sync, roster and access check",
+          "drain": "final compact sync, archive and full shadow",
+          "endpoint": "last of six pinned authorized probe replies, from owner row time and request bounds",
+          "reads": [
+            "all docs",
+            "all outgoing",
+            "all incoming",
+            "hot incoming",
+            "typed equality",
+            "point"
+          ],
+          "p99BudgetMs": 45000,
+          "pendingBudgetMs": 90000,
+          "maxInflight": 256,
+          "maxArchiveBytes": 67108864,
+          "maxSchedulingLagMs": 250,
+          "clock": "utc-endpoints-v1",
+          "maxOffered": 120,
+          "maxCalls": 600,
+          "maxEvidenceBytes": 536870912,
+          "recoveryHours": 24,
+          "ramp": [
+            1,
+            2,
+            5,
+            10
+          ],
+          "ownersHash": "af0408c9b63b51b352907f73f2e37b3d388894958ce66849827c82181f77e6be",
+          "replay": "fresh Miniflare R2 from independently read sink, batches of 512, final six pinned reads",
+          "interruption": "reject publication before head after midpoint, resume with repair and compaction",
+          "offerSeconds": 120,
+          "reserveSeconds": 0,
+          "maxClockDriftMs": 10,
+          "maxFileBytes": 16777216
+        },
+        "workloadHash": "9235fef2f7655a07ef70f1b25f160744b4a3a5ac3bcc71ea0adfb8a490156d01",
+        "transport": "pipeline",
+        "rate": 1,
+        "seconds": 120,
+        "windowSeconds": 120,
+        "planned": 120,
+        "offered": 92,
+        "accepted": 92,
+        "committed": 92,
+        "audited": 63,
+        "sinkVerified": 63,
+        "queryable": 63,
+        "verified": 0,
+        "exact": false,
+        "backlogStable": false,
+        "pass": false,
+        "capacityFailure": false,
+        "generatorLimited": false,
+        "observerLimited": false,
+        "clockUncertain": false,
+        "finalPending": 29,
+        "p99Ms": 83504,
+        "averages": [
+          23.5,
+          20
+        ],
+        "stableTrend": true,
+        "oldestPendingMs": 85101,
+        "timings": {
+          "commitToQuery": {
+            "n": 63,
+            "p50": 52520,
+            "p95": 80435,
+            "p99": 83504,
+            "max": 83504
+          },
+          "responseToQuery": {
+            "n": 63,
+            "p50": 52425.5146484375,
+            "p95": 80324.50854492188,
+            "p99": 83388.607421875,
+            "max": 83388.607421875
+          },
+          "dispatchToQuery": {
+            "n": 63,
+            "p50": 52624.210205078125,
+            "p95": 80622.43017578125,
+            "p99": 83624.275390625,
+            "max": 83624.275390625
+          },
+          "arrivalToQuery": {
+            "n": 63,
+            "p50": 52624.75634765625,
+            "p95": 80624.75634765625,
+            "p99": 83624.75634765625,
+            "max": 83624.75634765625
+          },
+          "pending": {
+            "n": 63,
+            "p50": 54117,
+            "p95": 82032,
+            "p99": 85101,
+            "max": 85101
+          },
+          "commitToSink": {
+            "n": 63,
+            "p50": 54117,
+            "p95": 82032,
+            "p99": 85101,
+            "max": 85101
+          }
+        },
+        "meters": {
+          "receiptPolls": 0,
+          "watchdogPolls": 0,
+          "hints": 0,
+          "mergedHints": 0,
+          "journalPolls": 0,
+          "jointPolls": 0,
+          "maxAuditDelayMs": 0,
+          "sessions": 0,
+          "sessionHits": 0,
+          "calls": 149,
+          "attempts": 102,
+          "retries": 10,
+          "historyPages": 1,
+          "status": 2,
+          "query": 27,
+          "queryReads": 51,
+          "queryBytes": 69408,
+          "metadataBytes": 27454,
+          "footerBytes": 27661,
+          "polls": 8,
+          "compactions": 1,
+          "repairAttempts": 2,
+          "waits": 0,
+          "missedTicks": 0,
+          "archiveLists": 5,
+          "archiveReads": 4,
+          "archiveBytes": 10564,
+          "segmentReads": 0,
+          "segmentReadBytes": 0,
+          "duplicates": 1,
+          "observerMs": 5184.10791015625,
+          "observerMisses": 0,
+          "clockSamples": 312,
+          "maxEpochDriftMs": 0.76611328125,
+          "maxClockDriftMs": 1.078125,
+          "maxSchedulingLagMs": 2.25341796875,
+          "maxQueuedMs": 4.92529296875,
+          "maxInFlight": 2,
+          "maxOutstanding": 84,
+          "maxPending": 47,
+          "maxReverseTail": 0,
+          "lastReverseTail": 0,
+          "peakRssBytes": 157335552,
+          "maxClockSkewLowerBoundMs": 0
+        },
+        "observedVerifiedPerSecond": 0,
+        "warmupMs": 3999.676513671875,
+        "fillMs": 83624.75634765625,
+        "offerMs": 92000.21923828125,
+        "drainMs": null,
+        "verificationMs": null,
+        "activeMs": 97244.63256835938,
+        "elapsedMs": 97244.64868164062,
+        "cuts": 4,
+        "interrupted": 1797527530751.7742,
+        "recovered": 1797527550621.4329,
+        "recoveredUnderLoad": true,
+        "observerProcessCpuMicros": {
+          "user": 445660,
+          "system": 196807
+        },
+        "eventLoopP99Ms": 17.940479,
+        "evidencePath": "evidence.sqlite",
+        "failures": [
+          {
+            "stage": "consumer",
+            "at": 1797527558031.586,
+            "messageSHA256": "79ad8aa315604e0a5be76ff36d37abb6c7a7263230475d2464850ec9bd982b12"
+          },
+          {
+            "stage": "drain",
+            "at": 1797527559976.7954,
+            "messageSHA256": "79ad8aa315604e0a5be76ff36d37abb6c7a7263230475d2464850ec9bd982b12"
+          },
+          {
+            "stage": "freshness",
+            "at": 1797527560241.6301,
+            "messageSHA256": "db98319e4d245f18be122b3b4abd024de321abe221b0a7ceb3bd31f40d941f9f"
+          }
+        ],
+        "scored": false,
+        "evidenceBytes": 421888,
+        "sha256": "986432ec848479fc73cb40feab3f9b5e5f5b6dee62afa1ab61aada3f33ee2964",
+        "http": {
+          "requests": 144,
+          "mutations": 102,
+          "bytes": 79241,
+          "queryReads": 51,
+          "queryBytes": 69408,
+          "retries": 2,
+          "mutationRetries": 0,
+          "denials": 1,
+          "applicationErrors": 3,
+          "transportErrors": 2,
+          "managedPolls": 0
+        },
+        "sql": {
+          "complete": true,
+          "issues": [],
+          "owners": 1,
+          "ownerSql": {
+            "statements": 2320,
+            "errors": 0,
+            "rowsRead": 2444,
+            "rowsWritten": 535,
+            "databaseGrowthBytes": 438272
+          },
+          "registrySql": {
+            "statements": 1163,
+            "errors": 0,
+            "rowsRead": 1168,
+            "rowsWritten": 312,
+            "databaseGrowthBytes": 32768
+          },
+          "usage": {
+            "sample": 1,
+            "grants": 245,
+            "attempts": 102,
+            "failures": 0,
+            "commits": 92,
+            "replays": 10,
+            "intentBytes": 56872,
+            "versionBytes": 95546,
+            "receiptBytes": 43507,
+            "linkChanges": 108,
+            "historyReads": 68,
+            "historyRows": 173,
+            "alarms": 57,
+            "sends": 58,
+            "sendRows": 96,
+            "sendErrors": 0
+          },
+          "receipts": 92,
+          "pendingBefore": 0,
+          "pendingAfter": 29,
+          "oldestObservedMs": 30187,
+          "peakPendingPerWake": 82
+        },
+        "environment": "Semantics.dev disposable managed stream. Local independent replay."
+      }
+    },
+    {
+      "time": "2026-12-17T17:13:14.497Z",
+      "stage": "verified teardown",
+      "details": {
+        "passed": false
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "profile": "endurance",
+    "created": [
+      {
+        "kind": "bucket",
+        "nameHash": "e3a34388a34440195c09521314cc624d0371fd96293c7ce85146acf8f364f5c7"
+      },
+      {
+        "kind": "streams",
+        "nameHash": "a7e8e11f8d8f785fc53c556fe7203fa4d12cb6ba546def8e9a583129019ea28e",
+        "idHash": "0a5dd87e3136c019d0e2c0c70c80a56f679beb12078b7c0013e00b6e2b7cfc3c"
+      },
+      {
+        "kind": "sinks",
+        "nameHash": "36f8d6810ced6dceb17ce64981d8554697fb8a3c0f7b55314b5fccd59f74cab3",
+        "idHash": "24ad6db2eff27fdff285e99736938ff47c8549383b09c938b9668f0c544439e4"
+      },
+      {
+        "kind": "pipelines",
+        "nameHash": "edf3c6c9929c7d70e06136ba92a2785871a70522e13fd38db7399cff88ad12a5",
+        "idHash": "6aaa99060145f4ba746faa29403c4809b44661af11488de892506976d31e7a9a"
+      },
+      {
+        "kind": "dlq",
+        "nameHash": "fb0c62775b7f7aaca183c43b176623a009592b592ed03ae7627400713a354e68",
+        "idHash": "56650210a41673bbfbde7d35d9477ddb72319400ade051cc3d3c10a47907f233"
+      },
+      {
+        "kind": "queue",
+        "nameHash": "2cc646b411aa403452a1a6af3e4453ead104f9097aaeaa1d7acba87decc5d7e0",
+        "idHash": "913bd084cb54c86936229e1847f51f2091aa459ec51a8f9488e58b3c375cb065"
+      },
+      {
+        "kind": "worker",
+        "nameHash": "e3a34388a34440195c09521314cc624d0371fd96293c7ce85146acf8f364f5c7"
+      }
+    ],
+    "namespaceHashes": [
+      "39586f85d994ff3caa9910e7217bce1db990c3977c6eb1d1e0cb37f2cf6ff5fc",
+      "f2b1c1e61bf994b9acad5555601440633f23b2074d1840947374f183714a9e1b",
+      "e26e70a81f24e2104f49b7682f729edc021e88dc45f372953ed40a54aa9ba4a2"
+    ],
+    "started": "2026-12-17T17:10:18.515Z",
+    "expires": 1797528309578,
+    "verified": "2026-12-17T17:13:14.492Z",
+    "bucketCreated": "2026-12-17T17:10:24.216Z",
+    "purge": {
+      "count": 30,
+      "bytes": 76142,
+      "remaining": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 2,
+      "beforeCleanup": 35,
+      "objectsDeleted": 30,
+      "objectBytes": 76142,
+      "objectsConfirmed": 30
+    },
+    "controlRequests": 78,
+    "bytesRead": 10564,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T17:10:18.515Z allocated isolated preview ID",
+      "2026-12-17T17:10:23.598Z verified isolated names",
+      "2026-12-17T17:10:23.604Z creating bucket",
+      "2026-12-17T17:10:24.675Z created bucket",
+      "2026-12-17T17:10:27.717Z inventory page 1 count 0 bucket",
+      "2026-12-17T17:10:27.723Z creating streams",
+      "2026-12-17T17:10:30.265Z created streams",
+      "2026-12-17T17:10:30.271Z creating sinks",
+      "2026-12-17T17:10:33.157Z created sinks",
+      "2026-12-17T17:10:33.164Z creating pipelines",
+      "2026-12-17T17:10:35.176Z created pipelines",
+      "2026-12-17T17:10:36.413Z creating dlq",
+      "2026-12-17T17:10:37.658Z created dlq",
+      "2026-12-17T17:10:37.668Z creating queue",
+      "2026-12-17T17:10:39.049Z created queue",
+      "2026-12-17T17:10:41.205Z inbox notification verified",
+      "2026-12-17T17:10:41.836Z creating worker",
+      "2026-12-17T17:10:43.259Z created worker",
+      "2026-12-17T17:10:44.189Z verified 3 private SQLite namespaces",
+      "2026-12-17T17:10:46.504Z authenticated preview reachable, anonymous 403, bundle 7eeafa4954cf6bf36ea9201879c5864caf31ee7880ab5391ad3d293634e6c4bf",
+      "2026-12-17T17:11:06.959Z inventory page 1 count 0 inbox",
+      "2026-12-17T17:11:24.234Z inventory page 1 count 0 inbox",
+      "2026-12-17T17:11:39.106Z inventory page 1 count 0 inbox",
+      "2026-12-17T17:11:54.488Z inventory page 1 count 0 inbox",
+      "2026-12-17T17:12:31.422Z inventory page 1 count 4 inbox",
+      "2026-12-17T17:12:40.417Z endurance cleanup starting",
+      "2026-12-17T17:12:45.864Z stopped consumer",
+      "2026-12-17T17:12:45.872Z verified absent consumer",
+      "2026-12-17T17:12:49.943Z verified absent notifications",
+      "2026-12-17T17:12:52.189Z verified absent worker",
+      "2026-12-17T17:12:52.701Z verified absent classes",
+      "2026-12-17T17:12:57.543Z verified absent pipelines",
+      "2026-12-17T17:12:58.937Z verified absent streams",
+      "2026-12-17T17:13:00.505Z verified absent sinks",
+      "2026-12-17T17:13:02.129Z verified absent queue",
+      "2026-12-17T17:13:04.533Z verified absent dlq",
+      "2026-12-17T17:13:09.091Z inventory page 1 count 30 bucket",
+      "2026-12-17T17:13:09.100Z verified inventory 30 bytes 76142 absent 0",
+      "2026-12-17T17:13:09.939Z deleting exact page 30 bytes 76142 sha256 353ab26a6a8ebe957a176c06b0b2b0c98f677b4d277d619973f580d022eeac1b",
+      "2026-12-17T17:13:10.547Z confirmed exact page 30 bytes 76142",
+      "2026-12-17T17:13:11.512Z inventory page 1 count 0 bucket",
+      "2026-12-17T17:13:14.482Z verified absent bucket",
+      "2026-12-17T17:13:14.492Z cleanup verified"
+    ],
+    "inventorySHA256": "8a4ab35123324ceaf7749644fef2dffed480073dec09ea201e760ba4210f8558",
+    "pilotSHA256": "591a237ddaaf8f196ce3ca827e69f8898a4824cd5e141dcf9f01ccdbc41fa9ae"
+  }
+}

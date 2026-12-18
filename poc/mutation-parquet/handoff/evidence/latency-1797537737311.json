@@ -1,0 +1,138 @@
+{
+  "campaign": "receipt-1797537737311",
+  "receiptSHA256": "133bc3592745f29b10ab7eaeda0770c99a853622bbff0e8106b19781c9716b2e",
+  "seconds": 30,
+  "rate": 2,
+  "scored": false,
+  "allPassed": true,
+  "measured": [
+    {
+      "id": "checkpoint-1-1-2-30-1797537737822",
+      "pair": 1,
+      "candidate": false,
+      "pass": true,
+      "clock": 3,
+      "verified": 60,
+      "dbSha256": "a890a1d261d7260753cadaf7adc9f146a75a6014f6b47cf5b94e962651267ff7",
+      "resultSha256": "f19b450062dda2d5d904f6e07174a0fc59c0cdb184f22e98dcbe65f5860c381f",
+      "n": 60,
+      "p50": 612,
+      "p95": 1093,
+      "p99": 2080,
+      "max": 2080,
+      "upperMiddle": 1044
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-30-1797537769313",
+      "pair": 1,
+      "candidate": true,
+      "pass": true,
+      "clock": 3,
+      "verified": 60,
+      "dbSha256": "32087c9eed7140f5304ae7ff09d42494b176cfbb2e6ec9f9a52d673b9ddaf96f",
+      "resultSha256": "5ee63c48179bf249b7e6a4ca41e66a5be0e7f8c85d5d580652de45fd61273bfa",
+      "n": 60,
+      "p50": 35,
+      "p95": 62,
+      "p99": 562,
+      "max": 562,
+      "upperMiddle": 36
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-30-1797537800771",
+      "pair": 2,
+      "candidate": true,
+      "pass": true,
+      "clock": 3,
+      "verified": 60,
+      "dbSha256": "0e46f5a221fa7f2dd54143d6827e6e1b31162de0aef979f76733affa4e863005",
+      "resultSha256": "2eb4a54fd7a0b61ae8cef6e5338dac34135405fa25f0bab2f1c7181c67d83bd7",
+      "n": 60,
+      "p50": 34,
+      "p95": 59,
+      "p99": 584,
+      "max": 584,
+      "upperMiddle": 35
+    },
+    {
+      "id": "checkpoint-1-1-2-30-1797537832079",
+      "pair": 2,
+      "candidate": false,
+      "pass": true,
+      "clock": 3,
+      "verified": 60,
+      "dbSha256": "853684f0e522522670dec02e628f58c9fe3574d70e92a370c0aa6996d8769627",
+      "resultSha256": "dfcdf27dd5912fa6c3873971cdf97b9c88b0fca0d07816dd5c49db3997c208a3",
+      "n": 60,
+      "p50": 1049,
+      "p95": 1079,
+      "p99": 2066,
+      "max": 2066,
+      "upperMiddle": 1049
+    },
+    {
+      "id": "checkpoint-1-1-2-30-1797537863419",
+      "pair": 3,
+      "candidate": false,
+      "pass": true,
+      "clock": 3,
+      "verified": 60,
+      "dbSha256": "04f9bf967e607a966324f8e6579d7b17ef56c9c7f368e92c3aab2c7d075271a0",
+      "resultSha256": "d039630233433f27f8065ebb1c72c78880072984c79c4a038f8f8bb26964acfe",
+      "n": 60,
+      "p50": 1048,
+      "p95": 1077,
+      "p99": 2070,
+      "max": 2070,
+      "upperMiddle": 1050
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-1-1-2-30-1797537894660",
+      "pair": 3,
+      "candidate": true,
+      "pass": true,
+      "clock": 3,
+      "verified": 60,
+      "dbSha256": "65c9026b6a5787f18925f8420709757a1ea3a162dd204f8d25cd4c30749be682",
+      "resultSha256": "4a1f3df33dd7b1addac43ef8d8b5d8d4d117ce8e983e29991e1d29b415e20c51",
+      "n": 60,
+      "p50": 37,
+      "p95": 61,
+      "p99": 572,
+      "max": 572,
+      "upperMiddle": 38
+    }
+  ],
+  "description": {
+    "p50": {
+      "control": 1048,
+      "candidate": 35,
+      "ratio": 29.942857142857143,
+      "perPair": [
+        17.485714285714284,
+        30.852941176470587,
+        28.324324324324323
+      ]
+    },
+    "p95": {
+      "control": 1079,
+      "candidate": 61,
+      "ratio": 17.688524590163933,
+      "perPair": [
+        17.629032258064516,
+        18.28813559322034,
+        17.65573770491803
+      ]
+    },
+    "p99": {
+      "control": 2070,
+      "candidate": 572,
+      "ratio": 3.6188811188811187,
+      "perPair": [
+        3.701067615658363,
+        3.537671232876712,
+        3.6188811188811187
+      ]
+    }
+  }
+}

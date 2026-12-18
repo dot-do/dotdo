@@ -1,0 +1,68 @@
+{
+  "campaign": "receipt-1797560032387",
+  "receiptSHA256": "8e2ec85be49f1458f92c687e48af0031fc32fe5a124cec07637d4a2dd3d893b4",
+  "seconds": 3600,
+  "rate": 2,
+  "scored": false,
+  "allPassed": true,
+  "measured": [
+    {
+      "id": "checkpoint-lanes1-1-1-2-3600-1797560032849",
+      "pair": 1,
+      "candidate": false,
+      "pass": true,
+      "clock": 3,
+      "verified": 7200,
+      "dbSha256": "d7913d5c408a6a9bf6be9dce0e2dcd393bb9024ebf34fc945603cf44a77b5b65",
+      "resultSha256": "0b3272be60d86554c06633b3b37ba46d0d9d05b71ca32b2e50bfb955dc010a9d",
+      "n": 7200,
+      "p50": 1040,
+      "p95": 1188,
+      "p99": 1218,
+      "max": 2138,
+      "upperMiddle": 1041
+    },
+    {
+      "id": "checkpoint-one-session-receipt-journal-overlap-lanes2-1-1-2-3600-1797563937946",
+      "pair": 1,
+      "candidate": true,
+      "pass": true,
+      "clock": 3,
+      "verified": 7200,
+      "dbSha256": "6ae7295ae7fa6095aa85bc1a66be7751f5d845d0a3f21640f54d2ebbf40413a8",
+      "resultSha256": "8da1c936ae339c0987198678dd5069586154960387663b3cdc838296c169ab76",
+      "n": 7200,
+      "p50": 35,
+      "p95": 109,
+      "p99": 129,
+      "max": 575,
+      "upperMiddle": 35
+    }
+  ],
+  "description": {
+    "p50": {
+      "control": 1040,
+      "candidate": 35,
+      "ratio": 29.714285714285715,
+      "perPair": [
+        29.714285714285715
+      ]
+    },
+    "p95": {
+      "control": 1188,
+      "candidate": 109,
+      "ratio": 10.899082568807339,
+      "perPair": [
+        10.899082568807339
+      ]
+    },
+    "p99": {
+      "control": 1218,
+      "candidate": 129,
+      "ratio": 9.44186046511628,
+      "perPair": [
+        9.44186046511628
+      ]
+    }
+  }
+}

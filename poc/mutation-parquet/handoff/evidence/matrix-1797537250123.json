@@ -1,0 +1,2097 @@
+{
+  "plan": {
+    "frozen": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+    "rate": 50,
+    "seconds": 20,
+    "interval": 250,
+    "ownerCounts": [
+      1,
+      10,
+      100
+    ],
+    "projectorCounts": [
+      1,
+      4,
+      16
+    ],
+    "arms": [
+      "control",
+      "checkpoint"
+    ],
+    "replicates": 1,
+    "mode": "local admission only",
+    "scored": false
+  },
+  "runs": [
+    {
+      "id": "control-1-1-50-1797537250444",
+      "digest": "0cdec6367a62827afd83fe885487293558e26f30f47b3505098af3b828722250",
+      "revision": {
+        "dotdo": "beb441ec75bd5c0df3a735f4f21c18cc3ada699e",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 1,
+      "projectors": 1,
+      "lanes": 1,
+      "hash": "964c43198160cebf5248cbf1adba36d73b414b9d09d9d17ada2b6d7ccadbb5f1",
+      "startedAt": "2026-12-17T19:54:10.773Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 355,
+      "pending": 385,
+      "verifiedRate": 47.794,
+      "warmup": 71,
+      "drain": 184,
+      "publish": 82,
+      "compactions": 21,
+      "misses": 0,
+      "puts": 1054,
+      "publicationReads": 3121,
+      "projectionWriteBytes": 2842918,
+      "queryBytes": 10628416,
+      "queryReads": 3883,
+      "coverage": {
+        "slots": 4,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "update": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "relink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "delete": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.79429336137265,
+        "committed": 47.79429336137265,
+        "sinkVerified": 47.79429336137265,
+        "queryable": 47.79429336137265,
+        "verified": 47.79429336137265
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 220,
+        "p95": 338,
+        "p99": 355,
+        "max": 383
+      },
+      "client": {
+        "attempts": 1694,
+        "bytes": 877531,
+        "errors": 1,
+        "peakClientRSS": 234455040
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 5510046,
+      "storage": {
+        "r2": 6958590,
+        "do": 13620416,
+        "archive": 1027341
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-1-1-50-1797537272031",
+      "digest": "4df2f7f5525953c89ec588c95ed4a5083149fe470bd95205fc60b364f0af9e16",
+      "revision": {
+        "dotdo": "beb441ec75bd5c0df3a735f4f21c18cc3ada699e",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 1,
+      "projectors": 1,
+      "lanes": 1,
+      "hash": "964c43198160cebf5248cbf1adba36d73b414b9d09d9d17ada2b6d7ccadbb5f1",
+      "startedAt": "2026-12-17T19:54:32.260Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 334,
+      "pending": 396,
+      "verifiedRate": 47.79,
+      "warmup": 45,
+      "drain": 119,
+      "publish": 82,
+      "compactions": 21,
+      "misses": 0,
+      "puts": 1054,
+      "publicationReads": 3121,
+      "projectionWriteBytes": 2842912,
+      "queryBytes": 10629161,
+      "queryReads": 3883,
+      "coverage": {
+        "slots": 4,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "update": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "relink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "delete": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.789725209080046,
+        "committed": 47.789725209080046,
+        "sinkVerified": 47.789725209080046,
+        "queryable": 47.789725209080046,
+        "verified": 47.789725209080046
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 202,
+        "p95": 314,
+        "p99": 334,
+        "max": 395
+      },
+      "client": {
+        "attempts": 1694,
+        "bytes": 877531,
+        "errors": 1,
+        "peakClientRSS": 201670656
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 5511572,
+      "storage": {
+        "r2": 7101836,
+        "do": 13657448,
+        "archive": 1027341
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-1-4-50-1797537293641",
+      "digest": "ddad8a63a14f52cc97d3984f3b234b26d162739724b72c696273f6526cb02019",
+      "revision": {
+        "dotdo": "beb441ec75bd5c0df3a735f4f21c18cc3ada699e",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 1,
+      "projectors": 4,
+      "lanes": 4,
+      "hash": "75a9bc3d00c8b37e648a2057f03c52dd51c84077b0fadda37fd075b5267d5020",
+      "startedAt": "2026-12-17T19:54:53.885Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 329,
+      "pending": 371,
+      "verifiedRate": 48.001,
+      "warmup": 52,
+      "drain": 124,
+      "publish": 81,
+      "compactions": 20,
+      "misses": 0,
+      "puts": 1044,
+      "publicationReads": 3095,
+      "projectionWriteBytes": 2818564,
+      "queryBytes": 10575026,
+      "queryReads": 3859,
+      "coverage": {
+        "slots": 4,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "update": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "relink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "delete": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 48.0007680122882,
+        "committed": 48.0007680122882,
+        "sinkVerified": 48.0007680122882,
+        "queryable": 48.0007680122882,
+        "verified": 48.0007680122882
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 200,
+        "p95": 310,
+        "p99": 329,
+        "max": 371
+      },
+      "client": {
+        "attempts": 1687,
+        "bytes": 875820,
+        "errors": 1,
+        "peakClientRSS": 206094336
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 5484972,
+      "storage": {
+        "r2": 7091251,
+        "do": 13730984,
+        "archive": 1027341
+      },
+      "failures": []
+    },
+    {
+      "id": "control-1-4-50-1797537315105",
+      "digest": "0331321ac8052b91007d2cdcc5ae537ea31562e60c6f20e1df5c0fbd262828d6",
+      "revision": {
+        "dotdo": "beb441ec75bd5c0df3a735f4f21c18cc3ada699e",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 1,
+      "projectors": 4,
+      "lanes": 4,
+      "hash": "75a9bc3d00c8b37e648a2057f03c52dd51c84077b0fadda37fd075b5267d5020",
+      "startedAt": "2026-12-17T19:55:15.333Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 355,
+      "pending": 378,
+      "verifiedRate": 47.831,
+      "warmup": 50,
+      "drain": 183,
+      "publish": 82,
+      "compactions": 21,
+      "misses": 0,
+      "puts": 1054,
+      "publicationReads": 3121,
+      "projectionWriteBytes": 2842793,
+      "queryBytes": 10630826,
+      "queryReads": 3883,
+      "coverage": {
+        "slots": 4,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "update": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "relink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "delete": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.83087004352609,
+        "committed": 47.83087004352609,
+        "sinkVerified": 47.83087004352609,
+        "queryable": 47.83087004352609,
+        "verified": 47.83087004352609
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 220,
+        "p95": 332,
+        "p99": 355,
+        "max": 376
+      },
+      "client": {
+        "attempts": 1694,
+        "bytes": 877531,
+        "errors": 1,
+        "peakClientRSS": 211861504
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 5512072,
+      "storage": {
+        "r2": 6946105,
+        "do": 13739248,
+        "archive": 1027341
+      },
+      "failures": []
+    },
+    {
+      "id": "control-1-16-50-1797537336587",
+      "digest": "ad793ff3a0640cd189ba99539f477257b35cb52e5d538931fdd4ae243b6ad9c5",
+      "revision": {
+        "dotdo": "beb441ec75bd5c0df3a735f4f21c18cc3ada699e",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 1,
+      "projectors": 16,
+      "lanes": 16,
+      "hash": "327bd6319a43663e444cf33f6617f3634f525e7adfb3352e182a68c204006809",
+      "startedAt": "2026-12-17T19:55:36.819Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 366,
+      "pending": 394,
+      "verifiedRate": 47.79,
+      "warmup": 60,
+      "drain": 136,
+      "publish": 81,
+      "compactions": 20,
+      "misses": 0,
+      "puts": 1044,
+      "publicationReads": 3095,
+      "projectionWriteBytes": 2818955,
+      "queryBytes": 10572128,
+      "queryReads": 3859,
+      "coverage": {
+        "slots": 4,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "update": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "relink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "delete": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.789725209080046,
+        "committed": 47.789725209080046,
+        "sinkVerified": 47.789725209080046,
+        "queryable": 47.789725209080046,
+        "verified": 47.789725209080046
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 221,
+        "p95": 336,
+        "p99": 366,
+        "max": 394
+      },
+      "client": {
+        "attempts": 1687,
+        "bytes": 875820,
+        "errors": 1,
+        "peakClientRSS": 208322560
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 5482060,
+      "storage": {
+        "r2": 6940150,
+        "do": 14181616,
+        "archive": 1027341
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-1-16-50-1797537358198",
+      "digest": "834ef05790678b8012a7ab8b52b7ce42bf2caf1b0d1aac540b6e1622563744fb",
+      "revision": {
+        "dotdo": "5334a11f1dced41b0646dba51f2ce2c0d76de009",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 1,
+      "projectors": 16,
+      "lanes": 16,
+      "hash": "327bd6319a43663e444cf33f6617f3634f525e7adfb3352e182a68c204006809",
+      "startedAt": "2026-12-17T19:55:58.450Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 349,
+      "pending": 415,
+      "verifiedRate": 47.755,
+      "warmup": 63,
+      "drain": 162,
+      "publish": 82,
+      "compactions": 21,
+      "misses": 0,
+      "puts": 1054,
+      "publicationReads": 3121,
+      "projectionWriteBytes": 2842648,
+      "queryBytes": 10629250,
+      "queryReads": 3883,
+      "coverage": {
+        "slots": 4,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "update": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "relink": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          },
+          "delete": {
+            "positions": 200,
+            "min": 200,
+            "max": 200
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.75549188156638,
+        "committed": 47.75549188156638,
+        "sinkVerified": 47.75549188156638,
+        "queryable": 47.75549188156638,
+        "verified": 47.75549188156638
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 211,
+        "p95": 324,
+        "p99": 349,
+        "max": 411
+      },
+      "client": {
+        "attempts": 1694,
+        "bytes": 877531,
+        "errors": 1,
+        "peakClientRSS": 242876416
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 4382,
+          "metadataBytes": 2097,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1591,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 5511488,
+      "storage": {
+        "r2": 7076900,
+        "do": 14177472,
+        "archive": 1027341
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-10-1-50-1797537379855",
+      "digest": "7b23753971810ce781baa3143b8ef429485afba3fbe223a5d3c34fc3571108b5",
+      "revision": {
+        "dotdo": "5334a11f1dced41b0646dba51f2ce2c0d76de009",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 10,
+      "projectors": 1,
+      "lanes": 1,
+      "hash": "2069b31c705a06fd68e0e148ab22e9473f12cb8b0600223194cb1cfcc1eaa5e1",
+      "startedAt": "2026-12-17T19:56:20.172Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 810,
+      "pending": 913,
+      "verifiedRate": 47.362,
+      "warmup": 85,
+      "drain": 491,
+      "publish": 56,
+      "compactions": 14,
+      "misses": 27,
+      "puts": 1571,
+      "publicationReads": 5110,
+      "projectionWriteBytes": 5614052,
+      "queryBytes": 21418537,
+      "queryReads": 6353,
+      "coverage": {
+        "slots": 20,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "update": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "relink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "delete": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.36193994506015,
+        "committed": 47.36193994506015,
+        "sinkVerified": 47.36193994506015,
+        "queryable": 47.36193994506015,
+        "verified": 47.36193994506015
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 428,
+        "p95": 747,
+        "p99": 810,
+        "max": 898
+      },
+      "client": {
+        "attempts": 1530,
+        "bytes": 827382,
+        "errors": 1,
+        "peakClientRSS": 245448704
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 10575,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 10575,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 10224600,
+      "storage": {
+        "r2": 9354953,
+        "do": 45231880,
+        "archive": 1083670
+      },
+      "failures": []
+    },
+    {
+      "id": "control-10-1-50-1797537401808",
+      "digest": "d80fef4b0ef034feb78e39c7d1d9aeb1b5b26440d97bb5d5523d6b99373347c2",
+      "revision": {
+        "dotdo": "5334a11f1dced41b0646dba51f2ce2c0d76de009",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 10,
+      "projectors": 1,
+      "lanes": 1,
+      "hash": "2069b31c705a06fd68e0e148ab22e9473f12cb8b0600223194cb1cfcc1eaa5e1",
+      "startedAt": "2026-12-17T19:56:42.063Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 883,
+      "pending": 976,
+      "verifiedRate": 46.953,
+      "warmup": 75,
+      "drain": 665,
+      "publish": 50,
+      "compactions": 13,
+      "misses": 33,
+      "puts": 1473,
+      "publicationReads": 4933,
+      "projectionWriteBytes": 5223415,
+      "queryBytes": 19598428,
+      "queryReads": 5818,
+      "coverage": {
+        "slots": 20,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "update": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "relink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "delete": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 46.952765517889006,
+        "committed": 46.952765517889006,
+        "sinkVerified": 46.952765517889006,
+        "queryable": 46.952765517889006,
+        "verified": 46.952765517889006
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 474,
+        "p95": 776,
+        "p99": 883,
+        "max": 976
+      },
+      "client": {
+        "attempts": 1488,
+        "bytes": 816515,
+        "errors": 1,
+        "peakClientRSS": 268894208
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 9377631,
+      "storage": {
+        "r2": 8930287,
+        "do": 44737528,
+        "archive": 1046096
+      },
+      "failures": []
+    },
+    {
+      "id": "control-10-4-50-1797537423894",
+      "digest": "2ac4cd586208532443bd40b6bc7b720fc1f6948dad0cf1a3056683f547f57005",
+      "revision": {
+        "dotdo": "5334a11f1dced41b0646dba51f2ce2c0d76de009",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 10,
+      "projectors": 4,
+      "lanes": 4,
+      "hash": "38633f95e52641133821e22c603c96f13592bb7dd1a9b5fb588389481981ab0b",
+      "startedAt": "2026-12-17T19:57:04.169Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 862,
+      "pending": 936,
+      "verifiedRate": 47.776,
+      "warmup": 80,
+      "drain": 333,
+      "publish": 58,
+      "compactions": 15,
+      "misses": 24,
+      "puts": 1565,
+      "publicationReads": 5079,
+      "projectionWriteBytes": 5569447,
+      "queryBytes": 21135882,
+      "queryReads": 6283,
+      "coverage": {
+        "slots": 20,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "update": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "relink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "delete": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.77602599015814,
+        "committed": 47.77602599015814,
+        "sinkVerified": 47.77602599015814,
+        "queryable": 47.77602599015814,
+        "verified": 47.77602599015814
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 428,
+        "p95": 782,
+        "p99": 862,
+        "max": 921
+      },
+      "client": {
+        "attempts": 1544,
+        "bytes": 831003,
+        "errors": 1,
+        "peakClientRSS": 265863168
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 10062262,
+      "storage": {
+        "r2": 9412956,
+        "do": 45668024,
+        "archive": 1061054
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-10-4-50-1797537445533",
+      "digest": "21a27de1d8616a3de781e10a8742548686a015ccd63af21c0bb77144fb4d4d67",
+      "revision": {
+        "dotdo": "5334a11f1dced41b0646dba51f2ce2c0d76de009",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 10,
+      "projectors": 4,
+      "lanes": 4,
+      "hash": "38633f95e52641133821e22c603c96f13592bb7dd1a9b5fb588389481981ab0b",
+      "startedAt": "2026-12-17T19:57:25.782Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 720,
+      "pending": 805,
+      "verifiedRate": 47.371,
+      "warmup": 73,
+      "drain": 394,
+      "publish": 70,
+      "compactions": 18,
+      "misses": 13,
+      "puts": 1787,
+      "publicationReads": 5593,
+      "projectionWriteBytes": 6353838,
+      "queryBytes": 24613228,
+      "queryReads": 7317,
+      "coverage": {
+        "slots": 20,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "update": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "relink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "delete": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.37091425864519,
+        "committed": 47.37091425864519,
+        "sinkVerified": 47.37091425864519,
+        "queryable": 47.37091425864519,
+        "verified": 47.37091425864519
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 340,
+        "p95": 621,
+        "p99": 720,
+        "max": 803
+      },
+      "client": {
+        "attempts": 1628,
+        "bytes": 852736,
+        "errors": 1,
+        "peakClientRSS": 207454208
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 11712622,
+      "storage": {
+        "r2": 10007278,
+        "do": 46356088,
+        "archive": 1059375
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-10-16-50-1797537467355",
+      "digest": "848eca8562ffc84eddc5d2c7dda97dba20f998ef76a940e989da0acd12ba7700",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 10,
+      "projectors": 16,
+      "lanes": 16,
+      "hash": "85f7b2d380fa49637d283d1094b6a95c8d7bc3e02a3ed49f8efd5654696157a4",
+      "startedAt": "2026-12-17T19:57:47.696Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 688,
+      "pending": 800,
+      "verifiedRate": 47.357,
+      "warmup": 123,
+      "drain": 244,
+      "publish": 74,
+      "compactions": 19,
+      "misses": 7,
+      "puts": 1906,
+      "publicationReads": 5896,
+      "projectionWriteBytes": 6796323,
+      "queryBytes": 26217686,
+      "queryReads": 7814,
+      "coverage": {
+        "slots": 20,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "update": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "relink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "delete": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.35745406326956,
+        "committed": 47.35745406326956,
+        "sinkVerified": 47.35745406326956,
+        "queryable": 47.35745406326956,
+        "verified": 47.35745406326956
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 320,
+        "p95": 513,
+        "p99": 688,
+        "max": 794
+      },
+      "client": {
+        "attempts": 1656,
+        "bytes": 859981,
+        "errors": 1,
+        "peakClientRSS": 279445504
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 12483857,
+      "storage": {
+        "r2": 10276598,
+        "do": 47259584,
+        "archive": 1053360
+      },
+      "failures": []
+    },
+    {
+      "id": "control-10-16-50-1797537489364",
+      "digest": "46b81017fd0464cdf1b6bd9ac97e2b4258ef2e83f88b9bcfc6a96e7f6b815dd6",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 10,
+      "projectors": 16,
+      "lanes": 16,
+      "hash": "85f7b2d380fa49637d283d1094b6a95c8d7bc3e02a3ed49f8efd5654696157a4",
+      "startedAt": "2026-12-17T19:58:09.657Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 815,
+      "pending": 930,
+      "verifiedRate": 47.248,
+      "warmup": 94,
+      "drain": 561,
+      "publish": 55,
+      "compactions": 14,
+      "misses": 28,
+      "puts": 1518,
+      "publicationReads": 4839,
+      "projectionWriteBytes": 5412822,
+      "queryBytes": 20419108,
+      "queryReads": 6052,
+      "coverage": {
+        "slots": 20,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "update": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "relink": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          },
+          "delete": {
+            "positions": 200,
+            "min": 20,
+            "max": 20
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 47.24781478856603,
+        "committed": 47.24781478856603,
+        "sinkVerified": 47.24781478856603,
+        "queryable": 47.24781478856603,
+        "verified": 47.24781478856603
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 443,
+        "p95": 765,
+        "p99": 815,
+        "max": 910
+      },
+      "client": {
+        "attempts": 1523,
+        "bytes": 825570,
+        "errors": 1,
+        "peakClientRSS": 207454208
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 10577,
+          "metadataBytes": 8295,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1589,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 9707429,
+      "storage": {
+        "r2": 9106735,
+        "do": 45739592,
+        "archive": 1057353
+      },
+      "failures": []
+    },
+    {
+      "id": "control-100-1-50-1797537511251",
+      "digest": "49189bbb957b78fc31a8d96c5da731cf47afea76aab6ed92f071f6ccb72daaf8",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 100,
+      "projectors": 1,
+      "lanes": 1,
+      "hash": "ef89105b11dea0c1ab2aa962d7aada5b821e0e9d403fa20b635510c3757248d2",
+      "startedAt": "2026-12-17T19:58:31.695Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 1291,
+      "pending": 1397,
+      "verifiedRate": 46.23,
+      "warmup": 251,
+      "drain": 632,
+      "publish": 36,
+      "compactions": 9,
+      "misses": 46,
+      "puts": 1062,
+      "publicationReads": 3430,
+      "projectionWriteBytes": 7021533,
+      "queryBytes": 26781625,
+      "queryReads": 4284,
+      "coverage": {
+        "slots": 200,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "relink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "delete": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 46.22994776015903,
+        "committed": 46.22994776015903,
+        "sinkVerified": 46.22994776015903,
+        "queryable": 46.22994776015903,
+        "verified": 46.22994776015903
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 751,
+        "p95": 1211,
+        "p99": 1291,
+        "max": 1371
+      },
+      "client": {
+        "attempts": 1660,
+        "bytes": 867728,
+        "errors": 1,
+        "peakClientRSS": 318586880
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 39756,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 39756,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 7129573,
+      "storage": {
+        "r2": 9927403,
+        "do": 63762664,
+        "archive": 1026414
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-100-1-50-1797537533665",
+      "digest": "dfb601e3c94d5c3d3f257f0611e7d0508e3202060a70b8cb9ded5a347d3b9b24",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 100,
+      "projectors": 1,
+      "lanes": 1,
+      "hash": "ef89105b11dea0c1ab2aa962d7aada5b821e0e9d403fa20b635510c3757248d2",
+      "startedAt": "2026-12-17T19:58:54.177Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 1248,
+      "pending": 1440,
+      "verifiedRate": 45.463,
+      "warmup": 304,
+      "drain": 838,
+      "publish": 41,
+      "compactions": 10,
+      "misses": 41,
+      "puts": 1198,
+      "publicationReads": 3831,
+      "projectionWriteBytes": 7891322,
+      "queryBytes": 30805720,
+      "queryReads": 4972,
+      "coverage": {
+        "slots": 200,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "relink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "delete": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 45.46281142025823,
+        "committed": 45.46281142025823,
+        "sinkVerified": 45.46281142025823,
+        "queryable": 45.46281142025823,
+        "verified": 45.46281142025823
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 642,
+        "p95": 1073,
+        "p99": 1248,
+        "max": 1403
+      },
+      "client": {
+        "attempts": 1695,
+        "bytes": 882184,
+        "errors": 1,
+        "peakClientRSS": 304136192
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 39755,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 39755,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 8264507,
+      "storage": {
+        "r2": 10849069,
+        "do": 63889688,
+        "archive": 1026414
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-100-4-50-1797537556453",
+      "digest": "c70c0cf0731b0e91bba858f7f7ef2b0c3f7a62239ab1c5786b163243b35130bd",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 100,
+      "projectors": 4,
+      "lanes": 4,
+      "hash": "e16dfedc5da3c935b99beeffefd649152d03e746946193d3fdf8ecb82222eddf",
+      "startedAt": "2026-12-17T19:59:16.922Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 1128,
+      "pending": 1297,
+      "verifiedRate": 46.305,
+      "warmup": 279,
+      "drain": 464,
+      "publish": 40,
+      "compactions": 10,
+      "misses": 41,
+      "puts": 1191,
+      "publicationReads": 3860,
+      "projectionWriteBytes": 7803549,
+      "queryBytes": 29999718,
+      "queryReads": 4773,
+      "coverage": {
+        "slots": 200,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "relink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "delete": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 46.30487127245786,
+        "committed": 46.30487127245786,
+        "sinkVerified": 46.30487127245786,
+        "queryable": 46.30487127245786,
+        "verified": 46.30487127245786
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 616,
+        "p95": 915,
+        "p99": 1128,
+        "max": 1272
+      },
+      "client": {
+        "attempts": 1688,
+        "bytes": 879292,
+        "errors": 1,
+        "peakClientRSS": 222167040
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 39752,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 39752,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 7912577,
+      "storage": {
+        "r2": 10808459,
+        "do": 63971584,
+        "archive": 1026414
+      },
+      "failures": []
+    },
+    {
+      "id": "control-100-4-50-1797537578841",
+      "digest": "3bce6f51f6307686d1c8b77a66fd6dfaa36a28aecde25e2a7904446e7bf65890",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 100,
+      "projectors": 4,
+      "lanes": 4,
+      "hash": "e16dfedc5da3c935b99beeffefd649152d03e746946193d3fdf8ecb82222eddf",
+      "startedAt": "2026-12-17T19:59:39.311Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 1298,
+      "pending": 1406,
+      "verifiedRate": 45.457,
+      "warmup": 279,
+      "drain": 857,
+      "publish": 37,
+      "compactions": 9,
+      "misses": 45,
+      "puts": 1086,
+      "publicationReads": 3542,
+      "projectionWriteBytes": 7184308,
+      "queryBytes": 27775664,
+      "queryReads": 4455,
+      "coverage": {
+        "slots": 200,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "relink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "delete": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 45.45661166416655,
+        "committed": 45.45661166416655,
+        "sinkVerified": 45.45661166416655,
+        "queryable": 45.45661166416655,
+        "verified": 45.45661166416655
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 745,
+        "p95": 1212,
+        "p99": 1298,
+        "max": 1371
+      },
+      "client": {
+        "attempts": 1667,
+        "bytes": 870619,
+        "errors": 1,
+        "peakClientRSS": 320962560
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 39754,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 39754,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 7410106,
+      "storage": {
+        "r2": 10028859,
+        "do": 63881472,
+        "archive": 1026414
+      },
+      "failures": []
+    },
+    {
+      "id": "control-100-16-50-1797537601717",
+      "digest": "f2e19e0a9461e46b9a1acd4e4fcad92c4373254a01170707f8bc55866dd95393",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 100,
+      "projectors": 16,
+      "lanes": 16,
+      "hash": "30af52dbc95bda95bb49a725a0e4db5553499085299df8e85d66b32d8a7ef69c",
+      "startedAt": "2026-12-17T20:00:02.244Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 1740,
+      "pending": 1870,
+      "verifiedRate": 45.637,
+      "warmup": 318,
+      "drain": 828,
+      "publish": 36,
+      "compactions": 9,
+      "misses": 47,
+      "puts": 1060,
+      "publicationReads": 3398,
+      "projectionWriteBytes": 7012897,
+      "queryBytes": 26755253,
+      "queryReads": 4286,
+      "coverage": {
+        "slots": 200,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "relink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "delete": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 45.63709382986492,
+        "committed": 45.63709382986492,
+        "sinkVerified": 45.63709382986492,
+        "queryable": 45.63709382986492,
+        "verified": 45.63709382986492
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 770,
+        "p95": 1555,
+        "p99": 1740,
+        "max": 1845
+      },
+      "client": {
+        "attempts": 1660,
+        "bytes": 867728,
+        "errors": 1,
+        "peakClientRSS": 219529216
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 39754,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 39754,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 7130549,
+      "storage": {
+        "r2": 9926183,
+        "do": 64336176,
+        "archive": 1026414
+      },
+      "failures": []
+    },
+    {
+      "id": "checkpoint-100-16-50-1797537624408",
+      "digest": "1b2db3e4ad6c6d0db99843abdf3fc7bca3a592a414d8277c95081ee3d4a41f6f",
+      "revision": {
+        "dotdo": "b5fd0caafe4c7c580788a27ec1184b89322a2f01",
+        "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+        "bundle": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+        "driver": "ac31434990bfd7d494a63eff964b37a2c9ab76c9e8422e34d53e02517543ba17"
+      },
+      "owners": 100,
+      "projectors": 16,
+      "lanes": 16,
+      "hash": "30af52dbc95bda95bb49a725a0e4db5553499085299df8e85d66b32d8a7ef69c",
+      "startedAt": "2026-12-17T20:00:24.876Z",
+      "verified": 1000,
+      "offered": 1000,
+      "pass": true,
+      "exact": true,
+      "p99": 1308,
+      "pending": 1425,
+      "verifiedRate": 46.072,
+      "warmup": 277,
+      "drain": 550,
+      "publish": 39,
+      "compactions": 10,
+      "misses": 43,
+      "puts": 1148,
+      "publicationReads": 3660,
+      "projectionWriteBytes": 7590092,
+      "queryBytes": 28934726,
+      "queryReads": 4619,
+      "coverage": {
+        "slots": 200,
+        "phasesByOwner": {
+          "create": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "update": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "unlink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "relink": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          },
+          "delete": {
+            "positions": 200,
+            "min": 2,
+            "max": 2
+          }
+        },
+        "complete": true
+      },
+      "rates": {
+        "accepted": 46.072333563695004,
+        "committed": 46.072333563695004,
+        "sinkVerified": 46.072333563695004,
+        "queryable": 46.072333563695004,
+        "verified": 46.072333563695004
+      },
+      "latency": {
+        "n": 1000,
+        "p50": 694,
+        "p95": 1149,
+        "p99": 1308,
+        "max": 1409
+      },
+      "client": {
+        "attempts": 1681,
+        "bytes": 876401,
+        "errors": 1,
+        "peakClientRSS": 251871232
+      },
+      "reads": {
+        "first": {
+          "reads": 2,
+          "bytes": 39753,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "repeated": {
+          "reads": 2,
+          "bytes": 39753,
+          "metadataBytes": 35751,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1734,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 0
+        },
+        "coldCacheVerified": false
+      },
+      "footerBytes": 7674512,
+      "storage": {
+        "r2": 10657775,
+        "do": 64393424,
+        "archive": 1026414
+      },
+      "failures": []
+    }
+  ]
+}

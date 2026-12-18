@@ -1,0 +1,142 @@
+{
+  "started": "2026-12-17T20:05:55.798Z",
+  "verified": true,
+  "revisions": {
+    "dotdo": "f9bff5a864756c23d2b8808f0ae94ccec002835f",
+    "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d"
+  },
+  "node": "v22.23.3",
+  "evidence": [
+    {
+      "command": "git archive dotdo f9bff5a864756c23d2b8808f0ae94ccec002835f",
+      "status": 0,
+      "elapsed": 83,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "extract dotdo",
+      "status": 0,
+      "elapsed": 46,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "git archive primitives.org.ai 809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "status": 0,
+      "elapsed": 159,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "extract primitives.org.ai",
+      "status": 0,
+      "elapsed": 295,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "node --test score.test.ts release-audit.test.ts",
+      "status": 0,
+      "elapsed": 1139,
+      "hash": "c419e132c1c8cc90d9093c4c79d38dec430675ffaf88e1ce10f7b10cd922fbb5",
+      "summary": [
+        "# tests 4",
+        "# pass 4",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# duration_ms 1064.079333"
+      ]
+    },
+    {
+      "command": "pnpm --filter primitives --filter digital-objects --filter ai-database... install --frozen-lockfile --offline --ignore-scripts",
+      "status": 0,
+      "elapsed": 15118,
+      "hash": "eec6de19f30a699f9def4771f62ebbe9c1eea0fea92acc19a4b1583f2a1cb6ff",
+      "summary": []
+    },
+    {
+      "command": "pnpm -r --filter ai-database... exec tsc -p tsconfig.json",
+      "status": 0,
+      "elapsed": 7498,
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "command": "pnpm run test:owner",
+      "status": 0,
+      "elapsed": 5618,
+      "hash": "4258bc11bb989f3d15e7ffb0fd4493c0dd0510eee4afe7ebca7a3b5b706e756b",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  29 passed (29)"
+      ]
+    },
+    {
+      "command": "pnpm run test",
+      "status": 0,
+      "elapsed": 7160,
+      "hash": "631edb7948f35795ecea0c75b6cbcefd4e0056ef6ae6871f6ff5366103e7c63e",
+      "summary": [
+        " Test Files  27 passed | 1 skipped (28)",
+        "      Tests  888 passed | 18 skipped (906)"
+      ]
+    },
+    {
+      "command": "pnpm exec vitest run test/durable-provider.test.ts test/digital-objects-integration.test.ts test/dataloader.test.ts test/edge-direction.test.ts test/provider-capabilities.test.ts test/memory-provider.test.ts test/db-provider-port.test.ts test/docs-rels-schema.test.ts test/forward-exact.test.ts test/backward-exact.test.ts test/context.test.ts test/events.test.ts test/schema.test.ts test/batch-loading.test.ts",
+      "status": 0,
+      "elapsed": 3483,
+      "hash": "08f9bfe4f1f9a8350f53c5fb1b4d8034414abe86986f64e01f5a2feb2d1de371",
+      "summary": [
+        " Test Files  14 passed (14)",
+        "      Tests  394 passed (394)"
+      ]
+    },
+    {
+      "command": "AI_DATABASE_WORKER_SUITE=core pnpm exec vitest run --config vitest.offline-workers.config.ts",
+      "status": 0,
+      "elapsed": 1749,
+      "hash": "682172ab99ed2c9ef97f66202eda94ad964f2c330830ca3c7891a2ef65a22f3e",
+      "summary": [
+        " Test Files  1 passed (1)",
+        "      Tests  62 passed (62)"
+      ]
+    },
+    {
+      "command": "npm ci --offline --no-audit --no-fund",
+      "status": 0,
+      "elapsed": 2847,
+      "hash": "ed3488c0dad53ade8657c9fabb0a14b8fd232ce67362e4c5489d14bc4ef97686",
+      "summary": []
+    },
+    {
+      "command": "npm run typecheck",
+      "status": 0,
+      "elapsed": 2796,
+      "hash": "1f576f189118b2730b462fb78bfba5a6711003cceb7a20eea88dc2c718e304ea",
+      "summary": []
+    },
+    {
+      "command": "npm run build",
+      "status": 0,
+      "elapsed": 1653,
+      "hash": "9ebc54ac27e1186fd70f27eae693e8ca1b0593290ce26c64b9faf4e4346eb9b2",
+      "summary": []
+    },
+    {
+      "command": "npm run test",
+      "status": 0,
+      "elapsed": 170189,
+      "hash": "7b616c28b42f8ab9e92b28e977281eda15bfa2840d5102b3934aa1676067445a",
+      "summary": [
+        "# tests 207",
+        "# pass 206",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 1",
+        "# duration_ms 169969.484125"
+      ]
+    }
+  ]
+}

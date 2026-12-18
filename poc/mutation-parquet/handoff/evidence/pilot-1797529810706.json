@@ -1,0 +1,95 @@
+{
+  "scenario": "acceptance",
+  "campaign": 1797529810706,
+  "started": "2026-12-17T17:50:10.706Z",
+  "dotdo": "0c6c2220f5ae54c6a532c720fce4fce305f5a0dd",
+  "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+  "limits": {
+    "clientRequests": 300,
+    "queryReads": 20000,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "estimatedUSD": 0.38873,
+  "stats": {
+    "retries": 0,
+    "requests": 0,
+    "mutations": 0,
+    "bytes": 0,
+    "queryReads": 0,
+    "queryBytes": 0
+  },
+  "events": [
+    {
+      "time": "2026-12-17T17:50:10.736Z",
+      "stage": "started"
+    },
+    {
+      "time": "2026-12-17T17:50:37.832Z",
+      "stage": "rejected",
+      "details": {
+        "message": "POST pipelines HTTP 500 code 500"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-2e936ac6fae103f767811099"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_2e936ac6fae103f767811099_streams",
+        "idHash": "801c7e880a8483f7dab94bca1dedfb8b4863e311024f09738d1b15acb0dde033"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_2e936ac6fae103f767811099_sinks",
+        "idHash": "2aad64964171255b474c4f8d1846ed035df553918fa5632f0ea06f86df6cad7b"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_2e936ac6fae103f767811099_pipelines"
+      }
+    ],
+    "verified": "2026-12-17T17:50:37.826Z",
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "objectsDeleted": 0,
+      "objectBytes": 0
+    },
+    "controlRequests": 28,
+    "bytesRead": 0,
+    "cleanup": {
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T17:50:19.221Z allocated isolated preview ID",
+      "2026-12-17T17:50:23.311Z verified isolated names",
+      "2026-12-17T17:50:23.320Z creating bucket",
+      "2026-12-17T17:50:24.481Z created bucket",
+      "2026-12-17T17:50:26.632Z creating streams",
+      "2026-12-17T17:50:28.249Z created streams",
+      "2026-12-17T17:50:28.257Z creating sinks",
+      "2026-12-17T17:50:29.590Z created sinks",
+      "2026-12-17T17:50:29.596Z creating pipelines",
+      "2026-12-17T17:50:31.767Z verified absent pipelines",
+      "2026-12-17T17:50:33.663Z verified absent streams",
+      "2026-12-17T17:50:35.081Z verified absent sinks",
+      "2026-12-17T17:50:37.820Z verified absent bucket",
+      "2026-12-17T17:50:37.826Z cleanup verified"
+    ],
+    "inventorySHA256": "b13e041725c54e03357ceb7fd5b8f4645e51abbc5b11774a4b0229689cdae1e0",
+    "pilotSHA256": "a3d79e9693de17b73646dc8d91c9b1db2cc486874940b20b4df7516a114de624"
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "scenario": "branches",
+  "campaign": 1797524797119,
+  "started": "2026-12-17T16:26:37.120Z",
+  "dotdo": "566ad96f829b7a8b88a6fdc672d91b87c4bb4a7d",
+  "primitives": "3f116ea3f48fb2b88fcc23bbd97a08567c9f10b5",
+  "limits": {
+    "clientRequests": 300,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "estimatedUSD": 0.39017,
+  "stats": {
+    "retries": 0,
+    "requests": 145,
+    "mutations": 13,
+    "bytes": 53993,
+    "queryReads": 261,
+    "queryBytes": 466176
+  },
+  "events": [
+    {
+      "time": "2026-12-17T16:26:37.283Z",
+      "stage": "started"
+    },
+    {
+      "time": "2026-12-17T16:27:28.248Z",
+      "stage": "preview ready"
+    },
+    {
+      "time": "2026-12-17T16:28:56.074Z",
+      "stage": "fork planned"
+    },
+    {
+      "time": "2026-12-17T16:31:23.319Z",
+      "stage": "merge resolved"
+    },
+    {
+      "time": "2026-12-17T16:32:40.687Z",
+      "stage": "promotion resumed"
+    },
+    {
+      "time": "2026-12-17T16:33:54.954Z",
+      "stage": "restore requested"
+    },
+    {
+      "time": "2026-12-17T16:37:22.690Z",
+      "stage": "rejected",
+      "details": {
+        "message": "preview cleanup incomplete: consumer GET workers HTTP 429 code 10429, notifications GET event_notifications HTTP 429 code 10429, worker GET workers HTTP 429 code 10429, classes GET"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-16f5190322528c8336147733"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_16f5190322528c8336147733_streams",
+        "idHash": "1e4ce0261cb5227a914d737d01eb42df387d1ef4a392fc0ea35453d81b11cfa7"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_16f5190322528c8336147733_sinks",
+        "idHash": "786c6f41ac73e7dadf88af1651f59fd2d239df7b982eceeb6a436cda3457dcb3"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_16f5190322528c8336147733_pipelines",
+        "idHash": "290bf8f77ea9d421c5a7d91baf23f297bd499feee8277f29d0db242ac4044c01"
+      },
+      {
+        "kind": "dlq",
+        "name": "dotdo-trial-16f5190322528c8336147733-dlq",
+        "idHash": "b449ccb31379d3efecd7050d70fe68abf2eefb6de0d4b9bbe281674cfe4181b7"
+      },
+      {
+        "kind": "queue",
+        "name": "dotdo-trial-16f5190322528c8336147733-queue",
+        "idHash": "b18ad9a36578ab68e3866e811fe38d7243c2d245f42aee80be999f6d3f0c9d3e"
+      },
+      {
+        "kind": "worker",
+        "name": "dotdo-trial-16f5190322528c8336147733"
+      }
+    ],
+    "verified": "2026-12-17T16:44:33.261Z",
+    "counts": {
+      "queues": 26,
+      "streams": 9,
+      "sinks": 9,
+      "pipelines": 11,
+      "anonymousRequests": 3,
+      "objectsDeleted": 50,
+      "objectBytes": 90505
+    },
+    "controlRequests": 152,
+    "bytesRead": 0,
+    "cleanup": {
+      "cron": true,
+      "consumer": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T16:27:06.366Z allocated isolated preview ID",
+      "2026-12-17T16:27:10.460Z verified isolated names",
+      "2026-12-17T16:27:10.469Z creating bucket",
+      "2026-12-17T16:27:11.157Z created bucket",
+      "2026-12-17T16:27:12.974Z creating streams",
+      "2026-12-17T16:27:15.515Z created streams",
+      "2026-12-17T16:27:15.532Z creating sinks",
+      "2026-12-17T16:27:16.874Z created sinks",
+      "2026-12-17T16:27:16.881Z creating pipelines",
+      "2026-12-17T16:27:18.431Z created pipelines",
+      "2026-12-17T16:27:19.575Z creating dlq",
+      "2026-12-17T16:27:20.676Z created dlq",
+      "2026-12-17T16:27:20.682Z creating queue",
+      "2026-12-17T16:27:21.506Z created queue",
+      "2026-12-17T16:27:22.791Z inbox notification verified",
+      "2026-12-17T16:27:23.193Z creating worker",
+      "2026-12-17T16:27:24.188Z created worker",
+      "2026-12-17T16:27:24.897Z verified 2 private SQLite namespaces",
+      "2026-12-17T16:27:28.240Z authenticated preview reachable, anonymous 403, bundle a58b36cb8ac9f2c3b09dd0e35d14b7f39ff5c399bf16c919365440b8b266fae8",
+      "2026-12-17T16:37:22.683Z cleanup incomplete",
+      "2026-12-17T16:44:01.170Z cleanup resumed",
+      "2026-12-17T16:44:04.588Z stopped consumer",
+      "2026-12-17T16:44:04.596Z verified absent consumer",
+      "2026-12-17T16:44:07.386Z verified absent notifications",
+      "2026-12-17T16:44:09.018Z verified absent worker",
+      "2026-12-17T16:44:09.382Z verified absent classes",
+      "2026-12-17T16:44:14.617Z verified absent pipelines",
+      "2026-12-17T16:44:16.268Z verified absent streams",
+      "2026-12-17T16:44:18.037Z verified absent sinks",
+      "2026-12-17T16:44:19.542Z verified absent queue",
+      "2026-12-17T16:44:20.777Z verified absent dlq",
+      "2026-12-17T16:44:33.251Z verified absent bucket",
+      "2026-12-17T16:44:33.261Z cleanup verified"
+    ],
+    "inventorySHA256": "e53ad59c50157ae697cc5022ece9d5528429dfb66cb99e1148a3ebc0f03f5ff7",
+    "pilotSHA256": "9eddfc91526706fe38ebf9f4e8fae3ff99356a8718afda96ab05e0001e909b61"
+  }
+}

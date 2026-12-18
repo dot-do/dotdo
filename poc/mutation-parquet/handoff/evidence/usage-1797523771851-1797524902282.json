@@ -1,0 +1,427 @@
+{
+  "started": "2026-12-17T16:09:31.851Z",
+  "source": "Cloudflare scoped GraphQL aggregates. May be sampled or delayed. Missing rows remain unknown. R2 uses successful listed operations only. Zero ingress with nonempty sink is inconsistent.",
+  "inventorySHA256": "8ae5c9a64b67ef586a7488624bb6eaba7ecca45ca9b8c5267140b1827be32dd0",
+  "since": "2026-12-17T16:08:00.000Z",
+  "until": "2026-12-17T16:14:00.000Z",
+  "readAt": "2026-12-17T16:28:22.282Z",
+  "requests": 16,
+  "failures": {
+    "workerGrouped": "incomplete diagnostic groups",
+    "workerWide": "incomplete diagnostic groups",
+    "callsWide": "incomplete diagnostic groups",
+    "usageWide": "incomplete diagnostic groups"
+  },
+  "rows": {
+    "worker": [],
+    "r2": [
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "DeleteBucket",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "CreateMultipartUpload",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 16
+        },
+        "dimensions": {
+          "actionType": "DeleteObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 28
+        },
+        "dimensions": {
+          "actionType": "ListObjects",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 28
+        },
+        "dimensions": {
+          "actionType": "PutObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "PutBucket",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 108
+        },
+        "dimensions": {
+          "actionType": "GetObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "CompleteMultipartUpload",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 2
+        },
+        "dimensions": {
+          "actionType": "GetBucketNotificationConfiguration",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "UploadPart",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 10
+        },
+        "dimensions": {
+          "actionType": "HeadObject",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "DeleteBucketNotificationConfiguration",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "GetBucketNotificationConfiguration",
+          "actionStatus": "userError"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "PutBucketNotificationConfiguration",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 7
+        },
+        "dimensions": {
+          "actionType": "HeadBucket",
+          "actionStatus": "success"
+        }
+      },
+      {
+        "sum": {
+          "requests": 2
+        },
+        "dimensions": {
+          "actionType": "HeadBucket",
+          "actionStatus": "userError"
+        }
+      },
+      {
+        "sum": {
+          "requests": 1
+        },
+        "dimensions": {
+          "actionType": "DeleteObjects",
+          "actionStatus": "success"
+        }
+      }
+    ],
+    "queue": [
+      {
+        "sum": {
+          "billableOperations": 1
+        }
+      }
+    ],
+    "dlq": [],
+    "stream": [
+      {
+        "sum": {
+          "bytesIn": 0,
+          "recordsIn": 0
+        }
+      }
+    ],
+    "sink": [
+      {
+        "sum": {
+          "bytesWritten": 2791,
+          "uncompressedBytesWritten": 31950
+        }
+      }
+    ],
+    "calls0": [
+      {
+        "sum": {
+          "requests": 95
+        }
+      }
+    ],
+    "usage0": [
+      {
+        "sum": {
+          "rowsRead": 246,
+          "rowsWritten": 67,
+          "duration": 0.22721971200000002
+        }
+      }
+    ],
+    "calls1": [
+      {
+        "sum": {
+          "requests": 25
+        }
+      }
+    ],
+    "usage1": [
+      {
+        "sum": {
+          "rowsRead": 82,
+          "rowsWritten": 2,
+          "duration": 0.01054208
+        }
+      }
+    ],
+    "calls2": [],
+    "usage2": [
+      {
+        "sum": {
+          "rowsRead": 0,
+          "rowsWritten": 0,
+          "duration": 0.000848512
+        }
+      }
+    ]
+  },
+  "usage": {
+    "r2A": 60,
+    "r2B": 125,
+    "doGBSeconds": 0.23861030400000002,
+    "sqlReads": 328,
+    "sqlWrites": 69,
+    "jsonSinkGB": 0.00003195
+  },
+  "diagnostics": {
+    "workerGrouped": {
+      "since": "2026-12-17T16:08:00.000Z",
+      "until": "2026-12-17T16:14:00.000Z",
+      "querySHA256": "0613d5b31f6950d88fe208d356b348bb0db9dff826f40a5c9031b8d4cdfcd568",
+      "matched": 0,
+      "expected": 1,
+      "sums": [
+        null
+      ]
+    },
+    "workerWide": {
+      "since": "2026-12-17T16:00:00.000Z",
+      "until": "2026-12-17T16:28:00.000Z",
+      "querySHA256": "0613d5b31f6950d88fe208d356b348bb0db9dff826f40a5c9031b8d4cdfcd568",
+      "matched": 0,
+      "expected": 1,
+      "sums": [
+        null
+      ]
+    },
+    "callsWide": {
+      "since": "2026-12-17T16:00:00.000Z",
+      "until": "2026-12-17T16:28:00.000Z",
+      "querySHA256": "4dffbb825fe0e4702a5f4ce3019b3dba4ae6dcce1bbc3294adbb662d5cc32122",
+      "matched": 2,
+      "expected": 3,
+      "sums": [
+        {
+          "requests": 101
+        },
+        {
+          "requests": 17
+        },
+        null
+      ]
+    },
+    "usageWide": {
+      "since": "2026-12-17T16:00:00.000Z",
+      "until": "2026-12-17T16:28:00.000Z",
+      "querySHA256": "8ee5d727f21e567fa90a01217a9496a5cd73260e13f824e44a6ed5d297581287",
+      "matched": 1,
+      "expected": 3,
+      "sums": [
+        null,
+        null,
+        {
+          "rowsRead": 0,
+          "rowsWritten": 0,
+          "duration": 0.000848512
+        }
+      ]
+    }
+  },
+  "rawSHA256": "c6d32ffda7e1c499c0a927b827501b3b11e8b0a7324dd977c759b983740b80a5",
+  "receiptSHA256": "0b8ecbe9f67de68dda5c53571067773cae19782a4029ca0b74d102d5efbb9777",
+  "priceEstimate": {
+    "priceDate": "2026-12-17",
+    "sourceHash": "36df055e8b59997647b75223749ac0862c83a5f78ccf02a73a6f8cffd8bb5e25",
+    "lines": [
+      {
+        "meter": "workerRequests",
+        "quantity": 92,
+        "rateUSD": 3e-7,
+        "grossUSD": 0.0000276,
+        "basis": "conditional"
+      },
+      {
+        "meter": "workerCpuMs",
+        "quantity": null,
+        "rateUSD": 2e-8,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "r2A",
+        "quantity": 60,
+        "rateUSD": 0.0000045,
+        "grossUSD": 0.00027,
+        "basis": "scoped"
+      },
+      {
+        "meter": "r2B",
+        "quantity": 125,
+        "rateUSD": 3.6e-7,
+        "grossUSD": 0.000045,
+        "basis": "scoped"
+      },
+      {
+        "meter": "r2GBMonths",
+        "quantity": null,
+        "rateUSD": 0.015,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "transformGB",
+        "quantity": 0.00003195,
+        "rateUSD": 0.04,
+        "grossUSD": 0.000001278,
+        "basis": "conditional"
+      },
+      {
+        "meter": "doRequests",
+        "quantity": null,
+        "rateUSD": 1.5e-7,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "doGBSeconds",
+        "quantity": 0.23861030400000002,
+        "rateUSD": 0.0000125,
+        "grossUSD": 0.0000029826288,
+        "basis": "scoped"
+      },
+      {
+        "meter": "sqlReads",
+        "quantity": 328,
+        "rateUSD": 1e-9,
+        "grossUSD": 3.28e-7,
+        "basis": "scoped"
+      },
+      {
+        "meter": "sqlWrites",
+        "quantity": 69,
+        "rateUSD": 0.000001,
+        "grossUSD": 0.000069,
+        "basis": "scoped"
+      },
+      {
+        "meter": "sqlGBMonths",
+        "quantity": null,
+        "rateUSD": 0.2,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "queueOps",
+        "quantity": null,
+        "rateUSD": 4e-7,
+        "grossUSD": null,
+        "basis": "unknown"
+      },
+      {
+        "meter": "jsonSinkGB",
+        "quantity": 0.00003195,
+        "rateUSD": 0.03,
+        "grossUSD": 9.585e-7,
+        "basis": "scoped"
+      }
+    ],
+    "missing": [
+      "workerRequests",
+      "workerCpuMs",
+      "r2GBMonths",
+      "transformGB",
+      "doRequests",
+      "sqlGBMonths",
+      "queueOps"
+    ],
+    "scopedSubtotalUSD": 0.0003882691288,
+    "conditionalSubtotalUSD": 0.0004171471288,
+    "allInUSD": null,
+    "invoiceUSD": null,
+    "scoreEligible": false
+  },
+  "conflicts": [
+    "Scoped totals below application proxies: r2B, sqlReads, sqlWrites"
+  ],
+  "limitations": [
+    "Request attempts, cursor rows and projection operations proxy a subset of billing meters.",
+    "No account headroom, per-resource invoice, observer spend, recovery horizon or retained history charges.",
+    "Duration assumes all configured objects active for the indicated interval. It is not measured.",
+    "Publications exclude unsuccessful sync attempts and background work.",
+    "Decoded or reconstructed JSON is a proxy for each pipeline dimension. Confirm whether passthrough SQL is charged.",
+    "Scoped values override overlapping estimates. Check sampling, delays and coverage.",
+    "Scoped totals below application proxies: r2B, sqlReads, sqlWrites"
+  ],
+  "eligible": false
+}

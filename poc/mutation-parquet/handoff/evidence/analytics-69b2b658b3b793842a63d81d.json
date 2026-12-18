@@ -1,0 +1,336 @@
+{
+  "seed": "69b2b658b3b793842a63d81d",
+  "account": "Semantics.dev",
+  "started": "2026-12-17T15:54:17.984Z",
+  "sourceHash": "1b2846afb3cf277c4532c32877470e77b26be79023ccb8ad5f3ccecf92ca9545",
+  "events": [
+    "2026-12-17T15:54:21.788Z allocated",
+    "2026-12-17T15:54:25.110Z creating bucket",
+    "2026-12-17T15:54:25.895Z created bucket",
+    "2026-12-17T15:54:27.580Z creating catalog",
+    "2026-12-17T15:54:28.637Z created catalog",
+    "2026-12-17T15:54:28.644Z creating streams",
+    "2026-12-17T15:54:30.622Z created streams",
+    "2026-12-17T15:54:30.628Z creating sinks",
+    "2026-12-17T15:54:31.373Z created sinks",
+    "2026-12-17T15:54:31.378Z creating pipelines",
+    "2026-12-17T15:54:32.561Z created pipelines",
+    "2026-12-17T15:54:33.500Z creating worker",
+    "2026-12-17T15:54:34.511Z created worker",
+    "2026-12-17T15:54:40.880Z binding acknowledged delivery attempt",
+    "2026-12-17T15:54:42.980Z SQL raw HTTP 404",
+    "2026-12-17T15:54:52.317Z SQL raw HTTP 404",
+    "2026-12-17T15:55:01.406Z SQL raw HTTP 404",
+    "2026-12-17T15:55:11.794Z SQL raw HTTP 404",
+    "2026-12-17T15:55:21.805Z SQL raw HTTP 404",
+    "2026-12-17T15:55:31.539Z SQL raw HTTP 404",
+    "2026-12-17T15:55:41.205Z SQL raw HTTP 404",
+    "2026-12-17T15:55:50.459Z SQL raw HTTP 200",
+    "2026-12-17T15:55:59.473Z SQL raw HTTP 200",
+    "2026-12-17T15:56:08.325Z SQL raw HTTP 200",
+    "2026-12-17T15:56:18.272Z SQL raw HTTP 200",
+    "2026-12-17T15:56:27.300Z SQL raw HTTP 200",
+    "2026-12-17T15:56:35.987Z SQL raw HTTP 200",
+    "2026-12-17T15:56:44.764Z SQL raw HTTP 200",
+    "2026-12-17T15:56:53.454Z SQL raw HTTP 200",
+    "2026-12-17T15:57:02.413Z SQL raw HTTP 200",
+    "2026-12-17T15:57:12.641Z SQL raw HTTP 200",
+    "2026-12-17T15:57:15.638Z SQL scoped HTTP 200",
+    "2026-12-17T15:57:16.745Z SQL latest HTTP 200",
+    "2026-12-17T15:57:16.752Z complete pinned SQL parity",
+    "2026-12-17T15:57:19.405Z absent worker",
+    "2026-12-17T15:57:21.887Z absent pipelines",
+    "2026-12-17T15:57:23.274Z absent streams",
+    "2026-12-17T15:57:24.536Z absent sinks",
+    "2026-12-17T15:57:26.924Z absent catalog",
+    "2026-12-17T15:57:32.579Z absent bucket",
+    "2026-12-17T15:57:32.591Z verified teardown"
+  ],
+  "requests": 51,
+  "senderRequests": 5,
+  "deliveryBytes": 18959,
+  "deliveryCount": 16,
+  "expires": 1797523457985,
+  "resources": {
+    "bucket": {
+      "name": "dd-analytics-69b2b658b3b793842a63d81d",
+      "creationDate": "2026-12-17T15:54:25.301Z"
+    },
+    "catalog": {
+      "name": "dd-analytics-69b2b658b3b793842a63d81d",
+      "idHash": "986f5274f2cd3b69f21727ab548ce36bf3da6e03484c2def9a42e1e88e76f0d9"
+    },
+    "streams": {
+      "name": "dd_69b2b658b3b793842a63d81d_versions",
+      "idHash": "67c364f2d0cb5ea724bbaa6bb448b3784e1cafd5106bdbc000a5aee733b4b08f"
+    },
+    "sinks": {
+      "name": "dd_69b2b658b3b793842a63d81d_ice",
+      "idHash": "01bfedf7fe5a43bca8acc00d14ef76a12a7fc72b56d3f3b20adc7cf9cd1aa1c3"
+    },
+    "pipelines": {
+      "name": "dd_69b2b658b3b793842a63d81d_transform",
+      "idHash": "3ff4a61738522f55802f5204ff0a347fe3672d20b1c48c6b37bbf3542336b732"
+    },
+    "worker": {
+      "name": "dd-analytics-69b2b658b3b793842a63d81d"
+    }
+  },
+  "cleanup": {
+    "worker": true,
+    "pipelines": true,
+    "streams": true,
+    "sinks": true,
+    "catalog": true,
+    "bucket": true
+  },
+  "samples": [
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 2094,
+      "afterSendMs": 4084
+    },
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 1331,
+      "afterSendMs": 13421
+    },
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 1081,
+      "afterSendMs": 22510
+    },
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 2380,
+      "afterSendMs": 32898
+    },
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 2004,
+      "afterSendMs": 42909
+    },
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 1725,
+      "afterSendMs": 52643
+    },
+    {
+      "name": "raw",
+      "status": 404,
+      "code": 40010,
+      "elapsedMs": 1657,
+      "afterSendMs": 62309
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 1245,
+      "afterSendMs": 71563,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 1002,
+      "afterSendMs": 80577,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 843,
+      "afterSendMs": 89429,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 1940,
+      "afterSendMs": 99376,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 1021,
+      "afterSendMs": 108404,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 679,
+      "afterSendMs": 117091,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 769,
+      "afterSendMs": 125868,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 684,
+      "afterSendMs": 134558,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 948,
+      "afterSendMs": 143517,
+      "rows": 0,
+      "bytesScanned": 0,
+      "filesScanned": 1
+    },
+    {
+      "name": "raw",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 2194,
+      "afterSendMs": 153745,
+      "rows": 16,
+      "bytesScanned": 23582,
+      "filesScanned": 6
+    },
+    {
+      "name": "scoped",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 2985,
+      "afterSendMs": 156742,
+      "rows": 8,
+      "bytesScanned": 24133,
+      "filesScanned": 6
+    },
+    {
+      "name": "latest",
+      "status": 200,
+      "code": null,
+      "elapsedMs": 1099,
+      "afterSendMs": 157849,
+      "rows": 4,
+      "bytesScanned": 24133,
+      "filesScanned": 6
+    }
+  ],
+  "failures": [],
+  "sentAt": 1797522878896,
+  "estimatedSqlAndPipelineUSD": 0.0004768959,
+  "proof": {
+    "hashes": {
+      "raw": "a3ad1707a48b54eeb1de2510c2f2f20cb8abde967570162d8793c978ac7ccced",
+      "scoped": "0a6d523ac618515870bdc4df646a769494355d6470b38637ecc0e1e7fca687bb",
+      "latest": "57e25149e49ee62c96e599ec2743d745667dcf8884f5be91105923681bb9cf7a"
+    },
+    "unique": 7,
+    "duplicates": 1,
+    "owners": 4,
+    "emptyOwners": 1,
+    "heads": [
+      {
+        "tenant": "synthetic",
+        "env": "preview",
+        "ns": "prints.invalid/catalog",
+        "branch": "main",
+        "variant": "control",
+        "owner": "east",
+        "gen": 1,
+        "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+        "epoch": 1,
+        "seq": "2",
+        "digest": "66c513a44db0eb9d52496920232e252d01be48c9dc2ca236a4ab92c6ec26b8e4"
+      },
+      {
+        "tenant": "synthetic",
+        "env": "preview",
+        "ns": "prints.invalid/catalog",
+        "branch": "main",
+        "variant": "control",
+        "owner": "west",
+        "gen": 1,
+        "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+        "epoch": 1,
+        "seq": "4",
+        "digest": "564905221f38b7e16a7a254795243b080cc0ad70d6047b37996c23e181536be8"
+      },
+      {
+        "tenant": "synthetic",
+        "env": "preview",
+        "ns": "research.invalid/items",
+        "branch": "main",
+        "variant": "control",
+        "owner": "east",
+        "gen": 1,
+        "obj": "a01d5f92f1dc01a2d8a75ff570cedb2e68116dc7856bae873ce60ceae1814eab",
+        "epoch": 1,
+        "seq": "0",
+        "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "tenant": "synthetic",
+        "env": "preview",
+        "ns": "research.invalid/items",
+        "branch": "main",
+        "variant": "control",
+        "owner": "west",
+        "gen": 1,
+        "obj": "b3cbaa6423c676b394b441f9d5d85bfc36d49e5b55e4f4165392f80f22334706",
+        "epoch": 1,
+        "seq": "1",
+        "digest": "46bf58f6e859bdaef20471232871a2d5862b940e723f710645c6884504ecc2eb"
+      }
+    ],
+    "tombstones": 1,
+    "live": 3,
+    "commits": [
+      "d301c1235036f231e9a3b2faae09dcdf566a855244059a60841eb4149dda28ad",
+      "9d2c675bba1a988e5bbb5ee7db3a582ab700edc9f56e3f2d075723240ee98b6f"
+    ]
+  },
+  "objectCount": 5,
+  "objectBytes": 21162,
+  "verifiedCleanup": "2026-12-17T15:57:32.591Z",
+  "sourceSHA256": "a64152638166e5a9fc985926a54540e31fc4a71dbf32cb9981fdd510af209de5"
+}

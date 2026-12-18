@@ -1,0 +1,69 @@
+{
+  "label": "w12",
+  "id": "checkpoint-lanes1-1-1-2-3600-1797576388696",
+  "windowSha256": "d21640cfdb1cefaacbbc22ec83efed23736c4d1eecc228525ba5a4cce4da37a3",
+  "resultSha256": "6b866652d549ff833e90d82a5785a3ce6dd10a4974360a30bedbef8fb79d7662",
+  "evidenceSha256": "c4486cefb129e069a7b1e6f20a5e999cbfc50118abf5ca0b2e64b7180cbbb0d1",
+  "scope": "Committed host sources and lockfile only. Installed artifacts and uncommitted edits unknown.",
+  "planSha256": "ab1efee4affb479216eb8ac88bb93494cf42c6e98c4b7674b8b6f239b178092e",
+  "workerSha256": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+  "sources": {
+    "harness": {
+      "dotdo": "3edfda728072b7f065c0c4f278bf4cacd0eb3299",
+      "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "sourceFiles": 32,
+      "sourceSha256": "9c802505671fb643c48dc5b0840c39579258c98fe6ff6ae9b97f9c63a9420953",
+      "childHashMismatches": []
+    },
+    "frozen": {
+      "dotdo": "3edfda728072b7f065c0c4f278bf4cacd0eb3299",
+      "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "sourceFiles": 32,
+      "sourceSha256": "9c802505671fb643c48dc5b0840c39579258c98fe6ff6ae9b97f9c63a9420953"
+    },
+    "planHashMismatchesAtChildRefs": [],
+    "changes": []
+  },
+  "independentPass": true,
+  "scored": false,
+  "measurement": {
+    "clock": "utc-endpoints-v1",
+    "commitToQuery": {
+      "n": 7200,
+      "p50": 767,
+      "p95": 1186,
+      "p99": 1219,
+      "max": 2181
+    },
+    "dispatchToQuery": {
+      "n": 7200,
+      "p50": 774.642822265625,
+      "p95": 1191.3125,
+      "p99": 1224.06396484375,
+      "max": 2185.765380859375
+    },
+    "pending": {
+      "n": 7200,
+      "p50": 775,
+      "p95": 1190,
+      "p99": 1224,
+      "max": 2186
+    },
+    "contiguousSinkAndQueryMs": {
+      "n": 7200,
+      "p50": 775,
+      "p95": 1190,
+      "p99": 1224,
+      "max": 2186
+    },
+    "dispatchedAfterFault": 3599,
+    "acknowledgedReadAndSeenBeforeEnd": 3597,
+    "reportedRecoveryMs": 1080.93359375,
+    "requiresManagedConfirmation": false,
+    "overlap": {
+      "seq": 3602,
+      "cut": 1800,
+      "recoveryMs": 1087.155517578125
+    }
+  }
+}

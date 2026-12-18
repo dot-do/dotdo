@@ -1,0 +1,948 @@
+{
+  "started": "2026-12-17T15:48:57.434Z",
+  "dotdo": "1ac49b9aa2a43678956ec6232797f3b73856ac72",
+  "primitives": "6dd431774f9c4bb6ad4db5530d25edb90656fe0c",
+  "limits": {
+    "clientRequests": 300,
+    "attemptedMutations": 50,
+    "requestBytes": 10485760,
+    "seconds": 900,
+    "marginalEstimateCeilingUSD": 1
+  },
+  "estimatedUSD": 0.38873,
+  "stats": {
+    "retries": 0,
+    "requests": 111,
+    "mutations": 12,
+    "bytes": 42704,
+    "queryReads": 107,
+    "queryBytes": 191641
+  },
+  "events": [
+    {
+      "time": "2026-12-17T15:48:57.463Z",
+      "stage": "started",
+      "details": {
+        "clientRequests": 300,
+        "attemptedMutations": 50,
+        "requestBytes": 10485760,
+        "seconds": 900,
+        "marginalEstimateCeilingUSD": 1
+      }
+    },
+    {
+      "time": "2026-12-17T15:49:26.038Z",
+      "stage": "preview ready",
+      "details": {
+        "name": "dotdo-trial-cb0959b39c42a49d764862b0"
+      }
+    },
+    {
+      "time": "2026-12-17T15:49:43.515Z",
+      "stage": "lost response and rollback verified",
+      "details": {
+        "sale": {
+          "tenant": "synthetic",
+          "env": "preview",
+          "ns": "prints.invalid/catalog",
+          "branch": "main",
+          "variant": "control",
+          "owner": "west",
+          "gen": 1,
+          "epoch": 1,
+          "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+          "seq": "2",
+          "digest": "1c9e408071f6f8e48c4e49f6af4cd04092b9f470c70c60dd5cfcfc8ea593fc97",
+          "act": "web-8",
+          "step": 1,
+          "key": "web-8",
+          "inputHash": "a86f55f44b247bde8286220e286ee4322b4b289420667e98ac51eb8413e3703b",
+          "result": {
+            "order": "order:web-8",
+            "print": 40
+          }
+        },
+        "history": [
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797522581947,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "954495c0-9275-49e8-971c-c1f93e6c4461",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "create",
+            "deleted": 0,
+            "rels": [],
+            "data": "{\"remaining\":1,\"next\":40}",
+            "content": "",
+            "schema": 1,
+            "h": "9124520967989416677",
+            "digest": "31f08306e1b9d08630f6f075c94f23aa234bd490a6a54a02d5520ff1e5ae110f"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "2",
+            "prev": "31f08306e1b9d08630f6f075c94f23aa234bd490a6a54a02d5520ff1e5ae110f",
+            "ts": 1797522582302,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "web-8",
+            "step": 1,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "reserve",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "reservedBy",
+                "ref": "order:web-8",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"remaining\":0.0,\"next\":41.0}",
+            "content": "",
+            "schema": 1,
+            "h": "9056248185396173289",
+            "digest": "1c9e408071f6f8e48c4e49f6af4cd04092b9f470c70c60dd5cfcfc8ea593fc97"
+          }
+        ],
+        "serverCommitRowMs": 1797522582302
+      }
+    },
+    {
+      "time": "2026-12-17T15:49:45.962Z",
+      "stage": "two writers and tenant denial verified",
+      "details": {}
+    },
+    {
+      "time": "2026-12-17T15:50:47.242Z",
+      "stage": "actual sink complete with consumer stopped",
+      "details": {
+        "unique": 6,
+        "duplicates": 0,
+        "missing": [],
+        "complete": true,
+        "files": [
+          {
+            "key": "inbox/01a284b2-72b8-715f-84f2-87cb8ae6671c.json.gz",
+            "sha256": "cccce112ee603394ba0f553fc835d71b84842b494acc40d35dc7f427bff0546b",
+            "bytes": 1091,
+            "decodedBytes": 5140,
+            "rows": 6
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T15:50:53.267Z",
+      "stage": "schema mismatch and prepublication interruption rejected",
+      "details": {}
+    },
+    {
+      "time": "2026-12-17T15:50:59.356Z",
+      "stage": "two readers and DB snapshot at audited cut",
+      "details": {
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "79d99f04419683e1edad34ea028afe7c67637fe40b02bd2a3721a6ddcfe6fce3"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "3",
+                "digest": "1f908a59d9466ed84eb8be59d1b2330386bcd63e28e87e494fef4482a136cda5"
+              }
+            ],
+            "commit": "922fbdae3d8a2cb43c2770c5b7e8ccff9fdba6d258b78e3462b8c250360e9418"
+          }
+        ],
+        "rows": [
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "west",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "3",
+            "digest": "1f908a59d9466ed84eb8be59d1b2330386bcd63e28e87e494fef4482a136cda5",
+            "type": "Post",
+            "id": "0",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          },
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "east",
+            "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "1",
+            "digest": "79d99f04419683e1edad34ea028afe7c67637fe40b02bd2a3721a6ddcfe6fce3",
+            "type": "Post",
+            "id": "1",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          }
+        ],
+        "stats": {
+          "reads": 4,
+          "bytes": 4536,
+          "metadataBytes": 1643,
+          "files": 1,
+          "ranges": 1,
+          "footerBytes": 1673,
+          "groups": 1,
+          "indexedScopes": 0,
+          "pendingFiles": 1
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T15:51:54.174Z",
+      "stage": "absent final interval detected without a later write",
+      "details": {
+        "unique": 6,
+        "duplicates": 0,
+        "missing": [
+          {
+            "head": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control",
+              "owner": "west",
+              "gen": 1,
+              "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+              "epoch": 1,
+              "seq": "4",
+              "digest": "564905221f38b7e16a7a254795243b080cc0ad70d6047b37996c23e181536be8"
+            },
+            "from": "4",
+            "to": "4"
+          }
+        ],
+        "complete": false,
+        "files": [
+          {
+            "key": "inbox/01a284b2-72b8-715f-84f2-87cb8ae6671c.json.gz",
+            "sha256": "cccce112ee603394ba0f553fc835d71b84842b494acc40d35dc7f427bff0546b",
+            "bytes": 1091,
+            "decodedBytes": 5140,
+            "rows": 6
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T15:52:21.292Z",
+      "stage": "history replay reached sink and published",
+      "details": {
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "79d99f04419683e1edad34ea028afe7c67637fe40b02bd2a3721a6ddcfe6fce3"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "4",
+                "digest": "564905221f38b7e16a7a254795243b080cc0ad70d6047b37996c23e181536be8"
+              }
+            ],
+            "commit": "eb31f2edad90a42f8dee65212bccd40cd5cafcd08a6a22c5fd926cb9eb3e75b3"
+          }
+        ],
+        "rows": [
+          {
+            "tenant": "synthetic",
+            "env": "preview",
+            "ns": "prints.invalid/catalog",
+            "branch": "main",
+            "variant": "control",
+            "owner": "east",
+            "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+            "epoch": 1,
+            "gen": 1,
+            "seq": "1",
+            "digest": "79d99f04419683e1edad34ea028afe7c67637fe40b02bd2a3721a6ddcfe6fce3",
+            "type": "Post",
+            "id": "1",
+            "verb": "about",
+            "ref": "https://schema.org.ai/Dataset",
+            "deleted": 0
+          }
+        ],
+        "stats": {
+          "reads": 4,
+          "bytes": 7314,
+          "metadataBytes": 2364,
+          "files": 2,
+          "ranges": 2,
+          "footerBytes": 3159,
+          "groups": 2,
+          "indexedScopes": 1,
+          "pendingFiles": 1
+        }
+      }
+    },
+    {
+      "time": "2026-12-17T15:53:09.838Z",
+      "stage": "rollback, continuing writes and restoration verified",
+      "details": {}
+    },
+    {
+      "time": "2026-12-17T15:53:32.884Z",
+      "stage": "independent sink and shadow parity",
+      "details": {
+        "proof": {
+          "unique": 8,
+          "duplicates": 2,
+          "missing": [],
+          "complete": true,
+          "files": [
+            {
+              "key": "inbox/01a284b2-72b8-715f-84f2-87cb8ae6671c.json.gz",
+              "sha256": "cccce112ee603394ba0f553fc835d71b84842b494acc40d35dc7f427bff0546b",
+              "bytes": 1091,
+              "decodedBytes": 5140,
+              "rows": 6
+            },
+            {
+              "key": "inbox/01a284b3-802e-7053-9e2d-a617ee05d1fd.json.gz",
+              "sha256": "be0fdcb93254d6eb69a9e10f00f729ef5391bb9e6b0318603d97cd18b04378dc",
+              "bytes": 481,
+              "decodedBytes": 801,
+              "rows": 1
+            },
+            {
+              "key": "inbox/01a284b4-0592-7181-ada3-3f50a9e65c19.json.gz",
+              "sha256": "be0fdcb93254d6eb69a9e10f00f729ef5391bb9e6b0318603d97cd18b04378dc",
+              "bytes": 481,
+              "decodedBytes": 801,
+              "rows": 1
+            },
+            {
+              "key": "inbox/01a284b4-a3ec-7770-b252-c2dc23b30428.json.gz",
+              "sha256": "cfa46b1511458d8fbb029b199f0f902de56aaac0f13d50c523f74b3df612937d",
+              "bytes": 507,
+              "decodedBytes": 1728,
+              "rows": 2
+            }
+          ]
+        },
+        "shadow": {
+          "commits": [
+            "d301c1235036f231e9a3b2faae09dcdf566a855244059a60841eb4149dda28ad",
+            "9d2c675bba1a988e5bbb5ee7db3a582ab700edc9f56e3f2d075723240ee98b6f"
+          ],
+          "owners": 4,
+          "documents": 4,
+          "edges": 7,
+          "deletedDocuments": 1,
+          "deletedEdges": 3,
+          "queries": 15
+        },
+        "pins": [
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "prints.invalid/catalog",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "2",
+                "digest": "66c513a44db0eb9d52496920232e252d01be48c9dc2ca236a4ab92c6ec26b8e4"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "prints.invalid/catalog",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "4",
+                "digest": "564905221f38b7e16a7a254795243b080cc0ad70d6047b37996c23e181536be8"
+              }
+            ],
+            "commit": "d301c1235036f231e9a3b2faae09dcdf566a855244059a60841eb4149dda28ad"
+          },
+          {
+            "scope": {
+              "tenant": "synthetic",
+              "env": "preview",
+              "ns": "research.invalid/items",
+              "branch": "main",
+              "variant": "control"
+            },
+            "heads": [
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "research.invalid/items",
+                "branch": "main",
+                "variant": "control",
+                "owner": "east",
+                "obj": "a01d5f92f1dc01a2d8a75ff570cedb2e68116dc7856bae873ce60ceae1814eab",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "0",
+                "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "tenant": "synthetic",
+                "env": "preview",
+                "ns": "research.invalid/items",
+                "branch": "main",
+                "variant": "control",
+                "owner": "west",
+                "obj": "b3cbaa6423c676b394b441f9d5d85bfc36d49e5b55e4f4165392f80f22334706",
+                "epoch": 1,
+                "gen": 1,
+                "seq": "1",
+                "digest": "46bf58f6e859bdaef20471232871a2d5862b940e723f710645c6884504ecc2eb"
+              }
+            ],
+            "commit": "9d2c675bba1a988e5bbb5ee7db3a582ab700edc9f56e3f2d075723240ee98b6f"
+          }
+        ],
+        "history": [
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+            "owner": "east",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797522584369,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post1",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "1",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":\"1\"}",
+            "content": "",
+            "schema": 1,
+            "h": "17249014953752327844",
+            "digest": "79d99f04419683e1edad34ea028afe7c67637fe40b02bd2a3721a6ddcfe6fce3"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "431597b0acb394924d624a2874353248ed6d9c6587de246dee1ae8226ce37102",
+            "owner": "east",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "2",
+            "prev": "79d99f04419683e1edad34ea028afe7c67637fe40b02bd2a3721a6ddcfe6fce3",
+            "ts": 1797522744670,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "delete",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "1",
+            "event": "delete",
+            "deleted": 1,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 1
+              },
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 1
+              }
+            ],
+            "data": "",
+            "content": "",
+            "schema": 1,
+            "h": "4868536279191960145",
+            "digest": "66c513a44db0eb9d52496920232e252d01be48c9dc2ca236a4ab92c6ec26b8e4"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797522581947,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "954495c0-9275-49e8-971c-c1f93e6c4461",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "create",
+            "deleted": 0,
+            "rels": [],
+            "data": "{\"remaining\":1,\"next\":40}",
+            "content": "",
+            "schema": 1,
+            "h": "9124520967989416677",
+            "digest": "31f08306e1b9d08630f6f075c94f23aa234bd490a6a54a02d5520ff1e5ae110f"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "2",
+            "prev": "31f08306e1b9d08630f6f075c94f23aa234bd490a6a54a02d5520ff1e5ae110f",
+            "ts": 1797522582302,
+            "actor": "clerk",
+            "session": "pilot",
+            "act": "web-8",
+            "step": 1,
+            "source": "digital-objects",
+            "type": "Edition",
+            "id": "last-ferry",
+            "event": "reserve",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "reservedBy",
+                "ref": "order:web-8",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"remaining\":0.0,\"next\":41.0}",
+            "content": "",
+            "schema": 1,
+            "h": "9056248185396173289",
+            "digest": "1c9e408071f6f8e48c4e49f6af4cd04092b9f470c70c60dd5cfcfc8ea593fc97"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "3",
+            "prev": "1c9e408071f6f8e48c4e49f6af4cd04092b9f470c70c60dd5cfcfc8ea593fc97",
+            "ts": 1797522583772,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post0",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "1f908a59d9466ed84eb8be59d1b2330386bcd63e28e87e494fef4482a136cda5"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "6ff372bed986ee35fbd7f66903f0e6faedc70d6389e358488246640a41d9a66c",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "4",
+            "prev": "1f908a59d9466ed84eb8be59d1b2330386bcd63e28e87e494fef4482a136cda5",
+            "ts": 1797522661948,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "unlink",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "unlink",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 1
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "564905221f38b7e16a7a254795243b080cc0ad70d6047b37996c23e181536be8"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "research.invalid/items",
+            "obj": "b3cbaa6423c676b394b441f9d5d85bfc36d49e5b55e4f4165392f80f22334706",
+            "owner": "west",
+            "tenant": "synthetic",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797522585226,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post0",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "46bf58f6e859bdaef20471232871a2d5862b940e723f710645c6884504ecc2eb"
+          },
+          {
+            "branch": "main",
+            "env": "preview",
+            "epoch": 1,
+            "gen": 1,
+            "ns": "prints.invalid/catalog",
+            "obj": "565b0dbfacedaba20414fce56a6bd1c9b99a6261d7c24b80a8d6df8f579a2377",
+            "owner": "west",
+            "tenant": "unauthorized",
+            "variant": "control",
+            "seq": "1",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "ts": 1797522585783,
+            "actor": "fixture",
+            "session": "pilot",
+            "act": "post0",
+            "step": 0,
+            "source": "digital-objects",
+            "type": "Post",
+            "id": "0",
+            "event": "create",
+            "deleted": 0,
+            "rels": [
+              {
+                "verb": "about",
+                "ref": "https://schema.org.ai/Dataset",
+                "deleted": 0
+              },
+              {
+                "verb": "about",
+                "ref": "https://github.com/vercel/next.js",
+                "deleted": 0
+              }
+            ],
+            "data": "{\"price\":1}",
+            "content": "",
+            "schema": 1,
+            "h": "14837851587123715412",
+            "digest": "9c830c92824ca9e086b287b8dcec7d7ea0c45a6413175e250d31d7ad0bd66ba2"
+          }
+        ]
+      }
+    },
+    {
+      "time": "2026-12-17T15:53:59.611Z",
+      "stage": "verified teardown",
+      "details": {
+        "cleanup": {
+          "consumer": true,
+          "cron": true,
+          "notifications": true,
+          "worker": true,
+          "classes": true,
+          "pipelines": true,
+          "streams": true,
+          "sinks": true,
+          "queue": true,
+          "dlq": true,
+          "bucket": true
+        },
+        "counts": {
+          "queues": 24,
+          "streams": 8,
+          "sinks": 8,
+          "pipelines": 10,
+          "anonymousRequests": 2,
+          "objectsDeleted": 40,
+          "objectBytes": 68178
+        },
+        "requests": 182,
+        "verified": "2026-12-17T15:53:59.606Z"
+      }
+    }
+  ],
+  "inventory": {
+    "account": "Semantics.dev",
+    "created": [
+      {
+        "kind": "bucket",
+        "name": "dotdo-trial-cb0959b39c42a49d764862b0"
+      },
+      {
+        "kind": "streams",
+        "name": "dd_cb0959b39c42a49d764862b0_streams",
+        "idHash": "843cfaca6db60c7faa6e85e4262fba581c19910d403f2e4352d9ed17c0dffd8e"
+      },
+      {
+        "kind": "sinks",
+        "name": "dd_cb0959b39c42a49d764862b0_sinks",
+        "idHash": "3c1429cd2cabf2174ba505b4f058763b065fbdb823eae2dc875d8ee0c9a40a53"
+      },
+      {
+        "kind": "pipelines",
+        "name": "dd_cb0959b39c42a49d764862b0_pipelines",
+        "idHash": "fbecd1d6ad532bc543154973a3f59c333f501e309b37b3215826ee9f3aba3181"
+      },
+      {
+        "kind": "dlq",
+        "name": "dotdo-trial-cb0959b39c42a49d764862b0-dlq",
+        "idHash": "54efc15f44407eb09fb5563159c23edcca8dec005146306318a326c2eb2a4ad8"
+      },
+      {
+        "kind": "queue",
+        "name": "dotdo-trial-cb0959b39c42a49d764862b0-queue",
+        "idHash": "c86caf15a7a1d43c6c9f4706ac5f5121cdc93789a9348fd7a66b15957fbd278a"
+      },
+      {
+        "kind": "worker",
+        "name": "dotdo-trial-cb0959b39c42a49d764862b0"
+      }
+    ],
+    "verified": "2026-12-17T15:53:59.606Z",
+    "counts": {
+      "queues": 24,
+      "streams": 8,
+      "sinks": 8,
+      "pipelines": 10,
+      "anonymousRequests": 2,
+      "objectsDeleted": 40,
+      "objectBytes": 68178
+    },
+    "controlRequests": 182,
+    "bytesRead": 20911,
+    "cleanup": {
+      "consumer": true,
+      "cron": true,
+      "notifications": true,
+      "worker": true,
+      "classes": true,
+      "pipelines": true,
+      "streams": true,
+      "sinks": true,
+      "queue": true,
+      "dlq": true,
+      "bucket": true
+    },
+    "events": [
+      "2026-12-17T15:49:05.268Z allocated isolated preview ID",
+      "2026-12-17T15:49:09.126Z verified isolated names",
+      "2026-12-17T15:49:09.133Z creating bucket",
+      "2026-12-17T15:49:10.017Z created bucket",
+      "2026-12-17T15:49:11.788Z creating streams",
+      "2026-12-17T15:49:13.342Z created streams",
+      "2026-12-17T15:49:13.350Z creating sinks",
+      "2026-12-17T15:49:14.422Z created sinks",
+      "2026-12-17T15:49:14.428Z creating pipelines",
+      "2026-12-17T15:49:15.689Z created pipelines",
+      "2026-12-17T15:49:16.134Z creating dlq",
+      "2026-12-17T15:49:18.188Z created dlq",
+      "2026-12-17T15:49:18.194Z creating queue",
+      "2026-12-17T15:49:19.769Z created queue",
+      "2026-12-17T15:49:21.617Z inbox notification verified",
+      "2026-12-17T15:49:21.907Z creating worker",
+      "2026-12-17T15:49:23.233Z created worker",
+      "2026-12-17T15:49:26.025Z authenticated preview reachable, anonymous 403, bundle 7d8185e728bb810ae521713d6240bbf172abfd02397420eb882712cd3d0d5efe",
+      "2026-12-17T15:50:49.573Z injected inbox/fault-620d56173cf4a21eff37e1c6.json",
+      "2026-12-17T15:50:51.395Z removed inbox/fault-620d56173cf4a21eff37e1c6.json",
+      "2026-12-17T15:50:54.251Z attached consumer and dead-letter queue",
+      "2026-12-17T15:50:54.516Z scheduled periodic reconciliation",
+      "2026-12-17T15:51:01.679Z stopped consumer",
+      "2026-12-17T15:51:51.579Z quarantine inbox/01a284b3-802e-7053-9e2d-a617ee05d1fd.json.gz be0fdcb93254d6eb69a9e10f00f729ef5391bb9e6b0318603d97cd18b04378dc",
+      "2026-12-17T15:51:55.093Z attached consumer and dead-letter queue",
+      "2026-12-17T15:51:55.792Z scheduled periodic reconciliation",
+      "2026-12-17T15:52:23.051Z restored inbox/01a284b3-802e-7053-9e2d-a617ee05d1fd.json.gz",
+      "2026-12-17T15:53:15.929Z stopped consumer",
+      "2026-12-17T15:53:34.530Z stopped consumer",
+      "2026-12-17T15:53:34.535Z verified absent consumer",
+      "2026-12-17T15:53:37.334Z verified absent notifications",
+      "2026-12-17T15:53:38.625Z verified absent worker",
+      "2026-12-17T15:53:38.979Z verified absent classes",
+      "2026-12-17T15:53:44.640Z verified absent pipelines",
+      "2026-12-17T15:53:46.191Z verified absent streams",
+      "2026-12-17T15:53:47.709Z verified absent sinks",
+      "2026-12-17T15:53:48.521Z verified absent queue",
+      "2026-12-17T15:53:50.337Z verified absent dlq",
+      "2026-12-17T15:53:59.600Z verified absent bucket",
+      "2026-12-17T15:53:59.606Z cleanup verified"
+    ],
+    "inventorySHA256": "fc57fed0d8f110e3aad6377809804e7282ff63cda666ab6715eb70718e5be652",
+    "pilotSHA256": "1b2846afb3cf277c4532c32877470e77b26be79023ccb8ad5f3ccecf92ca9545"
+  }
+}

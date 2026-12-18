@@ -8,5 +8,7 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["*/test/*.test.ts"]
+  "include": ["*/test/*.test.ts"],
+  // The runtime uses ES2023 and its own Workers types. The root typecheck runs its full project separately.
+  "exclude": ["runtime"]
 }

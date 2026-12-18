@@ -1,0 +1,40 @@
+{
+  "name": "@dotdo/runtime",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=2 test/*.test.ts test/*/*.test.ts preview/*.test.ts bench/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node src/cli.ts dev"
+  },
+  "dependencies": {
+    "ai-database": "file:../../primitives/packages/ai-database",
+    "digital-objects": "file:../../primitives/packages/digital-objects",
+    "esbuild": "0.25.12",
+    "hyparquet": "1.35.1",
+    "hyparquet-writer": "0.18.9",
+    "miniflare": "4.20260714.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "@types/node": "22.19.0",
+    "typescript": "5.9.3"
+  },
+  "bin": {
+    "dotdo": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/client.js",
+    "./definition": "./dist/definition.js",
+    "./recovery": "./dist/recovery.js",
+    "./branches": "./dist/branches.js"
+  },
+  "files": [
+    "dist"
+  ]
+}
