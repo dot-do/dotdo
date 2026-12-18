@@ -310,6 +310,10 @@ assert.equal(hosted.size,observed.size)
 assert.equal(aborted.size,rejected.size)
 for (const file of names.filter(s=>s.startsWith('overlap-'))) {
   const o=load(file),name='window-'+o.label+'.json',w=load(name)
+  assert.equal(file,'overlap-'+o.label+'.json')
+  assert.equal(o.id,w.id)
+  for(const metric of ['commitToQuery','dispatchToQuery','pending'])
+    assert.deepEqual(o.measurement[metric],w.independent.timings[metric])
   assert(o.windowSha256===checksums.get(name) && o.evidenceSha256===w.independent.evidenceSha256 &&
     o.resultSha256===w.independent.resultSha256 && o.workerSha256===w.independent.bundleSha256 &&
     o.independentPass===w.independent.pass && !o.scored && o.measurement.overlap)

@@ -33,4 +33,19 @@ At 996e1836 the [three alternating pairs](../../../poc/mutation-parquet/handoff/
 | Process CPU during scans, ms | 65.17 | 435.85 |
 | Highest sampled process RSS, bytes | 215,908,352 | 251,822,080 |
 
-Small archives expose worker startup overhead. Scans encountered different numbers of files as deliveries overlapped. No isolated p99 win was observed. The long-trial question is whether spreading a much larger inventory across two workers changes p95 and p99 with the full freshness and recovery requirements intact.
+Small archives expose worker startup overhead. Scans encountered different numbers of files as deliveries overlapped. No isolated p99 win was observed. The combined strategy also changes the number and timing of scans.
+
+## Combined sustained comparison
+
+The [W6 and W7 receipt](../../../poc/mutation-parquet/handoff/evidence/receipt-1797552212037.json) covers 7,200 changes and 7,920 mutation attempts per arm. W6 missed freshness. W7 passed [query latency and recovery](LATENCY.md) through 1,801 compactions. Both matched independent replay.
+
+| Work over the trial | W6 checkpoint | W7 receipt and two workers |
+|---|---:|---:|
+| Inventories | 3,557 | 1,802 |
+| Bytes hashed including repeated visits | 17,535,377,385 | 6,750,944,393 |
+| p95 inventory ms | 170.12 | 67.75 |
+| Sampled peak host RSS in bytes | 213,532,672 | 261,144,576 |
+| Query reads | 128,953 | 71,260 |
+| Publication PUT attempts | 33,879 | 46,981 |
+
+Fewer inventories account for part of the benefit. Extra publication attempts, memory use, the order of the two runs and the rejected control limit the comparison. The two-worker contribution in isolation remains uncertain.
