@@ -30,6 +30,21 @@ W8 and W9 reproduced the W6 and W7 source hashes with fresh state. The [control]
 
 At rank 7,128 a 10× query improvement requires ≤121 ms. W9 had 156 reads above this mark, all on joint managed sweeps. At least 84 would have to cross it. Journal-only p99 was 59 ms. The last ten minutes yielded 1,217 → 126 ms at p95 and 1,262 → 146 ms at p99. The whole-hour p50 and p95 exceeded 10× on this pair. This does not establish repeatability, a hosted speedup or an all-in score.
 
+## Three four-worker comparisons
+
+All six hours passed. Each used one owner and one projector, 7,200 unique changes at two per second, 720 deliberate retries, a publication interruption, compaction and a 300-second reserve. All used the same Worker, host source manifest, Node version and workload. The runner changed the architecture as a group. It paired the inline checkpoint control with receipt-triggered journal publication, one shard, a shared session, overlapping writes and four workers for local archive verification. The default `dotdo dev` loop still uses strict sync. The four workers run locally. This measurement cannot be transferred to hosted R2.
+
+| Order | p50 ms | p95 ms | p99 ms | Final ten minutes p99 ms |
+|---|---:|---:|---:|---:|
+| [W10 candidate first](../../../poc/mutation-parquet/handoff/evidence/latency-1797568484671.json) | 1,038 → 35 (29.66×) | 1,188 → 96 (12.38×) | 1,224 → 115 (10.64×) | 1,251 → 134 (9.34×) |
+| [W12 control first](../../../poc/mutation-parquet/handoff/evidence/latency-1797576388218.json) | 767 → 35 (21.91×) | 1,186 → 96 (12.35×) | 1,219 → 118 (10.33×) | 1,246 → 133 (9.37×) |
+| [W14 candidate first](../../../poc/mutation-parquet/handoff/evidence/latency-1797584256027.json) | 1,039 → 35 (29.69×) | 1,190 → 95 (12.53×) | 1,230 → 115 (10.70×) | 1,306 → 129 (10.12×) |
+| Median of paired ratios | **29.66×** | **12.38×** | **10.64×** | **9.37×** |
+
+All columns show control → candidate. The [counts](../../../poc/mutation-parquet/handoff/evidence/query-series.json) cover all 43,200 positions in offer order, grouped into blocks of 1,200. First ten-minute candidate p99 was 73, 72 and 74 ms. The final ten-minute median gains at p50, p95 and p99 were 23.43×, 10.88× and 9.37×. In W15 one control poll was missed during a long cut. The final comparison includes that delay. The archive grows through each trial and managed scans recompute every file hash. The one-second control poll also makes p50 sensitive to offer alignment. Three ordered pairs on one host do not establish a population confidence interval.
+
+**Endpoint matters.** For the slower of independent sink confirmation and the first correct authorized read, median paired gains at p50, p95 and p99 were 1.95×, 1.10× and 1.10×. Both designs delivered 1.846 verified changes/s including reserve. The same fixed rate cannot measure capacity. See [resource tradeoffs](ARCHIVE-LANES.md).
+
 ## Reproduce
 
 Use the runtime's locked dependencies, Node 22.19+ and a quiet host. From `packages/runtime`, launch the short pair sequence or the two sequential hours. Retain the campaign JSON and all private directories until their hashes and offline replay have been verified.
@@ -38,6 +53,9 @@ Use the runtime's locked dependencies, Node 22.19+ and a quiet host. From `packa
 DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 30 2 --diagnostics
 DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 3600 2 --diagnostics
 DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 3600 2 --lanes --diagnostics
+DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 3600 2 --lanes4 --diagnostics --candidate-first
+DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 3600 2 --lanes4 --diagnostics
+DOTDO_ARCHIVE_HANDLES=8192 node bench/receipt-pairs.ts --local 3600 2 --lanes4 --diagnostics --candidate-first
 ```
 
 To check recorded summaries from the repository root, run the following commands with the relevant campaign and settled trial directories. The first command requires the matching receipt in the evidence folder. The last two use only the sanitized archive.
@@ -47,5 +65,7 @@ node poc/mutation-parquet/handoff/latency.ts receipt-1797537737311
 node poc/mutation-parquet/handoff/release-audit.ts --full
 node --test poc/mutation-parquet/handoff/release-audit.test.ts
 ```
+
+Read `localRepeat` in the offline report for the six arms and all paired ratios. Regenerate the checked-in histograms from the original private snapshots with `node poc/mutation-parquet/handoff/series.ts`, optionally passing their parent directory. This checks the sealed database and result hashes before and after reading. A fresh run has new IDs. Preserve its own pair receipt and publish its own labels, keeping the original series intact.
 
 The optional last argument to `latency.ts` selects a private parent directory instead of the OS temporary directory. It requires closed, hash-matched databases and results. If SQLite reader sidecars remain after the process exits, first verify there are no writers, the WAL contains zero bytes and the database already hashes to the sealed receipt. Use a separate private copy of that database and result with their original directory names. Never ignore a nonempty WAL, edit a settled trial or discard a failed arm. The v2 recheck used this separate-copy procedure. Verify the same hash before and after immutable reads.

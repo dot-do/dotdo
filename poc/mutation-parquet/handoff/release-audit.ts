@@ -589,7 +589,62 @@ const compactRehearsals=['1797549712849','1797550947083'].map((id,index)=>{
 })
 assert(settled.some(v=>v.id==='1797550453628' && v.status==='rejected'))
 assert(settled.some(v=>v.id==='1797545228064' && v.status==='passed'))
-const summary={compactRehearsals,topology,paired,latency,live,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
+// Three predeclared comparisons on identical sources, workload and schedule.
+// Reconstruct ranks from ten-minute blocks without pooling observations across trials.
+function localRepeat() {
+  const data=load('query-series.json')
+  assert(data.unit==='ms' && data.sample==='queryUTC-commitMs' && data.offersPerBlock===1200 && data.series.length===6)
+  const ranks=(values:number[])=>{
+    const sorted=[...values].sort((a,b)=>a-b)
+    const at=(p:number)=>sorted[Math.ceil(sorted.length*p/100)-1]
+    return {n:sorted.length,p50:at(50),p95:at(95),p99:at(99),max:sorted.at(-1)!}
+  }
+  const arms=data.series.map((entry:{label:string,windowSha256:string,blocks:[number,number][][]},i:number)=>{
+    const {label,blocks}=entry,file='window-'+label+'.json'
+    assert(label==='w'+(i+10) && checksums.get(file)===entry.windowSha256 && blocks.length===6)
+    const w=load(file),a=w.independent,o=load('overlap-'+label+'.json')
+    const {plan,runs}=load(w.campaignId+'.json'),r=runs[i%2]
+    assert(plan.archiveMode==='lanes4' && plan.diagnostics && plan.rate===2 && plan.seconds===3600 &&
+      plan.pairs===1 && r.id===w.id && r.pass && a.pass && r.candidate===[0,3,4].includes(i) &&
+      w.transport==='local' && a.verified===7200 && a.proofs===a.cuts*6 && a.attempts===7920 &&
+      o.sources.harness.sourceFiles===32 && hex(o.sources.harness.sourceSha256) && o.measurement.overlap)
+    const values=blocks.map(block=>{
+      let prior=0
+      assert(block.length>0 && block.length<=1200)
+      const rows=block.flatMap(([ms,n])=>{
+        assert(count(ms)>prior && ms<=a.oldestPendingMs && count(n)>0 && n<=1200)
+        prior=ms
+        return Array<number>(n).fill(ms)
+      })
+      assert.equal(rows.length,1200)
+      return rows
+    })
+    const full=ranks(values.flat())
+    assert.deepEqual(full,a.timings.commitToQuery)
+    return {label,campaign:w.campaignId,candidate:r.candidate,begin:Date.parse(w.startedAt),
+      source:o.sources.harness.sourceSha256,bundle:a.bundleSha256,workload:a.workloadHash,node:plan.node,
+      full,blocks:values.map(ranks),pending:a.timings.pending,reads:r.queryReads,puts:r.publication.putAttempts,
+      rss:a.archiveInventory.peakRssBytes,proofs:a.proofs,compactions:r.compactions}
+  }) as {label:string,campaign:string,candidate:boolean,begin:number,source:string,bundle:string,workload:string,node:string,
+    full:ReturnType<typeof ranks>,blocks:ReturnType<typeof ranks>[],pending:ReturnType<typeof ranks>,
+    reads:number,puts:number,rss:number,proofs:number,compactions:number}[]
+  assert(new Set(arms.map(a=>a.campaign)).size===3)
+  assert(arms.every((a,i)=>a.source===arms[0].source && a.workload===arms[0].workload &&
+    a.bundle===arms[0].bundle && a.node===arms[0].node && a.begin-arms[0].begin<86400000 &&
+    (i===0 || a.begin-arms[i-1].begin>=3600000)))
+  const ratios=(select:(a:typeof arms[number])=>ReturnType<typeof ranks>)=>
+    Object.fromEntries((['p50','p95','p99'] as const).map(key=>{
+      const pairs=[0,2,4].map(i=>{
+        const [c,v]=arms[i].candidate?[arms[i+1],arms[i]]:[arms[i],arms[i+1]]
+        assert(c.campaign===v.campaign && !c.candidate && v.candidate)
+        return select(c)[key]/select(v)[key]
+      })
+      return [key,{pairs,median:[...pairs].sort((a,b)=>a-b)[1]}]
+    }))
+  return {arms,query:ratios(a=>a.full),lastTenMinutes:ratios(a=>a.blocks[5]),pending:ratios(a=>a.pending),
+    scored:false,scope:'Local one owner and one projector at two offers per second. Price and capacity unknown.'}
+}
+const summary={localRepeat:localRepeat(),compactRehearsals,topology,paired,latency,live,aborted:[...rejected],account:'Semantics.dev',evidenceFiles:names.length,evidenceRoot:hash(JSON.stringify([...checksums])),
   servingPilots:pilots.size,servingWorkloads:counts,observations:totals,servingEnvelopeUSD:micro/1e6,
   firstPilotEstimate:'Retrospective from the same acceptance profile',analytics,windows,
   scope:'Only archived trials. Excludes operator authentication, standalone inventories, local resources, private observer cost and unmetered activity. Envelope uses marginal pricing assumptions and excludes account-wide rounding. A cleanup pass confirms the recorded trial only.',

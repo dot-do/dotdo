@@ -37,6 +37,8 @@ node --test --test-concurrency=2 test/cli.test.ts test/replay.test.ts test/resto
 
 By default the CLI runs strict sync with checkpoint intake, waiting `--interval` milliseconds after each cycle (100–60,000, default 1,000). A failed space logs its namespace, branch and variant. Automatic publication continues with the next configured space. `--pause-projection` stops that loop. Alarms can still deliver. Stop with Ctrl-C or SIGTERM and wait for exit. Use one process per directory.
 
+The [four-worker result](bench/LATENCY.md#three-four-worker-comparisons) uses the local benchmark driver. The default CLI does not initiate receipt-triggered journal publication. Setting `DOTDO_ARCHIVE_LANES=4` changes only the local inventory step. Revert by stopping the process cleanly and restarting with that variable unset. See [descriptor limits and resource costs](bench/ARCHIVE-LANES.md).
+
 ## Authority and command replay
 
 The [gateway](src/worker.ts) requires authenticated JSON POSTs. The [typed client](src/client.ts) refuses redirects and times out after 30 seconds. Requests are limited to 512 KiB. Server configuration determines identity, expiry, grants and routing. Each scope is an exact tenant, environment, namespace, branch and variant. One ungranted scope rejects a whole query or session. Register 1–100 unique owners and preserve their order. `strict` requires one owner. Use `writer(space,type,id)` for routing.
@@ -94,7 +96,7 @@ Use these boundaries only for a disposable preview. They are trial assumptions, 
 
 These timing limits apply to the [sustained protocol](bench/PROTOCOL.md). The topology matrix and mixed-fault drill have separate budgets. Gate a cutover on strict drain, proof of full outgoing and incoming coverage, independent raw sink replay, verified absence of unauthorized rows and passing freshness observations. Roll back the affected read kind on the first discrepancy. Never bypass a required receipt to clear an error.
 
-Keep long-running stress namespaces disposable. A 3,600-position owner cannot be replaced by the current live restore procedure. With 319 hosted rolls even a small neighbor has room for at most 38 replacement versions, before byte limits. Separate the [offline projection rebuild](bench/PAGED-RECOVERY.md), receipt export and [bounded writable restore](#generation-restore) when deciding whether a scope can stay open.
+Keep long-running stress namespaces disposable. A 3,600-position owner cannot be replaced by the current live restore procedure. With H19’s 327 hosted rolls a small neighbor has room for at most 37 replacement versions before byte limits. The file preflight reserves five rolls per replacement within a 512-file cold scan. Separate the [offline projection rebuild](bench/PAGED-RECOVERY.md), receipt export and [bounded writable restore](#generation-restore) when deciding whether a scope can stay open.
 
 ## Read rollback
 

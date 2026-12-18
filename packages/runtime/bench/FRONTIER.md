@@ -1,6 +1,6 @@
 # Which performance claims survive the evidence?
 
-**No 10× objective is established.** No matched all-in price or independently bracketed hour capacity exists. The best short hosted p99 comparison is 7.87× against a rejected control. Combining different rates, clocks or topologies cannot establish a simultaneous gain under the [score rules](../../../poc/mutation-parquet/handoff/SCORE.md).
+**The local one-owner strategy exceeded 10× at p50, p95 and p99 over three matched hour pairs.** Median improvements were [29.66×, 12.38× and 10.64×](LATENCY.md#three-four-worker-comparisons). Final ten-minute p99 improved 9.37×. With independent sink confirmation included, p99 improved 1.10×. No matched all-in price or independently bracketed hour capacity exists. No hosted 10× gain is verified. The best short hosted p99 comparison is 7.87× against a rejected control. Combining different rates, clocks or topologies cannot establish a simultaneous gain under the [score rules](../../../poc/mutation-parquet/handoff/SCORE.md).
 
 Run `node bench/frontier.ts` from `packages/runtime` on Node 22.23.3. The [calculation](frontier.ts) reads checked-in summaries offline. All dollar figures below normalize to one million unique verified changes at the [December marginal rates](COSTS.md). Actual incremental invoice charges can be zero within allowances.
 

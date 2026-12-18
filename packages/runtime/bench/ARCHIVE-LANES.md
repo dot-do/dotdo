@@ -58,3 +58,9 @@ The [W6 and W7 receipt](../../../poc/mutation-parquet/handoff/evidence/receipt-1
 Fewer inventories account for part of the benefit. Extra publication attempts, memory use, the order of the two runs and the rejected control limit the comparison. The two-worker contribution in isolation remains uncertain.
 
 The unchanged [W8 and W9 comparison](../../../poc/mutation-parquet/handoff/evidence/receipt-1797560032387.json) passed both arms. Scan p95 was 127.64 → 66.56 ms. Total host scan time fell 242.71 → 63.21 s, including 9.45 s listing, 34.33 s hashing and 19.25 s rechecking identities on W9. Sampled peak host RSS rose 222,576,640 → 273,661,952 bytes. Query reads fell 129,667 → 71,260. Publication PUT attempts rose 34,198 → 46,981.
+
+## Four-worker tradeoffs
+
+On the [same 3,688 files](../../../poc/mutation-parquet/handoff/evidence/inventory-width-3fedc3ce.json), 60 warm samples per width yielded p50 / p95 wall time of 57.25 / 72.04 ms inline, 38.68 / 47.48 ms on two workers and 24.76 / 36.31 ms on four. Each arm in each rotation started in a fresh process. The OS cache was uncontrolled. Median process CPU increased from 63.32 ms on two to 71.26 ms on four. No Worker query was timed in this screen.
+
+Across [the three full pairs](LATENCY.md#three-four-worker-comparisons) the fast path issued 213,780 query reads versus 389,013 for the control. It attempted 140,943 publication PUTs versus 102,598 and performed 5,403 compactions versus 2,701. Maximum sampled host RSS was 380,469,248 versus 222,527,488 bytes. Keep the inline default for small local archives and the two-worker option for tighter memory budgets. A real deployment needs independent CPU, operation and retention measurements.

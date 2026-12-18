@@ -1,0 +1,69 @@
+{
+  "label": "w14",
+  "id": "checkpoint-one-session-receipt-journal-overlap-lanes4-1-1-2-3600-1797584256485",
+  "windowSha256": "ccf75ce629dc7fbcd1468ceec8dcbb497669535cd36723bdfcb8432b394e981a",
+  "resultSha256": "82e8bdd80de4157c2305759702858a9723ceae8885d8ba6bca8dac24437ac016",
+  "evidenceSha256": "fa8d5b2f3f05cb6f5fcb07d7775253e36b7bc1f899b6f935f4e301b74919c60a",
+  "scope": "Committed host sources and lockfile only. Installed artifacts and uncommitted edits unknown.",
+  "planSha256": "6a56186239ceb1c95ef74d73b0e05fa5b3ea4980b40d7bcaad516acc682ca798",
+  "workerSha256": "2afbb29d59620e46136d073492fab347a3f47d7a4c592e6314320b8cd48c3bdd",
+  "sources": {
+    "harness": {
+      "dotdo": "f832c164213a5568c718704aa2df4b0a7fc66908",
+      "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "sourceFiles": 32,
+      "sourceSha256": "9c802505671fb643c48dc5b0840c39579258c98fe6ff6ae9b97f9c63a9420953",
+      "childHashMismatches": []
+    },
+    "frozen": {
+      "dotdo": "f832c164213a5568c718704aa2df4b0a7fc66908",
+      "primitives": "809f8c056d7010a3ee82cee06e97f5274df74f3d",
+      "sourceFiles": 32,
+      "sourceSha256": "9c802505671fb643c48dc5b0840c39579258c98fe6ff6ae9b97f9c63a9420953"
+    },
+    "planHashMismatchesAtChildRefs": [],
+    "changes": []
+  },
+  "independentPass": true,
+  "scored": false,
+  "measurement": {
+    "clock": "utc-endpoints-v1",
+    "commitToQuery": {
+      "n": 7200,
+      "p50": 35,
+      "p95": 95,
+      "p99": 115,
+      "max": 576
+    },
+    "dispatchToQuery": {
+      "n": 7200,
+      "p50": 39.68115234375,
+      "p95": 99.273193359375,
+      "p99": 118.668701171875,
+      "max": 579.533935546875
+    },
+    "pending": {
+      "n": 7200,
+      "p50": 533,
+      "p95": 1084,
+      "p99": 1111,
+      "max": 1594
+    },
+    "contiguousSinkAndQueryMs": {
+      "n": 7200,
+      "p50": 533,
+      "p95": 1084,
+      "p99": 1111,
+      "max": 1594
+    },
+    "dispatchedAfterFault": 3599,
+    "acknowledgedReadAndSeenBeforeEnd": 3599,
+    "reportedRecoveryMs": 513.1162109375,
+    "requiresManagedConfirmation": true,
+    "overlap": {
+      "seq": 3602,
+      "cut": 3601,
+      "recoveryMs": 520.43505859375
+    }
+  }
+}
