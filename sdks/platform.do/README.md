@@ -236,7 +236,7 @@ const client = createClient({ url: 'https://custom.api.example.com' })
 
 ## Re-exports from sdk.do
 
-`platform.do` re-exports everything from `sdk.do`, so you can import RPC client utilities directly:
+`platform.do` re-exports everything from `sdk.do`, so you can import RPC client utilities directly. The auth exports (`TokenStore`, `ensureLoggedIn`, `AuthTransport`, `DeviceFlow`) are [id.org.ai](https://id.org.ai) adapters from `rpc.do/auth`: they use id.org.ai's device flow, its shared token store at `~/.id.org.ai/token` (the same login as `npx id.org.ai login`) and its refresh under the issuing client id (`id_org_ai_cli` by default). `https://oauth.do` is accepted as a legacy alias of `https://id.org.ai`.
 
 ```typescript
 import {

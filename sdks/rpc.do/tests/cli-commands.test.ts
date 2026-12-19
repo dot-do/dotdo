@@ -4,6 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Command } from 'commander'
+import { loginProviderOption } from '../cli/login'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as os from 'node:os'
@@ -393,20 +394,16 @@ describe('CLI command parsing', () => {
     expect(capturedOptions.force).toBe(true)
   })
 
-  it('login command accepts --provider option', () => {
-    const program = new Command()
-    let capturedOptions: { provider?: string } = {}
+  it.each(['id.org.ai', 'oauth.do'])('login accepts --provider %s', (provider) => {
+    const login = new Command('login').addOption(loginProviderOption())
+    login.parse(['--provider', provider], { from: 'user' })
+    expect(login.opts().provider).toBe(provider)
+  })
 
-    program
-      .command('login')
-      .option('--provider <name>', 'OAuth provider preset', 'oauth.do')
-      .action((options: { provider?: string }) => {
-        capturedOptions = options
-      })
-
-    program.parse(['node', 'test', 'login', '--provider', 'github'])
-
-    expect(capturedOptions.provider).toBe('github')
+  it.each(['github', 'google', 'typo'])('login rejects --provider %s before starting a flow', (provider) => {
+    const login = new Command('login').exitOverride().configureOutput({ writeErr: () => {} })
+    login.addOption(loginProviderOption())
+    expect(() => login.parse(['--provider', provider], { from: 'user' })).toThrow(/id.org.ai, oauth.do/)
   })
 
   it('login command accepts --client-id option', () => {

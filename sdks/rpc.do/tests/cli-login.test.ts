@@ -460,6 +460,17 @@ describe('rpc.do whoami', () => {
     expect(outputStr).toMatch(/expired|refresh/)
   })
 
+  it('reports a shared token without a recorded expiry without a countdown', async () => {
+    const { createDefaultLoginOptions, whoamiCommand } = await import('../cli/login')
+    fs.mkdirSync(testDir, { recursive: true })
+    fs.writeFileSync(testTokensPath, JSON.stringify({ accessToken: 'example' }))
+    const { tokenStore } = createDefaultLoginOptions({ tokensPath: testTokensPath })
+    const onOutput = vi.fn()
+
+    expect(await whoamiCommand({ tokenStore, onOutput })).toEqual({ success: true, loggedIn: true })
+    expect(onOutput).toHaveBeenCalledWith('Logged in. No token expiry recorded.')
+  })
+
   it('shows token expiration time', async () => {
     const { whoamiCommand } = await import('../cli/login')
 

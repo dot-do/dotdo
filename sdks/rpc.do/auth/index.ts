@@ -1,29 +1,27 @@
 /**
  * @module rpc.do/auth
  *
- * OAuth authentication module for rpc.do.
+ * OAuth authentication module for rpc.do — built on id.org.ai.
  *
- * This module provides a complete OAuth 2.0 authentication solution including:
+ * rpc.do does not carry its own identity stack. Every export here is a thin
+ * adapter over the `id.org.ai` SDK so that all consumers share one device
+ * flow, one token store (`~/.id.org.ai/token`, the same file
+ * `npx id.org.ai login` writes) and one refresh path (under the client id that
+ * issued the token). `https://oauth.do` remains accepted as a legacy alias of
+ * `https://id.org.ai`.
  *
- * - {@link DeviceFlow} - OAuth 2.0 Device Authorization Grant (RFC 8628) for CLI authentication
- * - {@link TokenStore} - Persistent token storage in the local filesystem
+ * - {@link DeviceFlow} - OAuth 2.0 Device Authorization Grant (RFC 8628) via `id.org.ai/cli/device`
+ * - {@link TokenStore} - the shared id.org.ai token store via `id.org.ai/cli/storage`
  * - {@link AuthTransport} - Transport wrapper that adds authentication headers
- * - {@link refreshToken} - Token refresh implementation
- * - {@link ensureLoggedIn} - High-level helper for ensuring authentication
+ * - {@link refreshToken} / {@link createRefreshFn} - Token refresh via `id.org.ai/cli/auth`
+ * - {@link ensureLoggedIn} - High-level refresh-or-device-login helper
  *
  * @example CLI authentication flow
  * ```typescript
- * import { DeviceFlow, TokenStore, ensureLoggedIn } from 'rpc.do'
- *
- * const tokenStore = new TokenStore()
- * const deviceFlow = new DeviceFlow({
- *   clientId: 'my-cli',
- *   oauthBaseUrl: 'https://oauth.do',
- * })
+ * import { TokenStore, ensureLoggedIn } from 'rpc.do'
  *
  * const loggedIn = await ensureLoggedIn({
- *   tokenStore,
- *   deviceFlow,
+ *   tokenStore: new TokenStore(),
  *   interactive: true,
  *   onDisplayCode: ({ userCode, verificationUri }) => {
  *     console.log(`Visit ${verificationUri} and enter: ${userCode}`)
@@ -35,17 +33,11 @@
  * ```typescript
  * import { createClient, AuthTransport, FetchTransport, TokenStore, createRefreshFn } from 'rpc.do'
  *
- * // Create base transport
- * const baseTransport = new FetchTransport({ url: 'https://api.example.com' })
- *
- * // Wrap with auth (decorator pattern)
+ * const tokenStore = new TokenStore()
  * const transport = new AuthTransport({
- *   transport: baseTransport,
- *   tokenStore: new TokenStore(),
- *   onRefreshToken: createRefreshFn({
- *     clientId: 'my-app',
- *     oauthBaseUrl: 'https://oauth.do',
- *   }),
+ *   transport: new FetchTransport({ url: 'https://api.example.com' }),
+ *   tokenStore,
+ *   onRefreshToken: createRefreshFn({ tokenStore }),
  * })
  *
  * const client = createClient<MyAPI>('https://api.example.com', { transport })
@@ -53,21 +45,29 @@
  */
 
 // Re-export all auth components
+export * from './config'
 export * from './token-store'
 export * from './device-flow'
 export * from './auth-transport'
 export * from './refresh'
 
-import type { ITokenStore } from './token-store'
+import { DEFAULT_CLIENT_ID } from './config'
+import { DeviceFlow } from './device-flow'
+import { createRefreshFn } from './refresh'
+import { saveRotation } from './rotation'
+import type { ITokenStore, StoredTokens } from './token-store'
 
 /**
  * Device flow interface for dependency injection
  */
 export interface IDeviceFlow {
+  /** Client id the flow authenticates as; recorded with the tokens when present */
+  readonly clientId?: string
   requestDeviceCode(): Promise<{
     device_code: string
     user_code: string
     verification_uri: string
+    verification_uri_complete?: string
     expires_in: number
     interval?: number
   }>
@@ -84,6 +84,8 @@ export interface IDeviceFlow {
 export interface DisplayCodeParams {
   userCode: string
   verificationUri: string
+  /** Verification URI with the user code pre-filled, when the server provides one */
+  verificationUriComplete?: string
 }
 
 /**
@@ -92,18 +94,31 @@ export interface DisplayCodeParams {
 export interface EnsureLoggedInOptions {
   /** Token store for reading/writing tokens */
   tokenStore: ITokenStore
-  /** Device flow client (required for interactive login) */
+  /**
+   * Device flow client. Defaults to a {@link DeviceFlow} against id.org.ai
+   * using `clientId`.
+   */
   deviceFlow?: IDeviceFlow
-  /** Token refresh function */
+  /**
+   * Token refresh function. Defaults to id.org.ai's refresh under the client
+   * id persisted with the tokens (see {@link createRefreshFn}).
+   */
   onRefreshToken?: (refreshToken: string) => Promise<{
     access_token: string
     refresh_token?: string
     expires_in: number
+    client_id?: string
   }>
   /** Whether to prompt for interactive login if needed (default: true) */
   interactive?: boolean
-  /** Callback to display device code to user */
+  /** Display the code to the user. Required for the built-in interactive flow. */
   onDisplayCode?: (params: DisplayCodeParams) => void
+  /**
+   * OAuth client id for the default device flow and refresh
+   * (default: {@link DEFAULT_CLIENT_ID}). A client id already recorded with
+   * the stored tokens takes precedence for refreshes.
+   */
+  clientId?: string
 }
 
 /**
@@ -111,16 +126,17 @@ export interface EnsureLoggedInOptions {
  *
  * This function checks for valid tokens and handles:
  * 1. Valid token exists - returns true
- * 2. Token expired with refresh token - refreshes and returns true
- * 3. No token and interactive=true - initiates device flow
- * 4. No token and interactive=false - returns false
+ * 2. Token expired with refresh token - refreshes via id.org.ai under the
+ *    issuing client id, saves the rotated pair, returns true
+ * 3. Interactive with a display callback or supplied device flow - runs the
+ *    device flow and saves the tokens (with the client id) to the store
+ * 4. Otherwise returns false without starting a device flow
  *
  * @example
  * ```typescript
  * // In CLI before REPL
  * const loggedIn = await ensureLoggedIn({
  *   tokenStore: new TokenStore(),
- *   deviceFlow: new DeviceFlow({ clientId: 'cli', oauthBaseUrl: 'https://oauth.do' }),
  *   interactive: true,
  *   onDisplayCode: ({ userCode, verificationUri }) => {
  *     console.log(`Go to ${verificationUri} and enter: ${userCode}`)
@@ -137,13 +153,7 @@ export interface EnsureLoggedInOptions {
  * @returns true if authenticated, false otherwise
  */
 export async function ensureLoggedIn(options: EnsureLoggedInOptions): Promise<boolean> {
-  const {
-    tokenStore,
-    deviceFlow,
-    onRefreshToken,
-    interactive = true,
-    onDisplayCode,
-  } = options
+  const { tokenStore, interactive = true, onDisplayCode } = options
 
   // Check for existing valid token
   const tokens = await tokenStore.getTokens()
@@ -155,50 +165,53 @@ export async function ensureLoggedIn(options: EnsureLoggedInOptions): Promise<bo
   }
 
   // Token expired but we have refresh token
-  if (tokens?.refresh_token && onRefreshToken) {
+  if (tokens?.refresh_token) {
+    const refreshClientId = tokens.client_id ?? options.clientId ?? DEFAULT_CLIENT_ID
+    const refresh = options.onRefreshToken ?? createRefreshFn({ clientId: refreshClientId })
     try {
-      const newTokens = await onRefreshToken(tokens.refresh_token)
-      await tokenStore.saveTokens({
-        access_token: newTokens.access_token,
-        refresh_token: newTokens.refresh_token ?? tokens.refresh_token,
-        expires_at: Date.now() + newTokens.expires_in * 1000,
-      })
+      const newTokens = await refresh(tokens.refresh_token)
+      await saveRotation(tokenStore, { ...tokens, client_id: refreshClientId }, newTokens)
       return true
     } catch {
       // Refresh failed, fall through to device flow
     }
   }
 
-  // No valid token, check if we can do interactive login
-  if (!interactive) {
+  // A supplied flow can display its own code. The built-in flow cannot.
+  if (!interactive || (!options.deviceFlow && !onDisplayCode)) {
     return false
   }
 
-  if (!deviceFlow) {
-    return false
-  }
-
-  // Start device flow
+  // Start device flow (id.org.ai's by default)
   try {
+    const deviceFlow =
+      options.deviceFlow ??
+      new DeviceFlow(options.clientId !== undefined ? { clientId: options.clientId } : {})
     const codeResponse = await deviceFlow.requestDeviceCode()
 
     // Display code to user
     if (onDisplayCode) {
-      onDisplayCode({
+      const params: DisplayCodeParams = {
         userCode: codeResponse.user_code,
         verificationUri: codeResponse.verification_uri,
-      })
+      }
+      if (codeResponse.verification_uri_complete !== undefined) {
+        params.verificationUriComplete = codeResponse.verification_uri_complete
+      }
+      onDisplayCode(params)
     }
 
     // Poll for token
     const tokenResponse = await deviceFlow.pollForToken(codeResponse.device_code)
 
-    // Save tokens
-    await tokenStore.saveTokens({
+    // Save tokens with the client id that issued them
+    const saved: StoredTokens = {
       access_token: tokenResponse.access_token,
       refresh_token: tokenResponse.refresh_token ?? '',
       expires_at: Date.now() + tokenResponse.expires_in * 1000,
-    })
+      client_id: deviceFlow.clientId ?? options.clientId ?? DEFAULT_CLIENT_ID,
+    }
+    await tokenStore.saveTokens(saved)
 
     return true
   } catch {
@@ -207,37 +220,23 @@ export async function ensureLoggedIn(options: EnsureLoggedInOptions): Promise<bo
 }
 
 /**
- * Create an authenticated RPC client helper
- *
- * This is a convenience function that sets up the full auth stack
- * for CLI usage.
+ * Options for the full CLI auth stack
  *
  * @example
  * ```typescript
- * const { transport, tokenStore } = createAuthenticatedClient({
+ * const options: CreateAuthenticatedClientOptions = {
  *   url: 'https://api.do',
- *   clientId: 'my-cli',
- *   oauthBaseUrl: 'https://oauth.do',
- * })
- *
- * // Ensure logged in before using
- * await ensureLoggedIn({
- *   tokenStore,
- *   interactive: true,
- *   // ...
- * })
- *
- * // Create client with auth transport
- * const client = createClient({ transport })
+ *   clientId: 'id_org_ai_cli',
+ * }
  * ```
  */
 export interface CreateAuthenticatedClientOptions {
   /** RPC endpoint URL */
   url: string
-  /** OAuth client ID */
-  clientId: string
-  /** OAuth server base URL */
-  oauthBaseUrl: string
-  /** Custom tokens path (default: ~/.do/tokens.json) */
+  /** OAuth client ID (default: {@link DEFAULT_CLIENT_ID}) */
+  clientId?: string
+  /** OAuth origin — `https://id.org.ai` or the legacy alias `https://oauth.do` */
+  oauthBaseUrl?: string
+  /** Custom token file (default: the shared `~/.id.org.ai/token`) */
   tokensPath?: string
 }
