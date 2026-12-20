@@ -101,6 +101,21 @@ export class RPCError extends Error {
 // Implementation
 // ============================================================================
 
+// An HTTP denial applies to the entire request, including every call in a batch.
+async function readRPCResponse(response: Response): Promise<unknown> {
+  const data: unknown = await response.json()
+  if (!response.ok) {
+    const error = data as { error?: string; code?: string; details?: Record<string, unknown>; retryAfter?: number } | null
+    throw new RPCError(
+      error?.error || 'Request failed',
+      error?.code || 'UNKNOWN_ERROR',
+      error?.details,
+      error?.retryAfter
+    )
+  }
+  return data
+}
+
 /**
  * Create a client context for connecting to a DO remotely.
  *
@@ -239,20 +254,9 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
 
       if (timeoutId) clearTimeout(timeoutId)
 
-      const json = await response.json() as { error?: string; code?: string; details?: Record<string, unknown>; retryAfter?: number }
-
-      if (!response.ok) {
-        const error = new RPCError(
-          json.error || 'Request failed',
-          json.code || 'UNKNOWN_ERROR',
-          json.details,
-          json.retryAfter
-        )
-        throw error
-      }
+      let result = await readRPCResponse(response)
 
       // Apply response middleware
-      let result: unknown = json
       for (const mw of responseMiddleware) {
         result = mw(result as Record<string, unknown>)
       }
@@ -318,11 +322,11 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
               body: JSON.stringify(batch.map(b => ({ method: b.method, args: b.args }))),
             })
 
-            const results = await response.json()
+            const results = await readRPCResponse(response)
 
             if (Array.isArray(results)) {
               results.forEach((result, i) => {
-                if (result.error) {
+                if (result?.error) {
                   batch[i].reject(new RPCError(result.error, result.code || 'UNKNOWN_ERROR'))
                 } else {
                   batch[i].resolve(result)

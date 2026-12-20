@@ -212,9 +212,9 @@ describe('$Context - Creation and Connection', () => {
     })
 
     it('routes batches and event subscriptions under the same nested path', async () => {
-      mockFetch.mockImplementationOnce(async () => Response.json([{ $id: 'S7' }, { $id: 'S8' }]))
+      mockFetch.mockImplementationOnce(async () => Response.json([null, { $id: 'S8' }]))
       const $ = $Context('https://shop.example/teams/west/')
-      await Promise.all([$.things.get('S7'), $.things.get('S8')])
+      await expect(Promise.all([$.things.get('S7'), $.things.get('S8')])).resolves.toEqual([null, { $id: 'S8' }])
       await $.connect()
       expect(mockFetch).toHaveBeenCalledTimes(1)
       expect(mockFetch.mock.calls[0][0]).toBe('https://shop.example/teams/west/rpc')
@@ -1340,6 +1340,21 @@ describe('$Context - Error Handling', () => {
 
 describe('$Context - Advanced Features', () => {
   describe('batching', () => {
+    it('rejects every scoped read when the server denies the batch after revocation', async () => {
+      const $ = $Context('https://shop.example/teams/west/', { cache: true, token: 'west' })
+      mockFetch.mockResolvedValueOnce(Response.json([{ $id: 'S7' }, { $id: 'S8' }]))
+        .mockResolvedValueOnce(Response.json({ code: 'NOT_FOUND', error: 'Missing' }, { status: 404 }))
+      await Promise.all([$.things.get('S7'), $.things.get('S8')])
+      const denied = await Promise.allSettled([$.things.get('S7'), $.things.get('S8')])
+      expect(mockFetch).toHaveBeenCalledTimes(2)
+      for (const result of denied) {
+        expect(result).toMatchObject({
+          status: 'rejected',
+          reason: { name: 'RPCError', code: 'NOT_FOUND', message: 'Missing' },
+        })
+      }
+    })
+
     it('should batch multiple RPC calls', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
