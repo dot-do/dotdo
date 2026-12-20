@@ -1,5 +1,5 @@
 /**
- * $Context Client Tests - RED Phase
+ * $Context Client Tests
  *
  * These tests define the expected behavior for a client-side $Context that provides
  * the same API as the server-side $ inside a DO. The client connects via Cap'n Web
@@ -13,27 +13,37 @@
  * - WebSocket connection management and reconnection
  * - Error handling and graceful degradation
  *
- * IMPORTANT: These tests are designed to FAIL because $Context client is not implemented yet.
- * This is the RED phase of TDD.
- *
  * @module do/tests/client.test
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from 'vitest'
 
 // Import from the real implementation
 import { $Context } from '../client'
-import type { ClientContext, EventPayload } from '../client'
+import type { ClientContext, EntityProxy, EventPayload, Thing } from '../client'
 
 // ============================================================================
 // TEST SETUP
 // ============================================================================
 
+// Only the fixture knows the dynamic methods exposed by its Nouns.
+function testClient(...args: Parameters<typeof $Context>) {
+  return $Context(...args) as ClientContext & {
+    Product(id: string): EntityProxy
+    Invoice(id: string): EntityProxy
+    SavedAddress(id: string): EntityProxy & { get(): Promise<unknown> }
+    Customer(id: string): EntityProxy & {
+      notify(data: { message: string }): Promise<{ success: boolean }>
+      getProfile(): Promise<{ name: string }>
+    }
+    Order(id: string): EntityProxy & { ship(via: string, options: { priority: string }): Promise<unknown> }
+  }
+}
+
 /**
  * Polyfill CloseEvent for Node.js environment
  */
 if (typeof CloseEvent === 'undefined') {
-  // @ts-expect-error - Polyfill for Node.js
   globalThis.CloseEvent = class CloseEvent extends Event {
     code: number
     reason: string
@@ -50,11 +60,10 @@ if (typeof CloseEvent === 'undefined') {
 
 /**
  * Mock fetch for testing HTTP-based RPC calls.
- * In real tests, we'd use MSW or similar, but for RED phase we just need
- * to define the expected behavior.
  */
 const mockFetch = vi.fn()
 const originalFetch = globalThis.fetch
+const originalWebSocket = globalThis.WebSocket
 
 /**
  * Mock WebSocket for testing event subscriptions.
@@ -111,6 +120,11 @@ class MockWebSocket {
   }
 }
 
+function socketOf($: ClientContext) {
+  if (!($._ws instanceof MockWebSocket)) throw new Error('Expected a connected mock socket')
+  return $._ws
+}
+
 beforeEach(() => {
   globalThis.fetch = mockFetch
   // @ts-expect-error - Replacing WebSocket for tests
@@ -120,6 +134,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = originalFetch
+  globalThis.WebSocket = originalWebSocket
   vi.restoreAllMocks()
 })
 
@@ -159,6 +174,88 @@ describe('$Context - Creation and Connection', () => {
       const $ = $Context('https://example.com.ai/acme')
 
       expect($._namespace).toBe('acme')
+    })
+
+    it('keeps the endpoint at the selected root, with or without a trailing slash', async () => {
+      mockFetch.mockImplementation(async () => Response.json({}))
+      for (const url of [
+        'shop.example',
+        'https://shop.example/',
+        'http://localhost:8787/acme',
+        'https://shop.example/teams/West%2FEast/?view=public#summary',
+      ]) {
+        await $Context(url).things.list({ $type: 'SavedAddress' })
+      }
+
+      expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
+        'https://shop.example/rpc',
+        'https://shop.example/rpc',
+        'http://localhost:8787/acme/rpc',
+        'https://shop.example/teams/West%2FEast/rpc',
+      ])
+    })
+
+    it('keeps same-host team selections distinct for the same record (DISC-04)', async () => {
+      mockFetch.mockImplementation(async () => Response.json({}))
+      const west = testClient('https://shop.example/teams/west/')
+      const east = testClient('https://shop.example/teams/east')
+      await west.SavedAddress('S7').get()
+      await west.SavedAddress('S8').get()
+      await east.SavedAddress('S7').get()
+
+      expect(mockFetch.mock.calls.map(([url, init]) => [url, JSON.parse(init.body).id])).toEqual([
+        ['https://shop.example/teams/west/rpc', 'S7'],
+        ['https://shop.example/teams/west/rpc', 'S8'],
+        ['https://shop.example/teams/east/rpc', 'S7'],
+      ])
+      expect(west._namespace).toBe('teams/west')
+    })
+
+    it('routes batches and event subscriptions under the same nested path', async () => {
+      mockFetch.mockImplementationOnce(async () => Response.json([{ $id: 'S7' }, { $id: 'S8' }]))
+      const $ = $Context('https://shop.example/teams/west/')
+      await Promise.all([$.things.get('S7'), $.things.get('S8')])
+      await $.connect()
+      expect(mockFetch).toHaveBeenCalledTimes(1)
+      expect(mockFetch.mock.calls[0][0]).toBe('https://shop.example/teams/west/rpc')
+      expect($._ws?.url).toBe('wss://shop.example/teams/west/ws')
+      await $.disconnect()
+    })
+
+    it('retains the selected record when dispatch resumes offline work', async () => {
+      const $ = testClient('https://shop.example/teams/east', { offlineSupport: true })
+      $._isOnline = false
+      const pending = $.SavedAddress('S7').get()
+      mockFetch.mockImplementationOnce(async () => Response.json({}))
+      await $._processOfflineQueue!()
+      await pending
+      expect(mockFetch.mock.calls[0][0]).toBe('https://shop.example/teams/east/rpc')
+      expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({ method: 'SavedAddress.get', args: [], id: 'S7' })
+    })
+
+    it.each([
+      ['https://shop.example/teams/west/', {}],
+      ['https://shop.example', { token: 'west' }],
+      ['https://shop.example', { headers: { 'X-Team': 'west' } }],
+    ] as const)('rechecks access for %s with %o even when caching is enabled', async (url, options) => {
+      const $ = $Context(url, { cache: true, ...options })
+      mockFetch.mockResolvedValueOnce(Response.json({ $id: 'S7', note: 'private' }))
+        .mockResolvedValueOnce(Response.json({ error: 'unavailable' }, { status: 404 }))
+      await expect($.things.get('S7')).resolves.toMatchObject({ note: 'private' })
+      await expect($.things.get('S7')).rejects.toThrow('unavailable')
+    })
+
+    it('rechecks root reads when the browser may send a same-origin session cookie', async () => {
+      vi.stubGlobal('location', { origin: 'https://shop.example' })
+      try {
+        const $ = $Context('https://shop.example/', { cache: true })
+        mockFetch.mockResolvedValueOnce(Response.json({ $id: 'S7' }))
+          .mockResolvedValueOnce(Response.json(null))
+        await expect($.things.get('S7')).resolves.toEqual({ $id: 'S7' })
+        await expect($.things.get('S7')).resolves.toBeNull()
+      } finally {
+        vi.unstubAllGlobals()
+      }
     })
 
     it('should support options for authentication', () => {
@@ -201,7 +298,7 @@ describe('$Context - Creation and Connection', () => {
       await new Promise(resolve => setTimeout(resolve, 10))
 
       expect($._ws).toBeDefined()
-      expect($._ws.readyState).toBe(MockWebSocket.OPEN)
+      expect($._ws?.readyState).toBe(MockWebSocket.OPEN)
     })
 
     it('should reuse existing WebSocket connection', async () => {
@@ -226,7 +323,7 @@ describe('$Context - Creation and Connection', () => {
       await $.connect()
 
       expect($._ws).toBeDefined()
-      expect($._ws.readyState).toBe(MockWebSocket.OPEN)
+      expect($._ws?.readyState).toBe(MockWebSocket.OPEN)
     })
 
     it('should provide disconnect() method', async () => {
@@ -235,7 +332,7 @@ describe('$Context - Creation and Connection', () => {
       await $.connect()
       await $.disconnect()
 
-      expect($._ws.readyState).toBe(MockWebSocket.CLOSED)
+      expect($._ws?.readyState).toBe(MockWebSocket.CLOSED)
     })
 
     it('should provide isConnected() method', async () => {
@@ -334,8 +431,8 @@ describe('$Context - $.things CRUD', () => {
 
       const customer = await $.things.get('cust_123')
 
-      expect(customer.$id).toBe('cust_123')
-      expect(customer.name).toBe('Alice')
+      expect(customer?.$id).toBe('cust_123')
+      expect(customer?.name).toBe('Alice')
     })
 
     it('should return null for non-existent thing', async () => {
@@ -551,7 +648,7 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
       // Wait for WebSocket connection
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       const messages = ws._getSentMessages()
 
       expect(messages).toContainEqual(
@@ -570,7 +667,7 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws._receiveMessage({
         type: 'event',
         event: 'Customer.created',
@@ -598,7 +695,7 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws._receiveMessage({
         type: 'event',
         event: 'Customer.created',
@@ -622,7 +719,7 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws._receiveMessage({
         type: 'event',
         event: 'Customer.created',
@@ -655,6 +752,7 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
+      if (!unsubscribe) throw new Error('Expected an unsubscribe function')
       unsubscribe()
 
       expect($._handlers.get('Customer.created')).not.toContain(handler)
@@ -668,7 +766,8 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
+      if (!unsubscribe) throw new Error('Expected an unsubscribe function')
       unsubscribe()
 
       const messages = ws._getSentMessages()
@@ -689,7 +788,7 @@ describe('$Context - $.on.Noun.verb Event Subscriptions', () => {
 describe('$Context - $.Noun(id).method() RPC Calls', () => {
   describe('entity proxy creation', () => {
     it('should create entity proxy via $.Noun(id)', async () => {
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       const customer = $.Customer('cust_123')
 
@@ -698,7 +797,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
     })
 
     it('should support any noun name', async () => {
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       const order = $.Order('order_456')
       const product = $.Product('prod_789')
@@ -717,7 +816,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
         json: () => Promise.resolve({ success: true, message: 'Email sent' }),
       })
 
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       const result = await $.Customer('cust_123').notify({ message: 'Hello!' })
 
@@ -736,7 +835,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
         json: () => Promise.resolve({ name: 'Alice', email: 'alice@example.com' }),
       })
 
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       const profile = await $.Customer('cust_123').getProfile()
 
@@ -749,7 +848,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
         json: () => Promise.resolve({ shipped: true }),
       })
 
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       await $.Order('order_123').ship('fedex', { priority: 'overnight' })
 
@@ -764,7 +863,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
         json: () => Promise.resolve({ error: 'Internal error', code: 'INTERNAL_ERROR' }),
       })
 
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       await expect($.Customer('cust_123').notify({ message: 'Hello!' })).rejects.toThrow()
     })
@@ -772,7 +871,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
     it('should throw on timeout', async () => {
       mockFetch.mockImplementationOnce(() => new Promise(() => {})) // Never resolves
 
-      const $ = $Context('https://example.com.ai', { timeout: 100 })
+      const $ = testClient('https://example.com.ai', { timeout: 100 })
 
       await expect($.Customer('cust_123').getProfile()).rejects.toThrow('timeout')
     })
@@ -789,7 +888,7 @@ describe('$Context - $.Noun(id).method() RPC Calls', () => {
         }),
       })
 
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       const customer = await $.Customer('cust_123').update({ name: 'Alice Updated' })
 
@@ -817,7 +916,7 @@ describe('$Context - $.events API', () => {
         payload: { email: 'alice@example.com' },
       })
 
-      expect(result.$id).toBe('evt_123')
+      expect(result).toMatchObject({ $id: 'evt_123' })
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body)
       expect(body.method).toBe('events.emit')
@@ -852,7 +951,7 @@ describe('$Context - $.events API', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       const messages = ws._getSentMessages()
 
       expect(messages).toContainEqual(
@@ -926,7 +1025,7 @@ describe('$Context - WebSocket Reconnection', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws1 = $._ws as MockWebSocket
+      const ws1 = socketOf($)
 
       // Simulate connection loss
       ws1.close(1006, 'Connection lost')
@@ -947,12 +1046,12 @@ describe('$Context - WebSocket Reconnection', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws1 = $._ws as MockWebSocket
+      const ws1 = socketOf($)
       ws1.close(1006, 'Connection lost')
 
       await new Promise(resolve => setTimeout(resolve, 100))
 
-      const ws2 = $._ws as MockWebSocket
+      const ws2 = socketOf($)
       const messages = ws2._getSentMessages()
 
       // Should have resubscribed to both events
@@ -978,7 +1077,7 @@ describe('$Context - WebSocket Reconnection', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws.close(1006, 'Connection lost')
 
       // Wait for multiple reconnection attempts
@@ -1024,7 +1123,7 @@ describe('$Context - WebSocket Reconnection', () => {
       $.onDisconnected(handler)
       await $.connect()
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws.close(1000, 'Normal closure')
 
       expect(handler).toHaveBeenCalled()
@@ -1038,7 +1137,7 @@ describe('$Context - WebSocket Reconnection', () => {
 
       await $.connect()
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws.close(1006, 'Connection lost')
 
       await new Promise(resolve => setTimeout(resolve, 50))
@@ -1054,7 +1153,7 @@ describe('$Context - WebSocket Reconnection', () => {
 
       await $.connect()
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws._simulateError()
 
       expect(handler).toHaveBeenCalled()
@@ -1100,7 +1199,7 @@ describe('$Context - Error Handling', () => {
         }),
       })
 
-      const $ = $Context('https://example.com.ai')
+      const $ = testClient('https://example.com.ai')
 
       try {
         await $.Customer('nonexistent').getProfile()
@@ -1191,7 +1290,7 @@ describe('$Context - Error Handling', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws._receiveMessage({
         type: 'event',
         event: 'Customer.created',
@@ -1216,7 +1315,7 @@ describe('$Context - Error Handling', () => {
 
       await new Promise(resolve => setTimeout(resolve, 10))
 
-      const ws = $._ws as MockWebSocket
+      const ws = socketOf($)
       ws._receiveMessage({
         type: 'event',
         event: 'Customer.created',
@@ -1257,8 +1356,8 @@ describe('$Context - Advanced Features', () => {
         $.things.get('cust_2'),
       ])
 
-      expect(alice.name).toBe('Alice')
-      expect(bob.name).toBe('Bob')
+      expect(alice?.name).toBe('Alice')
+      expect(bob?.name).toBe('Bob')
 
       // Should have been batched into single request
       expect(mockFetch).toHaveBeenCalledTimes(1)
@@ -1326,7 +1425,7 @@ describe('$Context - Advanced Features', () => {
         json: () => Promise.resolve({ $id: 'cust_123', $type: 'Customer', name: 'Alice' }),
       })
 
-      await $._processOfflineQueue()
+      await $._processOfflineQueue!()
 
       const result = await promise
       expect(result.$id).toBe('cust_123')
@@ -1390,47 +1489,24 @@ describe('$Context - Advanced Features', () => {
 // ============================================================================
 
 describe('$Context - Type Safety', () => {
-  it('should have proper TypeScript types for things API', () => {
-    // These are compile-time tests - they just need to not have TS errors
-    const $ = $Context('https://example.com.ai')
-
-    // @ts-expect-error - thing requires $type
-    $.things.create({ name: 'Alice' })
-
-    // Valid usage should not error (at compile time)
-    const _p1 = $.things.create({ $type: 'Customer', name: 'Alice' })
-    const _p2 = $.things.get('id')
-    const _p3 = $.things.list({ $type: 'Customer' })
-    const _p4 = $.things.update('id', { name: 'Bob' })
-    const _p5 = $.things.delete('id')
-
-    expect(true).toBe(true) // Test exists to verify no TS errors
+  it('requires a type for creation and accepts typed CRUD calls', () => {
+    const { things } = $Context('https://example.com.ai')
+    expectTypeOf(things.create).parameter(0).toMatchTypeOf<{ $type: string }>()
+    expectTypeOf(things.create).toBeCallableWith({ $type: 'Customer', name: 'Alice' })
+    expectTypeOf(things.get).returns.resolves.toEqualTypeOf<Thing | null>()
+    expectTypeOf(things.list).toBeCallableWith({ $type: 'Customer' })
+    expectTypeOf(things.update).toBeCallableWith('id', { name: 'Bob' })
+    expectTypeOf(things.delete).toBeCallableWith('id')
   })
 
-  it('should have proper TypeScript types for events API', () => {
+  it('supplies a typed event to each handler', () => {
     const $ = $Context('https://example.com.ai')
-
-    // Handler receives typed event
-    $.on.Customer.created((event) => {
-      // event should have type, payload, $id, $timestamp
-      const _type = event.type
-      const _payload = event.payload
-      const _id = event.$id
-      const _ts = event.$timestamp
-    })
-
-    expect(true).toBe(true)
+    type Handler = Parameters<typeof $.on.Customer.created>[0]
+    expectTypeOf<Handler>().parameter(0).toEqualTypeOf<EventPayload>()
   })
 
-  it('should have proper TypeScript types for entity proxy', () => {
-    const $ = $Context('https://example.com.ai')
-
-    // Entity proxy should accept any method name
-    const customer = $.Customer('id')
-    const _p1 = customer.getProfile()
-    const _p2 = customer.notify({ message: 'Hello' })
-    const _p3 = customer.update({ name: 'Bob' })
-
-    expect(true).toBe(true)
+  it('types the common entity update operation', () => {
+    expectTypeOf<EntityProxy['update']>().toBeCallableWith({ name: 'Bob' })
+    expectTypeOf<EntityProxy['update']>().returns.resolves.toEqualTypeOf<Thing>()
   })
 })
