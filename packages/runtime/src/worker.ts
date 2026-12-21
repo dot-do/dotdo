@@ -213,6 +213,15 @@ async function serve(req: Request, env:Env) {
       return receipt
     }
     case '/v1/get': return stub.get(route,b.type,b.id)
+    case '/v1/get-many': {
+      if (def.batch!==true) throw Error('forbidden')
+      if (!Array.isArray(b.keys) || !b.keys.length || b.keys.length>64) throw Error('invalid_batch')
+      for (const key of b.keys) {
+        if (typeof key?.type!=='string' || typeof key.id!=='string') throw Error('invalid_batch')
+        if (writer(space,key.type,key.id)!==route.owner) throw Error('wrong_owner')
+      }
+      return stub.getMany(route,b.keys)
+    }
     case '/v1/links': return stub.links(route,b.type,b.id)
     case '/v1/receipt-page': return stub.receiptPage(route,b.pin,b.after,b.limit)
     case '/v1/history': return stub.history(route,b.after,b.limit)

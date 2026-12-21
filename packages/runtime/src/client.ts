@@ -60,6 +60,8 @@ export function connect(url: string, token: string, send: typeof fetch = fetch) 
         mutateBatch: (commands:Input[],generation:number) => run<Receipt[]>('batch',{commands,generation}),
         mutate: (command: Input,generation?:number) => run<Receipt>('mutate',{command,generation}),
         get: (type: string, id: string) => run<Version|null>('get',{type,id}),
+        getMany: (keys: readonly {type:string,id:string}[]) =>
+          run<{committed:Head,rows:(Version|null)[]}>('get-many',{keys}),
         links: (type: string, id: string) => run<Delta[]>('links',{type,id}),
         history: (after = '0', limit = 100) => run<Version[]>('history',{after,limit}),
         status: () => run<OwnerStatus>('status')

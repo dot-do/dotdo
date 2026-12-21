@@ -46,10 +46,12 @@ The [gateway](src/worker.ts) requires authenticated JSON POSTs. The [typed clien
 
 | Grant in scope | Access |
 |---|---|
-| Read | Owner `get`, `links`, `history` and `status`, published queries and pinned sessions. History includes raw documents, tombstones, actors and session identifiers. Limit access accordingly. |
+| Read | Owner `get`, `links`, `history` and `status`, plus `getMany` with `Definition.batch:true`. Published queries and pinned sessions. History includes raw documents, tombstones, actors and session identifiers. Limit access accordingly. |
 | `write` | Mutate an owned record. `Definition.batch:true` additionally enables same-owner batches. |
 | `operate` | Sync, advance, measure, change read pins, inspect inventory and sample telemetry. |
 | Both | Restore a generation. Applying branch plans requires read access to all input cuts and write and operator access to the target. |
+
+With batching enabled, `owner.getMany([{type,id}, …])` reads 1–64 keys from one current SQLite owner in a single request. The response pairs `committed` with ordered `rows`, including duplicates, tombstones and `null` for missing keys. A misrouted key or a response over 1 MiB rejects the whole batch. A writer can use `committed` as `expectedHead` to guard a decision based on those rows. On conflict, reread and reconsider the decision. Disabling batching leaves single reads available. No stored rows change when enabling or disabling batched reads.
 
 Before sending a write, privately persist the owner, generation and complete command. Each new command can require `expected` (the last version of that typed record, including a tombstone, or `'0'` for absence) and `expectedHead` (the exact owner head). Treat positions as decimal strings and compare with `BigInt`.
 
