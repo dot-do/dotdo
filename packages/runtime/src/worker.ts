@@ -73,7 +73,15 @@ export class Owner extends DurableOwner<Env> {
     await deliver(this.env,rows)
   }
 }
-async function serve(req: Request, env:Env) {
+
+// An opted-in bundle supplies a trusted Owner subclass with this method.
+// The executor's clock is the only work selector accepted by the gateway.
+export interface OwnerWake {
+  wake(route:Route, through:number, caller:{actor:string,session:string}):
+    Promise<{accepted:number,more:boolean,committed?:Head}>
+}
+
+async function serve(req: Request, env:Env, enableWake:boolean) {
   if (req.method!=='POST' || req.headers.get('content-type')!=='application/json') throw Error('invalid_request')
   const match = req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/)
   const def = env.DEFINITION
@@ -127,6 +135,13 @@ async function serve(req: Request, env:Env) {
     return answer
   }
   const space = allowed(def,who,b.scope)
+  if (op==='/v1/wake') {
+    if (!enableWake) throw Error('invalid_request')
+    if (!who.write || def.batch!==true || space.order!=='strict' ||
+        space.owners.length!==1 || b.owner!==space.owners[0]) throw Error('forbidden')
+    if (Object.keys(b).sort().join(',')!=='owner,scope,through' ||
+        !Number.isSafeInteger(b.through) || b.through<=0) throw Error('invalid_request')
+  }
   if (op==='/v1/telemetry') {
     if (!who.operate) throw Error('forbidden')
     const report=await sampleTelemetry(env,space,b.owner,req.cf?.colo,b.egress===true,who)
@@ -175,6 +190,14 @@ async function serve(req: Request, env:Env) {
   }
   if ((op==='/v1/get'||op==='/v1/links') && writer(space,b.type,b.id)!==route.owner) throw Error('wrong_owner')
   switch (op) {
+    case '/v1/wake': {
+      const base=await assertWritable(env,route)
+      const target=stub as DurableObjectStub<Owner & OwnerWake>
+      const {accepted,more,committed}=await target.wake(route,b.through,{actor:who.actor,session:who.session})
+      if (committed && (committed.seq!==base?.seq || committed.digest!==base?.digest)) await confirm(committed,base)
+      if (!Number.isSafeInteger(accepted) || accepted<0 || typeof more!=='boolean') throw Error('invalid_result')
+      return {accepted,more}
+    }
     case '/v1/test-restart': {
       if (!who.operate || !who.write || !['preview','local'].includes(env.FAULT_TEST??'')) throw Error('forbidden')
       // A reply from the aborted call is not evidence of a restart. Require
@@ -239,7 +262,7 @@ async function reconcile(env:Env, repair:boolean) {
     }
   }
 }
-export default {
+const gateway = {
   async queue(batch:MessageBatch<{object?:{key?:string}}>,env:Env) {
     if (batch.messages.some(m=>!m.body?.object?.key?.startsWith('inbox/'))) throw Error('unexpected_notification')
     await reconcile(env,false)
@@ -247,9 +270,13 @@ export default {
   async scheduled(_controller:ScheduledController,env:Env) {
     await reconcile(env,true)
   },
-  async fetch(req: Request, env:Env) {
+  fetch: handler(false)
+}
+
+function handler(enableWake:boolean) {
+  return async (req: Request, env:Env) => {
     try {
-      const result=await serve(req,env)
+      const result=await serve(req,env,enableWake)
       if (!(Date.now()<env.DEFINITION.expires)) throw Error('forbidden')
       return Response.json(result,{headers:{'cache-control':'no-store'}})
     } catch (e) {
@@ -263,3 +290,8 @@ export default {
     }
   }
 }
+
+export function withOwnerWake() {
+  return {...gateway,fetch:handler(true)}
+}
+export default gateway
