@@ -57,10 +57,26 @@ test('wake requires a trusted bundle, one strict owner and a scoped batch writer
   assert.deepEqual(await wake(),{accepted:0,more:false})
   const status=await owner.status()
   assert.equal(status.receipts,1)
-  const [entry]=await observer.inventory(posters) as {committedFloor:Head,observations:{colo:string,operations:number}[]}[]
+  const inventory=async()=> (await observer.inventory(posters) as {
+    committedFloor:Head,observations:{colo:string,operations:number}[]
+  }[])[0]
+  const entry=await inventory()
   assert.deepEqual(entry.committedFloor,status.committed)
   const ingress=entry.observations.filter(o=>o.colo.startsWith('ingress:'))
   assert.deepEqual(ingress.map(o=>o.operations),[1])
+  // The second write succeeds but the gateway never sees the reply to confirm it.
+  await assert.rejects(wake({through:124}),/lost_reply/)
+  const afterLoss=await owner.status()
+  assert.equal(afterLoss.receipts,2)
+  assert.equal(afterLoss.committed.seq,'2')
+  for (const [through,error] of [[125,/invalid_result/],[126,/invalid_head/],[127,/fenced/],
+      [128,/invalid_result/],[129,/invalid_result/],[130,/owner_rollback/]] as const) {
+    await assert.rejects(wake({through}),error)
+    assert.deepEqual((await inventory()).committedFloor,status.committed)
+  }
+  assert.deepEqual(await wake({through:124}),{accepted:0,more:false})
+  assert.deepEqual((await inventory()).committedFloor,afterLoss.committed)
+  assert.equal((await owner.status()).receipts,2)
   await dev.close()
-  assert.equal(output.split('fixture-owner-wake').length-1,2)
+  assert.equal(output.split('fixture-owner-wake').length-1,10)
 })

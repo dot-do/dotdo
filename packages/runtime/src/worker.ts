@@ -4,7 +4,7 @@ import type {Projector} from './projection/distributed.ts'
 import type {ProjectionMeter} from './projection/model.ts'
 import {querySession} from './projection/session.ts'
 import {Projection} from './projection/index.ts'
-import {sha256, type Head, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
+import {sha256, routeKey, validateHead, type Head, type Route, type Version, type Scope} from 'digital-objects/durable-contract'
 import {allowed, validPrincipal, writer, type Definition} from './definition.ts'
 import {sampleTelemetry,probeEgress} from './telemetry.ts'
 import {restore} from './restore.ts'
@@ -78,7 +78,7 @@ export class Owner extends DurableOwner<Env> {
 // The executor's clock is the only work selector accepted by the gateway.
 export interface OwnerWake {
   wake(route:Route, through:number, caller:{actor:string,session:string}):
-    Promise<{accepted:number,more:boolean,committed?:Head}>
+    Promise<{accepted:number,more:boolean,committed:Head}>
 }
 
 async function serve(req: Request, env:Env, enableWake:boolean) {
@@ -193,9 +193,17 @@ async function serve(req: Request, env:Env, enableWake:boolean) {
     case '/v1/wake': {
       const base=await assertWritable(env,route)
       const target=stub as DurableObjectStub<Owner & OwnerWake>
-      const {accepted,more,committed}=await target.wake(route,b.through,{actor:who.actor,session:who.session})
-      if (committed && (committed.seq!==base?.seq || committed.digest!==base?.digest)) await confirm(committed,base)
-      if (!Number.isSafeInteger(accepted) || accepted<0 || typeof more!=='boolean') throw Error('invalid_result')
+      const result=await target.wake(route,b.through,{actor:who.actor,session:who.session})
+      if (!result?.committed || !Number.isSafeInteger(result.accepted) ||
+          result.accepted<0 || typeof result.more!=='boolean') throw Error('invalid_result')
+      const {accepted,more,committed}=result
+      validateHead(committed)
+      if (routeKey(committed)!==routeKey(route)) throw Error('fenced')
+      if (base && (BigInt(committed.seq)<BigInt(base.seq) ||
+          (committed.seq===base.seq && committed.digest!==base.digest))) throw Error('owner_rollback')
+      // A prior wake may have committed before losing its reply. Even an
+      // empty retry must bring the registry up to the verified owner head.
+      if (committed.seq!==(base?.seq??'0')) await confirm(committed,base)
       return {accepted,more}
     }
     case '/v1/test-restart': {
