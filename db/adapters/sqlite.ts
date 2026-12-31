@@ -38,6 +38,40 @@ function validateTableName(tableName: string): void {
 }
 
 /**
+ * Compute the exclusive upper bound string for a prefix B-tree range scan
+ * using SQLite's default BINARY (UTF-16/UTF-8 code unit) ordering.
+ *
+ * Returns `null` if the prefix is empty or consists solely of `\uffff`,
+ * in which case `key >= prefix` alone covers all matching keys.
+ */
+function prefixUpperBound(prefix: string): string | null {
+  for (let i = prefix.length - 1; i >= 0; i--) {
+    const code = prefix.charCodeAt(i)
+    if (code < 0xffff) {
+      return prefix.slice(0, i) + String.fromCharCode(code + 1)
+    }
+  }
+  return null
+}
+
+/**
+ * Append a prefix range condition (`key >= ? [AND key < ?]`) to a WHERE clause.
+ */
+function appendPrefixRange(
+  prefix: string,
+  conditions: string[],
+  params: unknown[]
+): void {
+  conditions.push('key >= ?')
+  params.push(prefix)
+  const upper = prefixUpperBound(prefix)
+  if (upper !== null) {
+    conditions.push('key < ?')
+    params.push(upper)
+  }
+}
+
+/**
  * SQLite-backed storage adapter
  *
  * Uses a simple key-value table structure with JSON serialization for values.
@@ -71,8 +105,6 @@ export class SQLiteStorageAdapter implements StorageAdapter {
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       );
-      CREATE INDEX IF NOT EXISTS idx_${this.tableName}_key_prefix
-        ON ${this.tableName}(key);
     `)
 
     this.initialized = true
@@ -152,9 +184,9 @@ export class SQLiteStorageAdapter implements StorageAdapter {
       .prepare(
         `INSERT INTO ${this.tableName} (key, value, created_at, updated_at)
          VALUES (?, ?, ?, ?)
-         ON CONFLICT(key) DO UPDATE SET value = ?, updated_at = ?`
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
       )
-      .bind(prefixedKey, serialized, now, now, serialized, now)
+      .bind(prefixedKey, serialized, now, now)
       .run()
   }
 
@@ -164,20 +196,29 @@ export class SQLiteStorageAdapter implements StorageAdapter {
     if (entries.size === 0) return
 
     const now = Date.now()
+    const upsertSql = `INSERT INTO ${this.tableName} (key, value, created_at, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
 
-    // Use a transaction for atomic batch insert
+    // Execute consecutive writes synchronously without intervening await
+    // to preserve Cloudflare DO automatic write coalescing and atomicity.
+    let pending: Promise<unknown>[] | undefined
     for (const [key, value] of entries) {
       const prefixedKey = this.prefixKey(key)
       const serialized = JSON.stringify(value)
 
-      await this.sql
-        .prepare(
-          `INSERT INTO ${this.tableName} (key, value, created_at, updated_at)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT(key) DO UPDATE SET value = ?, updated_at = ?`
-        )
-        .bind(prefixedKey, serialized, now, now, serialized, now)
+      const res = this.sql
+        .prepare(upsertSql)
+        .bind(prefixedKey, serialized, now, now)
         .run()
+      if (res && typeof (res as Promise<unknown>).then === 'function') {
+        if (!pending) pending = []
+        pending.push(res as Promise<unknown>)
+      }
+    }
+
+    if (pending) {
+      await Promise.all(pending)
     }
   }
 
@@ -214,22 +255,26 @@ export class SQLiteStorageAdapter implements StorageAdapter {
     let query = `SELECT key${includeValues ? ', value' : ''} FROM ${this.tableName}`
     const params: unknown[] = []
 
-    // Handle prefix filtering
+    // Handle prefix filtering via B-tree range scan (avoids full scan & LIKE wildcard bugs)
     const effectivePrefix = this.namespace
       ? prefix
         ? `${this.namespace}:${prefix}`
         : `${this.namespace}:`
       : prefix || ''
 
+    const conditions: string[] = []
     if (effectivePrefix) {
-      query += ' WHERE key LIKE ?'
-      params.push(`${effectivePrefix}%`)
+      appendPrefixRange(effectivePrefix, conditions, params)
     }
 
     // Handle cursor-based pagination (cursor is the last key from previous page)
     if (cursor) {
-      query += effectivePrefix ? ' AND key > ?' : ' WHERE key > ?'
+      conditions.push('key > ?')
       params.push(cursor)
+    }
+
+    if (conditions.length > 0) {
+      query += ' WHERE ' + conditions.join(' AND ')
     }
 
     // Order and limit (fetch one extra to check if there are more results)
@@ -313,10 +358,13 @@ export class SQLiteStorageAdapter implements StorageAdapter {
     await this.initialize()
 
     if (this.namespace) {
-      // Only clear keys with our namespace prefix
+      // Only clear keys with our namespace prefix using B-tree range scan
+      const conditions: string[] = []
+      const params: unknown[] = []
+      appendPrefixRange(`${this.namespace}:`, conditions, params)
       await this.sql
-        .prepare(`DELETE FROM ${this.tableName} WHERE key LIKE ?`)
-        .bind(`${this.namespace}:%`)
+        .prepare(`DELETE FROM ${this.tableName} WHERE ${conditions.join(' AND ')}`)
+        .bind(...params)
         .run()
     } else {
       // Clear all keys
@@ -337,8 +385,9 @@ export class SQLiteStorageAdapter implements StorageAdapter {
     const params: unknown[] = []
 
     if (effectivePrefix) {
-      query += ' WHERE key LIKE ?'
-      params.push(`${effectivePrefix}%`)
+      const conditions: string[] = []
+      appendPrefixRange(effectivePrefix, conditions, params)
+      query += ' WHERE ' + conditions.join(' AND ')
     }
 
     const result = await this.sql.prepare(query).bind(...params).first()
