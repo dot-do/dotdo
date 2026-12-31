@@ -141,6 +141,9 @@ export interface HibernationConfig {
 
   /** Maximum attachment size in bytes (default: 2048) */
   maxAttachmentSize?: number
+
+  /** Minimum interval (ms) between WebSocket attachment activity writes (default: 1000) */
+  activityUpdateThrottleMs?: number
 }
 
 /**
@@ -153,6 +156,7 @@ export const DEFAULT_HIBERNATION_CONFIG: Required<HibernationConfig> = {
   persistStateOnMessage: false,
   stateStorageKey: 'hibernation_state',
   maxAttachmentSize: 2048,
+  activityUpdateThrottleMs: 1000,
 }
 
 // Re-export reconnection protocol types for convenience
@@ -271,6 +275,7 @@ export class HibernationManager {
   private state: HibernationState = {}
   private sessionManager: SessionManager | null = null
   private reconnectionConfig?: Partial<ReconnectionConfig> | undefined
+  private lastActivityUpdate = new WeakMap<WebSocket, number>()
 
   constructor(
     ctx: DurableObjectState,
@@ -368,6 +373,7 @@ export class HibernationManager {
 
     // Store attachment for hibernation persistence
     serverSocket.serializeAttachment(attachment)
+    this.lastActivityUpdate.set(serverSocket, now)
 
     return attachment
   }
@@ -470,17 +476,37 @@ export class HibernationManager {
     const current = this.getAttachment(ws)
     const updated = { ...current, ...updates }
     ws.serializeAttachment(updated)
+    if (updates.lastActivityAt !== undefined) {
+      this.lastActivityUpdate.set(ws, updates.lastActivityAt)
+    }
   }
 
   /**
    * Update last activity time for a WebSocket.
+   * Throttled by `activityUpdateThrottleMs` to avoid JSON deserialize/serialize
+   * churn on every message during bursts.
    *
    * @param ws - The WebSocket to update
    */
   updateActivity(ws: WebSocket): void {
+    const now = Date.now()
+    const throttleMs = this.config.activityUpdateThrottleMs
+    if (throttleMs > 0) {
+      const last = this.lastActivityUpdate.get(ws)
+      if (last !== undefined && now - last < throttleMs) {
+        return
+      }
+    }
+
     const attachment = this.getAttachment(ws)
-    attachment.lastActivityAt = Date.now()
+    if (throttleMs > 0 && now - attachment.lastActivityAt < throttleMs) {
+      this.lastActivityUpdate.set(ws, attachment.lastActivityAt)
+      return
+    }
+
+    attachment.lastActivityAt = now
     ws.serializeAttachment(attachment)
+    this.lastActivityUpdate.set(ws, now)
   }
 
   // ===========================================================================

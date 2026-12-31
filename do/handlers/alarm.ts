@@ -64,6 +64,8 @@ export class AlarmHandler implements DOHandler {
   private alarmInitialized = false
   private state: DurableObjectState | null = null
   private debug: boolean
+  private lastPersistedJson: string | null = null
+  private lastScheduledAlarmTime: number | null = null
 
   constructor(options: AlarmHandlerOptions = {}) {
     this.alarmStore = createAlarmStore()
@@ -102,9 +104,12 @@ export class AlarmHandler implements DOHandler {
       )
       if (stored) {
         deserializeAlarmStore(stored, this.alarmStore)
+        this.lastPersistedJson = JSON.stringify(stored)
         if (this.debug) {
           logger.debug('Restored alarm state from storage')
         }
+      } else {
+        this.lastPersistedJson = JSON.stringify(serializeAlarmStore(this.alarmStore))
       }
     } catch (error) {
       // Log with full context for debugging, but continue with empty alarm store
@@ -132,7 +137,15 @@ export class AlarmHandler implements DOHandler {
 
     try {
       const data = serializeAlarmStore(this.alarmStore)
+      const serialized = JSON.stringify(data)
+      if (serialized === this.lastPersistedJson) {
+        if (this.debug) {
+          logger.debug('Alarm state unchanged, skipping storage write')
+        }
+        return
+      }
       await this.state.storage.put(ALARM_STORAGE_KEY, data)
+      this.lastPersistedJson = serialized
       if (this.debug) {
         logger.debug('Persisted alarm state to storage')
       }
@@ -180,8 +193,15 @@ export class AlarmHandler implements DOHandler {
     }
 
     if (nextTime !== null) {
+      if (nextTime === this.lastScheduledAlarmTime && nextTime > Date.now()) {
+        if (this.debug) {
+          logger.debug(`Alarm already scheduled for ${new Date(nextTime).toISOString()}, skipping setAlarm`)
+        }
+        return
+      }
       try {
         await this.state.storage.setAlarm(nextTime)
+        this.lastScheduledAlarmTime = nextTime
         if (this.debug) {
           logger.debug(`Scheduled next alarm for ${new Date(nextTime).toISOString()}`)
         }
@@ -321,6 +341,8 @@ export class AlarmHandler implements DOHandler {
     this.alarmStore.alarms.clear()
     this.alarmStore.oneTimeAlarms.clear()
     this.alarmStore.oneTimeHandlers.clear()
+    this.lastPersistedJson = null
+    this.lastScheduledAlarmTime = null
 
     // Delete the alarm - collect errors and report at end
     const errors: Error[] = []

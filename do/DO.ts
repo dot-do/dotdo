@@ -403,22 +403,31 @@ export class DO implements DurableObject {
         )
       : await this.app.fetch(request)
 
-    // Add telemetry headers
-    // X-DO-Colo: The Cloudflare colo where this DO instance is located
+    // Add telemetry headers without cloning Response/Headers when mutable or unchanged
     const colo = this.getColoFromRequest(request)
-    const headers = new Headers(response.headers)
-    headers.set('X-DO-Colo', colo)
+    const correlationId = requestContext?.correlationId
+    const needsColo = response.headers.get('X-DO-Colo') !== colo
+    const needsCorrelation = correlationId !== undefined && response.headers.get('X-Correlation-ID') !== correlationId
 
-    // Add correlation ID header for request tracing
-    if (requestContext?.correlationId) {
-      headers.set('X-Correlation-ID', requestContext.correlationId)
+    if (!needsColo && !needsCorrelation) {
+      return response
     }
 
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    })
+    try {
+      if (needsColo) response.headers.set('X-DO-Colo', colo)
+      if (needsCorrelation && correlationId) response.headers.set('X-Correlation-ID', correlationId)
+      return response
+    } catch {
+      // Response headers are immutable — clone only in that case
+      const headers = new Headers(response.headers)
+      if (needsColo) headers.set('X-DO-Colo', colo)
+      if (needsCorrelation && correlationId) headers.set('X-Correlation-ID', correlationId)
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      })
+    }
   }
 
   /**

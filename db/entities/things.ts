@@ -127,6 +127,21 @@ export function createThingsStoreWithAdapter<T extends StorableData = StorableDa
       return thing ?? null
     },
 
+    async getMany(ids) {
+      if (ids.length === 0) return new Map()
+      const keys = ids.map(id => {
+        validateId(id, '$id')
+        return `${THINGS_PREFIX}${id}`
+      })
+      const entries = await adapter.getMany<Thing<T>>(keys)
+      const result = new Map<string, Thing<T>>()
+      for (const id of ids) {
+        const thing = entries.get(`${THINGS_PREFIX}${id}`)
+        if (thing !== undefined) result.set(id, thing)
+      }
+      return result
+    },
+
     async update(id, data) {
       // Validate ID and update data (do-c8s8)
       validateId(id, '$id')
@@ -331,6 +346,21 @@ export function createThingsStoreWithContext<T extends StorableData = StorableDa
       ctx.validateId(id, '$id')
       const thing = await adapter.get<Thing<T>>(`${THINGS_PREFIX}${id}`)
       return thing ?? null
+    },
+
+    async getMany(ids) {
+      if (ids.length === 0) return new Map()
+      const keys = ids.map(id => {
+        ctx.validateId(id, '$id')
+        return `${THINGS_PREFIX}${id}`
+      })
+      const entries = await adapter.getMany<Thing<T>>(keys)
+      const result = new Map<string, Thing<T>>()
+      for (const id of ids) {
+        const thing = entries.get(`${THINGS_PREFIX}${id}`)
+        if (thing !== undefined) result.set(id, thing)
+      }
+      return result
     },
 
     async update(id, data) {

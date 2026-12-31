@@ -145,16 +145,33 @@ export function createRelationshipsStoreWithAdapter<M extends StorableData = Sto
     },
 
     async find(query) {
-      const result = await adapter.list<Relationship<M>>({ prefix: RELATIONSHIPS_PREFIX, includeValues: true })
-      let relationships = Array.from(result.entries.values()).filter((r): r is Relationship<M> => r !== undefined)
+      // Exact triple: O(1) point lookup
+      if (query.subject && query.predicate && query.object) {
+        const rel = await adapter.get<Relationship<M>>(relationshipKey({
+          subject: query.subject,
+          predicate: query.predicate,
+          object: query.object,
+        }))
+        return rel ? [rel] : []
+      }
 
-      // Apply filters
-      return relationships.filter(r => {
-        if (query.subject && r.subject !== query.subject) return false
-        if (query.predicate && r.predicate !== query.predicate) return false
-        if (query.object && r.object !== query.object) return false
-        return true
-      })
+      // Narrow prefix scan using subject[:predicate:] key layout
+      const prefix = query.subject
+        ? query.predicate
+          ? `${RELATIONSHIPS_PREFIX}${query.subject}:${query.predicate}:`
+          : `${RELATIONSHIPS_PREFIX}${query.subject}:`
+        : RELATIONSHIPS_PREFIX
+
+      const result = await adapter.list<Relationship<M>>({ prefix, includeValues: true })
+      const matches: Relationship<M>[] = []
+      for (const r of result.entries.values()) {
+        if (!r) continue
+        if (query.subject && r.subject !== query.subject) continue
+        if (query.predicate && r.predicate !== query.predicate) continue
+        if (query.object && r.object !== query.object) continue
+        matches.push(r)
+      }
+      return matches
     },
 
     async getRelated(subjectId, predicate) {
@@ -202,20 +219,79 @@ export function createRelationshipsStoreWithAdapter<M extends StorableData = Sto
  * @since 1.0.0
  */
 export function createRelationshipsStore<M extends StorableData = StorableData>(): RelationshipsStore<M> {
-  const relationships: Relationship<M>[] = []
+  const byKey = new Map<string, Relationship<M>>()
+  const bySubject = new Map<string, Set<Relationship<M>>>()
+  const byObject = new Map<string, Set<Relationship<M>>>()
+  const byPredicate = new Map<string, Set<Relationship<M>>>()
 
-  const findIndex = (rel: Pick<BaseRelationship, 'subject' | 'predicate' | 'object'>) => {
-    return relationships.findIndex(
-      r => r.subject === rel.subject &&
-           r.predicate === rel.predicate &&
-           r.object === rel.object
-    )
+  const addToIndex = (index: Map<string, Set<Relationship<M>>>, key: string, rel: Relationship<M>) => {
+    let set = index.get(key)
+    if (!set) {
+      set = new Set()
+      index.set(key, set)
+    }
+    set.add(rel)
+  }
+
+  const removeFromIndex = (index: Map<string, Set<Relationship<M>>>, key: string, rel: Relationship<M>) => {
+    const set = index.get(key)
+    if (!set) return
+    set.delete(rel)
+    if (set.size === 0) {
+      index.delete(key)
+    }
+  }
+
+  const queryRelationships = (query: RelationshipQuery): Relationship<M>[] => {
+    if (query.subject && query.predicate && query.object) {
+      const found = byKey.get(relationshipKey({
+        subject: query.subject,
+        predicate: query.predicate,
+        object: query.object,
+      }))
+      return found ? [found] : []
+    }
+
+    // Pick the smallest candidate index set to minimize scanning
+    let candidates: Iterable<Relationship<M>>
+    const subjSet = query.subject ? bySubject.get(query.subject) : undefined
+    const objSet = query.object ? byObject.get(query.object) : undefined
+    const predSet = query.predicate ? byPredicate.get(query.predicate) : undefined
+
+    if ((query.subject && !subjSet) || (query.object && !objSet) || (query.predicate && !predSet)) {
+      return []
+    }
+
+    if (subjSet && objSet) {
+      candidates = subjSet.size <= objSet.size ? subjSet : objSet
+    } else if (subjSet) {
+      candidates = subjSet
+    } else if (objSet) {
+      candidates = objSet
+    } else if (predSet) {
+      candidates = predSet
+    } else {
+      candidates = byKey.values()
+    }
+
+    if (predSet && candidates !== predSet && predSet.size < (candidates as Set<Relationship<M>>).size) {
+      candidates = predSet
+    }
+
+    const results: Relationship<M>[] = []
+    for (const r of candidates) {
+      if (query.subject && r.subject !== query.subject) continue
+      if (query.predicate && r.predicate !== query.predicate) continue
+      if (query.object && r.object !== query.object) continue
+      results.push(r)
+    }
+    return results
   }
 
   return {
     async add(rel) {
-      // Check for duplicate
-      if (findIndex(rel) !== -1) {
+      const key = relationshipKey(rel)
+      if (byKey.has(key)) {
         throw new Error('Relationship already exists')
       }
 
@@ -224,34 +300,31 @@ export function createRelationshipsStore<M extends StorableData = StorableData>(
         $createdAt: Date.now()
       } as Relationship<M>
 
-      relationships.push(relationship)
+      byKey.set(key, relationship)
+      addToIndex(bySubject, relationship.subject, relationship)
+      addToIndex(byObject, relationship.object, relationship)
+      addToIndex(byPredicate, relationship.predicate, relationship)
       return relationship
     },
 
     async remove(rel) {
-      const index = findIndex(rel)
-      if (index === -1) {
+      const key = relationshipKey(rel)
+      const existing = byKey.get(key)
+      if (!existing) {
         throw new Error('Relationship not found')
       }
-      relationships.splice(index, 1)
+      byKey.delete(key)
+      removeFromIndex(bySubject, existing.subject, existing)
+      removeFromIndex(byObject, existing.object, existing)
+      removeFromIndex(byPredicate, existing.predicate, existing)
     },
 
     async find(query) {
-      return relationships.filter(r => {
-        if (query.subject && r.subject !== query.subject) return false
-        if (query.predicate && r.predicate !== query.predicate) return false
-        if (query.object && r.object !== query.object) return false
-        return true
-      })
+      return queryRelationships(query)
     },
 
     async findWithCursor(options = {}) {
-      let results = relationships.filter(r => {
-        if (options.subject && r.subject !== options.subject) return false
-        if (options.predicate && r.predicate !== options.predicate) return false
-        if (options.object && r.object !== options.object) return false
-        return true
-      })
+      const results = queryRelationships(options)
 
       // Generate a unique ID for relationships based on the triple
       const getRelId = (r: Relationship<M>) => `${r.subject}:${r.predicate}:${r.object}`
@@ -275,13 +348,23 @@ export function createRelationshipsStore<M extends StorableData = StorableData>(
     },
 
     async getRelated(subjectId, predicate) {
-      const rels = await this.find({ subject: subjectId, predicate })
-      return rels.map(r => r.object)
+      const set = bySubject.get(subjectId)
+      if (!set) return []
+      const objects: string[] = []
+      for (const r of set) {
+        if (r.predicate === predicate) objects.push(r.object)
+      }
+      return objects
     },
 
     async getRelatedTo(objectId, predicate) {
-      const rels = await this.find({ object: objectId, predicate })
-      return rels.map(r => r.subject)
+      const set = byObject.get(objectId)
+      if (!set) return []
+      const subjects: string[] = []
+      for (const r of set) {
+        if (r.predicate === predicate) subjects.push(r.subject)
+      }
+      return subjects
     }
   }
 }

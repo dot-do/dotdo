@@ -76,6 +76,9 @@ export class EntityManager {
   private _adapter: StorageAdapter | null
   /** Track whether a transaction is currently in progress */
   private _inTransaction = false
+  /** Cached wrapper objects to avoid per-access closure allocations */
+  private _thingsWrapper: ThingsStore | null = null
+  private _relationshipsWrapper: RelationshipsStore | null = null
 
   constructor(options: EntityManagerOptions = {}) {
     const adapter = options.adapter ?? null
@@ -221,14 +224,16 @@ export class EntityManager {
   }
 
   /**
-   * Things store with event emission and audit logging
+   * Things store with event emission and audit logging (cached wrapper)
    */
   get things(): ThingsStore {
+    if (this._thingsWrapper) return this._thingsWrapper
+
     const baseStore = this._things
     const eventsStore = this._events
     const logAudit = this.logAudit.bind(this)
 
-    return {
+    this._thingsWrapper = {
       async create<D extends Partial<StorableData> & { $type: string }>(data: D) {
         const thing = await baseStore.create(data)
 
@@ -291,22 +296,29 @@ export class EntityManager {
       async bulkCreate<D extends Partial<StorableData> & { $type: string }>(things: D[]) {
         const created = await baseStore.bulkCreate(things)
 
-        // Emit individual events for each created thing
-        for (const thing of created) {
-          // Use toJsonObject to safely convert Thing to JsonValue (strips undefined)
-          await eventsStore.emit({
+        // Emit events in a single batch (no sequential await loop)
+        const emitPromises: Promise<unknown>[] = new Array(created.length)
+        for (let i = 0; i < created.length; i++) {
+          const thing = created[i]!
+          emitPromises[i] = eventsStore.emit({
             type: 'Thing.created',
             payload: toJsonObject(thing),
             source: thing.$id
           })
         }
+        await Promise.all(emitPromises)
 
         // Log a single bulk audit entry
-        const types = [...new Set(created.map(t => t.$type))]
-        const ids = created.map(t => t.$id)
+        const typeSet = new Set<string>()
+        const ids: string[] = new Array(created.length)
+        for (let i = 0; i < created.length; i++) {
+          const thing = created[i]!
+          typeSet.add(thing.$type)
+          ids[i] = thing.$id
+        }
         await logAudit('bulk_create', 'Thing', undefined, {
           count: created.length,
-          types,
+          types: [...typeSet],
           ids
         })
 
@@ -316,21 +328,25 @@ export class EntityManager {
       async bulkUpdate(items: BulkUpdateItem<StorableData>[]) {
         const updated = await baseStore.bulkUpdate(items)
 
-        // Emit individual events for each updated thing
-        for (const thing of updated) {
-          // Use toJsonObject to safely convert Thing to JsonValue (strips undefined)
-          await eventsStore.emit({
+        // Emit events in a single batch (no sequential await loop)
+        const emitPromises: Promise<unknown>[] = new Array(updated.length)
+        const ids: string[] = new Array(updated.length)
+        for (let i = 0; i < updated.length; i++) {
+          const thing = updated[i]!
+          ids[i] = thing.$id
+          emitPromises[i] = eventsStore.emit({
             type: 'Thing.updated',
             payload: toJsonObject(thing),
             source: thing.$id
           })
         }
+        await Promise.all(emitPromises)
 
         // Log a single bulk audit entry
-        const ids = updated.map(t => t.$id)
         const allFields = new Set<string>()
-        for (const item of items) {
-          Object.keys(item.data).forEach(f => allFields.add(f))
+        for (let i = 0; i < items.length; i++) {
+          const keys = Object.keys(items[i]!.data)
+          for (let j = 0; j < keys.length; j++) allFields.add(keys[j]!)
         }
         await logAudit('bulk_update', 'Thing', undefined, {
           count: updated.length,
@@ -342,36 +358,47 @@ export class EntityManager {
       },
 
       async bulkDelete(ids: string[]) {
-        // Get things before deletion to capture types
-        const things: (Thing | null)[] = []
-        for (const id of ids) {
-          things.push(await baseStore.get(id))
+        // Batch-fetch things before deletion to capture types (avoid N+1 sequential get)
+        const deletedThings: Thing[] = []
+        if (baseStore.getMany) {
+          const map = await baseStore.getMany(ids)
+          for (let i = 0; i < ids.length; i++) {
+            const thing = map.get(ids[i]!)
+            if (thing !== undefined) deletedThings.push(thing)
+          }
+        } else {
+          for (let i = 0; i < ids.length; i++) {
+            const thing = await baseStore.get(ids[i]!)
+            if (thing !== null) deletedThings.push(thing)
+          }
         }
 
         await baseStore.bulkDelete(ids)
 
-        // Emit individual events for each deleted thing
-        for (let i = 0; i < ids.length; i++) {
-          const thing = things[i]
-          if (thing) {
-            await eventsStore.emit({
-              type: 'Thing.deleted',
-              payload: { $id: ids[i], $type: thing.$type },
-              source: ids[i]
-            })
-          }
+        // Emit events in a single batch
+        const typeSet = new Set<string>()
+        const emitPromises: Promise<unknown>[] = new Array(deletedThings.length)
+        for (let i = 0; i < deletedThings.length; i++) {
+          const thing = deletedThings[i]!
+          typeSet.add(thing.$type)
+          emitPromises[i] = eventsStore.emit({
+            type: 'Thing.deleted',
+            payload: { $id: thing.$id, $type: thing.$type },
+            source: thing.$id
+          })
         }
+        await Promise.all(emitPromises)
 
         // Log a single bulk audit entry
-        const deletedThings = things.filter((t): t is Thing => t !== null)
-        const types = [...new Set(deletedThings.map(t => t.$type))]
         await logAudit('bulk_delete', 'Thing', undefined, {
           count: ids.length,
           ids,
-          types
+          types: [...typeSet]
         })
       }
     }
+
+    return this._thingsWrapper
   }
 
   /**
@@ -382,14 +409,16 @@ export class EntityManager {
   }
 
   /**
-   * Relationships store with event emission and audit logging
+   * Relationships store with event emission and audit logging (cached wrapper)
    */
   get relationships(): RelationshipsStore {
+    if (this._relationshipsWrapper) return this._relationshipsWrapper
+
     const baseStore = this._relationships
     const eventsStore = this._events
     const logAudit = this.logAudit.bind(this)
 
-    return {
+    this._relationshipsWrapper = {
       async add(rel: RelationshipInput): Promise<Relationship> {
         const relationship = await baseStore.add(rel)
 
@@ -441,6 +470,8 @@ export class EntityManager {
         return baseStore.getRelatedTo(objectId, predicate)
       }
     }
+
+    return this._relationshipsWrapper
   }
 
   /**
