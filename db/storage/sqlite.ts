@@ -108,6 +108,7 @@ export class SQLiteAdapter {
         );
         CREATE INDEX IF NOT EXISTS idx_things_type ON things(type);
         CREATE INDEX IF NOT EXISTS idx_things_created_at ON things(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_things_type_created_at ON things(type, created_at DESC);
 
         -- Events table (immutable log)
         CREATE TABLE IF NOT EXISTS events (
@@ -131,7 +132,6 @@ export class SQLiteAdapter {
           created_at INTEGER NOT NULL,
           PRIMARY KEY (subject, predicate, object)
         );
-        CREATE INDEX IF NOT EXISTS idx_relationships_subject ON relationships(subject);
         CREATE INDEX IF NOT EXISTS idx_relationships_predicate ON relationships(predicate);
         CREATE INDEX IF NOT EXISTS idx_relationships_object ON relationships(object);
       `)
@@ -165,15 +165,39 @@ export class SQLiteAdapter {
     return this.migrationRunner
   }
 
+  /**
+   * Execute a synchronous callback atomically using transactionSync() when available
+   * (Cloudflare DO compatible), avoiding raw BEGIN/COMMIT/ROLLBACK.
+   */
+  runSync<T>(fn: () => T): T {
+    const sqlWithTx = this.sql as SqlStorage & {
+      transactionSync?: <R>(cb: () => R) => R
+    }
+    if (typeof sqlWithTx.transactionSync === 'function') {
+      return sqlWithTx.transactionSync(fn)
+    }
+    return fn()
+  }
+
   async transaction<T>(fn: () => Promise<T>): Promise<T> {
-    // WARNING: Cloudflare Durable Objects block BEGIN/COMMIT/ROLLBACK statements.
-    // This implementation works in Miniflare (local testing) but will FAIL in production.
-    //
-    // Production alternatives:
-    // 1. Use state.storage.transactionSync() for synchronous operations
-    // 2. Avoid await between SQL statements (automatic atomicity)
-    // 3. Use blockConcurrencyWhile() for concurrency control
-    //
+    const sqlWithTx = this.sql as SqlStorage & {
+      transactionSync?: <R>(cb: () => R) => R
+    }
+    if (typeof sqlWithTx.transactionSync === 'function' && fn.constructor?.name !== 'AsyncFunction') {
+      let result!: T
+      let returnedPromise: Promise<T> | undefined
+      sqlWithTx.transactionSync(() => {
+        const out = fn()
+        if (out && typeof (out as Promise<T>).then === 'function') {
+          returnedPromise = out as Promise<T>
+        } else {
+          result = out as T
+        }
+      })
+      return returnedPromise ? returnedPromise : result
+    }
+
+    // Fallback for local Miniflare / async callbacks when transactionSync cannot await.
     // See db/TRANSACTIONS.md for full documentation (do-6b5vx)
     this.sql.exec('BEGIN')
     try {
@@ -297,16 +321,13 @@ export function createSQLiteThingsStore(adapter: SQLiteAdapter): SQLiteThingsSto
     },
 
     async delete(id: string) {
-      // Check if exists
-      const existing = await this.get(id)
-      if (!existing) {
-        throw new Error(`Thing not found: ${id}`)
-      }
-
-      await sql
+      const result = await sql
         .prepare('DELETE FROM things WHERE id = ?')
         .bind(id)
         .run()
+      if (result && result.meta?.changes === 0) {
+        throw new Error(`Thing not found: ${id}`)
+      }
     },
 
     async list(options = {}) {
@@ -491,9 +512,11 @@ export function createSQLiteThingsStore(adapter: SQLiteAdapter): SQLiteThingsSto
 
       const now = Date.now()
       const created: (Thing & D)[] = []
+      const insertSql = 'INSERT INTO things (id, type, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
 
-      // Wrap in transaction for atomicity - either all succeed or all rollback
-      return adapter.transaction(async () => {
+      // Execute synchronously inside transactionSync when available (no await between writes)
+      let pending: Promise<unknown>[] | undefined
+      adapter.runSync(() => {
         for (const data of items) {
           const id = generateId()
           const { $type, ...customData } = data
@@ -508,18 +531,24 @@ export function createSQLiteThingsStore(adapter: SQLiteAdapter): SQLiteThingsSto
 
           const dataJson = JSON.stringify(customData)
 
-          await sql
-            .prepare(
-              'INSERT INTO things (id, type, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
-            )
+          const res = sql
+            .prepare(insertSql)
             .bind(id, $type, dataJson, now, now)
             .run()
+          if (res && typeof (res as Promise<unknown>).then === 'function') {
+            if (!pending) pending = []
+            pending.push(res as Promise<unknown>)
+          }
 
           created.push(thing)
         }
-
-        return created
       })
+
+      if (pending) {
+        await Promise.all(pending)
+      }
+
+      return created
     },
 
     // bulkUpdate implementation for SQLite (do-8m4e)
@@ -543,18 +572,34 @@ export function createSQLiteThingsStore(adapter: SQLiteAdapter): SQLiteThingsSto
     },
 
     // bulkDelete implementation for SQLite (do-8m4e)
-    // Made atomic with explicit transaction (do-6dc7.5)
+    // Made atomic with transactionSync when available, single DELETE per id (no SELECT * + JSON.parse)
     async bulkDelete(ids: string[]): Promise<void> {
       if (ids.length === 0) {
         return
       }
 
-      // Wrap in transaction for atomicity - either all succeed or all rollback
-      await adapter.transaction(async () => {
+      const deleteSql = 'DELETE FROM things WHERE id = ?'
+      let pending: Promise<SqlRunResult>[] | undefined
+      adapter.runSync(() => {
         for (const id of ids) {
-          await this.delete(id)
+          const res = sql.prepare(deleteSql).bind(id).run()
+          if (res && typeof (res as Promise<SqlRunResult>).then === 'function') {
+            if (!pending) pending = []
+            pending.push(res as Promise<SqlRunResult>)
+          } else if (res && (res as SqlRunResult).meta?.changes === 0) {
+            throw new Error(`Thing not found: ${id}`)
+          }
         }
       })
+
+      if (pending) {
+        const results = await Promise.all(pending)
+        for (let i = 0; i < results.length; i++) {
+          if (results[i]?.meta?.changes === 0) {
+            throw new Error(`Thing not found: ${ids[i]}`)
+          }
+        }
+      }
     },
 
     /**

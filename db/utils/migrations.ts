@@ -290,8 +290,10 @@ export const coreMigrations: Migration[] = [
       );
       CREATE INDEX IF NOT EXISTS idx_things_type ON things(type);
       CREATE INDEX IF NOT EXISTS idx_things_created_at ON things(created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_things_type_created_at ON things(type, created_at DESC);
     `,
     down: `
+      DROP INDEX IF EXISTS idx_things_type_created_at;
       DROP INDEX IF EXISTS idx_things_created_at;
       DROP INDEX IF EXISTS idx_things_type;
       DROP TABLE IF EXISTS things;
@@ -333,14 +335,12 @@ export const coreMigrations: Migration[] = [
         created_at INTEGER NOT NULL,
         PRIMARY KEY (subject, predicate, object)
       );
-      CREATE INDEX IF NOT EXISTS idx_relationships_subject ON relationships(subject);
       CREATE INDEX IF NOT EXISTS idx_relationships_predicate ON relationships(predicate);
       CREATE INDEX IF NOT EXISTS idx_relationships_object ON relationships(object);
     `,
     down: `
       DROP INDEX IF EXISTS idx_relationships_object;
       DROP INDEX IF EXISTS idx_relationships_predicate;
-      DROP INDEX IF EXISTS idx_relationships_subject;
       DROP TABLE IF EXISTS relationships;
     `,
   }),
