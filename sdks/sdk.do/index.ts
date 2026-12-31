@@ -24,9 +24,11 @@
 export * from 'rpc.do'
 
 // Note: Auth exports are already included via rpc.do's index.ts
-// which exports from './auth'. This includes:
-// - TokenStore, ITokenStore, StoredTokens, getDefaultTokensPath
-// - DeviceFlow, DeviceFlowOptions
+// which exports from './auth'. That module is a thin adapter over the
+// id.org.ai SDK (device flow, shared ~/.id.org.ai/token store, refresh under
+// the issuing client id) — `https://oauth.do` is a legacy alias of it. Includes:
+// - TokenStore, ITokenStore, StoredTokens, getDefaultTokensPath, getLegacyTokensPath
+// - DeviceFlow, DeviceFlowOptions, DEFAULT_CLIENT_ID
 // - AuthTransport, AuthTransportOptions
 // - ensureLoggedIn, EnsureLoggedInOptions
-// - createRefreshHandler, RefreshHandlerOptions
+// - refreshToken, createRefreshFn

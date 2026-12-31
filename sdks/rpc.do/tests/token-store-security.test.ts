@@ -1,10 +1,11 @@
 /**
  * Token Store Security Tests
  *
- * TDD tests for secure token storage:
- * - File permissions (0600 for tokens, 0700 for directory)
- * - Atomic writes (write to temp file, then rename)
- * - Descriptive error handling (no silent swallowing)
+ * TokenStore delegates to id.org.ai's SecureFileTokenStorage. These tests pin
+ * the guarantees rpc.do relies on from it:
+ * - File permissions (0600 for the token file, 0700 for the directory)
+ * - Complete, valid JSON on disk with no temp files left behind
+ * - Failures surface as errors (no silent success) and a missing file is null
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
@@ -18,7 +19,7 @@ describe('TokenStore Security', () => {
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'token-security-test-'))
-    tokensPath = path.join(tempDir, 'tokens.json')
+    tokensPath = path.join(tempDir, 'token')
   })
 
   afterEach(() => {
@@ -45,8 +46,8 @@ describe('TokenStore Security', () => {
       const { TokenStore } = await import('../auth/token-store')
 
       // Create a nested path to test directory creation
-      const nestedDir = path.join(tempDir, 'nested', '.do')
-      const nestedTokensPath = path.join(nestedDir, 'tokens.json')
+      const nestedDir = path.join(tempDir, 'nested', '.id.org.ai')
+      const nestedTokensPath = path.join(nestedDir, 'token')
 
       const tokenStore = new TokenStore(nestedTokensPath)
       await tokenStore.saveTokens({
@@ -83,10 +84,33 @@ describe('TokenStore Security', () => {
       const mode = stats.mode & 0o777
       expect(mode).toBe(0o600)
     })
+
+    it('should write the migration note without secrets and with owner-only permissions', async () => {
+      const { TokenStore } = await import('../auth/token-store')
+
+      const legacyPath = path.join(tempDir, '.do', 'tokens.json')
+      fs.mkdirSync(path.dirname(legacyPath), { recursive: true, mode: 0o700 })
+      fs.writeFileSync(
+        legacyPath,
+        JSON.stringify({ access_token: 'secret-access', refresh_token: 'secret-refresh', expires_at: Date.now() + 1000 }),
+        { mode: 0o600 }
+      )
+
+      const tokenStore = new TokenStore(tokensPath, { legacyTokensPath: legacyPath })
+      await tokenStore.getTokens()
+
+      const notePath = `${legacyPath}.migrated`
+      expect(fs.existsSync(legacyPath)).toBe(false)
+      expect(fs.statSync(notePath).mode & 0o777).toBe(0o600)
+      const note = fs.readFileSync(notePath, 'utf-8')
+      expect(note).not.toContain('secret-access')
+      expect(note).not.toContain('secret-refresh')
+      expect(fs.statSync(tokensPath).mode & 0o777).toBe(0o600)
+    })
   })
 
-  describe('atomic writes', () => {
-    it('should write atomically (no partial files on success)', async () => {
+  describe('complete writes', () => {
+    it('should leave complete, valid JSON on disk', async () => {
       const { TokenStore } = await import('../auth/token-store')
 
       const tokenStore = new TokenStore(tokensPath)
@@ -101,7 +125,7 @@ describe('TokenStore Security', () => {
       expect(() => JSON.parse(content)).not.toThrow()
 
       const parsed = JSON.parse(content)
-      expect(parsed.access_token).toBe('atomic-test-token')
+      expect(parsed.accessToken).toBe('atomic-test-token')
     })
 
     it('should not leave temp files after successful write', async () => {
@@ -114,51 +138,13 @@ describe('TokenStore Security', () => {
         expires_at: Date.now() + 3600000,
       })
 
-      // Check for temp files in the directory
+      // Only the token file should exist in the directory
       const files = fs.readdirSync(tempDir)
-      const tempFiles = files.filter((f) => f.includes('.tmp'))
-      expect(tempFiles).toHaveLength(0)
+      expect(files).toEqual(['token'])
     })
   })
 
   describe('error handling', () => {
-    it('should throw descriptive error when reading invalid JSON', async () => {
-      const { TokenStore } = await import('../auth/token-store')
-
-      // Create a file with invalid JSON
-      fs.writeFileSync(tokensPath, 'not valid json {{{')
-
-      const tokenStore = new TokenStore(tokensPath)
-      await expect(tokenStore.getTokens()).rejects.toThrow(/parse|invalid|json/i)
-    })
-
-    it('should throw descriptive error when reading malformed tokens', async () => {
-      const { TokenStore } = await import('../auth/token-store')
-
-      // Create a file with valid JSON but missing required fields
-      fs.writeFileSync(tokensPath, JSON.stringify({ foo: 'bar' }))
-
-      const tokenStore = new TokenStore(tokensPath)
-      await expect(tokenStore.getTokens()).rejects.toThrow(/invalid|structure|token/i)
-    })
-
-    it('should include file path in error messages', async () => {
-      const { TokenStore } = await import('../auth/token-store')
-
-      // Create a file with invalid JSON
-      fs.writeFileSync(tokensPath, 'invalid')
-
-      const tokenStore = new TokenStore(tokensPath)
-
-      try {
-        await tokenStore.getTokens()
-        expect.fail('Should have thrown an error')
-      } catch (error) {
-        expect(error instanceof Error).toBe(true)
-        expect((error as Error).message).toContain(tokensPath)
-      }
-    })
-
     it('should throw descriptive error when save fails due to permissions', async () => {
       const { TokenStore } = await import('../auth/token-store')
 
@@ -170,7 +156,7 @@ describe('TokenStore Security', () => {
       // Create a read-only directory
       const readOnlyDir = path.join(tempDir, 'readonly')
       fs.mkdirSync(readOnlyDir, { mode: 0o500 })
-      const readOnlyPath = path.join(readOnlyDir, 'tokens.json')
+      const readOnlyPath = path.join(readOnlyDir, 'token')
 
       const tokenStore = new TokenStore(readOnlyPath)
 
@@ -183,7 +169,7 @@ describe('TokenStore Security', () => {
         expect.fail('Should have thrown an error')
       } catch (error) {
         expect(error instanceof Error).toBe(true)
-        expect((error as Error).message).toMatch(/save|write|permission/i)
+        expect((error as Error).message).toMatch(/save|write|permission|EACCES/i)
       } finally {
         // Restore permissions for cleanup
         fs.chmodSync(readOnlyDir, 0o700)
@@ -193,58 +179,55 @@ describe('TokenStore Security', () => {
     it('should return null for non-existent file (not throw)', async () => {
       const { TokenStore } = await import('../auth/token-store')
 
-      const tokenStore = new TokenStore(path.join(tempDir, 'nonexistent.json'))
+      const tokenStore = new TokenStore(path.join(tempDir, 'nonexistent'))
       const result = await tokenStore.getTokens()
 
       expect(result).toBeNull()
     })
+
+    it('should treat a corrupt JSON file as no login rather than throwing', async () => {
+      const { TokenStore } = await import('../auth/token-store')
+
+      fs.writeFileSync(tokensPath, '{ not valid json {{{')
+
+      const tokenStore = new TokenStore(tokensPath)
+      expect(await tokenStore.getTokens()).toBeNull()
+      expect(await tokenStore.isTokenExpired()).toBe(true)
+    })
   })
 
-  describe('token validation', () => {
-    it('should validate access_token is present', async () => {
-      const { TokenStore } = await import('../auth/token-store')
+  describe('shared-format compatibility', () => {
+    it("reads a bare token written by `npx id.org.ai login --api-key`", async () => {
+      const { TokenStore, TOKEN_NEVER_EXPIRES } = await import('../auth/token-store')
 
-      fs.writeFileSync(
-        tokensPath,
-        JSON.stringify({
-          refresh_token: 'refresh',
-          expires_at: Date.now() + 3600000,
-        })
-      )
+      fs.writeFileSync(tokensPath, 'sk_live_bare_token\n')
 
       const tokenStore = new TokenStore(tokensPath)
-      await expect(tokenStore.getTokens()).rejects.toThrow(/invalid|access_token/i)
+      const tokens = await tokenStore.getTokens()
+
+      expect(tokens).toEqual({ access_token: 'sk_live_bare_token', refresh_token: '', expires_at: TOKEN_NEVER_EXPIRES })
+      expect(await tokenStore.isTokenExpired()).toBe(false)
     })
 
-    it('should validate refresh_token is present', async () => {
+    it('tolerates a token record with no refresh token', async () => {
       const { TokenStore } = await import('../auth/token-store')
 
-      fs.writeFileSync(
-        tokensPath,
-        JSON.stringify({
-          access_token: 'access',
-          expires_at: Date.now() + 3600000,
-        })
-      )
+      fs.writeFileSync(tokensPath, JSON.stringify({ accessToken: 'access', expiresAt: Date.now() + 3600000 }))
 
       const tokenStore = new TokenStore(tokensPath)
-      await expect(tokenStore.getTokens()).rejects.toThrow(/invalid|refresh_token/i)
+      const tokens = await tokenStore.getTokens()
+
+      expect(tokens?.access_token).toBe('access')
+      expect(tokens?.refresh_token).toBe('')
     })
 
-    it('should validate expires_at is a number', async () => {
+    it('ignores a record without an access token', async () => {
       const { TokenStore } = await import('../auth/token-store')
 
-      fs.writeFileSync(
-        tokensPath,
-        JSON.stringify({
-          access_token: 'access',
-          refresh_token: 'refresh',
-          expires_at: 'not a number',
-        })
-      )
+      fs.writeFileSync(tokensPath, JSON.stringify({ refreshToken: 'refresh', expiresAt: Date.now() + 3600000 }))
 
       const tokenStore = new TokenStore(tokensPath)
-      await expect(tokenStore.getTokens()).rejects.toThrow(/invalid|expires_at/i)
+      expect(await tokenStore.getTokens()).toBeNull()
     })
   })
 })

@@ -1,11 +1,14 @@
 /**
  * @module rpc.do/auth/device-flow
  *
- * OAuth 2.0 Device Authorization Grant (RFC 8628) implementation.
+ * OAuth 2.0 Device Authorization Grant (RFC 8628) — an adapter over
+ * id.org.ai's device flow.
  *
- * This module provides the {@link DeviceFlow} class for CLI authentication
- * where the user completes authorization in a browser while the CLI polls
- * for the token.
+ * {@link DeviceFlow} keeps rpc.do's two-step `requestDeviceCode()` /
+ * `pollForToken()` shape but delegates to `authorizeDevice` and
+ * `pollForTokens` from `id.org.ai/cli/device`, so the browser step happens at
+ * id.org.ai and the resulting tokens are refreshable by every id.org.ai
+ * consumer.
  *
  * @see {@link https://datatracker.ietf.org/doc/html/rfc8628 | RFC 8628}
  *
@@ -13,11 +16,7 @@
  * ```typescript
  * import { DeviceFlow } from 'rpc.do'
  *
- * const flow = new DeviceFlow({
- *   clientId: 'my-cli',
- *   oauthBaseUrl: 'https://oauth.do',
- *   scope: 'read write',
- * })
+ * const flow = new DeviceFlow() // client id_org_ai_cli against https://id.org.ai
  *
  * // Step 1: Get device code
  * const deviceCode = await flow.requestDeviceCode()
@@ -29,6 +28,9 @@
  * console.log(`Access token: ${tokens.access_token}`)
  * ```
  */
+
+import { authorizeDevice, pollForTokens } from 'id.org.ai/cli/device'
+import { DEFAULT_CLIENT_ID, DEFAULT_TOKEN_TTL_SECONDS, resolveOAuthBaseUrl } from './config'
 
 /**
  * Device code response from the authorization server
@@ -74,6 +76,14 @@ export type DeviceFlowErrorCode =
   | 'expired_token'
   | 'invalid_grant'
 
+const DEVICE_FLOW_ERROR_CODES: ReadonlySet<string> = new Set<DeviceFlowErrorCode>([
+  'authorization_pending',
+  'slow_down',
+  'access_denied',
+  'expired_token',
+  'invalid_grant',
+])
+
 /**
  * Error thrown during device flow
  */
@@ -91,37 +101,73 @@ export class DeviceFlowError extends Error {
  * Options for the DeviceFlow client
  */
 export interface DeviceFlowOptions {
-  /** OAuth client ID */
-  clientId: string
-  /** Base URL of the OAuth server (e.g., 'https://oauth.do') */
-  oauthBaseUrl: string
-  /** Scopes to request (space-separated) */
+  /** OAuth client ID registered with id.org.ai (default: {@link DEFAULT_CLIENT_ID}) */
+  clientId?: string
+  /**
+   * OAuth origin. Only `https://id.org.ai` (default) and the legacy alias
+   * `https://oauth.do` are accepted — see `resolveOAuthBaseUrl`.
+   */
+  oauthBaseUrl?: string
+  /**
+   * @deprecated Ignored. id.org.ai's device flow always requests
+   * `openid profile email`; scopes are decided by the registered client.
+   */
   scope?: string
-  /** Custom fetch implementation (for testing) */
+  /**
+   * @deprecated Ignored. id.org.ai uses the global `fetch`; in tests mock
+   * `id.org.ai/cli/device` instead.
+   */
   fetch?: typeof globalThis.fetch
-  /** Polling interval in milliseconds (default: 5000) */
+  /** Polling interval in milliseconds (default: the server's `interval`, else 5000) */
   pollIntervalMs?: number
 }
 
 /**
- * Sleep for a given number of milliseconds
+ * Translate an error thrown by `id.org.ai/cli/device` into a {@link DeviceFlowError}.
+ *
+ * id.org.ai reports outcomes as plain `Error`s with stable message prefixes
+ * ("Access denied by user", "Device code expired", "Device authorization
+ * expired", "Token polling failed: <code>", "Device authorization failed:
+ * <status> - <body>"); this keeps rpc.do callers on the RFC 8628 codes.
+ *
+ * @param error - Anything thrown by `authorizeDevice` / `pollForTokens`
+ * @returns The equivalent {@link DeviceFlowError} (passed through if already one)
  */
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+export function toDeviceFlowError(error: unknown): DeviceFlowError {
+  if (error instanceof DeviceFlowError) return error
+  const message = error instanceof Error ? error.message : String(error)
+
+  if (/access denied/i.test(message)) return new DeviceFlowError('access_denied', message)
+  if (/expired/i.test(message)) return new DeviceFlowError('expired_token', message)
+
+  const polling = /^Token polling failed: ([a-z_]+)/i.exec(message)
+  if (polling?.[1] && DEVICE_FLOW_ERROR_CODES.has(polling[1])) {
+    return new DeviceFlowError(polling[1] as DeviceFlowErrorCode, message)
+  }
+
+  const authorization = /^Device authorization failed: \d+ - (.*)$/s.exec(message)
+  if (authorization?.[1]) {
+    try {
+      const body = JSON.parse(authorization[1]) as { error?: string; error_description?: string }
+      if (body.error && DEVICE_FLOW_ERROR_CODES.has(body.error)) {
+        return new DeviceFlowError(body.error as DeviceFlowErrorCode, body.error_description ?? message)
+      }
+    } catch {
+      // Not a JSON body — fall through
+    }
+  }
+
+  return new DeviceFlowError('invalid_grant', message || 'Unknown error during device flow')
 }
 
 /**
- * Device Flow - implements OAuth 2.0 Device Authorization Grant
+ * Device Flow - OAuth 2.0 Device Authorization Grant against id.org.ai
  *
  * Used for CLI authentication where the user completes auth in a browser.
  *
  * @example
  * ```typescript
- * const flow = new DeviceFlow({
- *   clientId: 'my-cli',
- *   oauthBaseUrl: 'https://oauth.do',
- *   scope: 'read write',
- * })
+ * const flow = new DeviceFlow({ clientId: 'id_org_ai_cli' })
  *
  * // Step 1: Get device code
  * const deviceCode = await flow.requestDeviceCode()
@@ -133,102 +179,63 @@ function sleep(ms: number): Promise<void> {
  * ```
  */
 export class DeviceFlow {
-  private readonly clientId: string
-  private readonly oauthBaseUrl: string
-  private readonly scope?: string
-  private readonly fetchImpl: typeof globalThis.fetch
-  private pollIntervalMs: number
+  /** The OAuth client id this flow authenticates as */
+  public readonly clientId: string
+  /** The origin id.org.ai will call for this flow */
+  public readonly oauthBaseUrl: string
+  private readonly pollIntervalMs: number | undefined
+  private lastInterval: number | undefined
+  private lastExpiresIn: number | undefined
 
-  constructor(options: DeviceFlowOptions) {
-    this.clientId = options.clientId
-    this.oauthBaseUrl = options.oauthBaseUrl
-    if (options.scope !== undefined) {
-      this.scope = options.scope
-    }
-    this.fetchImpl = options.fetch ?? globalThis.fetch
-    this.pollIntervalMs = options.pollIntervalMs ?? 5000
+  constructor(options: DeviceFlowOptions = {}) {
+    this.clientId = options.clientId ?? DEFAULT_CLIENT_ID
+    this.oauthBaseUrl = resolveOAuthBaseUrl(options.oauthBaseUrl)
+    this.pollIntervalMs = options.pollIntervalMs
   }
 
   /**
-   * Request a device code from the authorization server
+   * Request a device code from id.org.ai
    * @returns DeviceCodeResponse containing user_code and verification_uri
+   * @throws DeviceFlowError when id.org.ai rejects the request
    */
   async requestDeviceCode(): Promise<DeviceCodeResponse> {
-    const params = new URLSearchParams()
-    params.set('client_id', this.clientId)
-    if (this.scope) {
-      params.set('scope', this.scope)
+    try {
+      const response = await authorizeDevice(this.clientId)
+      this.lastInterval = response.interval
+      this.lastExpiresIn = response.expires_in
+      return response
+    } catch (error) {
+      throw toDeviceFlowError(error)
     }
-
-    const response = await this.fetchImpl(`${this.oauthBaseUrl}/device/code`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: params.toString(),
-    })
-
-    if (!response.ok) {
-      const error = await response.json() as { error: string; error_description?: string }
-      throw new DeviceFlowError(
-        error.error as DeviceFlowErrorCode,
-        error.error_description
-      )
-    }
-
-    return response.json() as Promise<DeviceCodeResponse>
   }
 
   /**
-   * Poll for token until authorization is complete
+   * Poll id.org.ai for a token until authorization is complete
+   *
+   * `authorization_pending` and `slow_down` are handled inside id.org.ai's
+   * poller (it honours the server's interval and RFC 8628 back-off).
+   *
    * @param deviceCode - The device_code from requestDeviceCode()
    * @returns DeviceTokenResponse on successful authorization
    * @throws DeviceFlowError on access_denied, expired_token, or other errors
    */
   async pollForToken(deviceCode: string): Promise<DeviceTokenResponse> {
-    while (true) {
-      const params = new URLSearchParams()
-      params.set('grant_type', 'urn:ietf:params:oauth:grant-type:device_code')
-      params.set('device_code', deviceCode)
-      params.set('client_id', this.clientId)
+    const intervalSeconds =
+      this.pollIntervalMs !== undefined ? Math.max(1, this.pollIntervalMs / 1000) : (this.lastInterval ?? 5)
+    const expiresIn = this.lastExpiresIn ?? 600
 
-      const response = await this.fetchImpl(`${this.oauthBaseUrl}/device/token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: params.toString(),
-      })
-
-      if (response.ok) {
-        return response.json() as Promise<DeviceTokenResponse>
+    try {
+      const response = await pollForTokens(this.clientId, deviceCode, intervalSeconds, expiresIn)
+      const result: DeviceTokenResponse = {
+        access_token: response.access_token,
+        token_type: response.token_type ?? 'Bearer',
+        expires_in: response.expires_in ?? DEFAULT_TOKEN_TTL_SECONDS,
       }
-
-      const error = await response.json() as { error: DeviceFlowErrorCode; error_description?: string }
-
-      switch (error.error) {
-        case 'authorization_pending':
-          // User hasn't completed authorization yet, keep polling
-          await sleep(this.pollIntervalMs)
-          continue
-
-        case 'slow_down':
-          // Increase polling interval by 5 seconds (per RFC 8628)
-          this.pollIntervalMs += 5000
-          await sleep(this.pollIntervalMs)
-          continue
-
-        case 'access_denied':
-        case 'expired_token':
-        case 'invalid_grant':
-          throw new DeviceFlowError(error.error, error.error_description)
-
-        default:
-          throw new DeviceFlowError(
-            error.error || 'invalid_grant' as DeviceFlowErrorCode,
-            error.error_description || 'Unknown error during device flow'
-          )
-      }
+      if (response.refresh_token !== undefined) result.refresh_token = response.refresh_token
+      if (response.scope !== undefined) result.scope = response.scope
+      return result
+    } catch (error) {
+      throw toDeviceFlowError(error)
     }
   }
 }
