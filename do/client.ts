@@ -42,6 +42,7 @@ export interface ClientContextOptions {
   timeout?: number
   maxReconnectAttempts?: number
   reconnectInterval?: number
+  /** Cache public root reads only. Scoped or potentially credentialed reads recheck access. */
   cache?: boolean
   offlineSupport?: boolean
   retries?: number
@@ -73,7 +74,7 @@ export interface ClientContext extends SharedContextAPI, ClientContextExtensions
   _ws?: WebSocket
   _handlers: Map<string, EventHandler[]>
   _isOnline?: boolean
-  _offlineQueue?: Array<{ resolve: (value: unknown) => void; reject: (error: Error) => void; method: string; args: unknown[] }>
+  _offlineQueue?: Array<{ resolve: (value: unknown) => void; reject: (error: Error) => void; method: string; args: unknown[]; entityId?: string }>
   _processOfflineQueue?: () => Promise<void>
   // Entity proxy accessor (from SharedContextAPI)
   [noun: string]: ((id: string) => EntityProxy) | unknown
@@ -99,6 +100,21 @@ export class RPCError extends Error {
 // ============================================================================
 // Implementation
 // ============================================================================
+
+// An HTTP denial applies to the entire request, including every call in a batch.
+async function readRPCResponse(response: Response): Promise<unknown> {
+  const data: unknown = await response.json()
+  if (!response.ok) {
+    const error = data as { error?: string; code?: string; details?: Record<string, unknown>; retryAfter?: number } | null
+    throw new RPCError(
+      error?.error || 'Request failed',
+      error?.code || 'UNKNOWN_ERROR',
+      error?.details,
+      error?.retryAfter
+    )
+  }
+  return data
+}
 
 /**
  * Create a client context for connecting to a DO remotely.
@@ -140,18 +156,16 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
   const hostParts = parsedUrl.hostname.split('.')
   const tenant = hostParts.length > 2 ? hostParts[0] : undefined
 
-  // Extract namespace from path
-  const pathParts = parsedUrl.pathname.split('/').filter(Boolean)
-  const namespace = pathParts[0]
-
-  // Build base URL for RPC
-  const baseUrl = `${parsedUrl.protocol}//${parsedUrl.host}`
+  // Preserve the encoded selection for Platform to resolve, including nested roots.
+  const path = parsedUrl.pathname.replace(/\/$/, '')
+  const namespace = path.slice(1) || undefined
+  const baseUrl = parsedUrl.origin + path
 
   // Internal state
   let ws: WebSocket | undefined
   const handlers = new Map<string, EventHandler[]>()
   let isOnline = true
-  const offlineQueue: Array<{ resolve: (value: unknown) => void; reject: (error: Error) => void; method: string; args: unknown[] }> = []
+  const offlineQueue: NonNullable<ClientContext['_offlineQueue']> = []
   const cache = new Map<string, { data: unknown; timestamp: number }>()
   const requestMiddleware: Array<(request: RequestInit) => RequestInit> = []
   const responseMiddleware: Array<(response: unknown) => unknown> = []
@@ -180,7 +194,7 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
     const currentlyOnline = context._isOnline ?? isOnline
     if (options.offlineSupport && !currentlyOnline) {
       return new Promise((resolve, reject) => {
-        offlineQueue.push({ resolve, reject, method, args })
+        offlineQueue.push({ resolve, reject, method, args, entityId })
       })
     }
 
@@ -240,20 +254,9 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
 
       if (timeoutId) clearTimeout(timeoutId)
 
-      const json = await response.json() as { error?: string; code?: string; details?: Record<string, unknown>; retryAfter?: number }
-
-      if (!response.ok) {
-        const error = new RPCError(
-          json.error || 'Request failed',
-          json.code || 'UNKNOWN_ERROR',
-          json.details,
-          json.retryAfter
-        )
-        throw error
-      }
+      let result = await readRPCResponse(response)
 
       // Apply response middleware
-      let result: unknown = json
       for (const mw of responseMiddleware) {
         result = mw(result as Record<string, unknown>)
       }
@@ -319,11 +322,11 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
               body: JSON.stringify(batch.map(b => ({ method: b.method, args: b.args }))),
             })
 
-            const results = await response.json()
+            const results = await readRPCResponse(response)
 
             if (Array.isArray(results)) {
               results.forEach((result, i) => {
-                if (result.error) {
+                if (result?.error) {
                   batch[i].reject(new RPCError(result.error, result.code || 'UNKNOWN_ERROR'))
                 } else {
                   batch[i].resolve(result)
@@ -550,8 +553,10 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
       return rpc('things.create', [data]) as Promise<Thing>
     },
     async get(id) {
-      // Check cache first
-      if (options.cache) {
+      // Same-origin fetch may send a session cookie without an explicit token.
+      const cacheable = options.cache && !path && !options.token && !options.headers
+        && requestMiddleware.length === 0 && globalThis.location?.origin !== parsedUrl.origin
+      if (cacheable) {
         const cached = cache.get(`thing:${id}`)
         if (cached && Date.now() - cached.timestamp < 60000) {
           return cached.data as Thing | null
@@ -561,7 +566,7 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
       const result = await batchRpc('things.get', [id]) as Thing | null
 
       // Cache the result
-      if (options.cache && result) {
+      if (cacheable && result) {
         cache.set(`thing:${id}`, { data: result, timestamp: Date.now() })
       }
 
@@ -685,7 +690,7 @@ export function $Context(url: string, options: ClientContextOptions = {}): Clien
       while (offlineQueue.length > 0) {
         const item = offlineQueue.shift()!
         try {
-          const result = await rpc(item.method, item.args)
+          const result = await rpc(item.method, item.args, item.entityId)
           item.resolve(result)
         } catch (error) {
           item.reject(error as Error)
