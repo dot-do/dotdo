@@ -12,7 +12,9 @@ import {
   EpochEventStore,
   createEpochEventStore,
   type StorageMode,
+  type KeyLayout,
 } from '../storage/packed-sqlite'
+import { packBlockKey } from '../storage/sqids-id'
 import type { SqlStorage, SqlRunResult } from '../utils/types'
 
 /**
@@ -134,8 +136,38 @@ describe('PackedSQLiteAdapter (real node:sqlite)', () => {
       expect(await adapter.getEntity('Metric', 'm1')).toEqual({ $id: 'm1', val: 42 })
     })
 
-    it('creates WITHOUT ROWID tables with zero secondary indexes', async () => {
+    it('defaults to integer-pk for packed/columnar blob tables and WITHOUT ROWID for lookup tables (zero AUTOINCREMENT & zero secondary indexes)', async () => {
       const adapter = createPackedSQLiteAdapter(sql)
+      expect(adapter.getKeyLayout()).toBe('integer-pk')
+      await adapter.initialize()
+
+      const tables = db
+        .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name")
+        .all() as Array<{ name: string; sql: string }>
+      const tableMap = new Map(tables.map((t) => [t.name, t.sql]))
+      const indexes = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'")
+        .all() as Array<{ name: string }>
+
+      expect(tables.length).toBe(5)
+      // Small composite lookup tables remain WITHOUT ROWID
+      expect(tableMap.get('row_entities')).toContain('WITHOUT ROWID')
+      expect(tableMap.get('col_delta')).toContain('WITHOUT ROWID')
+      // Large blob tables use plain `pk INTEGER PRIMARY KEY` (native overflow pages + FTS5 parity)
+      for (const blobTable of ['packed_pages', 'col_blocks', 'col_data']) {
+        const ddl = tableMap.get(blobTable)!
+        expect(ddl).toContain('pk INTEGER PRIMARY KEY')
+        expect(ddl).not.toContain('WITHOUT ROWID')
+        expect(ddl).not.toMatch(/AUTOINCREMENT/i)
+      }
+      // Strictly zero sqlite_sequence table and zero secondary indexes
+      expect(tableMap.has('sqlite_sequence')).toBe(false)
+      expect(indexes).toHaveLength(0)
+    })
+
+    it('creates WITHOUT ROWID tables across all tables when keyLayout is without-rowid', async () => {
+      const adapter = createPackedSQLiteAdapter(sql, { keyLayout: 'without-rowid' })
+      expect(adapter.getKeyLayout()).toBe('without-rowid')
       await adapter.initialize()
 
       const tables = db
@@ -145,7 +177,7 @@ describe('PackedSQLiteAdapter (real node:sqlite)', () => {
         .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'")
         .all() as Array<{ name: string }>
 
-      expect(tables.length).toBeGreaterThanOrEqual(5)
+      expect(tables.length).toBe(5)
       for (const t of tables) {
         expect(t.sql).toContain('WITHOUT ROWID')
       }
@@ -295,7 +327,7 @@ describe('PackedSQLiteAdapter (real node:sqlite)', () => {
 
       // Verify typed/dictionary encodings were actually chosen
       const encodings = db
-        .prepare("SELECT col_name, encoding FROM col_data WHERE collection = 'Events' AND block_id = 1")
+        .prepare("SELECT col_name, encoding FROM col_data WHERE collection = 'Events' AND block_id = 0")
         .all() as Array<{ col_name: string; encoding: string }>
       const encMap = new Map(encodings.map((r) => [r.col_name, r.encoding]))
       expect(encMap.get('count')).toBe('int32')
@@ -462,6 +494,172 @@ describe('PackedSQLiteAdapter (real node:sqlite)', () => {
       expect(cleanup.gcMode).toBe('ring')
       expect(cleanup.deleteBilledRows).toBe(0)
       expect(cleanup.dropTableBilledRows).toBe(0)
+    })
+
+    it('epoch-drop integer-pk mode seeds lastPk from MAX(pk) with zero AUTOINCREMENT / sqlite_sequence', async () => {
+      const store = createEpochEventStore(sql, {
+        gcMode: 'epoch-drop',
+        keyLayout: 'integer-pk',
+        epochMaxRows: 50,
+        maxEpochs: 3,
+      })
+
+      await store.emitBatch(
+        Array.from({ length: 20 }, (_, i) => ({
+          type: 'log',
+          payload: { n: i },
+          $timestamp: 1000 + i,
+        }))
+      )
+
+      const ddlRow = db
+        .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'evt_e1'")
+        .get() as { sql: string }
+      expect(ddlRow.sql).toContain('pk INTEGER PRIMARY KEY')
+      expect(ddlRow.sql).not.toContain('WITHOUT ROWID')
+      expect(ddlRow.sql).not.toMatch(/AUTOINCREMENT/i)
+
+      const seqTable = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'")
+        .get()
+      expect(seqTable).toBeUndefined()
+
+      // Cold reload seeds lastPk from MAX(pk) so next insert gets pk = 21
+      await store.reload()
+      await store.emit({ type: 'log', payload: { n: 20 }, $timestamp: 1020 })
+      const maxPkRow = db.prepare('SELECT MAX(pk) AS max_pk, COUNT(*) AS cnt FROM evt_e1').get() as {
+        max_pk: number
+        cnt: number
+      }
+      expect(maxPkRow.cnt).toBe(21)
+      expect(maxPkRow.max_pk).toBe(21)
+    })
+  })
+
+  describe.each<KeyLayout>(['integer-pk', 'without-rowid'])('keyLayout parity: %s', (keyLayout) => {
+    it('supports packed & columnar CRUD, O(1) getBySeq, and never uses sqlite_sequence', async () => {
+      const adapter = createPackedSQLiteAdapter(sql, {
+        storageMode: 'packed',
+        keyLayout,
+        collectionModes: { Events: 'columnar' },
+        collectionTypeIds: { Events: 7 },
+        pageSizeBytes: 8192,
+        blockRows: 64,
+        blockShift: 6,
+      })
+
+      // Packed writes & deletes (verify ID monotonicity in integer-pk)
+      const docs = new Map<string, Record<string, unknown>>()
+      for (let i = 0; i < 120; i++) {
+        const id = `doc-${String(i).padStart(4, '0')}`
+        docs.set(id, { $id: id, text: 'payload '.repeat(25), idx: i })
+      }
+      await adapter.putEntities('Docs', docs)
+
+      if (keyLayout === 'integer-pk') {
+        const firstPk = db.prepare('SELECT MAX(pk) AS m FROM packed_pages').get() as { m: number }
+        expect(firstPk.m).toBeGreaterThan(0)
+        // Delete one full page via deleteEntities and confirm new split page does not reuse pk while warm
+        const p0 = db.prepare('SELECT pk, min_key, max_key FROM packed_pages ORDER BY pk ASC LIMIT 1').get() as {
+          pk: number
+          min_key: string
+          max_key: string
+        }
+        const toDel: string[] = []
+        for (let i = 0; i < 120; i++) {
+          const id = `doc-${String(i).padStart(4, '0')}`
+          if (id >= p0.min_key && id <= p0.max_key) toDel.push(id)
+        }
+        await adapter.deleteEntities('Docs', toDel)
+        await adapter.putEntity('Docs', 'z-brand-new-page', { $id: 'z-brand-new-page', text: 'x'.repeat(9000), idx: 999 })
+        const afterPk = db.prepare('SELECT MAX(pk) AS m FROM packed_pages').get() as { m: number }
+        expect(afterPk.m).toBeGreaterThan(firstPk.m)
+      }
+
+      // Columnar append-only blocks (256 rows = 4 blocks of 64 rows, blockId 0..3)
+      const events = new Map<string, Record<string, unknown>>()
+      for (let i = 0; i < 256; i++) {
+        const id = `e-${String(i).padStart(4, '0')}`
+        events.set(id, { $id: id, seq: i, kind: i % 2 === 0 ? 'a' : 'b', val: i * 10 })
+      }
+      await adapter.putEntities('Events', events)
+
+      // Cold wake then O(1) direct block seek with ZERO directory lookup rows
+      adapter.reloadCache()
+      adapter.resetTelemetry()
+      sql.resetLog()
+      const hit = await adapter.getBySeq('Events', 195, { select: ['$id', 'seq', 'val'] })
+      expect(hit).toEqual({ $id: 'e-0195', seq: 195, val: 1950 })
+      expect(adapter.getTelemetry().blocksScanned).toBe(1)
+      // Confirm 1 block row + 3 column rows = 4 rows read (0 directory scan!)
+      expect(adapter.getTelemetry().rowsRead).toBe(4)
+
+      if (keyLayout === 'integer-pk') {
+        const expectedBlockPk = packBlockKey(7, 195, 6)
+        const blockRow = db.prepare('SELECT block_id FROM col_blocks WHERE pk = ?').get(expectedBlockPk) as {
+          block_id: number
+        }
+        expect(blockRow.block_id).toBe(3)
+        expect(sql.statements.some((s) => s.includes('WHERE pk = ?'))).toBe(true)
+      }
+
+      // Out-of-range seq returns undefined cleanly
+      expect(await adapter.getBySeq('Events', 999)).toBeUndefined()
+
+      // Never creates sqlite_sequence
+      const seqTable = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_sequence'")
+        .get()
+      expect(seqTable).toBeUndefined()
+    })
+  })
+
+  describe('native external-content FTS5 compatibility', () => {
+    it('indexes packed_pages via content_rowid="pk" with zero duplicated content storage', async () => {
+      const adapter = createPackedSQLiteAdapter(sql, {
+        storageMode: 'packed',
+        keyLayout: 'integer-pk',
+        pageSizeBytes: 32768,
+      })
+
+      await adapter.putEntities(
+        'Articles',
+        new Map([
+          ['a1', { $id: 'a1', title: 'SQLite rowid overflow pages', body: 'fast binary blobs without secondary index' }],
+          ['a2', { $id: 'a2', title: 'Canonical Sqids identifiers', body: 'vowel-free alphabet base62 encoding' }],
+        ])
+      )
+      await adapter.putEntity('Other', 'b1', {
+        $id: 'b1',
+        title: 'Columnar zone map pruning',
+        body: 'skip irrelevant blocks using min max stats',
+      })
+
+      db.exec(`
+        CREATE VIRTUAL TABLE packed_fts USING fts5(
+          payload,
+          content='packed_pages',
+          content_rowid='pk'
+        );
+        INSERT INTO packed_fts(packed_fts) VALUES('rebuild');
+      `)
+
+      const matches = db
+        .prepare(
+          `SELECT p.pk, p.collection
+           FROM packed_fts f
+           JOIN packed_pages p ON p.pk = f.rowid
+           WHERE packed_fts MATCH 'Sqids'`
+        )
+        .all() as Array<{ pk: number; collection: string }>
+
+      expect(matches).toHaveLength(1)
+      expect(matches[0]!.collection).toBe('Articles')
+
+      const miss = db
+        .prepare(`SELECT rowid FROM packed_fts WHERE packed_fts MATCH 'nonexistenttokenxyz'`)
+        .all()
+      expect(miss).toHaveLength(0)
     })
   })
 })

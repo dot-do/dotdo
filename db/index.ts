@@ -104,6 +104,9 @@ export * from './storage/storage.js'
 /** SQLite-specific utilities and helpers */
 export * from './storage/sqlite.js'
 
+/** Canonical Sqids ID codec & bit-packed SQLite rowid key helpers */
+export * from './storage/sqids-id.js'
+
 /** Packed & columnar SQLite adapter + epoch event store */
 export * from './storage/packed-sqlite.js'
 

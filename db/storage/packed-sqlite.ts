@@ -31,12 +31,22 @@ import type { SqlStorage, SqlRunResult, JsonValue, StorableData, Thing, Event, E
 import type { EventId } from '../utils/branded-types'
 import type { StorageAdapter, ListOptions, ListResult } from './storage'
 import { generateEventId } from '../utils/id.js'
+import {
+  DEFAULT_BLOCK_SHIFT,
+  MAX_TYPE_ID,
+  blockSlotIndex,
+  packBlockKey,
+  packTypeSeq,
+  packTypeSeqRange,
+} from './sqids-id.js'
 
 // ============================================================================
 // Public Types
 // ============================================================================
 
 export type StorageMode = 'row' | 'packed' | 'columnar'
+
+export type KeyLayout = 'integer-pk' | 'without-rowid'
 
 export type EventGCMode = 'epoch-drop' | 'ring'
 
@@ -104,7 +114,32 @@ export interface PackedSQLiteAdapterOptions {
   blockRows?: number
 
   /**
-   * Use WITHOUT ROWID for non-INTEGER PRIMARY KEY tables.
+   * Bit shift for O(1) arithmetic columnar block addressing (`2**blockShift` rows/block).
+   * Defaults to `Math.log2(blockRows)` when `blockRows` is a power of 2, else 8 (256).
+   */
+  blockShift?: number
+
+  /**
+   * Primary-key layout for packed & columnar blob tables (`packed_pages`, `col_blocks`, `col_data`).
+   * - `'integer-pk'` (default): plain `pk INTEGER PRIMARY KEY` (rowid alias, zero AUTOINCREMENT /
+   *   `sqlite_sequence`, 1x billed write, native overflow pages for 32-64 KB blobs, FTS5 compatible).
+   * - `'without-rowid'`: composite text/int `PRIMARY KEY (...) WITHOUT ROWID`.
+   *
+   * Small composite lookup tables (`row_entities`, `col_delta`) always stay `WITHOUT ROWID`
+   * when `withoutRowId !== false`.
+   * @default 'integer-pk'
+   */
+  keyLayout?: KeyLayout
+
+  /**
+   * Optional explicit numeric typeId mapping (0..131071) per collection for
+   * deterministic `packTypeSeq` / `packBlockKey` addressing.
+   */
+  collectionTypeIds?: Record<string, number>
+
+  /**
+   * Use WITHOUT ROWID for small composite lookup tables (`row_entities`, `col_delta`)
+   * and when `keyLayout === 'without-rowid'`.
    * @default true
    */
   withoutRowId?: boolean
@@ -166,6 +201,14 @@ export interface EpochEventStoreOptions {
    * @default 4096
    */
   ringCapacity?: number
+
+  /**
+   * Primary-key layout for epoch-drop event tables.
+   * - `'without-rowid'` (default): `id TEXT PRIMARY KEY WITHOUT ROWID`
+   * - `'integer-pk'`: `pk INTEGER PRIMARY KEY` (no AUTOINCREMENT, seeded from MAX(pk))
+   * @default 'without-rowid'
+   */
+  keyLayout?: KeyLayout
 }
 
 export interface EpochCleanupResult {
@@ -758,7 +801,31 @@ function canPruneBlock(
 // Packed Page Directory & Bounded LRU Cache
 // ============================================================================
 
+function hashCollectionTypeId(collection: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < collection.length; i++) {
+    hash ^= collection.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return ((hash >>> 0) % MAX_TYPE_ID) + 1
+}
+
+function resolveBlockShift(blockRows: number, explicitShift: number | undefined): number {
+  if (explicitShift !== undefined) {
+    if (!Number.isInteger(explicitShift) || explicitShift < 0 || explicitShift >= 36) {
+      throw new RangeError(`blockShift must be an integer in [0, 35], got ${explicitShift}`)
+    }
+    return explicitShift
+  }
+  const log2 = Math.log2(blockRows)
+  if (Number.isInteger(log2) && log2 >= 0 && log2 < 36) {
+    return log2
+  }
+  return DEFAULT_BLOCK_SHIFT
+}
+
 interface PageMeta {
+  pk?: number
   pageId: string
   minKey: string
   maxKey: string
@@ -774,10 +841,12 @@ interface CachedPage {
 }
 
 interface ColumnBlockMeta {
+  pk?: number
   blockId: number
   rowCount: number
   zoneMap: Record<string, ZoneMapEntry>
   colNames: string[]
+  colPks?: number[]
 }
 
 interface ColumnDeltaState {
@@ -803,11 +872,23 @@ export class PackedSQLiteAdapter implements StorageAdapter {
   private collectionModes: Map<string, StorageMode>
   private pageSizeBytes: number
   private blockRows: number
+  private blockShift: number
+  private keyLayout: KeyLayout
   private withoutRowId: boolean
   private pageCacheMaxBytes: number
   private prefix: string
   private initialized = false
   private telemetry: StorageTelemetry = createEmptyTelemetry()
+
+  // Deterministic collection -> numeric typeId mapping (0..131071)
+  private collectionTypeIds = new Map<string, number>()
+  private usedTypeIds = new Map<number, string>()
+
+  // Plain INTEGER PRIMARY KEY sequences (strictly NO AUTOINCREMENT / sqlite_sequence)
+  private lastPackedPk = 0
+  private packedPkSeeded = false
+  private lastColDataPk = 0
+  private colDataPkSeeded = false
 
   // Lazy per-collection directory cache (packed mode)
   private pageDirs = new Map<string, PageMeta[]>()
@@ -834,9 +915,25 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     this.collectionModes = new Map(Object.entries(options.collectionModes ?? {}))
     this.pageSizeBytes = clampPageSize(options.pageSizeBytes)
     this.blockRows = Math.max(16, Math.floor(options.blockRows ?? DEFAULT_BLOCK_ROWS))
+    this.blockShift = resolveBlockShift(this.blockRows, options.blockShift)
+    this.keyLayout = options.keyLayout ?? 'integer-pk'
     this.withoutRowId = options.withoutRowId !== false
     this.pageCacheMaxBytes = Math.max(0, options.pageCacheMaxBytes ?? DEFAULT_PAGE_CACHE_MAX_BYTES)
     this.prefix = validatePrefix(options.tablePrefix ?? '')
+
+    if (options.collectionTypeIds) {
+      for (const [col, id] of Object.entries(options.collectionTypeIds)) {
+        if (!Number.isInteger(id) || id < 0 || id > MAX_TYPE_ID) {
+          throw new RangeError(`typeId for collection "${col}" must be in [0, ${MAX_TYPE_ID}], got ${id}`)
+        }
+        const existing = this.usedTypeIds.get(id)
+        if (existing && existing !== col) {
+          throw new Error(`Duplicate typeId ${id} for collections "${existing}" and "${col}"`)
+        }
+        this.collectionTypeIds.set(col, id)
+        this.usedTypeIds.set(id, col)
+      }
+    }
 
     this.rowTable = `${this.prefix}row_entities`
     this.packedTable = `${this.prefix}packed_pages`
@@ -850,6 +947,39 @@ export class PackedSQLiteAdapter implements StorageAdapter {
    */
   getMode(collection: string): StorageMode {
     return this.collectionModes.get(collection) ?? this.defaultMode
+  }
+
+  /**
+   * Get primary-key layout used for packed & columnar blob tables.
+   */
+  getKeyLayout(): KeyLayout {
+    return this.keyLayout
+  }
+
+  /**
+   * Get effective bit shift for O(1) columnar block addressing.
+   */
+  getBlockShift(): number {
+    return this.blockShift
+  }
+
+  /**
+   * Resolve stable numeric `typeId` (0..131071) for a collection.
+   */
+  getCollectionTypeId(collection: string): number {
+    const cached = this.collectionTypeIds.get(collection)
+    if (cached !== undefined) return cached
+    let candidate = hashCollectionTypeId(collection)
+    for (let i = 0; i <= MAX_TYPE_ID; i++) {
+      const owner = this.usedTypeIds.get(candidate)
+      if (!owner || owner === collection) {
+        this.collectionTypeIds.set(collection, candidate)
+        this.usedTypeIds.set(candidate, collection)
+        return candidate
+      }
+      candidate = (candidate % MAX_TYPE_ID) + 1
+    }
+    throw new Error(`Exhausted typeId space (max ${MAX_TYPE_ID + 1} collections)`)
   }
 
   /**
@@ -871,53 +1001,108 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     if (this.initialized) return
     const wr = this.withoutRowId ? ' WITHOUT ROWID' : ''
 
-    this.sql.exec(`
-      CREATE TABLE IF NOT EXISTS ${this.rowTable} (
-        collection TEXT NOT NULL,
-        id TEXT NOT NULL,
-        data TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL,
-        PRIMARY KEY (collection, id)
-      )${wr};
+    if (this.keyLayout === 'integer-pk') {
+      // Small composite lookup tables (`row_entities`, `col_delta`) stay WITHOUT ROWID.
+      // Large blob tables (`packed_pages`, `col_blocks`, `col_data`) use plain
+      // `pk INTEGER PRIMARY KEY` (strictly NO AUTOINCREMENT, NO secondary indexes)
+      // for 1x billed writes, native overflow pages, and FTS5 external-content parity.
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS ${this.rowTable} (
+          collection TEXT NOT NULL,
+          id TEXT NOT NULL,
+          data TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (collection, id)
+        )${wr};
 
-      CREATE TABLE IF NOT EXISTS ${this.packedTable} (
-        collection TEXT NOT NULL,
-        page_id TEXT NOT NULL,
-        min_key TEXT NOT NULL,
-        max_key TEXT NOT NULL,
-        row_count INTEGER NOT NULL,
-        byte_size INTEGER NOT NULL,
-        payload TEXT NOT NULL,
-        updated_at INTEGER NOT NULL,
-        PRIMARY KEY (collection, page_id)
-      )${wr};
+        CREATE TABLE IF NOT EXISTS ${this.packedTable} (
+          pk INTEGER PRIMARY KEY,
+          collection TEXT NOT NULL,
+          page_id TEXT NOT NULL,
+          min_key TEXT NOT NULL,
+          max_key TEXT NOT NULL,
+          row_count INTEGER NOT NULL,
+          byte_size INTEGER NOT NULL,
+          payload TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
 
-      CREATE TABLE IF NOT EXISTS ${this.colBlocksTable} (
-        collection TEXT NOT NULL,
-        block_id INTEGER NOT NULL,
-        row_count INTEGER NOT NULL,
-        zone_map TEXT NOT NULL,
-        col_names TEXT NOT NULL,
-        PRIMARY KEY (collection, block_id)
-      )${wr};
+        CREATE TABLE IF NOT EXISTS ${this.colBlocksTable} (
+          pk INTEGER PRIMARY KEY,
+          collection TEXT NOT NULL,
+          block_id INTEGER NOT NULL,
+          row_count INTEGER NOT NULL,
+          zone_map TEXT NOT NULL,
+          col_names TEXT NOT NULL,
+          col_pks TEXT NOT NULL
+        );
 
-      CREATE TABLE IF NOT EXISTS ${this.colDataTable} (
-        collection TEXT NOT NULL,
-        block_id INTEGER NOT NULL,
-        col_name TEXT NOT NULL,
-        encoding TEXT NOT NULL,
-        data BLOB NOT NULL,
-        PRIMARY KEY (collection, block_id, col_name)
-      )${wr};
+        CREATE TABLE IF NOT EXISTS ${this.colDataTable} (
+          pk INTEGER PRIMARY KEY,
+          collection TEXT NOT NULL,
+          block_id INTEGER NOT NULL,
+          col_name TEXT NOT NULL,
+          encoding TEXT NOT NULL,
+          data BLOB NOT NULL
+        );
 
-      CREATE TABLE IF NOT EXISTS ${this.colDeltaTable} (
-        collection TEXT NOT NULL,
-        payload TEXT NOT NULL,
-        updated_at INTEGER NOT NULL,
-        PRIMARY KEY (collection)
-      )${wr};
-    `)
+        CREATE TABLE IF NOT EXISTS ${this.colDeltaTable} (
+          collection TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (collection)
+        )${wr};
+      `)
+    } else {
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS ${this.rowTable} (
+          collection TEXT NOT NULL,
+          id TEXT NOT NULL,
+          data TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (collection, id)
+        )${wr};
+
+        CREATE TABLE IF NOT EXISTS ${this.packedTable} (
+          collection TEXT NOT NULL,
+          page_id TEXT NOT NULL,
+          min_key TEXT NOT NULL,
+          max_key TEXT NOT NULL,
+          row_count INTEGER NOT NULL,
+          byte_size INTEGER NOT NULL,
+          payload TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (collection, page_id)
+        )${wr};
+
+        CREATE TABLE IF NOT EXISTS ${this.colBlocksTable} (
+          collection TEXT NOT NULL,
+          block_id INTEGER NOT NULL,
+          row_count INTEGER NOT NULL,
+          zone_map TEXT NOT NULL,
+          col_names TEXT NOT NULL,
+          PRIMARY KEY (collection, block_id)
+        )${wr};
+
+        CREATE TABLE IF NOT EXISTS ${this.colDataTable} (
+          collection TEXT NOT NULL,
+          block_id INTEGER NOT NULL,
+          col_name TEXT NOT NULL,
+          encoding TEXT NOT NULL,
+          data BLOB NOT NULL,
+          PRIMARY KEY (collection, block_id, col_name)
+        )${wr};
+
+        CREATE TABLE IF NOT EXISTS ${this.colDeltaTable} (
+          collection TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (collection)
+        )${wr};
+      `)
+    }
 
     this.initialized = true
   }
@@ -943,6 +1128,32 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     this.pageCacheBytes = 0
     this.blockDirs.clear()
     this.nextBlockId.clear()
+    this.lastPackedPk = 0
+    this.packedPkSeeded = false
+    this.lastColDataPk = 0
+    this.colDataPkSeeded = false
+  }
+
+  private async ensurePackedPkSeeded(): Promise<void> {
+    if (this.keyLayout !== 'integer-pk' || this.packedPkSeeded) return
+    const row = await this.sql
+      .prepare(`SELECT COALESCE(MAX(pk), 0) AS max_pk FROM ${this.packedTable}`)
+      .bind()
+      .first()
+    const maxPk = Number(row?.['max_pk'] ?? 0)
+    if (maxPk > this.lastPackedPk) this.lastPackedPk = maxPk
+    this.packedPkSeeded = true
+  }
+
+  private async ensureColDataPkSeeded(): Promise<void> {
+    if (this.keyLayout !== 'integer-pk' || this.colDataPkSeeded) return
+    const row = await this.sql
+      .prepare(`SELECT COALESCE(MAX(pk), 0) AS max_pk FROM ${this.colDataTable}`)
+      .bind()
+      .first()
+    const maxPk = Number(row?.['max_pk'] ?? 0)
+    if (maxPk > this.lastColDataPk) this.lastColDataPk = maxPk
+    this.colDataPkSeeded = true
   }
 
   getSql(): SqlStorage {
@@ -1257,9 +1468,14 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     const cached = this.pageDirs.get(collection)
     if (cached) return cached
 
+    const isIntPk = this.keyLayout === 'integer-pk'
+    const selectCols = isIntPk
+      ? 'pk, page_id, min_key, max_key, row_count, byte_size, updated_at'
+      : 'page_id, min_key, max_key, row_count, byte_size, updated_at'
+
     const res = await this.sql
       .prepare(
-        `SELECT page_id, min_key, max_key, row_count, byte_size, updated_at
+        `SELECT ${selectCols}
          FROM ${this.packedTable}
          WHERE collection = ?
          ORDER BY min_key ASC`
@@ -1277,14 +1493,20 @@ export class PackedSQLiteAdapter implements StorageAdapter {
         const num = Number(match[1])
         if (num > maxSeq) maxSeq = num
       }
-      dir.push({
+      const meta: PageMeta = {
         pageId,
         minKey: row['min_key'] as string,
         maxKey: row['max_key'] as string,
         rowCount: Number(row['row_count']),
         byteSize: Number(row['byte_size']),
         updatedAt: Number(row['updated_at']),
-      })
+      }
+      if (isIntPk) {
+        const pk = Number(row['pk'])
+        meta.pk = pk
+        if (pk > this.lastPackedPk) this.lastPackedPk = pk
+      }
+      dir.push(meta)
     }
 
     this.pageDirs.set(collection, dir)
@@ -1341,15 +1563,25 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     return hi >= 0 ? hi : 0
   }
 
-  private async loadPageEntries(collection: string, pageId: string): Promise<Record<string, unknown>> {
+  private async loadPageEntries(
+    collection: string,
+    pageId: string,
+    pk?: number
+  ): Promise<Record<string, unknown>> {
     const cached = this.cacheGet(collection, pageId)
     if (cached) return cached
 
     this.telemetry.cacheMisses++
-    const row = await this.sql
-      .prepare(`SELECT payload, byte_size FROM ${this.packedTable} WHERE collection = ? AND page_id = ?`)
-      .bind(collection, pageId)
-      .first()
+    const row =
+      this.keyLayout === 'integer-pk' && pk !== undefined
+        ? await this.sql
+            .prepare(`SELECT payload, byte_size FROM ${this.packedTable} WHERE pk = ?`)
+            .bind(pk)
+            .first()
+        : await this.sql
+            .prepare(`SELECT payload, byte_size FROM ${this.packedTable} WHERE collection = ? AND page_id = ?`)
+            .bind(collection, pageId)
+            .first()
 
     if (!row) return {}
     const payload = row['payload'] as string
@@ -1425,30 +1657,30 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     if (idx === -1) return undefined
 
     const meta = dir[idx]!
-    const entries = await this.loadPageEntries(collection, meta.pageId)
+    const entries = await this.loadPageEntries(collection, meta.pageId, meta.pk)
     return Object.prototype.hasOwnProperty.call(entries, key) ? (entries[key] as T) : undefined
   }
 
   private async packedGetMany<T>(collection: string, keys: string[]): Promise<Map<string, T>> {
     const dir = await this.loadPageDir(collection)
     const result = new Map<string, T>()
-    const byPage = new Map<string, string[]>()
+    const byPage = new Map<string, { pk?: number; keys: string[] }>()
 
     for (const key of keys) {
       const idx = this.findContainingPageIndex(dir, key)
       if (idx === -1) continue
-      const pageId = dir[idx]!.pageId
-      let bucket = byPage.get(pageId)
+      const meta = dir[idx]!
+      let bucket = byPage.get(meta.pageId)
       if (!bucket) {
-        bucket = []
-        byPage.set(pageId, bucket)
+        bucket = { pk: meta.pk, keys: [] }
+        byPage.set(meta.pageId, bucket)
       }
-      bucket.push(key)
+      bucket.keys.push(key)
     }
 
-    for (const [pageId, pageKeys] of byPage) {
-      const entries = await this.loadPageEntries(collection, pageId)
-      for (const k of pageKeys) {
+    for (const [pageId, bucket] of byPage) {
+      const entries = await this.loadPageEntries(collection, pageId, bucket.pk)
+      for (const k of bucket.keys) {
         if (Object.prototype.hasOwnProperty.call(entries, k)) {
           result.set(k, entries[k] as T)
         }
@@ -1460,7 +1692,17 @@ export class PackedSQLiteAdapter implements StorageAdapter {
 
   private async packedPutMany<T>(collection: string, incoming: Map<string, T>): Promise<void> {
     const dir = await this.loadPageDir(collection)
+    const isIntPk = this.keyLayout === 'integer-pk'
+    if (isIntPk) {
+      await this.ensurePackedPkSeeded()
+    }
     const now = Date.now()
+    const insertIntPkSql = `INSERT INTO ${this.packedTable}
+      (pk, collection, page_id, min_key, max_key, row_count, byte_size, payload, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    const updateIntPkSql = `UPDATE ${this.packedTable}
+      SET min_key = ?, max_key = ?, row_count = ?, byte_size = ?, payload = ?, updated_at = ?
+      WHERE pk = ?`
     const upsertSql = `INSERT INTO ${this.packedTable}
       (collection, page_id, min_key, max_key, row_count, byte_size, payload, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -1483,10 +1725,20 @@ export class PackedSQLiteAdapter implements StorageAdapter {
         runSyncIfAvailable(this.sql, () => {
           for (const chunk of chunks) {
             const pageId = this.allocPageId(collection)
-            const res = this.sql
-              .prepare(upsertSql)
-              .bind(collection, pageId, chunk.minKey, chunk.maxKey, chunk.rowCount, chunk.byteSize, chunk.payload, now)
-              .run()
+            let pk: number | undefined
+            let res: unknown
+            if (isIntPk) {
+              pk = ++this.lastPackedPk
+              res = this.sql
+                .prepare(insertIntPkSql)
+                .bind(pk, collection, pageId, chunk.minKey, chunk.maxKey, chunk.rowCount, chunk.byteSize, chunk.payload, now)
+                .run()
+            } else {
+              res = this.sql
+                .prepare(upsertSql)
+                .bind(collection, pageId, chunk.minKey, chunk.maxKey, chunk.rowCount, chunk.byteSize, chunk.payload, now)
+                .run()
+            }
             this.telemetry.rowsWritten += 1
             this.telemetry.bytesWritten += chunk.byteSize
             if (chunks.length > 1) this.telemetry.pageSplits += 1
@@ -1494,14 +1746,16 @@ export class PackedSQLiteAdapter implements StorageAdapter {
               if (!pending) pending = []
               pending.push(res as Promise<unknown>)
             }
-            newDir.push({
+            const meta: PageMeta = {
               pageId,
               minKey: chunk.minKey,
               maxKey: chunk.maxKey,
               rowCount: chunk.rowCount,
               byteSize: chunk.byteSize,
               updatedAt: now,
-            })
+            }
+            if (pk !== undefined) meta.pk = pk
+            newDir.push(meta)
             this.cacheSet(collection, pageId, chunk.entries, chunk.byteSize)
           }
         })
@@ -1510,6 +1764,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
         this.pageDirs.set(collection, newDir)
       } catch (err) {
         this.pageDirs.delete(collection)
+        this.packedPkSeeded = false
         throw err
       }
       return
@@ -1531,13 +1786,14 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     const loaded = new Map<number, Record<string, unknown>>()
     for (const idx of groups.keys()) {
       const meta = dir[idx]!
-      const existing = await this.loadPageEntries(collection, meta.pageId)
+      const existing = await this.loadPageEntries(collection, meta.pageId, meta.pk)
       loaded.set(idx, { ...existing })
     }
 
     // Merge and split affected pages
     const pendingWrites: Array<{
       meta: PageMeta
+      isUpdate: boolean
       entries: Record<string, unknown>
       payload: string
     }> = []
@@ -1559,7 +1815,8 @@ export class PackedSQLiteAdapter implements StorageAdapter {
 
       for (let c = 0; c < chunks.length; c++) {
         const chunk = chunks[c]!
-        const pageId = c === 0 ? originalMeta.pageId : this.allocPageId(collection)
+        const isUpdate = c === 0
+        const pageId = isUpdate ? originalMeta.pageId : this.allocPageId(collection)
         if (c > 0) this.telemetry.pageSplits++
         const meta: PageMeta = {
           pageId,
@@ -1569,8 +1826,11 @@ export class PackedSQLiteAdapter implements StorageAdapter {
           byteSize: chunk.byteSize,
           updatedAt: now,
         }
+        if (isIntPk) {
+          meta.pk = isUpdate ? originalMeta.pk : ++this.lastPackedPk
+        }
         replacementMetas.push(meta)
-        pendingWrites.push({ meta, entries: chunk.entries, payload: chunk.payload })
+        pendingWrites.push({ meta, isUpdate, entries: chunk.entries, payload: chunk.payload })
       }
       replacements.set(idx, replacementMetas)
     }
@@ -1580,19 +1840,50 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     try {
       runSyncIfAvailable(this.sql, () => {
         for (const w of pendingWrites) {
-          const res = this.sql
-            .prepare(upsertSql)
-            .bind(
-              collection,
-              w.meta.pageId,
-              w.meta.minKey,
-              w.meta.maxKey,
-              w.meta.rowCount,
-              w.meta.byteSize,
-              w.payload,
-              w.meta.updatedAt
-            )
-            .run()
+          let res: unknown
+          if (isIntPk && w.isUpdate && w.meta.pk !== undefined) {
+            res = this.sql
+              .prepare(updateIntPkSql)
+              .bind(
+                w.meta.minKey,
+                w.meta.maxKey,
+                w.meta.rowCount,
+                w.meta.byteSize,
+                w.payload,
+                w.meta.updatedAt,
+                w.meta.pk
+              )
+              .run()
+          } else if (isIntPk && w.meta.pk !== undefined) {
+            res = this.sql
+              .prepare(insertIntPkSql)
+              .bind(
+                w.meta.pk,
+                collection,
+                w.meta.pageId,
+                w.meta.minKey,
+                w.meta.maxKey,
+                w.meta.rowCount,
+                w.meta.byteSize,
+                w.payload,
+                w.meta.updatedAt
+              )
+              .run()
+          } else {
+            res = this.sql
+              .prepare(upsertSql)
+              .bind(
+                collection,
+                w.meta.pageId,
+                w.meta.minKey,
+                w.meta.maxKey,
+                w.meta.rowCount,
+                w.meta.byteSize,
+                w.payload,
+                w.meta.updatedAt
+              )
+              .run()
+          }
           this.telemetry.rowsWritten += 1
           this.telemetry.bytesWritten += w.meta.byteSize
           if (res && typeof (res as Promise<unknown>).then === 'function') {
@@ -1605,6 +1896,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     } catch (err) {
       // Crash/error safety: invalidate caches so next read reloads durable state
       this.pageDirs.delete(collection)
+      this.packedPkSeeded = false
       for (const w of pendingWrites) this.cacheDelete(collection, w.meta.pageId)
       throw err
     }
@@ -1644,12 +1936,13 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     if (byIdx.size === 0) return
 
     const now = Date.now()
-    const removePageIds = new Set<string>()
+    const isIntPk = this.keyLayout === 'integer-pk'
+    const removePages = new Map<string, number | undefined>()
     const updates: Array<{ meta: PageMeta; entries: Record<string, unknown>; payload: string }> = []
 
     for (const [idx, pageKeys] of byIdx) {
       const meta = dir[idx]!
-      const existing = { ...(await this.loadPageEntries(collection, meta.pageId)) }
+      const existing = { ...(await this.loadPageEntries(collection, meta.pageId, meta.pk)) }
       let changed = false
       for (const k of pageKeys) {
         if (Object.prototype.hasOwnProperty.call(existing, k)) {
@@ -1661,35 +1954,40 @@ export class PackedSQLiteAdapter implements StorageAdapter {
 
       const remainingKeys = Object.keys(existing).sort()
       if (remainingKeys.length === 0) {
-        removePageIds.add(meta.pageId)
+        removePages.set(meta.pageId, meta.pk)
       } else {
         const payload = JSON.stringify(existing)
         const byteSize = utf8ByteLength(payload)
+        const updatedMeta: PageMeta = {
+          pageId: meta.pageId,
+          minKey: remainingKeys[0]!,
+          maxKey: remainingKeys[remainingKeys.length - 1]!,
+          rowCount: remainingKeys.length,
+          byteSize,
+          updatedAt: now,
+        }
+        if (meta.pk !== undefined) updatedMeta.pk = meta.pk
         updates.push({
-          meta: {
-            pageId: meta.pageId,
-            minKey: remainingKeys[0]!,
-            maxKey: remainingKeys[remainingKeys.length - 1]!,
-            rowCount: remainingKeys.length,
-            byteSize,
-            updatedAt: now,
-          },
+          meta: updatedMeta,
           entries: existing,
           payload,
         })
       }
     }
 
-    if (removePageIds.size === 0 && updates.length === 0) return
+    if (removePages.size === 0 && updates.length === 0) return
 
     let pending: Promise<unknown>[] | undefined
     try {
       runSyncIfAvailable(this.sql, () => {
-        for (const pageId of removePageIds) {
-          const res = this.sql
-            .prepare(`DELETE FROM ${this.packedTable} WHERE collection = ? AND page_id = ?`)
-            .bind(collection, pageId)
-            .run()
+        for (const [pageId, pk] of removePages) {
+          const res =
+            isIntPk && pk !== undefined
+              ? this.sql.prepare(`DELETE FROM ${this.packedTable} WHERE pk = ?`).bind(pk).run()
+              : this.sql
+                  .prepare(`DELETE FROM ${this.packedTable} WHERE collection = ? AND page_id = ?`)
+                  .bind(collection, pageId)
+                  .run()
           this.telemetry.rowsWritten += 1
           if (res && typeof (res as Promise<unknown>).then === 'function') {
             if (!pending) pending = []
@@ -1697,23 +1995,41 @@ export class PackedSQLiteAdapter implements StorageAdapter {
           }
         }
         for (const u of updates) {
-          const res = this.sql
-            .prepare(
-              `UPDATE ${this.packedTable}
-               SET min_key = ?, max_key = ?, row_count = ?, byte_size = ?, payload = ?, updated_at = ?
-               WHERE collection = ? AND page_id = ?`
-            )
-            .bind(
-              u.meta.minKey,
-              u.meta.maxKey,
-              u.meta.rowCount,
-              u.meta.byteSize,
-              u.payload,
-              u.meta.updatedAt,
-              collection,
-              u.meta.pageId
-            )
-            .run()
+          const res =
+            isIntPk && u.meta.pk !== undefined
+              ? this.sql
+                  .prepare(
+                    `UPDATE ${this.packedTable}
+                     SET min_key = ?, max_key = ?, row_count = ?, byte_size = ?, payload = ?, updated_at = ?
+                     WHERE pk = ?`
+                  )
+                  .bind(
+                    u.meta.minKey,
+                    u.meta.maxKey,
+                    u.meta.rowCount,
+                    u.meta.byteSize,
+                    u.payload,
+                    u.meta.updatedAt,
+                    u.meta.pk
+                  )
+                  .run()
+              : this.sql
+                  .prepare(
+                    `UPDATE ${this.packedTable}
+                     SET min_key = ?, max_key = ?, row_count = ?, byte_size = ?, payload = ?, updated_at = ?
+                     WHERE collection = ? AND page_id = ?`
+                  )
+                  .bind(
+                    u.meta.minKey,
+                    u.meta.maxKey,
+                    u.meta.rowCount,
+                    u.meta.byteSize,
+                    u.payload,
+                    u.meta.updatedAt,
+                    collection,
+                    u.meta.pageId
+                  )
+                  .run()
           this.telemetry.rowsWritten += 1
           this.telemetry.bytesWritten += u.meta.byteSize
           if (res && typeof (res as Promise<unknown>).then === 'function') {
@@ -1731,7 +2047,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     const updatedByPage = new Map(updates.map((u) => [u.meta.pageId, u.meta]))
     const newDir: PageMeta[] = []
     for (const m of dir) {
-      if (removePageIds.has(m.pageId)) {
+      if (removePages.has(m.pageId)) {
         this.cacheDelete(collection, m.pageId)
         continue
       }
@@ -1753,7 +2069,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
 
     for (const meta of dir) {
       this.telemetry.blocksScanned++
-      const entries = await this.loadPageEntries(collection, meta.pageId)
+      const entries = await this.loadPageEntries(collection, meta.pageId, meta.pk)
       const keys = Object.keys(entries)
       for (let i = 0; i < keys.length; i++) {
         const doc = entries[keys[i]!] as Record<string, unknown>
@@ -1775,31 +2091,69 @@ export class PackedSQLiteAdapter implements StorageAdapter {
     const cached = this.blockDirs.get(collection)
     if (cached) return cached
 
-    const res = await this.sql
-      .prepare(
-        `SELECT block_id, row_count, zone_map, col_names
-         FROM ${this.colBlocksTable}
-         WHERE collection = ?
-         ORDER BY block_id ASC`
-      )
-      .bind(collection)
-      .all()
-
+    const isIntPk = this.keyLayout === 'integer-pk'
     const dir: ColumnBlockMeta[] = []
-    let maxId = 0
-    for (const row of res.results) {
-      this.telemetry.rowsRead += 1
-      const blockId = Number(row['block_id'])
-      if (blockId > maxId) maxId = blockId
-      const zmStr = row['zone_map'] as string
-      const cnStr = row['col_names'] as string
-      this.telemetry.bytesRead += utf8ByteLength(zmStr) + utf8ByteLength(cnStr)
-      dir.push({
-        blockId,
-        rowCount: Number(row['row_count']),
-        zoneMap: JSON.parse(zmStr) as Record<string, ZoneMapEntry>,
-        colNames: JSON.parse(cnStr) as string[],
-      })
+    let maxId = -1
+
+    if (isIntPk) {
+      const { minPk, maxPk } = packTypeSeqRange(this.getCollectionTypeId(collection))
+      const res = await this.sql
+        .prepare(
+          `SELECT pk, collection, block_id, row_count, zone_map, col_names, col_pks
+           FROM ${this.colBlocksTable}
+           WHERE pk >= ? AND pk <= ?
+           ORDER BY pk ASC`
+        )
+        .bind(minPk, maxPk)
+        .all()
+
+      for (const row of res.results) {
+        if (row['collection'] !== collection) continue
+        this.telemetry.rowsRead += 1
+        const blockId = Number(row['block_id'])
+        if (blockId > maxId) maxId = blockId
+        const zmStr = row['zone_map'] as string
+        const cnStr = row['col_names'] as string
+        const cpStr = row['col_pks'] as string
+        this.telemetry.bytesRead += utf8ByteLength(zmStr) + utf8ByteLength(cnStr) + utf8ByteLength(cpStr)
+        const colPks = JSON.parse(cpStr) as number[]
+        for (let i = 0; i < colPks.length; i++) {
+          if (colPks[i]! > this.lastColDataPk) this.lastColDataPk = colPks[i]!
+        }
+        dir.push({
+          pk: Number(row['pk']),
+          blockId,
+          rowCount: Number(row['row_count']),
+          zoneMap: JSON.parse(zmStr) as Record<string, ZoneMapEntry>,
+          colNames: JSON.parse(cnStr) as string[],
+          colPks,
+        })
+      }
+    } else {
+      const res = await this.sql
+        .prepare(
+          `SELECT block_id, row_count, zone_map, col_names
+           FROM ${this.colBlocksTable}
+           WHERE collection = ?
+           ORDER BY block_id ASC`
+        )
+        .bind(collection)
+        .all()
+
+      for (const row of res.results) {
+        this.telemetry.rowsRead += 1
+        const blockId = Number(row['block_id'])
+        if (blockId > maxId) maxId = blockId
+        const zmStr = row['zone_map'] as string
+        const cnStr = row['col_names'] as string
+        this.telemetry.bytesRead += utf8ByteLength(zmStr) + utf8ByteLength(cnStr)
+        dir.push({
+          blockId,
+          rowCount: Number(row['row_count']),
+          zoneMap: JSON.parse(zmStr) as Record<string, ZoneMapEntry>,
+          colNames: JSON.parse(cnStr) as string[],
+        })
+      }
     }
 
     this.blockDirs.set(collection, dir)
@@ -1848,9 +2202,14 @@ export class PackedSQLiteAdapter implements StorageAdapter {
       throw new Error('Cannot write empty columnar block')
     }
 
+    const isIntPk = this.keyLayout === 'integer-pk'
     await this.loadBlockDir(collection)
-    const blockId = this.nextBlockId.get(collection) ?? 1
+    if (isIntPk) {
+      await this.ensureColDataPkSeeded()
+    }
+    const blockId = this.nextBlockId.get(collection) ?? 0
     this.nextBlockId.set(collection, blockId + 1)
+    const blockPk = isIntPk ? packTypeSeq(this.getCollectionTypeId(collection), blockId) : undefined
 
     // Collect union of column names
     const colSet = new Set<string>()
@@ -1862,7 +2221,8 @@ export class PackedSQLiteAdapter implements StorageAdapter {
 
     // Encode each column and compute zone map
     const zoneMap: Record<string, ZoneMapEntry> = {}
-    const encodedCols: Array<{ colName: string; encoding: ColumnEncoding; data: Uint8Array }> = []
+    const encodedCols: Array<{ pk?: number; colName: string; encoding: ColumnEncoding; data: Uint8Array }> = []
+    const colPks: number[] = []
 
     for (const colName of colNames) {
       const values = new Array<unknown>(docs.length)
@@ -1871,51 +2231,96 @@ export class PackedSQLiteAdapter implements StorageAdapter {
       }
       const enc = encodeColumn(values)
       zoneMap[colName] = enc.zoneMap
-      encodedCols.push({ colName, encoding: enc.encoding, data: enc.data })
+      if (isIntPk) {
+        const colPk = ++this.lastColDataPk
+        colPks.push(colPk)
+        encodedCols.push({ pk: colPk, colName, encoding: enc.encoding, data: enc.data })
+      } else {
+        encodedCols.push({ colName, encoding: enc.encoding, data: enc.data })
+      }
     }
 
     const zmJson = JSON.stringify(zoneMap)
     const cnJson = JSON.stringify(colNames)
+    const cpJson = isIntPk ? JSON.stringify(colPks) : ''
 
     let pending: Promise<unknown>[] | undefined
     try {
       runSyncIfAvailable(this.sql, () => {
-        const resMeta = this.sql
-          .prepare(
-            `INSERT INTO ${this.colBlocksTable} (collection, block_id, row_count, zone_map, col_names)
-             VALUES (?, ?, ?, ?, ?)`
-          )
-          .bind(collection, blockId, docs.length, zmJson, cnJson)
-          .run()
-        this.telemetry.rowsWritten += 1
-        this.telemetry.bytesWritten += utf8ByteLength(zmJson) + utf8ByteLength(cnJson)
-        if (resMeta && typeof (resMeta as Promise<unknown>).then === 'function') {
-          if (!pending) pending = []
-          pending.push(resMeta as Promise<unknown>)
-        }
-
-        const insertColSql = `INSERT INTO ${this.colDataTable} (collection, block_id, col_name, encoding, data)
-          VALUES (?, ?, ?, ?, ?)`
-        const colStmt = this.sql.prepare(insertColSql)
-        for (const col of encodedCols) {
-          const resCol = colStmt
-            .bind(collection, blockId, col.colName, col.encoding, col.data)
+        if (isIntPk && blockPk !== undefined) {
+          const resMeta = this.sql
+            .prepare(
+              `INSERT INTO ${this.colBlocksTable} (pk, collection, block_id, row_count, zone_map, col_names, col_pks)
+               VALUES (?, ?, ?, ?, ?, ?, ?)`
+            )
+            .bind(blockPk, collection, blockId, docs.length, zmJson, cnJson, cpJson)
             .run()
           this.telemetry.rowsWritten += 1
-          this.telemetry.bytesWritten += col.data.byteLength
-          if (resCol && typeof (resCol as Promise<unknown>).then === 'function') {
+          this.telemetry.bytesWritten += utf8ByteLength(zmJson) + utf8ByteLength(cnJson) + utf8ByteLength(cpJson)
+          if (resMeta && typeof (resMeta as Promise<unknown>).then === 'function') {
             if (!pending) pending = []
-            pending.push(resCol as Promise<unknown>)
+            pending.push(resMeta as Promise<unknown>)
+          }
+
+          const colStmt = this.sql.prepare(
+            `INSERT INTO ${this.colDataTable} (pk, collection, block_id, col_name, encoding, data)
+             VALUES (?, ?, ?, ?, ?, ?)`
+          )
+          for (const col of encodedCols) {
+            const resCol = colStmt
+              .bind(col.pk!, collection, blockId, col.colName, col.encoding, col.data)
+              .run()
+            this.telemetry.rowsWritten += 1
+            this.telemetry.bytesWritten += col.data.byteLength
+            if (resCol && typeof (resCol as Promise<unknown>).then === 'function') {
+              if (!pending) pending = []
+              pending.push(resCol as Promise<unknown>)
+            }
+          }
+        } else {
+          const resMeta = this.sql
+            .prepare(
+              `INSERT INTO ${this.colBlocksTable} (collection, block_id, row_count, zone_map, col_names)
+               VALUES (?, ?, ?, ?, ?)`
+            )
+            .bind(collection, blockId, docs.length, zmJson, cnJson)
+            .run()
+          this.telemetry.rowsWritten += 1
+          this.telemetry.bytesWritten += utf8ByteLength(zmJson) + utf8ByteLength(cnJson)
+          if (resMeta && typeof (resMeta as Promise<unknown>).then === 'function') {
+            if (!pending) pending = []
+            pending.push(resMeta as Promise<unknown>)
+          }
+
+          const colStmt = this.sql.prepare(
+            `INSERT INTO ${this.colDataTable} (collection, block_id, col_name, encoding, data)
+             VALUES (?, ?, ?, ?, ?)`
+          )
+          for (const col of encodedCols) {
+            const resCol = colStmt
+              .bind(collection, blockId, col.colName, col.encoding, col.data)
+              .run()
+            this.telemetry.rowsWritten += 1
+            this.telemetry.bytesWritten += col.data.byteLength
+            if (resCol && typeof (resCol as Promise<unknown>).then === 'function') {
+              if (!pending) pending = []
+              pending.push(resCol as Promise<unknown>)
+            }
           }
         }
       })
       if (pending) await Promise.all(pending)
     } catch (err) {
       this.blockDirs.delete(collection)
+      this.colDataPkSeeded = false
       throw err
     }
 
     const meta: ColumnBlockMeta = { blockId, rowCount: docs.length, zoneMap, colNames }
+    if (isIntPk && blockPk !== undefined) {
+      meta.pk = blockPk
+      meta.colPks = colPks
+    }
     const dir = this.blockDirs.get(collection) ?? []
     dir.push(meta)
     this.blockDirs.set(collection, dir)
@@ -1924,21 +2329,42 @@ export class PackedSQLiteAdapter implements StorageAdapter {
 
   private async fetchBlockColumns(
     collection: string,
-    blockId: number,
+    block: ColumnBlockMeta,
     colNames: string[]
   ): Promise<Map<string, unknown[]>> {
     const out = new Map<string, unknown[]>()
     if (colNames.length === 0) return out
 
-    const placeholders = colNames.map(() => '?').join(', ')
-    const res = await this.sql
-      .prepare(
-        `SELECT col_name, encoding, data
-         FROM ${this.colDataTable}
-         WHERE collection = ? AND block_id = ? AND col_name IN (${placeholders})`
-      )
-      .bind(collection, blockId, ...colNames)
-      .all()
+    let res: { results: Array<Record<string, unknown>> }
+    if (this.keyLayout === 'integer-pk' && block.colPks) {
+      const targetPks: number[] = []
+      const wanted = new Set(colNames)
+      for (let i = 0; i < block.colNames.length; i++) {
+        if (wanted.has(block.colNames[i]!)) {
+          targetPks.push(block.colPks[i]!)
+        }
+      }
+      if (targetPks.length === 0) return out
+      const placeholders = targetPks.map(() => '?').join(', ')
+      res = await this.sql
+        .prepare(
+          `SELECT col_name, encoding, data
+           FROM ${this.colDataTable}
+           WHERE pk IN (${placeholders})`
+        )
+        .bind(...targetPks)
+        .all()
+    } else {
+      const placeholders = colNames.map(() => '?').join(', ')
+      res = await this.sql
+        .prepare(
+          `SELECT col_name, encoding, data
+           FROM ${this.colDataTable}
+           WHERE collection = ? AND block_id = ? AND col_name IN (${placeholders})`
+        )
+        .bind(collection, block.blockId, ...colNames)
+        .all()
+    }
 
     for (const row of res.results) {
       const colName = row['col_name'] as string
@@ -1950,6 +2376,85 @@ export class PackedSQLiteAdapter implements StorageAdapter {
       out.set(colName, decodeColumn(encoding, bytes))
     }
     return out
+  }
+
+  /**
+   * O(1) arithmetic direct block seek for append-only columnar blocks.
+   *
+   * Computes `pk = packBlockKey(typeId, seq, blockShift)` directly and reads
+   * only the target block + requested columns with **0 directory lookup rows**.
+   */
+  async getBySeq<T extends Record<string, unknown> = Record<string, unknown>>(
+    collection: string,
+    seq: number,
+    options?: { select?: string[]; blockShift?: number }
+  ): Promise<T | undefined> {
+    await this.initialize()
+    const shift = options?.blockShift ?? this.blockShift
+    const slotIdx = blockSlotIndex(seq, shift)
+    const blockId = Math.floor(seq / 2 ** shift)
+
+    let rowCount: number
+    let colNames: string[]
+    let colPks: number[] | undefined
+
+    if (this.keyLayout === 'integer-pk') {
+      const blockPk = packBlockKey(this.getCollectionTypeId(collection), seq, shift)
+      const row = await this.sql
+        .prepare(
+          `SELECT collection, row_count, col_names, col_pks
+           FROM ${this.colBlocksTable}
+           WHERE pk = ?`
+        )
+        .bind(blockPk)
+        .first()
+      if (!row || row['collection'] !== collection) return undefined
+      this.telemetry.rowsRead += 1
+      this.telemetry.blocksScanned += 1
+      rowCount = Number(row['row_count'])
+      if (slotIdx >= rowCount) return undefined
+      colNames = JSON.parse(row['col_names'] as string) as string[]
+      colPks = JSON.parse(row['col_pks'] as string) as number[]
+    } else {
+      const row = await this.sql
+        .prepare(
+          `SELECT row_count, col_names
+           FROM ${this.colBlocksTable}
+           WHERE collection = ? AND block_id = ?`
+        )
+        .bind(collection, blockId)
+        .first()
+      if (!row) return undefined
+      this.telemetry.rowsRead += 1
+      this.telemetry.blocksScanned += 1
+      rowCount = Number(row['row_count'])
+      if (slotIdx >= rowCount) return undefined
+      colNames = JSON.parse(row['col_names'] as string) as string[]
+    }
+
+    const available = new Set(colNames)
+    const desiredCols =
+      options?.select && options.select.length > 0
+        ? options.select.filter((c) => available.has(c))
+        : colNames
+    if (desiredCols.length === 0) return {} as T
+
+    const decoded = await this.fetchBlockColumns(
+      collection,
+      { blockId, rowCount, zoneMap: {}, colNames, colPks },
+      desiredCols
+    )
+
+    const doc: Record<string, unknown> = {}
+    for (let i = 0; i < desiredCols.length; i++) {
+      const c = desiredCols[i]!
+      const colArr = decoded.get(c)
+      if (colArr) {
+        const v = colArr[slotIdx]
+        if (v !== undefined) doc[c] = v
+      }
+    }
+    return doc as T
   }
 
   private async columnarPutMany(
@@ -2089,7 +2594,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
             ? options.select!.filter((c) => available.has(c))
             : block.colNames)
 
-      const decoded = await this.fetchBlockColumns(collection, block.blockId, stage1Cols)
+      const decoded = await this.fetchBlockColumns(collection, block, stage1Cols)
 
       // Identify matching row indices
       const matchIndices: number[] = []
@@ -2124,7 +2629,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
         : block.colNames
       const missingCols = desiredCols.filter((c) => !decoded.has(c))
       if (missingCols.length > 0) {
-        const extra = await this.fetchBlockColumns(collection, block.blockId, missingCols)
+        const extra = await this.fetchBlockColumns(collection, block, missingCols)
         for (const [k, v] of extra) decoded.set(k, v)
       }
 
@@ -2227,7 +2732,7 @@ export class PackedSQLiteAdapter implements StorageAdapter {
         if (prefix && meta.maxKey < prefix) continue
         if (upper !== null && meta.minKey >= upper) continue
         if (cursor && meta.maxKey <= cursor) continue
-        const entries = await this.loadPageEntries(DEFAULT_COLLECTION, meta.pageId)
+        const entries = await this.loadPageEntries(DEFAULT_COLLECTION, meta.pageId, meta.pk)
         for (const k of Object.keys(entries).sort()) {
           if (prefix && !k.startsWith(prefix)) continue
           if (cursor && k <= cursor) continue
@@ -2311,6 +2816,7 @@ interface EpochRecord {
   maxTs: number
   createdAt: number
   sealed: boolean
+  lastPk: number
 }
 
 /**
@@ -2328,6 +2834,7 @@ interface EpochRecord {
 export class EpochEventStore {
   private sql: SqlStorage
   private gcMode: EventGCMode
+  private keyLayout: KeyLayout
   private prefix: string
   private epochMaxRows: number
   private maxEpochs: number
@@ -2346,6 +2853,7 @@ export class EpochEventStore {
   constructor(sql: SqlStorage, options: EpochEventStoreOptions = {}) {
     this.sql = sql
     this.gcMode = options.gcMode ?? 'epoch-drop'
+    this.keyLayout = options.keyLayout ?? 'without-rowid'
     this.prefix = validatePrefix(options.tablePrefix ?? '')
     this.epochMaxRows = Math.max(1, Math.floor(options.epochMaxRows ?? 1000))
     this.maxEpochs = Math.max(1, Math.floor(options.maxEpochs ?? 4))
@@ -2358,6 +2866,10 @@ export class EpochEventStore {
 
   getGCMode(): EventGCMode {
     return this.gcMode
+  }
+
+  getKeyLayout(): KeyLayout {
+    return this.keyLayout
   }
 
   getTelemetry(): StorageTelemetry {
@@ -2444,26 +2956,30 @@ export class EpochEventStore {
         maxTs: Number(row['max_ts']),
         createdAt: Number(row['created_at']),
         sealed: Number(row['sealed']) === 1,
+        lastPk: 0,
       }
       if (epoch.epochId > maxId) maxId = epoch.epochId
       this.epochs.push(epoch)
       if (!epoch.sealed) this.activeEpoch = epoch
     }
     this.nextEpochId = maxId + 1
-    // Recover exact row count & timestamp bounds for active epoch on cold reload (0 writes)
+    // Recover exact row count, timestamp bounds & MAX(pk) for active epoch on cold reload (0 writes)
     if (this.activeEpoch) {
-      const stats = await this.sql
-        .prepare(
-          `SELECT COUNT(*) AS cnt, COALESCE(MIN(timestamp), 0) AS min_ts, COALESCE(MAX(timestamp), 0) AS max_ts
-           FROM ${this.activeEpoch.tableName}`
-        )
-        .bind()
-        .first()
+      const statsSql =
+        this.keyLayout === 'integer-pk'
+          ? `SELECT COUNT(*) AS cnt, COALESCE(MIN(timestamp), 0) AS min_ts, COALESCE(MAX(timestamp), 0) AS max_ts, COALESCE(MAX(pk), 0) AS max_pk
+             FROM ${this.activeEpoch.tableName}`
+          : `SELECT COUNT(*) AS cnt, COALESCE(MIN(timestamp), 0) AS min_ts, COALESCE(MAX(timestamp), 0) AS max_ts
+             FROM ${this.activeEpoch.tableName}`
+      const stats = await this.sql.prepare(statsSql).bind().first()
       if (stats) {
         this.telemetry.rowsRead += 1
         this.activeEpoch.rowCount = Number(stats['cnt'] ?? 0)
         this.activeEpoch.minTs = Number(stats['min_ts'] ?? 0)
         this.activeEpoch.maxTs = Number(stats['max_ts'] ?? 0)
+        if (this.keyLayout === 'integer-pk') {
+          this.activeEpoch.lastPk = Number(stats['max_pk'] ?? 0)
+        }
       }
     }
   }
@@ -2473,16 +2989,30 @@ export class EpochEventStore {
     const tableName = `${this.prefix}evt_e${epochId}`
     const now = Date.now()
 
-    this.sql.exec(`
-      CREATE TABLE IF NOT EXISTS ${tableName} (
-        id TEXT NOT NULL PRIMARY KEY,
-        type TEXT NOT NULL,
-        timestamp INTEGER NOT NULL,
-        source TEXT,
-        correlation_id TEXT,
-        payload TEXT NOT NULL
-      ) WITHOUT ROWID;
-    `)
+    if (this.keyLayout === 'integer-pk') {
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS ${tableName} (
+          pk INTEGER PRIMARY KEY,
+          id TEXT NOT NULL,
+          type TEXT NOT NULL,
+          timestamp INTEGER NOT NULL,
+          source TEXT,
+          correlation_id TEXT,
+          payload TEXT NOT NULL
+        );
+      `)
+    } else {
+      this.sql.exec(`
+        CREATE TABLE IF NOT EXISTS ${tableName} (
+          id TEXT NOT NULL PRIMARY KEY,
+          type TEXT NOT NULL,
+          timestamp INTEGER NOT NULL,
+          source TEXT,
+          correlation_id TEXT,
+          payload TEXT NOT NULL
+        ) WITHOUT ROWID;
+      `)
+    }
 
     await this.sql
       .prepare(
@@ -2502,6 +3032,7 @@ export class EpochEventStore {
       maxTs: 0,
       createdAt: now,
       sealed: false,
+      lastPk: 0,
     }
     this.epochs.push(epoch)
     this.activeEpoch = epoch
@@ -2593,13 +3124,24 @@ export class EpochEventStore {
     }
     const active = this.activeEpoch!
 
-    await this.sql
-      .prepare(
-        `INSERT INTO ${active.tableName} (id, type, timestamp, source, correlation_id, payload)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .bind(id, event.type, ts, event.source ?? null, event.correlationId ?? null, payloadJson)
-      .run()
+    if (this.keyLayout === 'integer-pk') {
+      const pk = ++active.lastPk
+      await this.sql
+        .prepare(
+          `INSERT INTO ${active.tableName} (pk, id, type, timestamp, source, correlation_id, payload)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bind(pk, id, event.type, ts, event.source ?? null, event.correlationId ?? null, payloadJson)
+        .run()
+    } else {
+      await this.sql
+        .prepare(
+          `INSERT INTO ${active.tableName} (id, type, timestamp, source, correlation_id, payload)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .bind(id, event.type, ts, event.source ?? null, event.correlationId ?? null, payloadJson)
+        .run()
+    }
     this.telemetry.rowsWritten += 1
     this.telemetry.bytesWritten += utf8ByteLength(payloadJson)
 
@@ -2673,8 +3215,12 @@ export class EpochEventStore {
       const slice = inputs.slice(cursor, cursor + space)
       cursor += slice.length
 
-      const insertSql = `INSERT INTO ${active.tableName} (id, type, timestamp, source, correlation_id, payload)
-        VALUES (?, ?, ?, ?, ?, ?)`
+      const isIntPk = this.keyLayout === 'integer-pk'
+      const insertSql = isIntPk
+        ? `INSERT INTO ${active.tableName} (pk, id, type, timestamp, source, correlation_id, payload)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        : `INSERT INTO ${active.tableName} (id, type, timestamp, source, correlation_id, payload)
+           VALUES (?, ?, ?, ?, ?, ?)`
       const insertStmt = this.sql.prepare(insertSql)
       let pending: Promise<unknown>[] | undefined
       runSyncIfAvailable(this.sql, () => {
@@ -2682,9 +3228,13 @@ export class EpochEventStore {
           const ts = typeof input.$timestamp === 'number' ? input.$timestamp : Date.now()
           const id = generateEventId()
           const payloadJson = JSON.stringify(input.payload)
-          const res = insertStmt
-            .bind(id, input.type, ts, input.source ?? null, input.correlationId ?? null, payloadJson)
-            .run()
+          const res = isIntPk
+            ? insertStmt
+                .bind(++active.lastPk, id, input.type, ts, input.source ?? null, input.correlationId ?? null, payloadJson)
+                .run()
+            : insertStmt
+                .bind(id, input.type, ts, input.source ?? null, input.correlationId ?? null, payloadJson)
+                .run()
           this.telemetry.rowsWritten += 1
           this.telemetry.bytesWritten += utf8ByteLength(payloadJson)
           if (res && typeof (res as Promise<unknown>).then === 'function') {
