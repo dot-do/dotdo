@@ -1,11 +1,50 @@
 import {DurableObject} from 'cloudflare:workers'
 import {canonical, routeKey, scopeKey, sha256, validateHead, validateRoute, type Route, type Head, type Scope} from 'digital-objects/durable-contract'
 import {MeteredSql} from 'digital-objects/durable-worker'
-import {identity, type Space} from './definition.ts'
+import {identity, type Space, type TelemetryMode} from './definition.ts'
 import type {Env} from './worker.ts'
 import {head as position} from './projection/audit.ts'
 import type {Pin} from './projection/model.ts'
 import type {Sample} from './telemetry-model.ts'
+
+export type {TelemetryMode}
+
+const TELEMETRY_WINDOW = 32
+
+type OrderKey = {seen:number, started:number, ordinal:number, id:string}
+type RingSampleRow = OrderKey & {slot:number, payload:string}
+type RingEgressRow = OrderKey & {slot:number, colo:string}
+type PackedSampleEntry = OrderKey & {payload:string}
+type PackedEgressEntry = OrderKey & {colo:string}
+type PreparedSample = {
+  id:string
+  seen:number
+  since:number
+  ordinal:number
+  payload:string
+  observedEgress:{seen:number,colo:string}|null
+}
+
+// Matches SQLite ORDER BY seen DESC, started DESC, ordinal DESC, id ASC.
+function compareOrder(a:OrderKey, b:OrderKey):number {
+  if (a.seen!==b.seen) return b.seen-a.seen
+  if (a.started!==b.started) return b.started-a.started
+  if (a.ordinal!==b.ordinal) return b.ordinal-a.ordinal
+  return a.id<b.id ? -1 : a.id>b.id ? 1 : 0
+}
+
+function firstFreeSlot(rows:{slot:number}[]):number {
+  const used = new Uint8Array(TELEMETRY_WINDOW)
+  for (const r of rows) if (r.slot>=0 && r.slot<TELEMETRY_WINDOW) used[r.slot]=1
+  for (let i=0;i<TELEMETRY_WINDOW;i++) if (!used[i]) return i
+  return -1
+}
+
+function oldestEntry<T extends OrderKey>(rows:T[]):T {
+  let oldest = rows[0]
+  for (let i=1;i<rows.length;i++) if (compareOrder(rows[i],oldest)>0) oldest=rows[i]
+  return oldest
+}
 
 export interface Recovery {
   id: string
@@ -30,27 +69,49 @@ function maximum(current:Head|null,next:Head|null):Head|null {
 // A restore cannot manufacture its own authority from the recovered owner's SQLite database.
 export class Registry extends DurableObject<Env> {
   #sql: MeteredSql
+  readonly telemetryMode: TelemetryMode
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx,env)
+    const mode = env?.DEFINITION?.telemetryMode ?? 'ring'
+    if (mode!=='ring' && mode!=='packed' && mode!=='table') throw Error('invalid_telemetry_mode')
+    this.telemetryMode = mode
     this.#sql = new MeteredSql(ctx.storage.sql)
     this.#sql.exec(`
-      CREATE TABLE IF NOT EXISTS spaces(scope TEXT PRIMARY KEY, roster TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS spaces(scope TEXT PRIMARY KEY, roster TEXT NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS routes(k TEXT PRIMARY KEY, route TEXT NOT NULL, name TEXT NOT NULL,
-        desired TEXT NOT NULL, created INTEGER NOT NULL, audited TEXT);
+        desired TEXT NOT NULL, created INTEGER NOT NULL, audited TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS floors(k TEXT, epoch INTEGER, committed TEXT, published TEXT, PRIMARY KEY(k,epoch)) WITHOUT ROWID;
-      CREATE TABLE IF NOT EXISTS read_flags(scope TEXT, kind TEXT, pin TEXT, PRIMARY KEY(scope,kind));
-      CREATE TABLE IF NOT EXISTS recoveries(id TEXT PRIMARY KEY, scope TEXT NOT NULL, active INTEGER NOT NULL, record TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS read_flags(scope TEXT, kind TEXT, pin TEXT, PRIMARY KEY(scope,kind)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS recoveries(id TEXT PRIMARY KEY, scope TEXT NOT NULL, active INTEGER NOT NULL, record TEXT NOT NULL) WITHOUT ROWID;
       CREATE UNIQUE INDEX IF NOT EXISTS restoring ON recoveries(scope) WHERE active=0;
-      CREATE TABLE IF NOT EXISTS retired(k TEXT, epoch INTEGER, record TEXT NOT NULL, PRIMARY KEY(k,epoch));
+      CREATE TABLE IF NOT EXISTS retired(k TEXT, epoch INTEGER, record TEXT NOT NULL, PRIMARY KEY(k,epoch)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS observations(k TEXT, epoch INTEGER, seen INTEGER, colo TEXT, runtime TEXT, operations INTEGER,
-        PRIMARY KEY(k,epoch,seen,colo));
-      CREATE TABLE IF NOT EXISTS samples(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
-        started INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
-      CREATE INDEX IF NOT EXISTS sample_time ON samples(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
-      CREATE TABLE IF NOT EXISTS egress_history(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
-        started INTEGER NOT NULL, ordinal INTEGER NOT NULL, colo TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
-      CREATE INDEX IF NOT EXISTS egress_time ON egress_history(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
+        PRIMARY KEY(k,epoch,seen,colo)) WITHOUT ROWID;
     `)
+    if (mode==='ring') {
+      this.#sql.exec(`
+        CREATE TABLE IF NOT EXISTS sample_ring(k TEXT, epoch INTEGER, slot INTEGER, id TEXT NOT NULL,
+          seen INTEGER NOT NULL, started INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL,
+          PRIMARY KEY(k,epoch,slot)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS egress_ring(k TEXT, epoch INTEGER, slot INTEGER, id TEXT NOT NULL,
+          seen INTEGER NOT NULL, started INTEGER NOT NULL, ordinal INTEGER NOT NULL, colo TEXT NOT NULL,
+          PRIMARY KEY(k,epoch,slot)) WITHOUT ROWID;
+      `)
+    } else if (mode==='packed') {
+      this.#sql.exec(`
+        CREATE TABLE IF NOT EXISTS sample_packed(k TEXT, epoch INTEGER, samples TEXT NOT NULL, egress TEXT NOT NULL,
+          PRIMARY KEY(k,epoch)) WITHOUT ROWID;
+      `)
+    } else {
+      this.#sql.exec(`
+        CREATE TABLE IF NOT EXISTS samples(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
+          started INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS sample_time ON samples(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
+        CREATE TABLE IF NOT EXISTS egress_history(k TEXT, epoch INTEGER, id TEXT, seen INTEGER NOT NULL,
+          started INTEGER NOT NULL, ordinal INTEGER NOT NULL, colo TEXT NOT NULL, PRIMARY KEY(k,epoch,id)) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS egress_time ON egress_history(k,epoch DESC,seen DESC,started DESC,ordinal DESC,id);
+      `)
+    }
   }
   private key(r: Pick<Route,'owner'|'tenant'|'env'|'ns'|'branch'|'variant'>) {
     return JSON.stringify([scopeKey(r),r.owner])
@@ -180,48 +241,204 @@ export class Registry extends DurableObject<Env> {
     }
     return null
   }
+  #prepareSample(route:Route, sample:Sample):PreparedSample {
+    for (const h of [sample.committed,sample.delivered,sample.audited,sample.published]) {
+      validateHead(h)
+      if (routeKey(route)!==routeKey(h) || BigInt(h.seq)>BigInt(sample.committed.seq)) throw Error('fenced')
+    }
+    const {seen,sql:{since,instance},usage:{sample:ordinal}} = sample
+    if (![seen,since,ordinal].every(n=>Number.isSafeInteger(n) && n>=0) ||
+        !ordinal || !instance) throw Error('invalid_telemetry')
+    let observedEgress:{seen:number,colo:string}|null = null
+    if (sample.egress?.status==='observed') {
+      const {seen:eSeen,colo} = sample.egress
+      if (!colo || !/^[A-Z]{3}$/.test(colo) || !Number.isSafeInteger(eSeen)) throw Error('invalid_telemetry')
+      observedEgress = {seen:eSeen,colo}
+    }
+    const id = sha256(canonical([routeKey(route),instance,ordinal]))
+    const payload = canonical(sample)
+    return {id,seen,since,ordinal,payload,observedEgress}
+  }
   /** Only the operator gateway supplies samples over a private binding.
    * No sample is an authority grant or a proof of consumer progress. */
   recordSample(route:Route, sample:Sample) {
     this.gate(route)
     this.verify(route)
-    for (const h of [sample.committed,sample.delivered,sample.audited,sample.published]) {
-      validateHead(h)
-      if (routeKey(route)!==routeKey(h) || BigInt(h.seq)>BigInt(sample.committed.seq)) throw Error('fenced')
-    }
+    const entry = this.#prepareSample(route,sample)
     const key = this.key(route)
     const {epoch} = route
-    const {seen,sql:{since,instance},usage:{sample:ordinal}} = sample
-    if (![seen,since,ordinal].every(n=>Number.isSafeInteger(n) && n>=0) ||
-        !ordinal || !instance) throw Error('invalid_telemetry')
-    const id = sha256(canonical([routeKey(route),instance,ordinal]))
-    const payload = canonical(sample)
     const sql = this.#sql
     this.ctx.storage.transactionSync(()=>{
-      const prior = sql.exec<{payload:string}>(
-        'SELECT payload FROM samples WHERE k=? AND epoch=? AND id=?',key,epoch,id).toArray()[0]
-      if (prior) {
-        if (prior.payload!==payload) throw Error('telemetry_conflict')
-        return
-      }
-      sql.exec('INSERT INTO samples VALUES(?,?,?,?,?,?,?)',key,epoch,id,seen,since,ordinal,payload)
-      // Retain a bounded window per physical owner, ordered by observation
-      // time rather than arrival. A late retry cannot evict a newer sample.
-      sql.exec(`DELETE FROM samples WHERE k=? AND epoch=? AND id IN
-        (SELECT id FROM samples WHERE k=? AND epoch=?
-          ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
-      // Routine load samples and failed probes must not prune successful
-      // observations. Keep their own bounded history under each epoch.
-      if (sample.egress?.status==='observed') {
-        const {seen,colo} = sample.egress
-        if (!colo || !/^[A-Z]{3}$/.test(colo) || !Number.isSafeInteger(seen)) throw Error('invalid_telemetry')
-        sql.exec('INSERT OR IGNORE INTO egress_history VALUES(?,?,?,?,?,?,?)',key,epoch,id,seen,since,ordinal,colo)
-        sql.exec(`DELETE FROM egress_history WHERE k=? AND epoch=? AND id IN
-          (SELECT id FROM egress_history WHERE k=? AND epoch=?
-            ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
+      if (this.telemetryMode==='ring') {
+        this.#insertRing(sql,key,epoch,entry)
+      } else if (this.telemetryMode==='packed') {
+        this.#insertPacked(sql,key,epoch,[entry])
+      } else {
+        this.#insertTable(sql,key,epoch,entry)
       }
     })
-    return {id,registrySql:sql.snapshot()}
+    return {id:entry.id,registrySql:sql.snapshot()}
+  }
+  /** Batch-write multiple telemetry samples for one route. In 'packed' mode this
+   * folds the entire batch into a single SQLite write per (k, epoch). */
+  recordSamples(route:Route, samples:Sample[]) {
+    if (!samples.length) return {ids:[] as string[],registrySql:this.#sql.snapshot()}
+    this.gate(route)
+    this.verify(route)
+    const entries = samples.map(s=>this.#prepareSample(route,s))
+    const key = this.key(route)
+    const {epoch} = route
+    const sql = this.#sql
+    this.ctx.storage.transactionSync(()=>{
+      if (this.telemetryMode==='packed') {
+        this.#insertPacked(sql,key,epoch,entries)
+      } else if (this.telemetryMode==='ring') {
+        for (const entry of entries) this.#insertRing(sql,key,epoch,entry)
+      } else {
+        for (const entry of entries) this.#insertTable(sql,key,epoch,entry)
+      }
+    })
+    return {ids:entries.map(e=>e.id),registrySql:sql.snapshot()}
+  }
+  #insertRing(sql:MeteredSql, key:string, epoch:number, entry:PreparedSample) {
+    const {id,seen,since,ordinal,payload,observedEgress} = entry
+    const incoming:OrderKey = {seen,started:since,ordinal,id}
+    const existing = sql.exec<RingSampleRow>(
+      'SELECT slot,id,seen,started,ordinal,payload FROM sample_ring WHERE k=? AND epoch=?',key,epoch).toArray()
+    const prior = existing.find(r=>r.id===id)
+    if (prior) {
+      if (prior.payload!==payload) throw Error('telemetry_conflict')
+      return
+    }
+    if (existing.length<TELEMETRY_WINDOW) {
+      const slot = firstFreeSlot(existing)
+      sql.exec('INSERT INTO sample_ring VALUES(?,?,?,?,?,?,?,?)',key,epoch,slot,id,seen,since,ordinal,payload)
+    } else {
+      const victim = oldestEntry(existing)
+      if (compareOrder(incoming,victim)<0) {
+        sql.exec('UPDATE sample_ring SET id=?,seen=?,started=?,ordinal=?,payload=? WHERE k=? AND epoch=? AND slot=?',
+          id,seen,since,ordinal,payload,key,epoch,victim.slot)
+      }
+    }
+    if (observedEgress) {
+      const eIncoming:OrderKey = {seen:observedEgress.seen,started:since,ordinal,id}
+      const eExisting = sql.exec<RingEgressRow>(
+        'SELECT slot,id,seen,started,ordinal,colo FROM egress_ring WHERE k=? AND epoch=?',key,epoch).toArray()
+      if (!eExisting.some(r=>r.id===id)) {
+        if (eExisting.length<TELEMETRY_WINDOW) {
+          const slot = firstFreeSlot(eExisting)
+          sql.exec('INSERT INTO egress_ring VALUES(?,?,?,?,?,?,?,?)',
+            key,epoch,slot,id,observedEgress.seen,since,ordinal,observedEgress.colo)
+        } else {
+          const victim = oldestEntry(eExisting)
+          if (compareOrder(eIncoming,victim)<0) {
+            sql.exec('UPDATE egress_ring SET id=?,seen=?,started=?,ordinal=?,colo=? WHERE k=? AND epoch=? AND slot=?',
+              id,observedEgress.seen,since,ordinal,observedEgress.colo,key,epoch,victim.slot)
+          }
+        }
+      }
+    }
+  }
+  #insertPacked(sql:MeteredSql, key:string, epoch:number, entries:PreparedSample[]) {
+    const row = sql.exec<{samples:string,egress:string}>(
+      'SELECT samples,egress FROM sample_packed WHERE k=? AND epoch=?',key,epoch).toArray()[0]
+    const samples:PackedSampleEntry[] = row ? JSON.parse(row.samples) : []
+    const egress:PackedEgressEntry[] = row ? JSON.parse(row.egress) : []
+    let changed = false
+    for (const {id,seen,since,ordinal,payload,observedEgress} of entries) {
+      const prior = samples.find(r=>r.id===id)
+      if (prior) {
+        if (prior.payload!==payload) throw Error('telemetry_conflict')
+        continue
+      }
+      const item:PackedSampleEntry = {id,seen,started:since,ordinal,payload}
+      if (samples.length<TELEMETRY_WINDOW || compareOrder(item,samples[samples.length-1])<0) {
+        samples.push(item)
+        samples.sort(compareOrder)
+        if (samples.length>TELEMETRY_WINDOW) samples.length=TELEMETRY_WINDOW
+        changed = true
+      }
+      if (observedEgress && !egress.some(r=>r.id===id)) {
+        const eItem:PackedEgressEntry = {id,seen:observedEgress.seen,started:since,ordinal,colo:observedEgress.colo}
+        if (egress.length<TELEMETRY_WINDOW || compareOrder(eItem,egress[egress.length-1])<0) {
+          egress.push(eItem)
+          egress.sort(compareOrder)
+          if (egress.length>TELEMETRY_WINDOW) egress.length=TELEMETRY_WINDOW
+          changed = true
+        }
+      }
+    }
+    if (!changed) return
+    if (row) {
+      sql.exec('UPDATE sample_packed SET samples=?,egress=? WHERE k=? AND epoch=?',
+        JSON.stringify(samples),JSON.stringify(egress),key,epoch)
+    } else {
+      sql.exec('INSERT INTO sample_packed VALUES(?,?,?,?)',
+        key,epoch,JSON.stringify(samples),JSON.stringify(egress))
+    }
+  }
+  #insertTable(sql:MeteredSql, key:string, epoch:number, entry:PreparedSample) {
+    const {id,seen,since,ordinal,payload,observedEgress} = entry
+    const prior = sql.exec<{payload:string}>(
+      'SELECT payload FROM samples WHERE k=? AND epoch=? AND id=?',key,epoch,id).toArray()[0]
+    if (prior) {
+      if (prior.payload!==payload) throw Error('telemetry_conflict')
+      return
+    }
+    sql.exec('INSERT INTO samples VALUES(?,?,?,?,?,?,?)',key,epoch,id,seen,since,ordinal,payload)
+    // Retain a bounded window per physical owner, ordered by observation
+    // time rather than arrival. A late retry cannot evict a newer sample.
+    sql.exec(`DELETE FROM samples WHERE k=? AND epoch=? AND id IN
+      (SELECT id FROM samples WHERE k=? AND epoch=?
+        ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
+    // Routine load samples and failed probes must not prune successful
+    // observations. Keep their own bounded history under each epoch.
+    if (observedEgress) {
+      sql.exec('INSERT OR IGNORE INTO egress_history VALUES(?,?,?,?,?,?,?)',
+        key,epoch,id,observedEgress.seen,since,ordinal,observedEgress.colo)
+      sql.exec(`DELETE FROM egress_history WHERE k=? AND epoch=? AND id IN
+        (SELECT id FROM egress_history WHERE k=? AND epoch=?
+          ORDER BY seen DESC,started DESC,ordinal DESC,id LIMIT -1 OFFSET 32)`,key,epoch,key,epoch)
+    }
+  }
+  #loadTelemetry(sql:MeteredSql, key:string) {
+    if (this.telemetryMode==='ring') {
+      const samples = sql.exec<{id:string,payload:string}>(`SELECT id,payload FROM sample_ring WHERE k=?
+        ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
+        .toArray().map(({id,payload})=>({id,...JSON.parse(payload) as Sample}))
+      const egressHistory = sql.exec<{id:string,epoch:number,seen:number,colo:string}>(`
+        SELECT id,epoch,seen,colo FROM egress_ring WHERE k=?
+        ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
+        .toArray().map(r=>({...r,status:'observed',source:'cf.json'}))
+      return {samples,egressHistory}
+    }
+    if (this.telemetryMode==='packed') {
+      const rows = sql.exec<{epoch:number,samples:string,egress:string}>(
+        'SELECT epoch,samples,egress FROM sample_packed WHERE k=? ORDER BY epoch DESC',key).toArray()
+      const allSamples:(PackedSampleEntry & {epoch:number})[] = []
+      const allEgress:(PackedEgressEntry & {epoch:number})[] = []
+      for (const r of rows) {
+        for (const s of JSON.parse(r.samples) as PackedSampleEntry[]) allSamples.push({...s,epoch:r.epoch})
+        for (const e of JSON.parse(r.egress) as PackedEgressEntry[]) allEgress.push({...e,epoch:r.epoch})
+      }
+      const sortEpochDesc = (a:OrderKey & {epoch:number}, b:OrderKey & {epoch:number}) =>
+        a.epoch!==b.epoch ? b.epoch-a.epoch : compareOrder(a,b)
+      allSamples.sort(sortEpochDesc)
+      allEgress.sort(sortEpochDesc)
+      const samples = allSamples.slice(0,TELEMETRY_WINDOW)
+        .map(({id,payload})=>({id,...JSON.parse(payload) as Sample}))
+      const egressHistory = allEgress.slice(0,TELEMETRY_WINDOW)
+        .map(({id,epoch,seen,colo})=>({id,epoch,seen,colo,status:'observed',source:'cf.json'}))
+      return {samples,egressHistory}
+    }
+    const samples = sql.exec<{id:string,payload:string}>(`SELECT id,payload FROM samples WHERE k=?
+      ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
+      .toArray().map(({id,payload})=>({id,...JSON.parse(payload) as Sample}))
+    const egressHistory = sql.exec<{id:string,epoch:number,seen:number,colo:string}>(`
+      SELECT id,epoch,seen,colo FROM egress_history WHERE k=?
+      ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
+      .toArray().map(r=>({...r,status:'observed',source:'cf.json'}))
+    return {samples,egressHistory}
   }
   readOverrides(scope:Scope) {
     const keys=['point','where','outgoing','incoming'] as const
@@ -339,18 +556,12 @@ export class Registry extends DurableObject<Env> {
       const requested = space.placement ?? 'auto'
       if (!record) return {owner,active:false,requested}
       const route = JSON.parse(String(record.route)) as Route
-      const samples = sql.exec<{id:string,payload:string}>(`SELECT id,payload FROM samples WHERE k=?
-        ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
-        .toArray().map(({id,payload})=>({id,...JSON.parse(payload) as Sample}))
+      const {samples,egressHistory} = this.#loadTelemetry(sql,key)
       const active = samples.filter(s=>routeKey(s.committed)===routeKey(route))
       const telemetryHistory = samples.map(({id,seen,sql,usage,ingress,egress,pending,oldestPendingMs,committed})=>({
         id,seen,epoch:committed.epoch,seq:committed.seq,instance:sql.instance,ordinal:usage.sample,
         ingress,egress,pending,oldestPendingMs,
       }))
-      const egressHistory = sql.exec<{id:string,epoch:number,seen:number,colo:string}>(`
-        SELECT id,epoch,seen,colo FROM egress_history WHERE k=?
-        ORDER BY epoch DESC,seen DESC,started DESC,ordinal DESC,id LIMIT 32`,key)
-        .toArray().map(r=>({...r,status:'observed',source:'cf.json'}))
       const latestEgress = egressHistory.find(s=>s.epoch===route.epoch) ?? null
       const observations = sql.exec('SELECT * FROM observations WHERE k=? ORDER BY seen DESC LIMIT 100',key).toArray()
       const retired = sql.exec<{record:string}>('SELECT record FROM retired WHERE k=? ORDER BY epoch',key)

@@ -49,6 +49,20 @@ async function select(files:Files, pin:Manifest, query:Query):Promise<(Doc|Edge)
     const id = query.kind === 'point' ? query.id : undefined
     let parts = id ? pin.docs.filter(p => p.shard === shard(id,pin.buckets)) : pin.docs
     if (files.parallelReads>1) parts = prune(parts,query)
+    // A typed point selector specifies the complete primary key [type, id].
+    // Scan newest-first and stop on the first match (including a tombstone).
+    if (query.kind === 'point' && query.type) {
+      const filter = {id:{$eq:id!},type:{$eq:query.type}}
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const rows = await files.read<Doc>(parts[i],filter)
+        const hit = rows.find(row => {
+          check(scopeKey(row) === scopeKey(scope), 'unavailable: wrong fragment scope')
+          return row.id === id && row.type === query.type
+        })
+        if (hit) return query.includeDeleted || !hit.deleted ? [hit] : []
+      }
+      return []
+    }
     const docs = await fold<Doc>(files,scope,parts,id ? {id:{$eq:id}} : undefined)
     const predicates = query.kind === 'where' ? Object.entries(query.where) : []
     // A non-key predicate can change on update. Apply it only after selecting
@@ -204,16 +218,39 @@ export class Projection {
       atLeast.every(h => scopes.has(scopeKey(h)))), 'wrong receipt scope')
     const files = new Files(this.bucket,options.maxBytes,this.parallelReads)
     const pins:Manifest[] = []
-    for (const [i,scope] of allowed.entries()) {
-      const pin = await latest(files,scope,asOf?.[i])
-      check(pin,'unavailable: unpublished scope')
-      if (atLeast) await covered(files,pin.value,atLeast.filter(r => scopeKey(r) === scopeKey(scope)))
-      pins.push(pin.value)
+    if (this.parallelReads > 1 && allowed.length > 1) {
+      for (let i = 0; i < allowed.length; i += this.parallelReads) {
+        const slice = allowed.slice(i, i + this.parallelReads)
+        const wave = await join(slice.map(async (scope, offset) => {
+          const pin = await latest(files,scope,asOf?.[i + offset])
+          check(pin,'unavailable: unpublished scope')
+          if (atLeast) await covered(files,pin.value,atLeast.filter(r => scopeKey(r) === scopeKey(scope)))
+          return pin.value
+        }))
+        pins.push(...wave)
+      }
+    } else {
+      for (const [i,scope] of allowed.entries()) {
+        const pin = await latest(files,scope,asOf?.[i])
+        check(pin,'unavailable: unpublished scope')
+        if (atLeast) await covered(files,pin.value,atLeast.filter(r => scopeKey(r) === scopeKey(scope)))
+        pins.push(pin.value)
+      }
     }
     const rows:(Doc|Edge)[] = []
-    for (const pin of pins) {
-      rows.push(...await select(files,pin,query))
-      check(rows.length <= 32768,'unavailable: combined row budget exceeded')
+    if (this.parallelReads > 1 && pins.length > 1) {
+      for (let i = 0; i < pins.length; i += this.parallelReads) {
+        const wave = await join(pins.slice(i, i + this.parallelReads).map(pin => select(files,pin,query)))
+        for (const chunk of wave) {
+          rows.push(...chunk)
+          check(rows.length <= 32768,'unavailable: combined row budget exceeded')
+        }
+      }
+    } else {
+      for (const pin of pins) {
+        rows.push(...await select(files,pin,query))
+        check(rows.length <= 32768,'unavailable: combined row budget exceeded')
+      }
     }
     return {pins:pins.map(pinOf),rows,stats:files.stats}
   }

@@ -21,6 +21,7 @@ export type Principal = {
   write: boolean
   operate: boolean
 }
+export type TelemetryMode = 'ring' | 'packed' | 'table'
 export type Definition = {
   projectors?: 1|4|16
   shards?: 1|16
@@ -29,6 +30,7 @@ export type Definition = {
   batch?:boolean
   transport?:'full'|'direct'|'sealed'|'journal'
   intake?: 'scan' | 'checkpoint'
+  telemetryMode?: TelemetryMode
   spaces: Space[]
   principals: Principal[]
   expires: number
@@ -59,6 +61,7 @@ export function validateDefinition(d: Definition) {
   if (d.transport && d.transport!=='full' && d.transport!=='journal' && d.intake==='checkpoint') throw Error('invalid_checkpoint_transport')
   if (d.projectors!==undefined && ![1,4,16].includes(d.projectors)) throw Error('invalid_projectors')
   if (d.intake!==undefined && !['scan','checkpoint'].includes(d.intake)) throw Error('invalid_intake')
+  if (d.telemetryMode!==undefined && !['ring','packed','table'].includes(d.telemetryMode)) throw Error('invalid_telemetry_mode')
   const spaces = new Set<string>()
   for (const space of d.spaces) {
     validateScope(space)

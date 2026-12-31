@@ -1,6 +1,6 @@
 import type {Space} from '../definition.ts'
 import {Projection, type Bucket} from './index.ts'
-import {check, type Answer, type ParallelReads, type Query, type ReadOptions} from './model.ts'
+import {check, utf8Length, type Answer, type ParallelReads, type Query, type ReadOptions} from './model.ts'
 
 export type SessionOptions = ReadOptions & {asOf:string[]}
 type Physical = {reads:number,bytes:number,metadataBytes:number,ranges:number,footerBytes:number}
@@ -18,6 +18,7 @@ interface Source {
 
 const limit = 32<<20
 const responseLimit = 8<<20
+const utf8Decoder = new TextDecoder('utf-8',{fatal:true})
 const zero = ():Physical => ({reads:0,bytes:0,metadataBytes:0,ranges:0,footerBytes:0})
 type Entry = {etag:string,size:number,offset:number,bytes:ArrayBuffer}
 
@@ -29,6 +30,7 @@ class SessionBucket implements Bucket {
   readonly width:number
   readonly io = zero()
   readonly metadata = new Map<string,Entry|null>()
+  readonly pendingMeta = new Map<string,Promise<Entry|null>>()
   readonly ranges = new Map<string,Entry[]>()
   readonly waiting:(()=>void)[] = []
   active = 0
@@ -89,8 +91,22 @@ class SessionBucket implements Bucket {
     const span=options?.range
     let entry:Entry|null|undefined
     if (!options) {
-      if (!this.metadata.has(name)) this.metadata.set(name,await this.load(name))
-      entry=this.metadata.get(name)
+      if (this.metadata.has(name)) entry=this.metadata.get(name)
+      else {
+        let inflight=this.pendingMeta.get(name)
+        if (!inflight) {
+          inflight=this.load(name).then(value=>{
+            this.metadata.set(name,value)
+            this.pendingMeta.delete(name)
+            return value
+          },err=>{
+            this.pendingMeta.delete(name)
+            throw err
+          })
+          this.pendingMeta.set(name,inflight)
+        }
+        entry=await inflight
+      }
     } else {
       check('etagMatches' in options.onlyIf,'unavailable: unpinned session range')
       const etag=options.onlyIf.etagMatches
@@ -111,7 +127,7 @@ class SessionBucket implements Bucket {
     const end=start+(span?.length??size)
     return {size,etag,range:span,
       arrayBuffer:async()=>bytes.slice(start,end),
-      text:async()=>new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(bytes,start,end-start))}
+      text:async()=>utf8Decoder.decode(new Uint8Array(bytes,start,end-start))}
   }
 }
 
@@ -130,7 +146,6 @@ export async function querySession(bucket:Source, spaces:Space[], queries:Query[
   const projection=new Projection(cache,{parallelReads})
   const answers:Answer[]=[]
   let logicalReads=0,logicalBytes=0,rows=0,answerBytes=0
-  const encoder=new TextEncoder()
   // Order is deliberate. A scan can satisfy a subsequent point's contained
   // ranges. Parallelism stays inside each query with one shared I/O budget.
   for (const query of probes) {
@@ -150,10 +165,10 @@ export async function querySession(bucket:Source, spaces:Space[], queries:Query[
     check(rows<=32768,'unavailable: session row budget exceeded')
     // Count the encoded answer without first materializing an unbounded
     // JSON string for a highly compressible set of large documents.
-    answerBytes+=encoder.encode(JSON.stringify({...answer,rows:[]})).byteLength+Math.max(0,answer.rows.length-1)
+    answerBytes+=utf8Length(JSON.stringify({...answer,rows:[]}))+Math.max(0,answer.rows.length-1)
     check(answerBytes<=responseLimit,'unavailable: session response budget exceeded')
     for (const row of answer.rows) {
-      answerBytes+=encoder.encode(JSON.stringify(row)).byteLength
+      answerBytes+=utf8Length(JSON.stringify(row))
       check(answerBytes<=responseLimit,'unavailable: session response budget exceeded')
     }
     answers.push(answer)

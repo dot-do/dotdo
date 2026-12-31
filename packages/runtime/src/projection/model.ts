@@ -156,6 +156,22 @@ export function compare(a: string,b: string) { return a < b ? -1 : a > b ? 1 : 0
 export const docKey = (r: Pick<Doc,'type'|'id'>) => JSON.stringify([r.type,r.id])
 export const edgeKey = (r: Edge) => JSON.stringify([r.type,r.id,r.verb,r.ref])
 
+// Zero-allocation UTF-8 byte length for both Node and workerd.
+export function utf8Length(value: string): number {
+  let bytes = 0
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code < 0x80) bytes += 1
+    else if (code < 0x800) bytes += 2
+    else if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length) {
+      const next = value.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) { bytes += 4; i++ }
+      else bytes += 3
+    } else bytes += 3
+  }
+  return bytes
+}
+
 // Hash routing is only an optimization. The reader always checks full identity.
 export function shard(key: string, count: number) {
   let hash = 2166136261

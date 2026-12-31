@@ -3,7 +3,7 @@ import type { ParquetQueryFilter } from 'hyparquet'
 import { head, identity, root } from './audit.ts'
 import { Files, type Bucket } from './files.ts'
 import type { PartitionJob, PartitionProduct, ProjectorPool, ProjectionMeter, Query } from './model.ts'
-import { check, compare, join, docKey, edgeKey, shard, type Doc, type Edge, type Manifest, type Part, type Reverse } from './model.ts'
+import { check, compare, join, docKey, edgeKey, shard, utf8Length, type Doc, type Edge, type Manifest, type Part, type Reverse } from './model.ts'
 import { urlTarget } from './targets.ts'
 
 const keyOf = (row:Doc|Edge) => 'verb' in row ? edgeKey(row) : docKey(row)
@@ -293,7 +293,7 @@ export async function indexReverse(files:Files, pin:Manifest, buckets:number, co
   await switchHead?.()
 }
 
-const bytesOf = (value:string) => new TextEncoder().encode(value).byteLength
+const bytesOf = utf8Length
 
 // Count attempted writes, including immutable collisions and losing CAS
 // attempts. These counters are separate from owner SQL and send accounting.
@@ -305,10 +305,11 @@ export class PublicationFiles extends Files {
     this.#bytes += typeof data === 'string' ? bytesOf(data) : data.byteLength
     return super.immutable(name,data,digest)
   }
-  override async cas(name:string, data:object, prior?:string) {
+  override async cas(name:string, data:object|string, prior?:string) {
+    const json = typeof data === 'string' ? data : JSON.stringify(data)
     this.#attempts++
-    this.#bytes += bytesOf(JSON.stringify(data))
-    return super.cas(name,data,prior)
+    this.#bytes += bytesOf(json)
+    return super.cas(name,json,prior)
   }
   io() {
     return {reads:this.stats.reads,bytes:this.stats.bytes,putAttempts:this.#attempts,putBytes:this.#bytes}
