@@ -124,3 +124,175 @@ test('packed restart, duplicate delivery, compaction and pinned inverse reads ke
   assert.equal(old.rows[0].seq, 103)
   assert.equal(old.rows[0].deleted, 1)
 })
+
+test('pruneArchived enforces R-3, monotonic rows, replay rejection, and lost-checkpoint recovery', async t => {
+  const { build } = await import('esbuild')
+  const { Miniflare } = await import('miniflare')
+  const persist = await mkdtemp(join(tmpdir(), 'packed-prune-'))
+  t.after(() => rm(persist, { recursive: true, force: true }))
+  const workerSource = `
+    export { Packed } from './packed-projector.mjs'
+    export default {
+      async fetch(request, env) {
+        return env.WRITERS.getByName('w').fetch(request)
+      }
+    }
+  `
+  const bundle = await build({
+    stdin: { contents: workerSource, resolveDir: import.meta.dirname },
+    bundle: true, format: 'esm', write: false, target: 'es2022',
+  })
+  const startWriter = async () => {
+    const mf = new Miniflare({
+      host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+      script: bundle.outputFiles[0].text,
+      durableObjects: { WRITERS: { className: 'Packed', useSQLite: true } },
+      durableObjectsPersist: join(persist, 'do'),
+      r2Persist: join(persist, 'r2'),
+      r2Buckets: ['FILES'],
+    })
+    await mf.ready
+    return mf
+  }
+  let mf = await startWriter()
+  t.after(async () => { await mf?.dispose() })
+  const call = async (path, body) => {
+    const res = await mf.dispatchFetch('http://local.test' + path, {
+      method: 'POST', body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const text = await res.text()
+    let json
+    try { json = JSON.parse(text) } catch { throw new Error(text || res.statusText) }
+    if (!res.ok) throw new Error(json.error || text || res.statusText)
+    return json
+  }
+  const makeBatch = (obj, startSeq, count) =>
+    Array.from({ length: count }, (_, i) => ({
+      ...row(startSeq + i, startSeq + i - 1, 0), obj, id: obj + ':' + (startSeq + i - 1),
+    }))
+
+  // Batch 1: a 1..10, Batch 2: a 11..20, Batch 3: b 1..10
+  assert.equal((await call('/ingest', makeBatch('a', 1, 10))).sqlWrites, 3)
+  assert.equal((await call('/ingest', makeBatch('a', 11, 10))).sqlWrites, 2)
+  assert.equal((await call('/ingest', makeBatch('b', 1, 10))).sqlWrites, 2)
+
+  // R-3: Never prune unpublished rows even if confirmedSeq is high.
+  assert.deepEqual(await call('/prune', { confirmedSeq: 999 }), { prunedBatches: 0, prunedRows: 0, sqlWrites: 0 })
+
+  // Invalid confirmedSeq fails closed.
+  await assert.rejects(call('/prune', { confirmedSeq: -1 }), /invalid confirmedSeq/)
+  await assert.rejects(call('/prune', { confirmedSeq: 1.5 }), /invalid confirmedSeq/)
+
+  // Publish all 3 batches (rows 1..3).
+  const pub1 = await call('/publish', { ns, branch: 'main', includeReceipt: true })
+  assert.equal(pub1.through, 3)
+  assert.ok(typeof pub1.inline === 'string' && pub1.inline.length > 0)
+
+  // Partial batch boundary: confirmedSeq=15 prunes a:1..10 and b:1..10, keeps a:11..20!
+  const p1 = await call('/prune', { confirmedSeq: 15 })
+  assert.equal(p1.prunedBatches, 2)
+  assert.equal(p1.prunedRows, 20)
+
+  // Per-owner map pruning: confirm a up to 20.
+  const p2 = await call('/prune', { confirmedSeq: { a: 20 } })
+  assert.equal(p2.prunedBatches, 1)
+  assert.equal(p2.prunedRows, 10)
+
+  // Inbox is now completely empty, yet next append MUST use row 4 (monotonic) and seq 21!
+  await assert.rejects(call('/ingest', makeBatch('a', 1, 10)), /gap or overlapping/)
+  await assert.rejects(call('/ingest', makeBatch('a', 11, 10)), /gap or overlapping/)
+  assert.equal((await call('/ingest', makeBatch('a', 21, 10))).sqlWrites, 2)
+
+  // Restart DO to exercise cold cache-miss unpacking path (no validate()) and ensure monotonic row survived!
+  await mf.dispose()
+  mf = await startWriter()
+  const pub2 = await call('/publish', { ns, branch: 'main' })
+  assert.equal(pub2.through, 4)
+  assert.equal(pub2.written, 2)
+
+  // Prune row 4 and confirm idempotency of repeated prune calls.
+  const p3 = await call('/prune', { confirmedSeq: 30 })
+  assert.equal(p3.prunedBatches, 1)
+  assert.equal(p3.prunedRows, 10)
+  assert.equal((await call('/prune', { confirmedSeq: 30 })).prunedBatches, 0)
+
+  // Next batch starts at row 5, seq 31.
+  await call('/ingest', makeBatch('a', 31, 5))
+  const pub3 = await call('/publish', { ns, branch: 'main' })
+  assert.equal(pub3.through, 5)
+})
+
+test('publish decouples R2 I/O from blockConcurrencyWhile and serializes concurrent publishes', async t => {
+  const { build } = await import('esbuild')
+  const { Miniflare } = await import('miniflare')
+  const workerSource = `
+    import { Packed } from './packed-projector.mjs'
+    export class SlowPacked extends Packed {
+      constructor(ctx, env) {
+        super(ctx, env)
+        const base = env.FILES
+        this.files = {
+          get: (...args) => base.get(...args),
+          put: async (...args) => {
+            await new Promise(r => setTimeout(r, 80))
+            return base.put(...args)
+          },
+        }
+      }
+    }
+    export default {
+      async fetch(request, env) {
+        return env.WRITERS.getByName('w').fetch(request)
+      }
+    }
+  `
+  const bundle = await build({
+    stdin: { contents: workerSource, resolveDir: import.meta.dirname },
+    bundle: true, format: 'esm', write: false, target: 'es2022',
+  })
+  const mf = new Miniflare({
+    host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+    script: bundle.outputFiles[0].text,
+    durableObjects: { WRITERS: { className: 'SlowPacked', useSQLite: true } },
+    r2Buckets: ['FILES'],
+  })
+  await mf.ready
+  t.after(() => mf.dispose())
+  const call = async (path, body) => {
+    const res = await mf.dispatchFetch('http://local.test' + path, {
+      method: 'POST', body: JSON.stringify(body),
+    })
+    const json = await res.json()
+    if (!res.ok) throw new Error(json.error || res.statusText)
+    return json
+  }
+  const makeBatch = (obj, startSeq, count) =>
+    Array.from({ length: count }, (_, i) => ({
+      ...row(startSeq + i, startSeq + i - 1, 0), obj, id: obj + ':' + (startSeq + i - 1),
+    }))
+
+  await call('/ingest', makeBatch('o', 1, 10))
+  const pubStart = performance.now()
+  const pub1 = call('/publish', { ns, branch: 'main' })
+  // Give pub1 a moment to enter R2 PUT delay, then send concurrent /ingest and second /publish.
+  await new Promise(r => setTimeout(r, 20))
+  const ingestStart = performance.now()
+  const ing = await call('/ingest', makeBatch('o', 11, 10))
+  const ingestMs = performance.now() - ingestStart
+  const pub2 = call('/publish', { ns, branch: 'main' })
+  const [r1, r2] = await Promise.all([pub1, pub2])
+  const totalPubMs = performance.now() - pubStart
+
+  assert.equal(ing.accepted, 10)
+  // Intake MUST finish well before the ~80-160 ms R2 PUT delay completes!
+  assert.ok(ingestMs < totalPubMs / 2, `intake blocked on publish: ingestMs=${ingestMs} totalPubMs=${totalPubMs}`)
+  assert.equal(r1.through, 1)
+  assert.equal(r2.through, 2)
+  // Verify exact rows in R2 head after concurrent publishes.
+  const files = await mf.getR2Bucket('FILES')
+  const { headKey } = await import('./shared.mjs')
+  const head = await (await files.get(await headKey(ns, 'main'))).json()
+  assert.equal(head.packedThrough, 2)
+  assert.deepEqual(head.streams, [{ obj: 'o', gen: 1, high: 20, received: 20 }])
+  t.diagnostic(JSON.stringify({ ingestMs: +ingestMs.toFixed(2), totalPubMs: +totalPubMs.toFixed(2) }))
+})
