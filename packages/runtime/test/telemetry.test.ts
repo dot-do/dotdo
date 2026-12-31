@@ -233,3 +233,114 @@ test('opt-in egress uses a fixed fresh GET and keeps failures, late duplicates a
   assert.deepEqual(retried.egressHistory,now.egressHistory)
   assert.equal(requests.length,5)
 })
+
+test('registry telemetryMode (table vs ring vs packed) has exact read parity and lower rowsWritten',async t=>{
+  const results = {} as Record<'table'|'ring'|'packed',{
+    history:unknown, egress:unknown, latestEgress:unknown,
+    tickWrites:number, tickEgressWrites:number, batchWrites:number,
+  }>
+  const batchHarness = `
+import runtime,{Owner,Registry} from '../src/worker.ts'
+import {registry} from '../src/registry.ts'
+export {Owner,Registry}
+export default {
+  async fetch(request:Request,env:import('../src/worker.ts').Env) {
+    const p = new URL(request.url).pathname
+    if (p==='/record') {
+      const {route,sample} = await request.json()
+      return Response.json(await registry(env).recordSample(route,sample))
+    }
+    if (p==='/record-batch') {
+      const {route,samples} = await request.json()
+      return Response.json(await registry(env).recordSamples(route,samples))
+    }
+    return runtime.fetch(request,env)
+  }
+}
+`
+  const output = await build({stdin:{contents:batchHarness,resolveDir:import.meta.dirname,loader:'ts'},bundle:true,
+    external:['cloudflare:*','node:*'],write:false,format:'esm',platform:'neutral',conditions:['browser'],mainFields:['module','main']})
+  for (const mode of ['table','ring','packed'] as const) {
+    const token = crypto.randomUUID()
+    const definition = validateDefinition({telemetryMode:mode,spaces:[scope],expires:Date.now()+300_000,principals:[
+      {actor:'ops',session:'test',hash:sha256(token),scopes:[scope],operate:true,write:false},
+    ]})
+    const mf = new Miniflare({script:output.outputFiles[0].text,modules:true,host:'127.0.0.1',port:0,cf:false,
+      compatibilityDate:'2026-07-14',compatibilityFlags:['nodejs_compat'],r2Buckets:['INDEX'],
+      bindings:{DEFINITION:definition,FAULT_TEST:'local'},
+      durableObjects:{REGISTRY:{className:'Registry',useSQLite:true},OWNERS:{className:'Owner',useSQLite:true}}})
+    t.after(()=>mf.dispose())
+    const post = async <T>(op:string,body:object):Promise<T>=>{
+      const result = await mf.dispatchFetch('http://test/'+op,{method:'POST',body:JSON.stringify(body),cf:{colo:'ORD'},
+        headers:{'content-type':'application/json',authorization:'Bearer '+token}})
+      if (!result.ok) throw Error(await result.text())
+      return await result.json() as T
+    }
+    const base = await post<Snapshot>('v1/telemetry',{scope,owner,egress:false})
+    const makeSample = (ordinal:number,seen:number,colo?:string)=>({
+      seen,
+      committed:base.committed,delivered:base.delivered,audited:base.audited,published:base.published,
+      receipts:0,pending:0,backlogCap:base.backlogCap,oldestPendingAt:null,oldestPendingMs:0,deliveryFailures:0,
+      sql:{...base.sql,statements:base.sql.statements+ordinal},
+      usage:{...base.usage,sample:ordinal},
+      ingress:{seen,colo:'ORD'},
+      egress:colo?{seen,status:'observed' as const,colo,source:'cf.json' as const}:null,
+    })
+    // Fill window past 32 samples, including observed egress entries.
+    const egressColos = ['LHR','CDG','AMS','FRA']
+    let last = await post<{registrySql:{rowsWritten:number}}>('record',{route:base.committed,sample:makeSample(100,1000,'LHR')})
+    for (let i=1;i<=38;i++) {
+      const colo = i<=3 ? egressColos[i] : undefined
+      last = await post<{registrySql:{rowsWritten:number}}>('record',{route:base.committed,sample:makeSample(100+i,1000+i*10,colo)})
+    }
+    // Measure steady-state single tick (full 32-slot window, no egress).
+    const beforeTick = last.registrySql.rowsWritten
+    const afterTick = await post<{registrySql:{rowsWritten:number}}>('record',{route:base.committed,sample:makeSample(200,2000)})
+    const tickWrites = afterTick.registrySql.rowsWritten - beforeTick
+    // Measure steady-state single tick with observed egress (full 32-slot window).
+    const afterEgress = await post<{registrySql:{rowsWritten:number}}>('record',{route:base.committed,sample:makeSample(201,2010,'SJC')})
+    const tickEgressWrites = afterEgress.registrySql.rowsWritten - afterTick.registrySql.rowsWritten
+    // Measure 5-tick batch via recordSamples.
+    const batch = Array.from({length:5},(_,i)=>makeSample(210+i,2100+i*10))
+    const afterBatch = await post<{registrySql:{rowsWritten:number}}>('record-batch',{route:base.committed,samples:batch})
+    const batchWrites = afterBatch.registrySql.rowsWritten - afterEgress.registrySql.rowsWritten
+    // Late retry of evicted sample must be ignored without altering history.
+    await post('record',{route:base.committed,sample:makeSample(100,1000,'LHR')})
+    const entry = (await post<Entry[]>('v1/inventory',{scope}))[0]
+    assert.equal(entry.telemetryHistory.length,32)
+    assert.equal(entry.latestEgress?.colo,'SJC')
+    results[mode] = {
+      history:entry.telemetryHistory,egress:entry.egressHistory,latestEgress:entry.latestEgress,
+      tickWrites,tickEgressWrites,batchWrites,
+    }
+  }
+  // Exact read parity across all 3 modes (normalize per-instance UUID & initial wall-clock timestamp).
+  const normHistory = (h:unknown) => (h as {ordinal:number,seen:number,epoch:number,seq:string,egress:Egress|null,pending:number,oldestPendingMs:number}[])
+    .map(({ordinal,seen,epoch,seq,egress,pending,oldestPendingMs})=>({ordinal,seen:ordinal===1?0:seen,epoch,seq,egress,pending,oldestPendingMs}))
+  const normEgress = (e:unknown) => (e as {epoch:number,seen:number,colo:string,status:string,source:string}[])
+    .map(({epoch,seen,colo,status,source})=>({epoch,seen,colo,status,source}))
+  const normLatest = (e:unknown) => {
+    if (!e) return null
+    const {epoch,seen,colo,status,source} = e as {epoch:number,seen:number,colo:string,status:string,source:string}
+    return {epoch,seen,colo,status,source}
+  }
+  assert.deepEqual(normHistory(results.ring.history),normHistory(results.table.history))
+  assert.deepEqual(normHistory(results.packed.history),normHistory(results.table.history))
+  assert.deepEqual(normEgress(results.ring.egress),normEgress(results.table.egress))
+  assert.deepEqual(normEgress(results.packed.egress),normEgress(results.table.egress))
+  assert.deepEqual(normLatest(results.ring.latestEgress),normLatest(results.table.latestEgress))
+  assert.deepEqual(normLatest(results.packed.latestEgress),normLatest(results.table.latestEgress))
+  // Verify rowsWritten savings!
+  assert.ok(results.ring.tickWrites < results.table.tickWrites,`expected ring < table: ${results.ring.tickWrites} vs ${results.table.tickWrites}`)
+  assert.ok(results.packed.tickWrites < results.table.tickWrites,`expected packed < table: ${results.packed.tickWrites} vs ${results.table.tickWrites}`)
+  assert.equal(results.ring.tickWrites,1)
+  assert.equal(results.ring.tickEgressWrites,2)
+  assert.equal(results.packed.tickWrites,1)
+  assert.equal(results.packed.tickEgressWrites,1)
+  assert.equal(results.packed.batchWrites,1)
+  t.diagnostic(JSON.stringify({
+    table:{tickWrites:results.table.tickWrites,tickEgressWrites:results.table.tickEgressWrites,batchWrites:results.table.batchWrites},
+    ring:{tickWrites:results.ring.tickWrites,tickEgressWrites:results.ring.tickEgressWrites,batchWrites:results.ring.batchWrites},
+    packed:{tickWrites:results.packed.tickWrites,tickEgressWrites:results.packed.tickEgressWrites,batchWrites:results.packed.batchWrites},
+  }))
+})

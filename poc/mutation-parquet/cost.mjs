@@ -85,7 +85,7 @@ const knobs = {
   maxDeltas: 4, compactRatio: 0.25, keys: 8192, baseBytes: 2770287, deltaOverhead: 3400,
   sqlWritesPerMutation: 9, sqlReadsPerMutation: 8, logBytes: 800, receiptBytes: 180,
   globalSqlWritesPerMutation: 7, globalSqlReadsPerMutation: 7, outgoingFraction: 0.96,
-  inboxBytes: 800, inboxRetirementWrites: 2,
+  inboxBytes: 800, inboxRetirementWrites: 2, gcMode: 'epoch-drop', epochMaxBatches: 64,
   reverseWorkerMs: 100, reverseBytesPerRow: 15, reverseDeltaOverhead: 1200,
   workingBytesPerWriter: 10e6, hotDays: 1, oldFileDays: 1, r2Price: 0.015,
   workerMs: 2, pointMs: 5, pointsPerMutation: 10, rangesPerDelta: 2, basePointBytes: 54869,
@@ -93,11 +93,16 @@ const knobs = {
 }
 const sweep = process.argv[2] === '--sweep'
 for (const [name, value] of Object.entries(JSON.parse(sweep ? '{}' : process.argv[2] ?? '{}'))) {
-  assert.ok(Object.hasOwn(knobs, name) && Number.isFinite(value) && value >= 0, 'invalid input ' + name)
+  assert.ok(Object.hasOwn(knobs, name), 'invalid input ' + name)
+  if (name === 'gcMode') {
+    assert.ok(value === 'epoch-drop' || value === 'delete', 'invalid gcMode')
+  } else {
+    assert.ok(Number.isFinite(value) && value >= 0, 'invalid input ' + name)
+  }
   knobs[name] = value
 }
 const p = knobs
-for (const key of ['keys', 'ratePerWriter', 'sourcesPerWriter', 'flushSeconds']) {
+for (const key of ['keys', 'ratePerWriter', 'sourcesPerWriter', 'flushSeconds', 'epochMaxBatches']) {
   assert.ok(Number.isSafeInteger(p[key]) && p[key] >= 1, key)
 }
 assert.ok(p.keys <= 8192 && p.maxDeltas <= 32 && Number.isInteger(p.maxDeltas) && p.activeFraction <= 1)
@@ -195,7 +200,9 @@ const ranges = rows => 1 + Math.ceil(rows / 256) // footer and one GET per row g
 
 // Packed has fixed publication thresholds, no changed-row index, and a second
 // copy of each source batch. A rebuild reads both old bases and all old deltas.
-function packedSource(base) {
+// gcMode 'epoch-drop' uses DROP TABLE (0 billed GC rows) + no secondary index (2*B+F).
+// gcMode 'delete' retains the legacy row-by-row DELETE + UNIQUE index model (6*B+F).
+function packedSource(base, gcMode = p.gcMode) {
   const { changes, batches, mutations, publishes, writers, rate } = base
   const period = Math.min(5, Math.ceil(p.keys / (4 * changes)))
   const full = p.baseBytes * p.outgoingFraction
@@ -204,23 +211,26 @@ function packedSource(base) {
   const compactionGets = 2 * (ranges(p.keys) + (period - 1) * ranges(changes)) * publishes / period
   const sourceGB = base.capacity.sourceGB
   const projectorGB = p.inboxBytes * rate * day * p.hotDays / (writers * GB)
+  const sqlWrites = gcMode === 'delete'
+    ? (2 + 2 + p.inboxRetirementWrites) * batches + publishes
+    : 2 * batches + publishes
   const usage = {
     ...base.usage,
     sqlReads: mutations + 7 * batches + 3 * publishes,
-    sqlWrites: (2 + 2 + p.inboxRetirementWrites) * batches + publishes,
+    sqlWrites,
     sqlGB: sourceGB * base.sources + projectorGB * writers,
     r2Reads: publishes + compactionGets,
     r2GB: parquetGB * p.oldFileDays / 30 + writers * (full * 1.25 + 4096) / GB,
   }
   return { limit: 4, output: { period }, usage, paid: price(usage), parquetGB,
-    packed: { period, compactionGets, sourceGB, projectorGB, exceedsDO: Math.max(sourceGB, projectorGB) > 10 } }
+    packed: { gcMode, period, compactionGets, sourceGB, projectorGB, exceedsDO: Math.max(sourceGB, projectorGB) > 10 } }
 }
 
 // One shared reverse head per pair of namespaces, two balanced target buckets.
 // Model an aligned cycle. A source fold invalidates coverage just like a rebuild.
-function globalScenario(base, packed = false) {
+function globalScenario(base, packed = false, gcMode = p.gcMode) {
   const { rate, batch, changes, writers, mutations, publishes } = base
-  const source = packed ? packedSource(base) : scenario(rate, batch, base.limit, true)
+  const source = packed ? packedSource(base, gcMode) : scenario(rate, batch, base.limit, true)
   const { limit } = source
   const roots = Math.ceil(writers / 2), fanIn = writers / roots
   const buckets = 2, runs = publishes / fanIn, period = source.output.period
@@ -297,7 +307,10 @@ const cases = [1, 10, 100, 1000, 10000, 100000, 1000000].map(rate => {
     const s = scenario(rate, batch, p.maxDeltas)
     return { batch, effectiveBatch: s.effectiveBatch, monthly: s.paid.total }
   })
-  return { ...base, batchUSD, global: globalScenario(base), packed: globalScenario(base, true),
+  return { ...base, batchUSD, global: globalScenario(base),
+    packed: globalScenario(base, true, p.gcMode),
+    packedDelete: globalScenario(base, true, 'delete'),
+    packedEpochDrop: globalScenario(base, true, 'epoch-drop'),
     control: { monthly: control.paid.total, parquetGB: control.parquetGB,
     sqlReads: control.usage.sqlReads, extraPointUSD: control.points.extraUSD } }
 })
