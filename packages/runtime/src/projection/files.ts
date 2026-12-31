@@ -46,9 +46,10 @@ export class Files {
     return { value:JSON.parse(text) as T, etag:file.etag }
   }
 
-  async cas(name:string, data:object, prior?:string) {
+  async cas(name:string, data:object|string, prior?:string) {
     const onlyIf = prior ? {etagMatches:prior} : createOnly
-    const file = await this.bucket.put(name, JSON.stringify(data), {onlyIf})
+    const body = typeof data === 'string' ? data : JSON.stringify(data)
+    const file = await this.bucket.put(name, body, {onlyIf})
     check(file, 'unavailable: concurrent publication, retry')
   }
 
