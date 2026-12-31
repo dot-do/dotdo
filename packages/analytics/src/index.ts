@@ -58,6 +58,18 @@ interface RegisteredView {
   pending?: Promise<AnalyticsResult>
 }
 
+function shallowCloneResult(result: AnalyticsResult): AnalyticsResult {
+  return {
+    ...result,
+    data: result.data.map(row => ({ ...row })),
+    period: {
+      start: new Date(result.period.start.getTime()),
+      end: new Date(result.period.end.getTime()),
+    },
+    computedAt: new Date(result.computedAt.getTime()),
+  }
+}
+
 export class Analytics {
   private readonly options: AnalyticsOptions
   private readonly materializedViews = new Map<string, RegisteredView>()
@@ -99,10 +111,15 @@ export class Analytics {
   }
 
   /**
-   * Get a materialized view
+   * Get a materialized view.
+   * Defaults to a fast shallow copy (isolating top-level mutations without structuredClone overhead).
+   * Pass `{ clone: false }` for a zero-copy frozen read-only view, or `{ clone: true }` for a deep structuredClone.
    */
-  async getMaterialized(viewName: string): Promise<AnalyticsResult> {
-    return structuredClone(await this.readView(viewName, false))
+  async getMaterialized(viewName: string, options?: { clone?: boolean }): Promise<AnalyticsResult> {
+    const result = await this.readView(viewName, false)
+    if (options?.clone === false) return result
+    if (options?.clone === true) return structuredClone(result)
+    return shallowCloneResult(result)
   }
 
   /**
@@ -126,7 +143,12 @@ export class Analytics {
     const { view, cached } = entry
     if (!force && cached && Date.now() < cached.expiresAt) return cached.result
 
-    entry.pending = this.query(view.query).then(result => structuredClone(result))
+    entry.pending = this.query(view.query).then(result => {
+      const cloned = structuredClone(result)
+      for (const row of cloned.data) Object.freeze(row)
+      Object.freeze(cloned.data)
+      return Object.freeze(cloned)
+    })
     try {
       const result = await entry.pending
       view.lastRefreshed = new Date()

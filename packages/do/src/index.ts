@@ -73,6 +73,12 @@ export abstract class DO implements DurableObject {
       pipeline: options.disableEvents ? undefined : env.EVENTS_PIPELINE,
       orgId, doId, doClass: this.constructor.name,
       onEvent: local && (event => local.record(event)),
+      scheduleAlarm: typeof ctx.storage.setAlarm === 'function'
+        ? (whenMs) => ctx.storage.setAlarm(whenMs)
+        : undefined,
+      waitUntil: typeof ctx.waitUntil === 'function'
+        ? (promise) => ctx.waitUntil(promise)
+        : undefined,
     })
     this.analytics = new Analytics({ orgId, doId, realtimeEngine: options.queryEngine ?? local })
 
@@ -136,11 +142,11 @@ export abstract class DO implements DurableObject {
       error = e instanceof Error ? e.message : String(e)
       throw e
     } finally {
-      // Emit RPC event
+      // Emit RPC event without blocking the response on pipeline delivery
       const duration = Date.now() - start
       const url = new URL(request.url)
 
-      await this.events.emit({
+      const emitted = this.events.emit({
         type: 'rpc.call',
         data: {
           method: `${request.method} ${url.pathname}`,
@@ -148,7 +154,12 @@ export abstract class DO implements DurableObject {
           success,
           error,
         },
+      }).catch((err) => {
+        console.error('[DotdoDO] RPC event emit failed:', err)
       })
+      if (typeof this.ctx.waitUntil === 'function') {
+        this.ctx.waitUntil(emitted)
+      }
     }
   }
 

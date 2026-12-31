@@ -45,7 +45,8 @@ export class SQLiteUsage implements QueryEngine {
       metric TEXT NOT NULL, value REAL NOT NULL, timestamp INTEGER NOT NULL,
       PRIMARY KEY (org_id, event_id)
     )`)
-    this.sql.exec('CREATE INDEX IF NOT EXISTS usage_period ON usage_events(org_id, timestamp)')
+    this.sql.exec('CREATE INDEX IF NOT EXISTS usage_period ON usage_events(org_id, timestamp, metric, value)')
+    this.sql.exec('CREATE INDEX IF NOT EXISTS usage_do_period ON usage_events(org_id, do_id, timestamp, metric, value)')
     this.initialized = true
   }
 

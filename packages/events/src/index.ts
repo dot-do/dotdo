@@ -38,12 +38,27 @@ export interface EventEmitterOptions {
   batchSize?: number
   /** Flush interval in ms */
   flushIntervalMs?: number
+  /**
+   * Schedule a Durable Object alarm to flush buffered events instead of keeping
+   * a setTimeout timer alive (which prevents DO hibernation).
+   */
+  scheduleAlarm?: (whenMs: number) => void | Promise<void>
+  /**
+   * Optional ctx.waitUntil hook for non-blocking background flushes.
+   */
+  waitUntil?: (promise: Promise<unknown>) => void
+  /**
+   * Opt-in legacy setTimeout-based auto-flush for non-DO environments.
+   * Defaults to false so Durable Objects can hibernate immediately when idle.
+   */
+  autoFlushTimer?: boolean
 }
 
 export class EventEmitter {
   private readonly options: EventEmitterOptions
   private buffer: Event[] = []
   private flushTimer?: ReturnType<typeof setTimeout>
+  private alarmScheduled = false
 
   constructor(options: EventEmitterOptions) {
     this.options = { ...options }
@@ -88,14 +103,51 @@ export class EventEmitter {
   }
 
   /**
-   * Emit a batch of events
+   * Emit a batch of events in one shot
    */
-  async emitBatch<T>(events: Array<Omit<Event<T>, 'id' | 'timestamp'>>): Promise<EventId[]> {
-    const ids: EventId[] = []
+  async emitBatch<T>(events: Array<Omit<Event<T>, 'id' | 'timestamp' | 'orgId'> & { orgId?: OrgId }>): Promise<EventId[]> {
+    if (events.length === 0) return []
+    const { orgId, doId, doClass, onEvent, pipeline, batchSize = 100 } = this.options
+    const ids: EventId[] = new Array(events.length)
+    const queuedBatch: Event[] = []
+    const now = new Date()
 
-    for (const event of events) {
-      const id = await this.emit(event)
-      ids.push(id)
+    // Validate orgId upfront before persisting or buffering any event
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i]!
+      if (orgId !== undefined && event.orgId !== undefined && orgId !== event.orgId) {
+        throw new Error('Conflicting event organization')
+      }
+    }
+
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i]!
+      const id = crypto.randomUUID() as EventId
+      const fullEvent: Event<T> = {
+        ...event,
+        id,
+        timestamp: now,
+        orgId: event.orgId ?? orgId,
+        metadata: {
+          ...event.metadata,
+          ...(doId !== undefined && { doId }),
+          ...(doClass !== undefined && { doClass }),
+        },
+      }
+      const queued = pipeline ? structuredClone(fullEvent) : undefined
+      const persisted = onEvent?.(fullEvent)
+      if (persisted) await persisted
+      ids[i] = id
+      if (queued) queuedBatch.push(queued)
+    }
+
+    if (queuedBatch.length === 0) return ids
+    this.buffer.push(...queuedBatch)
+
+    if (this.buffer.length >= batchSize) {
+      await this.flush().catch(() => this.scheduleFlush())
+    } else {
+      this.scheduleFlush()
     }
 
     return ids
@@ -106,10 +158,15 @@ export class EventEmitter {
    */
   async flush(): Promise<void> {
     const { pipeline } = this.options
-    if (!pipeline || this.buffer.length === 0) return
+    if (!pipeline || this.buffer.length === 0) {
+      this.alarmScheduled = false
+      this.clearFlushTimer()
+      return
+    }
 
     const events = this.buffer.splice(0, this.buffer.length)
     this.clearFlushTimer()
+    this.alarmScheduled = false
 
     try {
       if (pipeline.sendBatch) await pipeline.sendBatch(events)
@@ -122,12 +179,25 @@ export class EventEmitter {
   }
 
   private scheduleFlush(): void {
-    if (this.flushTimer) return
+    const { scheduleAlarm, waitUntil, autoFlushTimer, flushIntervalMs = 1000 } = this.options
+
+    if (scheduleAlarm) {
+      if (this.alarmScheduled) return
+      this.alarmScheduled = true
+      const scheduled = Promise.resolve(scheduleAlarm(Date.now() + flushIntervalMs)).catch((err) => {
+        this.alarmScheduled = false
+        console.error('[EventEmitter] Failed to schedule flush alarm:', err)
+      })
+      waitUntil?.(scheduled)
+      return
+    }
+
+    if (!autoFlushTimer || this.flushTimer) return
 
     this.flushTimer = setTimeout(() => {
       this.flushTimer = undefined
       this.flush().catch(console.error)
-    }, this.options.flushIntervalMs ?? 1000)
+    }, flushIntervalMs)
   }
 
   private clearFlushTimer(): void {
