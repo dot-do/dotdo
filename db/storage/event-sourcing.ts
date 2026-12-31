@@ -520,3 +520,12 @@ export function createEventSourcedRelationshipsStore<M extends StorableData = St
 ): RelationshipsStore<M> {
   return withRelationshipEventSourcing(baseStoreFactory(), events, config, context)
 }
+
+// Re-export EpochEventStore for zero-DELETE epoch-drop / ring GC event storage
+export {
+  EpochEventStore,
+  createEpochEventStore,
+  type EventGCMode,
+  type EpochEventStoreOptions,
+  type EpochCleanupResult,
+} from './packed-sqlite.js'

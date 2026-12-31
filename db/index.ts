@@ -104,6 +104,9 @@ export * from './storage/storage.js'
 /** SQLite-specific utilities and helpers */
 export * from './storage/sqlite.js'
 
+/** Packed & columnar SQLite adapter + epoch event store */
+export * from './storage/packed-sqlite.js'
+
 /** Tiered storage for hot/warm/cold data */
 export * from './storage/tiered-storage.js'
 

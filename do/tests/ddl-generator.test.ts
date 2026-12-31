@@ -194,16 +194,101 @@ describe('generateEntityDDL', () => {
       )
     })
 
-    it('should generate index for foreign key fields', () => {
+    it('should NOT generate secondary index for foreign key fields by default', () => {
       const entity = parseEntitySchema('Product', {
         vendor: '-> Vendor?',
       })
 
       const result = generateEntityDDL(entity)
 
+      expect(result.indexes).not.toContain(
+        'CREATE INDEX IF NOT EXISTS "idx_product_vendor" ON "product"("vendor");'
+      )
+    })
+
+    it('should generate index for foreign key fields when indexForeignKeys is true', () => {
+      const entity = parseEntitySchema('Product', {
+        vendor: '-> Vendor?',
+      })
+
+      const result = generateEntityDDL(entity, { indexForeignKeys: true })
+
       expect(result.indexes).toContain(
         'CREATE INDEX IF NOT EXISTS "idx_product_vendor" ON "product"("vendor");'
       )
+    })
+
+    it('should emit WITHOUT ROWID by default for non-INTEGER PK tables', () => {
+      const entity = parseEntitySchema('Product', {
+        name: 'string!',
+      })
+
+      const result = generateEntityDDL(entity)
+      expect(result.tables[0]).toContain(') WITHOUT ROWID;')
+
+      const withRowId = generateEntityDDL(entity, { withoutRowId: false })
+      expect(withRowId.tables[0]).not.toContain('WITHOUT ROWID')
+    })
+
+    it('should eliminate redundant indexes on #unique and PK-prefix columns', () => {
+      const entity = parseEntitySchema('Product', {
+        $index: [['$id'], ['$id', 'name'], ['sku'], ['category', 'status']],
+        sku: 'string!#',
+        name: 'string!',
+        category: 'string',
+        status: 'string',
+      })
+
+      const result = generateEntityDDL(entity)
+      expect(result.indexes.some(i => i.includes('idx_product_sku'))).toBe(false)
+      expect(result.indexes.some(i => i.includes('idx_product_$id'))).toBe(false)
+      expect(result.indexes).toContain(
+        'CREATE INDEX IF NOT EXISTS "idx_product_category_status" ON "product"("category", "status");'
+      )
+    })
+
+    it('should generate packed page table DDL when storageMode is packed', () => {
+      const entity = parseEntitySchema('Order', {
+        total: 'number!',
+        status: 'string!',
+      })
+
+      const result = generateEntityDDL(entity, { storageMode: 'packed' })
+      expect(result.tables).toHaveLength(1)
+      expect(result.tables[0]).toContain('CREATE TABLE IF NOT EXISTS "order_pages"')
+      expect(result.tables[0]).toContain('WITHOUT ROWID')
+      expect(result.indexes).toHaveLength(0)
+    })
+
+    it('should generate columnar block tables DDL when storageMode is columnar', () => {
+      const entity = parseEntitySchema('Metric', {
+        value: 'number!',
+        tag: 'string!',
+      })
+
+      const result = generateEntityDDL(entity, { storageMode: 'columnar' })
+      expect(result.tables).toHaveLength(3)
+      expect(result.tables[0]).toContain('"metric_blocks"')
+      expect(result.tables[1]).toContain('"metric_cols"')
+      expect(result.tables[2]).toContain('"metric_delta"')
+      expect(result.tables.every(t => t.includes('WITHOUT ROWID'))).toBe(true)
+      expect(result.indexes).toHaveLength(0)
+    })
+
+    it('should keep rowid automatically when $fts is enabled unless withoutRowId is forced', () => {
+      const entity = parseEntitySchema('Article', {
+        $fts: ['title', 'body'],
+        title: 'string!',
+        body: 'text!',
+      })
+
+      const auto = generateEntityDDL(entity, { fullTextSearch: true })
+      expect(auto.tables[0]).not.toContain('WITHOUT ROWID')
+      expect(auto.fts[0]).toContain('content_rowid="rowid"')
+
+      const forced = generateEntityDDL(entity, { fullTextSearch: true, withoutRowId: true })
+      expect(forced.tables[0]).toContain('WITHOUT ROWID')
+      expect(forced.fts[0]).not.toContain('content_rowid="rowid"')
     })
 
     it('should generate composite indexes from $index directive', () => {

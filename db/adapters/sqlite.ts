@@ -104,7 +104,7 @@ export class SQLiteStorageAdapter implements StorageAdapter {
         value TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
-      );
+      ) WITHOUT ROWID;
     `)
 
     this.initialized = true

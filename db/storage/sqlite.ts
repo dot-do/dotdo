@@ -66,6 +66,29 @@ export interface SQLiteAdapterOptions {
    * @deprecated Use migrations instead
    */
   useLegacyInit?: boolean
+
+  /**
+   * Storage layout mode hint for lean SQLite tables.
+   * 'row' (default) keeps backwards-compatible tables with WITHOUT ROWID optimization.
+   * For 'packed' or 'columnar' storage, use PackedSQLiteAdapter.
+   * @default 'row'
+   */
+  storageMode?: 'row' | 'packed' | 'columnar'
+
+  /**
+   * Use WITHOUT ROWID for non-INTEGER PRIMARY KEY tables (things, events, relationships).
+   * Eliminates the hidden SQLite autoindex B-tree (2x -> 1x billed writes per insert).
+   * @default true
+   */
+  withoutRowId?: boolean
+
+  /**
+   * Event retention GC mode.
+   * - 'delete' (default in legacy SQLiteAdapter for backwards compatibility)
+   * - 'epoch-drop' / 'ring' (opt-in zero-DELETE reclamation via EpochEventStore)
+   * @default 'delete'
+   */
+  gcMode?: 'delete' | 'epoch-drop' | 'ring'
 }
 
 /**
@@ -96,21 +119,21 @@ export class SQLiteAdapter {
     if (this.initialized) return
 
     if (this.options.useLegacyInit) {
-      // Legacy mode: create tables directly (deprecated)
+      const wr = this.options.withoutRowId === false ? '' : ' WITHOUT ROWID'
+      // Legacy mode: create lean WITHOUT ROWID tables directly (deprecated)
       this.sql.exec(`
-        -- Things table
+        -- Things table (lean WITHOUT ROWID, no redundant single-col type index)
         CREATE TABLE IF NOT EXISTS things (
           id TEXT PRIMARY KEY,
           type TEXT NOT NULL,
           data TEXT NOT NULL,
           created_at INTEGER NOT NULL,
           updated_at INTEGER NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_things_type ON things(type);
+        )${wr};
         CREATE INDEX IF NOT EXISTS idx_things_created_at ON things(created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_things_type_created_at ON things(type, created_at DESC);
 
-        -- Events table (immutable log)
+        -- Events table (immutable log, lean WITHOUT ROWID)
         CREATE TABLE IF NOT EXISTS events (
           id TEXT PRIMARY KEY,
           type TEXT NOT NULL,
@@ -118,22 +141,22 @@ export class SQLiteAdapter {
           timestamp INTEGER NOT NULL,
           source TEXT,
           correlation_id TEXT
-        );
+        )${wr};
         CREATE INDEX IF NOT EXISTS idx_events_type ON events(type);
         CREATE INDEX IF NOT EXISTS idx_events_source ON events(source);
         CREATE INDEX IF NOT EXISTS idx_events_correlation_id ON events(correlation_id);
         CREATE INDEX IF NOT EXISTS idx_events_timestamp ON events(timestamp DESC);
 
-        -- Relationships table (subject-predicate-object triples)
+        -- Relationships table (subject-predicate-object triples, lean WITHOUT ROWID + covering reverse index)
         CREATE TABLE IF NOT EXISTS relationships (
           subject TEXT NOT NULL,
           predicate TEXT NOT NULL,
           object TEXT NOT NULL,
           created_at INTEGER NOT NULL,
           PRIMARY KEY (subject, predicate, object)
-        );
+        )${wr};
         CREATE INDEX IF NOT EXISTS idx_relationships_predicate ON relationships(predicate);
-        CREATE INDEX IF NOT EXISTS idx_relationships_object ON relationships(object);
+        CREATE INDEX IF NOT EXISTS idx_relationships_object ON relationships(object, predicate);
       `)
     } else if (!this.options.skipMigrations) {
       // Migration mode: run migrations

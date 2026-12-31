@@ -22,9 +22,37 @@ import type { EntitySchema, FieldDefinition } from './types'
 // For now, we use the native generateEntityDDL and generateSchemaDDL functions below.
 
 /**
+ * Storage layout mode for generated SQLite tables
+ */
+export type StorageMode = 'row' | 'packed' | 'columnar'
+
+/**
  * Options for DDL generation
  */
 export interface DDLOptions {
+  /**
+   * Storage layout mode
+   * - 'row': Lean relational table (WITHOUT ROWID by default for non-INTEGER PKs)
+   * - 'packed': 16-64 KB range-split page store (1 billed write per page flush)
+   * - 'columnar': Column-shredded block store with zone maps (1 write per column per block)
+   * @default 'row'
+   */
+  storageMode?: StorageMode
+
+  /**
+   * Use WITHOUT ROWID optimization for non-INTEGER PRIMARY KEY tables.
+   * Eliminates the hidden SQLite autoindex B-tree (2x -> 1x billed writes per row).
+   * @default true
+   */
+  withoutRowId?: boolean
+
+  /**
+   * Automatically create secondary indexes for forward foreign key fields.
+   * Opt-in because each secondary index adds +1 billed write per INSERT/UPDATE/DELETE.
+   * @default false
+   */
+  indexForeignKeys?: boolean
+
   /**
    * Use IF NOT EXISTS clause for idempotent table creation
    * @default true
@@ -183,6 +211,101 @@ function generateColumnDef(name: string, field: FieldDefinition): string {
 }
 
 /**
+ * Helper to read entity fields whether stored as a Map or plain object
+ */
+function getFieldEntries(entity: EntitySchema): Array<[string, FieldDefinition]> {
+  return entity.fields instanceof Map
+    ? Array.from(entity.fields.entries())
+    : Object.entries(entity.fields as unknown as Record<string, FieldDefinition>)
+}
+
+/**
+ * Determine whether a table should use WITHOUT ROWID.
+ * Non-INTEGER PRIMARY KEY tables default to WITHOUT ROWID to cut billed writes in half (2x -> 1x).
+ * Tables with external-content FTS5 enabled automatically keep rowid unless withoutRowId is explicitly true.
+ */
+function shouldUseWithoutRowId(
+  entity: EntitySchema,
+  options: DDLOptions,
+  pkIsInteger = false
+): boolean {
+  if (pkIsInteger) return false
+  if (options.withoutRowId !== undefined) return options.withoutRowId
+
+  const hasFts = Boolean(
+    options.fullTextSearch !== false &&
+    entity.directives.$fts &&
+    entity.directives.$fts.length > 0
+  )
+  if (hasFts) return false
+
+  return true
+}
+
+/**
+ * Generate CREATE TABLE statement(s) for packed range-split page storage mode
+ */
+function generatePackedCreateTable(
+  entity: EntitySchema,
+  options: DDLOptions
+): string[] {
+  const tableName = `${options.tablePrefix || ''}${entity.name.toLowerCase()}`
+  const ifNotExists = options.ifNotExists !== false ? 'IF NOT EXISTS ' : ''
+  const suffix = options.withoutRowId === false ? '' : ' WITHOUT ROWID'
+
+  return [
+    `CREATE TABLE ${ifNotExists}"${tableName}_pages" (\n` +
+    `  "collection" TEXT NOT NULL,\n` +
+    `  "page_id" TEXT NOT NULL,\n` +
+    `  "min_key" TEXT NOT NULL,\n` +
+    `  "max_key" TEXT NOT NULL,\n` +
+    `  "row_count" INTEGER NOT NULL,\n` +
+    `  "byte_size" INTEGER NOT NULL,\n` +
+    `  "payload" TEXT NOT NULL,\n` +
+    `  "updated_at" INTEGER NOT NULL,\n` +
+    `  PRIMARY KEY ("collection", "page_id")\n` +
+    `)${suffix};`
+  ]
+}
+
+/**
+ * Generate CREATE TABLE statement(s) for columnar block storage mode
+ */
+function generateColumnarCreateTable(
+  entity: EntitySchema,
+  options: DDLOptions
+): string[] {
+  const tableName = `${options.tablePrefix || ''}${entity.name.toLowerCase()}`
+  const ifNotExists = options.ifNotExists !== false ? 'IF NOT EXISTS ' : ''
+  const suffix = options.withoutRowId === false ? '' : ' WITHOUT ROWID'
+
+  return [
+    `CREATE TABLE ${ifNotExists}"${tableName}_blocks" (\n` +
+    `  "collection" TEXT NOT NULL,\n` +
+    `  "block_id" INTEGER NOT NULL,\n` +
+    `  "row_count" INTEGER NOT NULL,\n` +
+    `  "zone_map" TEXT NOT NULL,\n` +
+    `  "col_names" TEXT NOT NULL,\n` +
+    `  PRIMARY KEY ("collection", "block_id")\n` +
+    `)${suffix};`,
+    `CREATE TABLE ${ifNotExists}"${tableName}_cols" (\n` +
+    `  "collection" TEXT NOT NULL,\n` +
+    `  "block_id" INTEGER NOT NULL,\n` +
+    `  "col_name" TEXT NOT NULL,\n` +
+    `  "encoding" TEXT NOT NULL,\n` +
+    `  "data" BLOB NOT NULL,\n` +
+    `  PRIMARY KEY ("collection", "block_id", "col_name")\n` +
+    `)${suffix};`,
+    `CREATE TABLE ${ifNotExists}"${tableName}_delta" (\n` +
+    `  "collection" TEXT NOT NULL,\n` +
+    `  "payload" TEXT NOT NULL,\n` +
+    `  "updated_at" INTEGER NOT NULL,\n` +
+    `  PRIMARY KEY ("collection")\n` +
+    `)${suffix};`,
+  ]
+}
+
+/**
  * Generate CREATE TABLE statement for an entity
  */
 function generateCreateTable(
@@ -205,9 +328,7 @@ function generateCreateTable(
 
   // Add columns for each field
   // Handle both Map and plain object (workers runtime may serialize Maps as plain objects)
-  const fieldsEntries = entity.fields instanceof Map
-    ? Array.from(entity.fields.entries())
-    : Object.entries(entity.fields as unknown as Record<string, FieldDefinition>)
+  const fieldsEntries = getFieldEntries(entity)
 
   for (const [fieldName, field] of fieldsEntries) {
     // Skip relations with backward direction - they're virtual
@@ -247,7 +368,8 @@ function generateCreateTable(
     }
   }
 
-  return `CREATE TABLE ${ifNotExists}"${tableName}" (\n  ${columns.join(',\n  ')}\n);`
+  const withoutRowIdClause = shouldUseWithoutRowId(entity, options, false) ? ' WITHOUT ROWID' : ''
+  return `CREATE TABLE ${ifNotExists}"${tableName}" (\n  ${columns.join(',\n  ')}\n)${withoutRowIdClause};`
 }
 
 /**
@@ -260,21 +382,30 @@ function generateIndexes(
   const indexes: string[] = []
   const tableName = `${options.tablePrefix || ''}${entity.name.toLowerCase()}`
   const ifNotExists = options.ifNotExists !== false ? 'IF NOT EXISTS ' : ''
+  const emittedSignatures = new Set<string>()
 
   // Index on $type for fast type-based queries
   indexes.push(
     `CREATE INDEX ${ifNotExists}"idx_${tableName}_type" ON "${tableName}"("$type");`
   )
+  emittedSignatures.add('$type')
 
   // Index on $createdAt for time-based queries
   indexes.push(
     `CREATE INDEX ${ifNotExists}"idx_${tableName}_created_at" ON "${tableName}"("$createdAt" DESC);`
   )
+  emittedSignatures.add('$createdAt')
 
   // Handle both Map and plain object
-  const fieldsEntries = entity.fields instanceof Map
-    ? Array.from(entity.fields.entries())
-    : Object.entries(entity.fields as unknown as Record<string, FieldDefinition>)
+  const fieldsEntries = getFieldEntries(entity)
+
+  // Columns already backed by a UNIQUE constraint or PRIMARY KEY do not need secondary indexes
+  const uniqueOrPkColumns = new Set<string>(['$id'])
+  for (const [fieldName, field] of fieldsEntries) {
+    if (field.unique) {
+      uniqueOrPkColumns.add(fieldName)
+    }
+  }
 
   // Add indexes from # modifier
   if (options.indexes !== false) {
@@ -284,30 +415,50 @@ function generateIndexes(
         continue
       }
 
-      // Create index for indexed fields (# modifier already creates UNIQUE, but also index)
-      if (field.indexed && !field.unique) {
-        indexes.push(
-          `CREATE INDEX ${ifNotExists}"idx_${tableName}_${fieldName}" ON "${tableName}"("${fieldName}");`
-        )
+      // Skip PK and UNIQUE columns (# modifier already creates UNIQUE autoindex)
+      if (uniqueOrPkColumns.has(fieldName) || emittedSignatures.has(fieldName)) {
+        continue
       }
 
-      // Create index for foreign key fields (relations)
-      if (field.relation?.direction === 'forward') {
+      // Create index for non-unique indexed fields
+      if (field.indexed) {
         indexes.push(
           `CREATE INDEX ${ifNotExists}"idx_${tableName}_${fieldName}" ON "${tableName}"("${fieldName}");`
         )
+        emittedSignatures.add(fieldName)
+        continue
+      }
+
+      // Foreign key secondary indexes are opt-in (each adds +1 billed write per mutation)
+      if (options.indexForeignKeys === true && field.relation?.direction === 'forward') {
+        indexes.push(
+          `CREATE INDEX ${ifNotExists}"idx_${tableName}_${fieldName}" ON "${tableName}"("${fieldName}");`
+        )
+        emittedSignatures.add(fieldName)
       }
     }
   }
 
-  // Add composite indexes from $index directive
+  // Add composite indexes from $index directive (deduplicating PK-prefix and UNIQUE-only indexes)
   if (options.compositeIndexes !== false && entity.directives.$index) {
     for (const indexFields of entity.directives.$index) {
+      if (indexFields.length === 0) continue
+
+      const firstCol = indexFields[0]!
+      // Primary key ($id) already uniquely identifies every row
+      if (firstCol === '$id') continue
+      // Single-column index on a UNIQUE field is redundant
+      if (indexFields.length === 1 && uniqueOrPkColumns.has(firstCol)) continue
+
+      const signature = indexFields.join(',')
+      if (emittedSignatures.has(signature)) continue
+
       const indexName = `idx_${tableName}_${indexFields.join('_')}`
       const columnList = indexFields.map(f => `"${f}"`).join(', ')
       indexes.push(
         `CREATE INDEX ${ifNotExists}"${indexName}" ON "${tableName}"(${columnList});`
       )
+      emittedSignatures.add(signature)
     }
   }
 
@@ -330,15 +481,46 @@ function generateFTS(
   const columns = entity.directives.$fts
 
   // Validate that FTS columns exist
-  const validColumns = columns.filter(col => entity.fields.has(col))
+  const fieldNames = new Set(getFieldEntries(entity).map(([name]) => name))
+  const validColumns = columns.filter(col => fieldNames.has(col))
 
   if (validColumns.length === 0) {
     return []
   }
 
   const statements: string[] = []
+  const useWithoutRowId = shouldUseWithoutRowId(entity, options, false)
 
-  // Create FTS5 virtual table
+  if (useWithoutRowId) {
+    // WITHOUT ROWID tables have no rowid column; use standalone FTS5 keyed by "$id" UNINDEXED
+    statements.push(
+      `CREATE VIRTUAL TABLE IF NOT EXISTS "${ftsTableName}" USING fts5(` +
+      `"$id" UNINDEXED, ${validColumns.map(c => `"${c}"`).join(', ')});`
+    )
+
+    const insertColumns = validColumns.map(c => `new."${c}"`).join(', ')
+    const colList = validColumns.map(c => `"${c}"`).join(', ')
+
+    statements.push(
+      `CREATE TRIGGER IF NOT EXISTS "${tableName}_ai" AFTER INSERT ON "${tableName}" BEGIN ` +
+      `INSERT INTO "${ftsTableName}"("$id", ${colList}) VALUES (new."$id", ${insertColumns}); END;`
+    )
+
+    statements.push(
+      `CREATE TRIGGER IF NOT EXISTS "${tableName}_ad" AFTER DELETE ON "${tableName}" BEGIN ` +
+      `DELETE FROM "${ftsTableName}" WHERE "$id" = old."$id"; END;`
+    )
+
+    statements.push(
+      `CREATE TRIGGER IF NOT EXISTS "${tableName}_au" AFTER UPDATE ON "${tableName}" BEGIN ` +
+      `DELETE FROM "${ftsTableName}" WHERE "$id" = old."$id"; ` +
+      `INSERT INTO "${ftsTableName}"("$id", ${colList}) VALUES (new."$id", ${insertColumns}); END;`
+    )
+
+    return statements
+  }
+
+  // Create FTS5 external-content virtual table (requires rowid)
   statements.push(
     `CREATE VIRTUAL TABLE IF NOT EXISTS "${ftsTableName}" USING fts5(` +
     `${validColumns.map(c => `"${c}"`).join(', ')}, ` +
@@ -379,6 +561,30 @@ export function generateEntityDDL(
   entity: EntitySchema,
   options: DDLOptions = {}
 ): DDLResult {
+  const mode: StorageMode = options.storageMode ?? 'row'
+
+  if (mode === 'packed') {
+    const tables = generatePackedCreateTable(entity, options)
+    return {
+      ddl: tables.join('\n\n'),
+      tables,
+      indexes: [],
+      fts: [],
+      entities: [entity.name],
+    }
+  }
+
+  if (mode === 'columnar') {
+    const tables = generateColumnarCreateTable(entity, options)
+    return {
+      ddl: tables.join('\n\n'),
+      tables,
+      indexes: [],
+      fts: [],
+      entities: [entity.name],
+    }
+  }
+
   const tables: string[] = [generateCreateTable(entity, options)]
   const indexes: string[] = generateIndexes(entity, options)
   const fts: string[] = options.fullTextSearch !== false
