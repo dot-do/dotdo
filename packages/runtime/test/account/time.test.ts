@@ -69,6 +69,10 @@ test('a grant that expires stops new holds, replays and work in flight',async()=
   assert.deepEqual(await a.commit('r','a'),no('grant_expired'))
   assert.equal((await a.commit('s','a')).replayed,true)
   assert.equal((await a.reserve('s','b')).state,'committed')
+  // Unlike a revoke, this leaves the amount held until the caller releases it.
+  assert.deepEqual(used(await a.read()),['1','1'])
+  assert.equal((await a.release('r','a')).ok,true)
+  assert.deepEqual(used(await a.read()),['1','0'])
 })
 
 test('a hold counts in the period it was taken in',async()=>{

@@ -145,7 +145,9 @@ test('an export restores an account whose own storage was lost',async t=>{
   const a=await open('lost'), before=await a.read()
   const fresh=await start()
   t.after(()=>fresh.close())
-  assert.deepEqual(await restore(fresh.send,a.where,1,dev.send),{ok:true,epoch:2})
+  // The empty original may have held more than the copy, so the answer says so.
+  const lost={count:null,from:`1:${Number(before.head.seq)+1}`,through:null}
+  assert.deepEqual(await restore(fresh.send,a.where,1,dev.send),{ok:true,epoch:2,lost})
   const b=account(fresh.send,a.where)
   assert.deepEqual(state(await b.read()),state(before))
   assert.deepEqual(await b.commit('done','a','4'),{...a.done,replayed:true})

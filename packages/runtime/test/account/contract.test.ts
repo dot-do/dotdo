@@ -149,8 +149,8 @@ test('malformed input is refused on both faces',async()=>{
     assert.deepEqual(await dev.bound('FULL','read',where),no('invalid_request'))
   }
   assert.deepEqual(await dev.bound('FULL','reserve',at,{id:'r'}),no('invalid_request'))
-  for (const abandon of [{seq:'1'},{seq:1,digest:'0'.repeat(64)},{seq:'01',digest:'0'.repeat(64)},'1:1']) {
-    assert.deepEqual(await dev.send('move',at,{epoch:1,abandon} as any),no('invalid_request'))
+  for (const expect of [{epoch:1,seq:'1'},{seq:'1',digest:'0'.repeat(64)},{epoch:1,seq:'01',digest:'0'.repeat(64)},'1:1']) {
+    assert.deepEqual(await dev.send('move',at,{epoch:1,expect} as any),no('invalid_request'))
   }
   const own=JSON.stringify({at,body:{}})
   assert.equal((await dev.post('/v1/read',own.replace('"body":{}','"body":{"__proto__":1}'))).status,400)
@@ -182,9 +182,9 @@ test('a caller reaches only its own env, tenants and calls',async()=>{
 })
 
 test('accounts stay apart, whatever their names contain',async()=>{
-  const names=[['studio','lei.example','a'],['other','lei.example','a'],['studio','lei.example/a',''+'a'],['studio','lei.example','a","b'],
-    ['studio','lei.example","a','b'],['studio','lei.example','a/b'],['studio','lei.example/a','b'],['studio','lei.example','a\u0301'],
-    ['studio','lei.example','\u00e1'],['studio','lei.example','A'],['studio','lei.example','a:1'],['studio','lei.example','a%22']]
+  const names=[['studio','careers.example','a'],['other','careers.example','a'],['studio','careers.example/a',''+'a'],['studio','careers.example','a","b'],
+    ['studio','careers.example","a','b'],['studio','careers.example','a/b'],['studio','careers.example/a','b'],['studio','careers.example','a\u0301'],
+    ['studio','careers.example','\u00e1'],['studio','careers.example','A'],['studio','careers.example','a:1'],['studio','careers.example','a%22']]
   const places=names.map(([tenant,ns,account])=>({tenant,ns,account,env:'test'}))
   assert.equal(new Set(places.flatMap(p=>[objectName(p,1),objectName(p,2)])).size,names.length*2)
   for (const [i,place] of places.entries()) {

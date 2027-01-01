@@ -12,8 +12,9 @@ const load=async(name:string,charges:number,open:number)=>{
   for (let i=0;i<rows.length;i+=1000) {
     assert.equal((await dev.send('import',where,{epoch:2,rows:rows.slice(i,i+1000),results:[]})).ok,true)
   }
-  // The original holds nothing, so any copy extends it.
-  assert.deepEqual(await dev.send('move',where,{epoch:1}),{ok:true,epoch:2})
+  // The original holds nothing, so the copy must be named.
+  const {seq,digest}=rows.at(-1)!
+  assert.equal((await dev.send('move',where,{epoch:1,expect:{epoch:1,seq,digest}})).ok,true)
   return {...account(dev.send,where),where,entries:rows.length}
 }
 

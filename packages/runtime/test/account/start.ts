@@ -5,7 +5,7 @@ import {sha256} from 'digital-objects/durable-contract'
 import {connect, type Send} from '../../src/account/restore.ts'
 import type {At, Line} from '../../src/account/contract.ts'
 
-export const at:At={tenant:'studio',env:'test',ns:'lei.example',account:'acct_1'}
+export const at:At={tenant:'studio',env:'test',ns:'careers.example',account:'acct_1'}
 let bundled:Promise<string>|undefined
 const script=()=>bundled??=build({entryPoints:[resolve(import.meta.dirname,'worker.ts')],bundle:true,write:false,
   external:['cloudflare:*','node:*'],format:'esm',platform:'neutral',conditions:['browser'],mainFields:['module','main']})

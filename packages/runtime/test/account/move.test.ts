@@ -45,9 +45,9 @@ test('a longer copy of another journal never stops a healthy account',async()=>{
   }
   // It serves, and it never drops an entry nobody named.
   assert.equal((await a.commit('live','a','1')).ok,true)
-  assert.equal((await dev.send('move',a.where,{epoch:1,abandon:head})).reason,'diverged')
+  assert.equal((await dev.send('move',a.where,{epoch:1,expect:{epoch:1,...head}})).reason,'diverged')
   assert.deepEqual(await a.commit('r','a','5'),{...paid,replayed:true})
-  await assert.rejects(restore(dev.send,a.where,1),/move: diverged/)
+  await assert.rejects(restore(dev.send,a.where,1),/import: invalid_export/)
   // Throw the bad copy away and take a good one.
   assert.deepEqual(await dev.send('discard',a.where,{epoch:2}),{ok:true})
   assert.deepEqual(await restore(dev.send,a.where,1),{ok:true,epoch:2})
@@ -68,18 +68,23 @@ test('only an epoch that never served can be discarded',async()=>{
   assert.deepEqual(used(await a.read()),['5','0'])
 })
 
-test('an original that lost its last entries and accepted none since is replaced by the longer copy',async()=>{
+test('an original that is shorter than the copy is replaced only by name',async()=>{
   const a=await open('prefix')
   const r=await charge(a,'r'), s=await charge(a,'s')
   const page=await copyOf(dev.send,a.where)
   await rewind(a.where,4)
   await dev.send('import',a.where,{epoch:2,rows:page.rows,results:page.results})
-  assert.deepEqual(await dev.send('move',a.where,{epoch:1}),{ok:true,epoch:2})
+  // Both heads are reported. What it accepted after the copy was taken, nobody can count.
+  const last=page.rows.at(-1), copy={epoch:1,seq:last.seq,digest:last.digest}, lost={count:null,from:'1:7',through:null}
+  const refused=await dev.send('move',a.where,{epoch:1})
+  assert.deepEqual([refused.reason,refused.head.seq,refused.copy,refused.lost],['diverged','4',copy,lost])
+  assert.equal((await a.read()).epoch,1)
+  assert.deepEqual(await dev.send('move',a.where,{epoch:1,expect:copy}),{ok:true,epoch:2,lost})
   for (const [id,done] of [['r',r],['s',s]] as const) assert.deepEqual(await a.commit(id,'a','5'),{...done,replayed:true})
   assert.deepEqual(used(await a.read()),['10','0'])
 })
 
-test('an original that lost entries and then diverged is abandoned only by name, and the loss is reported',async()=>{
+test('an original that lost entries and then diverged is left only by name, and the loss is journaled',async()=>{
   const a=await open('damaged')
   await charge(a,'r')
   await charge(a,'s')
@@ -92,12 +97,13 @@ test('an original that lost entries and then diverged is abandoned only by name,
   const refused=await dev.send('move',a.where,{epoch:1})
   assert.deepEqual([refused.reason,refused.lost],['diverged',lost])
   assert.equal((await a.reserve('t','a','1')).replayed,true)
-  const abandon={seq:refused.head.seq,digest:refused.head.digest}
-  assert.equal((await dev.send('move',a.where,{epoch:1,abandon:{...abandon,digest:'0'.repeat(64)}})).reason,'diverged')
+  const expect=refused.copy
+  assert.equal((await dev.send('move',a.where,{epoch:1,expect:{...expect,digest:'0'.repeat(64)}})).reason,'diverged')
   // The same answer again after a lost reply.
-  for (let i=0;i<2;i++) assert.deepEqual(await dev.send('move',a.where,{epoch:1,abandon}),{ok:true,epoch:2,lost})
+  for (let i=0;i<2;i++) assert.deepEqual(await dev.send('move',a.where,{epoch:1,expect}),{ok:true,epoch:2,lost})
+  assert.deepEqual((({reason,lost})=>[reason,lost])(await dev.send('move',a.where,{epoch:1})),['already_active',lost])
   assert.deepEqual(used(await a.read()),['10','0'])
-  assert.deepEqual(JSON.parse((await a.journal()).at(-1).data).abandoned,{epoch:1,...abandon})
+  assert.deepEqual(JSON.parse((await a.journal()).at(-1).data),{from:expect,original:refused.head,lost})
   // The choice is in the journal, and a further copy carries it.
   assert.deepEqual(await restore(dev.send,a.where,2),{ok:true,epoch:3})
   assert.equal((await check(dev.send,a.where,3)).equal,true)
@@ -115,16 +121,48 @@ test('a move repeated after the next epoch is active does not drop later charges
   assert.deepEqual([refused.reason,refused.lost],['already_active',{count:2,from:'1:3',through:'1:4'}])
   await assert.rejects(restore(dev.send,a.where,1),/already_active/)
   assert.deepEqual(await a.commit('paid','a','7'),{...paid,replayed:true})
-  const {seq,digest}=refused.head
-  assert.deepEqual(await dev.send('move',a.where,{epoch:1,abandon:{seq,digest}}),{ok:true,epoch:2,lost:refused.lost})
-  assert.deepEqual(used(await a.read()),['0','1'])
+  // No name changes that. The next epoch has started, and the charge is not in it.
+  for (const expect of [refused.head,refused.copy]) assert.deepEqual(await dev.send('move',a.where,{epoch:1,expect}),refused)
+  assert.deepEqual(used(await a.read()),['7','0'])
+})
+
+test('a damaged copy never takes over, and the source names where a good one starts',async()=>{
+  const a=await open('outside')
+  for (const id of ['r','s']) await charge(a,id)
+  const page=await copyOf(dev.send,a.where), last=page.rows.at(-1)
+  const source=(rows:unknown[]):Send=>async(_call,_at,body:any)=>{
+    const from=Number(body.after.split(':')[1])
+    return {ok:true,rows:rows.slice(from,from+2),results:[],next:'1:'+Math.min(from+2,rows.length),head:'1:'+rows.length,digest:last.digest}
+  }
+  await dev.object(a.where,'lose')
+  const broken=source(page.rows.map((row:any,i:number)=>i===3 ? {...row,data:'{}'} : row))
+  await assert.rejects(restore(dev.send,a.where,1,broken),/import: invalid_export/)
+  // The part that was imported does not start by itself.
+  assert.equal((await dev.send('move',a.where,{epoch:1})).reason,'diverged')
+  const lost={count:null,from:'1:7',through:null}
+  assert.deepEqual(await restore(dev.send,a.where,1,source(page.rows)),{ok:true,epoch:2,lost})
+  assert.deepEqual(used(await a.read()),['10','0'])
+})
+
+test('an epoch that lost its storage points on to the one that serves, and is never started again',async()=>{
+  const a=await open('chain')
+  await charge(a,'r')
+  await restore(dev.send,a.where,1)
+  await restore(dev.send,a.where,2)
+  const paid=await charge(a,'late')
+  assert.equal(paid.receipt.epoch,3)
+  for (const epoch of [2,1]) {
+    await dev.objectIn(epoch,a.where,'lose')
+    assert.deepEqual(await a.commit('late','a','5'),{...paid,replayed:true})
+  }
+  assert.deepEqual(used(await a.read()),['10','0'])
 })
 
 test('a seal is refused when the original has advanced since the proof, and a pause ends by itself',async()=>{
   const a=await open('advance')
   const {head}=await a.read()
   await a.reserve('r','a')
-  assert.deepEqual(await dev.object(a.where,'seal',a.where,1,{epoch:1,...head}),no('head_moved'))
+  assert.deepEqual(await dev.object(a.where,'seal',a.where,1,{epoch:1,...head},{copy:'c',started:false},false),no('head_moved'))
   assert.equal((await a.reserve('s','a')).ok,true)
   await dev.object(a.where,'pause',a.where,1)
   assert.deepEqual(await a.reserve('t','a'),no('moving'))

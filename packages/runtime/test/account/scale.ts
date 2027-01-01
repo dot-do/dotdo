@@ -21,7 +21,7 @@ const load=async(name:string,charges:number,open:number)=>{
     const got=await timed(pages,()=>dev.send('import',where,{epoch:2,rows:rows.slice(i,i+1000),results:[]}))
     if (!got.ok) throw Error(got.reason)
   }
-  const moved=await dev.send('move',where,{epoch:1})
+  const {seq,digest}=rows.at(-1)!, moved=await dev.send('move',where,{epoch:1,expect:{epoch:1,seq,digest}})
   if (!moved.ok) throw Error(moved.reason)
   return {...account(dev.send,where),where,pages}
 }
