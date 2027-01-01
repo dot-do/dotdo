@@ -1,4 +1,4 @@
-# Account owner contract · draft 1
+# Account owner contract · draft 2
 
 One SQLite Durable Object holds one customer account of one tenant: its grants, its meters and every decision made on them. The object decides inside its own transaction. Copies in ClickHouse never decide a balance, a limit or whether something ran.
 
@@ -6,53 +6,122 @@ One SQLite Durable Object holds one customer account of one tenant: its grants, 
 
 ## Address
 
-`{tenant, env, ns, account}` names an account. Callers reach it through the `Accounts` entrypoint on a private service binding. The binding's `props` fix `env` and the caller's name, and can restrict tenants. A caller cannot widen them in a request. Tenant, namespace and account come from a verified key, never from the customer's request.
+`{tenant, env, ns, account}` names an account. Callers reach it through the `Accounts` entrypoint on a private service binding. The binding's `props` are `{env, caller, role, tenants?}`. They fix `env`, the caller's name and what it may do, and can restrict tenants. Missing or malformed props refuse every call. A caller cannot widen them in a request. Tenant, namespace and account come from a verified key, never from the customer's request.
+
+| Role | Calls |
+|---|---|
+| `use` | `reserve` `commit` `release` `read` |
+| `manage` | `use`, and `putGrant` `revokeGrant` `setMeter` `credit` `history` `copied` |
+| `operate` | `manage`, and `export` `import` `move` `check` |
 
 ## Meters
 
-A meter counts whole units as decimal strings: calls, or millionths of a currency unit. It has a `limit`, a `period` (`day`, `month` or `none`, in UTC), and tracks `held` and `used`. `used + held` can never exceed `limit`. Use one meter for included calls and another for the spending ceiling. One reservation can hold several meters, and holds all of them or none.
+A meter counts whole units as decimal strings of up to 38 digits: calls, or millionths of a currency unit. It has a `limit` and tracks `held` and `used` per period. A reservation is only taken when `used + held` stays within `limit`. Use one meter for included calls and another for the spending ceiling.
+
+- **`period`** is `hour`, `day` or `month` on the UTC calendar, or `none`.
+- **`from`** (optional, `month` only, epoch milliseconds) counts months from that moment. Every start is computed from the original anchor and clamped to the month's last day: bought January 31, the next starts are February 28 (29 in a leap year), then March 31. Time before `from` belongs to the first period.
+- **`expiresAt`** (optional, epoch milliseconds) stops new holds from that moment. A hold taken before it can still commit.
+- **A hold counts in the period it was taken in**, even if it commits in the next one. The next period starts empty.
 
 ## Calls
 
 | Call | Does | Refuses with |
 |---|---|---|
-| `putGrant({id, grant, operations, expiresAt})` | Creates or replaces a customer key's permission | `grant_revoked` (a revoked grant stays revoked) |
-| `revokeGrant({id, grant})` | Takes effect for every later decision, including the commit of work in flight | |
-| `setMeter({id, meter, period, limit})` | Sets a limit. Lowering it below use blocks new holds and keeps history | |
+| `putGrant({id, grant, operations, expiresAt})` | Creates or replaces a customer key's permission. `expiresAt` is epoch milliseconds or `null` | `grant_revoked` (a revoked grant stays revoked) |
+| `revokeGrant({id, grant})` | Takes effect for every later decision and ends the grant's open holds. An unknown grant is recorded as revoked | |
+| `setMeter({id, meter, period, limit, from?, expiresAt?})` | Sets a limit, replacing earlier credits. Lowering it below use blocks new holds and keeps history | `period_fixed` (`period` and `from` cannot change: use a new meter) |
 | `credit({id, meter, amount})` | Raises a `none` meter's limit once per payment event | `no_meter` |
-| `reserve({id, grant, operation, lines, ttlMs, requestHash})` | Holds `lines: [{meter, amount}]` before the work starts | `no_grant` `grant_revoked` `grant_expired` `not_allowed` `no_meter` `over_limit` |
-| `commit({id, lines, resultHash})` | Turns the hold into use. Actual amounts cannot exceed the hold | `no_reservation` `hold_expired` `already_released` `over_hold` `grant_revoked` `grant_expired` |
-| `release({id, reason})` | Ends the hold and charges nothing | `no_reservation` `already_committed` |
-| `read()` | Meters, grants and open holds now | |
-| `history({after, limit})` | The hash-chained journal, for copies and export | |
+| `reserve({id, attempt, grant, operation, anyOf, ttlMs, requestHash})` | Holds the first alternative that fits, before the work starts | `no_grant` `grant_revoked` `grant_expired` `not_allowed` `no_meter` `over_limit` `in_progress`, or the way this attempt ended |
+| `commit({id, attempt, lines, resultHash, result?})` | Turns the hold into use and keeps the result | `no_reservation` `hold_expired` `already_released` `wrong_meters` `over_hold` `grant_revoked` `grant_expired` |
+| `release({id, attempt, reason})` | Ends the hold and charges nothing | `no_reservation` `already_committed` |
+| `read()` | Meters, grants and open holds now, and how many journal entries no copy has confirmed (`pending`) | |
+| `history({after, limit})` | The hash-chained journal, for copies. Returns `{rows, next}` | |
+| `copied({through, digest})` | Records how far a copy has got. `pending` never blocks a customer | |
 
-Every change returns `{ok: true, replayed, state†, receipt}` or `{ok: false, reason}`. The receipt is the same bytes on every replay: account route, sequence, digest, call, id and input hash. A refusal changes nothing and is not journaled.
+Every change returns `{ok: true, replayed, state†, receipt}` or `{ok: false, reason}`. A refusal changes nothing and is not journaled. Any call can also refuse with `invalid_request`, `forbidden`, `id_reused`, `moving` (a restore is finishing: try again) or `unsupported_schema` (this build is too old for the stored data).
 
-`id` is chosen by the caller and identifies the action. Repeating a call with the same `id` and body returns the original receipt. The same `id` with a different body fails with `id_reused`. `reserve`, `commit` and `release` of one action share one `id`.
+Anything else, a thrown error or HTTP 5xx, means **unknown**. The change may have happened. Repeat the identical call.
+
+## Reserve
+
+**Alternatives.** `anyOf` lists 1 to 8 alternatives, each 1 to 4 lines of `{meter, amount}`. The object holds the first alternative that fits completely, all its lines or none. An alternative naming an unknown or expired meter cannot be used. If that rules out every one, the reason is `no_meter`. Otherwise, when none fits, it is `over_limit`. The same meter twice in one alternative is `invalid_request`.
+
+**What identifies an action.** `id` is chosen by the caller and names one action for the life of the account. A repeated `reserve` compares only `operation` and `requestHash`. A mismatch is `id_reused`. The grant, alternatives, `ttlMs` and attempt may differ.
+
+**Authorised every time.** Every `reserve`, replay included, first checks the grant it presents, as of now. A revoked key cannot fetch an earlier result. A second valid key can retry.
+
+**Attempts.** `attempt` is a random id the caller makes for one try.
+
+| The action is | Same attempt | Another attempt |
+|---|---|---|
+| held | Original receipt, `replayed: true` | `in_progress` with `retryAfterMs` |
+| committed | Original receipts, `state: "committed"`, the chosen lines and the stored result | The same |
+| released, expired or ended by a revoke | `already_released`, `hold_expired` or `grant_revoked` | A new hold, with its own lines |
+
+An attempt that ended stays ended. Its `commit` refuses, even when a later attempt has committed.
+
+`reserve` returns `{ok, replayed, state, receipt, lines, expiresAt}`. Once committed it adds `commit` (the commit receipt) and `result`.
+
+## Commit and release
+
+`lines` must name exactly the chosen meters (`wrong_meters`), each at or below its hold (`over_hold`). `"0"` is allowed.
+
+`result` is an optional string of at most 64 KiB of UTF-8 whose SHA-256 is `resultHash`. It is stored in the same transaction, outside the journal, which holds only `resultHash`. It is kept for at least 48 hours and then pruned in bounded steps. A later replay still says committed, with `result: null`. Results never appear in `history`.
+
+`commit` and `release` carry no grant. An exact replay returns the original receipt, even after the grant is revoked. A different body under the same `id` and `attempt` is `id_reused`. Repeating a `commit` without `result`, or with it, is the same body.
+
+All other changes (`putGrant`, `revokeGrant`, `setMeter`, `credit`) compare the whole body, and share the one space of ids.
+
+## Receipts
+
+`{tenant, env, ns, account, epoch, seq, digest, call, id, inputHash}`, the same bytes on every replay. `digest` is the journal entry's hash and `inputHash` the SHA-256 of the canonical body without `result`. A commit receipt also has `{operation, grant, lines, resultHash, at}`: the grant used, the chosen meters with the amounts charged, and the commit time.
 
 ## Order of work
 
-`reserve` → do the work → `commit` → send the reply. Send nothing if `commit` refuses.
+`reserve` → do the work → `commit` with the result → send the reply. Send nothing if `commit` refuses.
 
-- **Killed before commit:** the hold expires after `ttlMs` and charges nothing.
-- **Killed after commit, before the reply:** repeat with the same `id`. `reserve` answers `replayed: true, state: "committed"`. Redo the read and send it; do not charge again.
-- **Revoked in flight:** `commit` refuses and the hold ends. This suits reads, where nothing has left yet. An external effect such as a payment needs the effect runner in `digital-objects`, not this contract.
+- **Killed before commit:** the hold expires after `ttlMs` (at most one hour) and charges nothing. Retry with the same `id` and a new `attempt`.
+- **Killed after commit, before the reply:** `reserve` again with the same `id`. It answers `state: "committed"` with the result. Send it; nothing is charged again. If the result has been pruned, redo the read.
+- **Revoked in flight:** `commit` refuses and the hold has ended. This suits reads, where nothing has left yet. An external effect such as a payment needs the effect runner in `digital-objects`, not this contract.
+
+## Restore
+
+An account lives in one object per **epoch**, starting at 1. A restore copies it into the next epoch.
+
+| Call (`operate`) | Does |
+|---|---|
+| `export({epoch, after, limit})` | `history` of one named epoch, with the unpruned results. Works after the epoch has moved |
+| `import({epoch, rows, results})` | Verifies each page's chain and adds it to an epoch that is not active yet. Repeating a page is harmless |
+| `move({epoch})` | Stops `epoch`, then activates `epoch + 1` if its copy contains everything `epoch` accepted. Otherwise `import_incomplete`: import the rest and repeat |
+| `check({epoch})` | Recomputes every balance from the journal and compares it with the live tables. Changes nothing |
+
+The old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.
+
+Cursors are `"<epoch>:<seq>"`, and `"0:0"` is the start, so a copy continues correctly across a restore.
 
 ## Example
 
 ```json
 {"call":"reserve","at":{"tenant":"studio","env":"test","ns":"lei.example","account":"acct_1"},
- "body":{"id":"req_1","grant":"key_1","operation":"LegalEntity.lookup","lines":[{"meter":"spend-usd","amount":"2000"}],"ttlMs":30000,"requestHash":"<sha256>"}}
+ "body":{"id":"req_1","attempt":"try_a","grant":"key_1","operation":"LegalEntity.lookup",
+         "anyOf":[[{"meter":"free-calls","amount":"1"}],[{"meter":"spend-usd","amount":"2000"}]],
+         "ttlMs":30000,"requestHash":"<sha256>"}}
 ```
 
-With `limit: "2000"`, `req_1` is held. Two requests racing for that last unit give one hold and one `over_limit`.
+With the free calls used up and `limit: "2000"` on `spend-usd`, `req_1` holds the spend. Two requests racing for that last amount give one hold and one `over_limit`.
+
+On a service binding this is `env.ACCOUNTS.reserve(at, body)`. The Test address takes `POST /v1/reserve` with `{at, body}` and a bearer key. A decision, including a refusal, is HTTP 200. `invalid_request` is 400, a missing or unknown key 401, `forbidden` 403 and an oversized body 413.
 
 ## Counterexamples that must fail
 
 | Attempt | Result |
 |---|---|
-| `req_1` again with `amount: "1"` | `id_reused` |
+| `req_1` again with another `requestHash` or `operation` | `id_reused` |
+| `req_1` again with another `attempt` while held | `in_progress` |
+| `req_1` again with a revoked key, after it committed | `grant_revoked` |
 | `commit` of `req_1` with `amount: "2001"` | `over_hold` |
+| `commit` of `req_1` naming `free-calls`, or no meter | `wrong_meters` |
 | `commit` after `release`, or after the hold expired | `already_released`, `hold_expired` |
+| `commit` by `try_a` after `try_b` took over | `hold_expired` |
 | tenant A's grant id sent to tenant B's account | `no_grant` |
-| `amount` of `"-1"`, `"1.5"`, `"01"`, `1` or `""` | `invalid_request` |
+| `amount` of `"-1"`, `"1.5"`, `"01"`, `1` or `""`, or a field this page does not name | `invalid_request` |
