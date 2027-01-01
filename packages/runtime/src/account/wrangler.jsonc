@@ -1,0 +1,13 @@
+{
+  // Test only. One Worker serves every account of one env. See ../../ACCOUNT.md.
+  // Add the account with CLOUDFLARE_ACCOUNT_ID and the keys with `wrangler secret put ACCOUNT_KEYS`.
+  "name": "test-dotdo-accounts",
+  "main": "worker.ts",
+  "compatibility_date": "2026-07-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "ACCOUNT_ENV": "test", "FAULT_TEST": "on" },
+  "durable_objects": { "bindings": [{ "name": "ACCOUNTS", "class_name": "Account" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account"] }]
+}
