@@ -72,6 +72,23 @@ An attempt that ended stays ended. Its `commit` refuses, even when a later attem
 
 All other changes (`putGrant`, `revokeGrant`, `setMeter`, `credit`) compare the whole body, and share the one space of ids.
 
+## Read
+
+Times are epoch milliseconds. Amounts are decimal strings. What is left is `limit - used - held`, and can be below zero after a limit is lowered.
+
+```json
+{"ok":true,"at":1798822956870,"epoch":1,"head":{"seq":"4","digest":"<sha256>"},"pending":4,
+ "meters":[
+   {"meter":"free-calls","period":"day","limit":"100","expiresAt":null,"start":1798761600000,"used":"0","held":"1"},
+   {"meter":"purchase_9","period":"month","from":1798822955361,"limit":"5000","expiresAt":1830358956361,"start":1798822955361,"used":"0","held":"0"}],
+ "grants":[{"grant":"key_1","operations":["LegalEntity.lookup"],"expiresAt":null,"revoked":false}],
+ "holds":[{"id":"req_1","attempt":"try_a","grant":"key_1","operation":"LegalEntity.lookup","expiresAt":1798822986625,
+           "lines":[{"meter":"free-calls","amount":"1"}]}],
+ "openHolds":1}
+```
+
+`start` is when the meter's current period began, `null` for a `none` meter. `used` and `held` count that period only. `from` appears only when it was set. Expired meters and revoked grants stay listed.
+
 ## Receipts
 
 `{tenant, env, ns, account, epoch, seq, digest, call, id, inputHash}`, the same bytes on every replay. `digest` is the journal entry's hash and `inputHash` the SHA-256 of the canonical body without `result`. A commit receipt also has `{operation, grant, lines, resultHash, at}`: the grant used, the chosen meters with the amounts charged, and the commit time.

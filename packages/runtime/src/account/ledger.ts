@@ -230,7 +230,7 @@ export class Ledger {
     const open=this.#open(now), held=this.#held(open)
     const meters=(this.#sql.exec('SELECT * FROM account_meters ORDER BY id').toArray() as unknown as Meter[]).map(m=>{
       const start=startOf(m.period,m.anchor,now)
-      return {meter:m.id,period:m.period,...(m.anchor!==null && {from:m.anchor}),limit:m.cap,expiresAt:m.expires,start,
+      return {meter:m.id,period:m.period,...(m.anchor!==null && {from:m.anchor}),limit:m.cap,expiresAt:m.expires,start:m.period==='none' ? null : Date.parse(start),
         used:this.#used(m.id,start).toString(),held:held(m.id,start).toString()}
     })
     const grants=(this.#sql.exec('SELECT * FROM account_grants ORDER BY id').toArray() as unknown as Grant[]).map(g=>({

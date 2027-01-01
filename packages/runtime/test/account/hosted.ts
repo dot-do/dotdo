@@ -35,7 +35,9 @@ await check('50 racers for the last unit: one hold',async()=>{
   const me=await open('race','1')
   const answers=await Promise.all(Array.from({length:50},(_,i)=>me.reserve('r'+i,'a')))
   assert.equal(answers.filter(r=>r.ok).length,1)
-  assert.equal(answers.filter(r=>r.reason==='over_limit').length,49)
+  // Show every answer: a 401 here means the key secret has not reached all of Cloudflare yet.
+  assert.equal(answers.filter(r=>r.reason==='over_limit').length,49,
+    JSON.stringify(answers.map(r=>r.ok ? 'held' : r.reason)))
   assert.deepEqual(used(await me.read()),['0','1'])
 })
 await check('killed after commit, before the reply: replay finds one charge and the result',async()=>{
