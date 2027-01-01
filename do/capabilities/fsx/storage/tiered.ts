@@ -784,7 +784,15 @@ export class TieredFS {
     }
 
     // Update in-memory tier tracking
-    this.tierMap.set(path, { tier: toTier, size: data.length })
+    const now = Date.now()
+    const existing = this.tierMap.get(path)
+    this.tierMap.set(path, {
+      tier: toTier,
+      size: data.length,
+      accessCount: existing ? existing.accessCount : 0,
+      lastAccess: now,
+      recentAccesses: existing?.recentAccesses ?? [],
+    })
 
     // Update metadata in DO
     await this.hotStub.fetch('http://fsx.do/rpc', {

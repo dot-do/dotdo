@@ -463,7 +463,7 @@ export class FSWatcherClient {
       this.connectResolver = null
     }
 
-    this.ws.onclose = (event) => {
+    this.ws.onclose = (event: CloseEvent) => {
       this.stopHealthCheck()
       this.onDisconnect?.(event.code, event.reason)
 
@@ -474,12 +474,12 @@ export class FSWatcherClient {
       }
     }
 
-    this.ws.onerror = () => {
+    this.ws.onerror = (_event: Event) => {
       // Error will be followed by close event
     }
 
-    this.ws.onmessage = (event) => {
-      this.handleMessage(event.data)
+    this.ws.onmessage = (event: MessageEvent) => {
+      this.handleMessage(event.data as string)
     }
   }
 
