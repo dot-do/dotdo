@@ -1,4 +1,4 @@
-import type {Answer, At, Bodies, Call, Lost, Refused} from './contract.ts'
+import {parseCursor, type Answer, type At, type Bodies, type Call, type Cut, type Lost, type Refused} from './contract.ts'
 
 export type Send = <C extends Call>(call:C, at:At, body:Bodies[C]) => Promise<any>
 
@@ -24,19 +24,25 @@ export function connect(url:string, token:string, tries=5):Send {
  * Copy an account into its next epoch, then switch. Run it again after any
  * interruption. Most of the copy runs while the account serves. It ends at the
  * first page that reaches the last entry, and `move` copies what came after.
+ *
+ * With `source`, the entries come from somewhere else, because the original is
+ * damaged. The switch then names the source's last entry, and happens only there.
+ * Any page that is refused ends the restore before a switch.
  */
-export async function restore(send:Send, at:At, epoch:number, source:Send=send, abandon?:{seq:string,digest:string}) {
+export async function restore(send:Send, at:At, epoch:number, source?:Send) {
+  let expect:Cut|undefined
   for (let after='0:0';;) {
-    const page=await source('export',at,{epoch,after,limit:1000})
+    const page=await (source ?? send)('export',at,{epoch,after,limit:1000})
     if (!page.ok) throw Error('export: '+page.reason)
     const got=await send('import',at,{epoch:epoch+1,rows:page.rows,results:page.results}) as Refused|{ok:true}
-    // Already switched, or a copy that differs is in the way. The move says which entries.
-    if (!got.ok && ['already_active','invalid_export'].includes(got.reason)) break
     if (!got.ok) throw Error('import: '+got.reason)
     after=page.next
-    if (after===page.head) break
+    if (after!==page.head && page.rows.length) continue
+    if (after!==page.head) throw Error('export: ended early')
+    if (source) expect={...parseCursor(page.head),digest:page.digest}
+    break
   }
-  const moved=await send('move',at,{epoch,...(abandon && {abandon})}) as Refused|{ok:true,epoch:number,lost?:Lost}
+  const moved=await send('move',at,{epoch,...(expect && {expect})}) as Refused|{ok:true,epoch:number,lost?:Lost}
   if (!moved.ok) throw Error('move: '+moved.reason)
   return moved
 }

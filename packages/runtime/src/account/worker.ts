@@ -45,8 +45,8 @@ async function serve(env:Env, who:unknown, call:Call, at:unknown, body:unknown, 
       return object(epoch).discard(at,epoch)
     }
     case 'move': {
-      const {epoch,abandon}=body as Bodies['move']
-      return move(at,epoch,object(epoch),object(epoch+1),abandon)
+      const {epoch,expect}=body as Bodies['move']
+      return move(at,epoch,object(epoch),object(epoch+1),expect)
     }
   }
   const send=(epoch:number)=>{

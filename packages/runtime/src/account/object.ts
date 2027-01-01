@@ -3,14 +3,16 @@ import {DurableOwner, type OwnerOperation} from 'digital-objects/durable-worker'
 import {canonical, readVersion, sha256, ZERO, type Head, type Route, type Version} from 'digital-objects/durable-contract'
 import {
   bytes, changes, cursorOf, inputOf, objectName, parseCursor, Refusal, refuse,
-  type Answer, type At, type Bodies, type Change, type CommitReceipt, type Cut, type Refused, type Result,
+  type Answer, type At, type Bodies, type Change, type CommitReceipt, type Cut, type Refused, type Result, type Start,
 } from './contract.ts'
 import {derived, Ledger, steps, type Step} from './ledger.ts'
 
 export type Fault = 'before-commit'|'after-commit'
-export interface ObjectEnv { ACCOUNTS: {idFromName(name:string):DurableObjectId} }
-type Live = {answer?:Answer, result?:string, fault?:Fault}
+export interface ObjectEnv { ACCOUNTS: {idFromName(name:string):DurableObjectId, getByName(name:string):unknown} }
+type Live = {answer?:Answer, result?:string, fault?:Fault, copy?:string}
 type Stored = {seq:string, digest:string, version:string}
+/** Who the sealed epoch gave way to: that copy's id, and whether it is known to have started. */
+type Seal = {copy:string, started:boolean}
 /** How far a check has got. Kept in storage, so it survives a restart. */
 type Progress = {schema:number, last:Cut, clock:number, table:number, after:SqlStorageValue[]}
 
@@ -53,6 +55,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   // Once an answer has depended on a time, no later answer may use an earlier one.
   #seen=0
   #paused=false
+  #placed=false
 
   constructor(ctx:DurableObjectState, env:Env) {
     super(ctx,env)
@@ -110,6 +113,18 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
     return route
   }
   #active(epoch:number) { return epoch===1 || this.#meta('active')!==undefined }
+  /**
+   * An epoch without entries is new, or has lost its storage. In that case the
+   * next epoch may have taken over, or be about to, so ask before starting afresh.
+   */
+  async #place(at:At, epoch:number) {
+    if (this.#placed || this.#meta('moved') || this.#head(epoch).seq!=='0') return
+    const next=await (this.env.ACCOUNTS.getByName(objectName(at,epoch+1)) as Account).holding(at,epoch+1,[])
+    if (!next.ok) refuse(next.reason)
+    if (next.start || next.moved) this.#setMeta('moved',epoch+1)
+    else if (!next.claimed) this.#placed=true
+    else if (epoch===1) refuse('moving')
+  }
   #serving(epoch:number) {
     const moved=this.#meta('moved')
     if (moved) refuse('moved',{epoch:Number(moved)})
@@ -131,7 +146,8 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
     const now=timeOf(row,0)
     if (now<this.#now(0)) throw new Stale()
     if (row.event==='activate') {
-      if (this.#active(row.epoch) || this.#meta('moved') || !follows(this.#archiveHead(),row)) refuse('moving')
+      if (this.#active(row.epoch) || this.#meta('moved') || this.#copyId(false)!==live.copy ||
+          !follows(this.#archiveHead(),row)) refuse('import_incomplete')
       this.#setMeta('active',row.seq)
     } else {
       // A move can land between the first check and this transaction.
@@ -152,6 +168,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   async change<C extends Change>(at:At, epoch:number, caller:string, call:C, body:Bodies[C], fault?:Fault):Promise<Answer> {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
+      await this.#place(at,epoch)
       const result=(body as {result?:string}).result
       if (result!==undefined) await this.#schedulePrune()
       const answer=await this.#settle(route,caller,call,body,fault)
@@ -203,6 +220,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   async read(at:At, epoch:number) {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
+      await this.#place(at,epoch)
       const {pending,committed}=await this.inspect(route)
       this.#serving(epoch)
       const now=this.#now()
@@ -215,7 +233,10 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   async page(at:At, epoch:number, after:string, limit:number, exporting=false) {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
-      if (!exporting) this.#serving(epoch)
+      if (!exporting) {
+        await this.#place(at,epoch)
+        this.#serving(epoch)
+      }
       // A reader ahead of this journal has entries it lacks. Never answer that with an empty page.
       const from=parseCursor(after), known=from.seq==='0' ? from.epoch<=epoch : from.epoch===epoch
         ? BigInt(from.seq)<=BigInt(this.#head(epoch).seq) : !!this.#archiveDigest(from)
@@ -235,8 +256,8 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
           results.push({id,result:kept.result})
         }
       }
-      const last=rows.at(-1)
-      return {ok:true as const,rows,next:last ? cursorOf(last) : after,head:cursorOf(this.#head(epoch)),...(exporting && {results})}
+      const last=rows.at(-1), head=this.#head(epoch)
+      return {ok:true as const,rows,next:last ? cursorOf(last) : after,head:cursorOf(head),digest:head.digest,...(exporting && {results})}
     })
   }
   #archived(after:string, limit:number):Version[] {
@@ -284,6 +305,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
       if (results.length) await this.#schedulePrune()
       const kept=new Map(results.map(r=>[r.id,r.result]))
       return this.ctx.storage.transactionSync(()=>{
+        if (!this.#active(epoch)) this.#copyId(true)
         for (const raw of rows) {
           let row:Version
           try { row=readVersion(raw) } catch { refuse('invalid_export') }
@@ -322,19 +344,35 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   }
 
   // A move, in steps the entrypoint drives. See move.ts for their order.
-  /** The last entry accepted here, and the epoch before it that this one continues. */
+  #sealed() { return JSON.parse(this.#meta('seal') ?? 'null') as Seal|null }
+  /** Tells this copy from a later one in the same place. Losing the storage loses it. */
+  #copyId(make:boolean) {
+    const id=this.#meta('copy') ?? ''
+    if (id || !make) return id
+    this.#setMeta('copy',randomUUID())
+    return this.#meta('copy')!
+  }
+  #start():Start|undefined {
+    const first=this.#db.exec<{version:string}>('SELECT version FROM owner_versions ORDER BY pos LIMIT 1').toArray()[0]
+    const row=first && JSON.parse(first.version) as Version
+    return row?.event==='activate' ? JSON.parse(row.data) : undefined
+  }
+  /** The last entry accepted here, the epoch before it that this one continues, and who it gave way to. */
   async tip(at:At, epoch:number) {
     return this.#answer(async()=>{
       await this.#enter(at,epoch)
       if (!this.#active(epoch)) refuse('moving')
-      return {ok:true as const,head:this.#head(epoch),base:this.#archiveHead()}
+      return {ok:true as const,head:this.#head(epoch),base:this.#archiveHead(),moved:!!this.#meta('moved'),seal:this.#sealed()}
     })
   }
-  /** What this epoch holds of earlier ones, and its digest at each position asked for. */
+  /** What this epoch holds of earlier ones, how it started if it has, and its digest at each position asked for. */
   async holding(at:At, epoch:number, cuts:{epoch:number,seq:string}[]) {
     return this.#answer(async()=>{
       await this.#enter(at,epoch)
-      return {ok:true as const,active:this.#active(epoch),head:this.#archiveHead(),digests:cuts.map(cut=>this.#digestAt(epoch,cut))}
+      const head=this.#archiveHead()
+      // An earlier build may have made this copy, without an id.
+      const copy=this.#copyId(head.seq!=='0')
+      return {ok:true as const,start:this.#start(),moved:!!this.#meta('moved'),claimed:!!this.#meta('claimed'),copy,head,digests:cuts.map(cut=>this.#digestAt(epoch,cut))}
     })
   }
   #digestAt(epoch:number, cut:{epoch:number,seq:string}) {
@@ -351,32 +389,50 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
       return {ok:true as const}
     })
   }
-  /** Decide nothing from here on, provided that `head` is still the last entry. */
-  async seal(at:At, epoch:number, head:Cut) {
+  /** Say that this copy is about to take over, in case the original loses its storage once it is sealed. */
+  async claim(at:At, epoch:number) {
+    return this.#answer(async()=>{
+      await this.#enter(at,epoch)
+      this.#setMeta('claimed',1)
+      return {ok:true as const}
+    })
+  }
+  /**
+   * Decide nothing from here on, provided that `head` is still the last entry.
+   * Once sealed, only the same copy may be started without naming where, and
+   * only if it never was: otherwise it may have accepted entries of its own.
+   */
+  async seal(at:At, epoch:number, head:Cut, seal:Seal, named:boolean) {
     return this.#answer(async()=>{
       await this.#enter(at,epoch)
       return this.ctx.storage.transactionSync(()=>{
         if (!this.#active(epoch)) refuse('moving')
         if (canonical(this.#head(epoch))!==canonical(cutOf(head))) refuse('head_moved')
+        const before=this.#sealed()
+        if (!named && this.#meta('moved') && (!seal.copy || before?.copy!==seal.copy || before.started)) refuse('head_moved')
         this.#setMeta('moved',epoch+1)
+        this.#setMeta('seal',JSON.stringify(seal))
         return {ok:true as const}
       })
     })
   }
-  async activate(at:At, epoch:number, abandoned?:Cut) {
+  /** Start deciding, if this copy still ends exactly where it was said to. Checked with the entry that starts it. */
+  async activate(at:At, epoch:number, copy:string, first:Start) {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
-      if (!this.#active(epoch)) {
-        const from=this.#archiveHead()
-        const now=this.#now(), session=randomUUID()+(now>Date.now() ? '@'+now : '')
-        this.#live.set(session,{})
-        try {
-          await this.mutate(route,{actor:'system:restore',session,act:'activate',key:'activate',step:0,
-            type:'account',id:'epoch',event:'activate',data:canonical({from,...(abandoned && {abandoned})})})
-        } catch (error) { if (!this.#active(epoch)) throw error }
-        finally { this.#live.delete(session) }
-      }
-      return {ok:true as const,epoch}
+      await this.#place(at,epoch)
+      if (this.#meta('moved')) refuse('moved',{epoch:epoch+1})
+      const now=this.#now(), session=randomUUID()+(now>Date.now() ? '@'+now : '')
+      this.#live.set(session,{copy})
+      try {
+        await this.mutate(route,{actor:'system:restore',session,act:'activate',key:'activate',step:0,
+          type:'account',id:'epoch',event:'activate',data:canonical(first)})
+      } catch (error) {
+        // Another move started it, from somewhere else or with another loss.
+        if (error instanceof Error && error.message==='idempotency_conflict') refuse('already_active')
+        throw error
+      } finally { this.#live.delete(session) }
+      return {ok:true as const}
     })
   }
   /** Empty an epoch that has never served, so another copy can be imported. */
@@ -388,7 +444,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
         this.#drop('account_')
         this.#drop('check_')
         for (const step of this.steps) this.#db.exec(step.sql)
-        this.#db.exec("DELETE FROM account_meta WHERE key NOT IN ('schema','oldest')")
+        this.#db.exec("DELETE FROM account_meta WHERE key NOT IN ('schema','oldest','copy')")
         this.#setMeta('counted',this.#applied())
         this.#seen=0
         return {ok:true as const}

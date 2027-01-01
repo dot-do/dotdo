@@ -18,7 +18,7 @@ export interface Bodies {
   copied: {through:string, digest:string}
   export: {epoch:number, after:string, limit:number}
   import: {epoch:number, rows:Version[], results:Result[]}
-  move: {epoch:number, abandon?:{seq:string,digest:string}}
+  move: {epoch:number, expect?:Cut}
   discard: {epoch:number}
   check: {epoch:number}
 }
@@ -35,9 +35,11 @@ export interface CommitReceipt extends Receipt {
 }
 /** A position in one epoch's journal. */
 export type Cut = {epoch:number, seq:string, digest:string}
-/** Entries the original epoch accepted that its copy does not have. */
-export type Lost = {count:number, from:string, through:string}
-export type Refused = {ok:false, reason:string, retryAfterMs?:number, epoch?:number, head?:Cut, lost?:Lost}
+/** Accepted entries that are missing. Null when the storage that held them is gone, so nobody can count them. */
+export type Lost = {count:number|null, from:string, through:string|null}
+/** What an epoch's first entry records: where it starts, and any loss the operator accepted. */
+export type Start = {from:Cut, original?:Cut, lost?:Lost}
+export type Refused = {ok:false, reason:string, retryAfterMs?:number, epoch?:number, head?:Cut, copy?:Cut, lost?:Lost}
 export type Answer = Refused | {
   ok:true, replayed:boolean, state:string, receipt:Receipt
   lines?:Line[], expiresAt?:number, commit?:CommitReceipt, result?:string|null
@@ -108,7 +110,7 @@ const bodies:Record<Call,Record<string,Check>> = {
   export: {epoch,...page},
   import: {epoch:int(2,2**31),rows:list(v=>!!v && typeof v==='object',0,1000),
     results:list(v=>shape(v,{id:label,result:text}),0,1000)},
-  move: {epoch,abandon:optional(v=>shape(v,{seq:sequence,digest:hash}))},
+  move: {epoch,expect:optional(v=>shape(v,{epoch,seq:sequence,digest:hash}))},
   discard: {epoch:int(2,2**31)},
   check: {epoch},
 }
