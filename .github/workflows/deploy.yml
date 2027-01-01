@@ -1,10 +1,7 @@
 name: Deploy
 
+# Manual only. Merging to main must never deploy by itself.
 on:
-  push:
-    branches:
-      - main
-      - staging
   workflow_dispatch:
     inputs:
       environment:
@@ -19,7 +16,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.event.inputs.environment || (github.ref == 'refs/heads/main' && 'production' || 'staging') }}
+    environment: ${{ inputs.environment }}
 
     steps:
       - uses: actions/checkout@v4
