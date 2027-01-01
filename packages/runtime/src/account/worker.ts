@@ -4,6 +4,7 @@ import {
   changes, objectName, permits, validAt, validBody, validCall, validPrincipal,
   type Answer, type At, type Bodies, type Call, type Change, type Principal, type Refused,
 } from './contract.ts'
+import {move} from './move.ts'
 import {Account, type Fault} from './object.ts'
 export {Account}
 
@@ -34,15 +35,18 @@ async function serve(env:Env, who:unknown, call:Call, at:unknown, body:unknown, 
     }
     case 'check': {
       const {epoch}=body as Bodies['check']
-      return object(epoch).check(at,epoch)
+      for (let step=0;;step++) {
+        const answer=await object(epoch).check(at,epoch)
+        if (!answer.ok || answer.done || step===99) return answer
+      }
+    }
+    case 'discard': {
+      const {epoch}=body as Bodies['discard']
+      return object(epoch).discard(at,epoch)
     }
     case 'move': {
-      // Sealing comes before activation and is final. Two epochs never decide at once.
-      const {epoch}=body as Bodies['move']
-      const copy=await object(epoch+1).copy(at,epoch+1)
-      if (!copy.ok) return copy
-      const sealed=await object(epoch).seal(at,epoch,copy.head)
-      return sealed.ok ? object(epoch+1).activate(at,epoch+1,sealed.head) : sealed
+      const {epoch,abandon}=body as Bodies['move']
+      return move(at,epoch,object(epoch),object(epoch+1),abandon)
     }
   }
   const send=(epoch:number)=>{
@@ -81,6 +85,7 @@ export class Accounts extends WorkerEntrypoint<Env,Principal> {
   export(at:At, body:Bodies['export']) { return this.#call('export',at,body) }
   import(at:At, body:Bodies['import']) { return this.#call('import',at,body) }
   move(at:At, body:Bodies['move']) { return this.#call('move',at,body) }
+  discard(at:At, body:Bodies['discard']) { return this.#call('discard',at,body) }
   check(at:At, body:Bodies['check']) { return this.#call('check',at,body) }
 }
 

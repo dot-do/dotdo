@@ -18,7 +18,8 @@ export interface Bodies {
   copied: {through:string, digest:string}
   export: {epoch:number, after:string, limit:number}
   import: {epoch:number, rows:Version[], results:Result[]}
-  move: {epoch:number}
+  move: {epoch:number, abandon?:{seq:string,digest:string}}
+  discard: {epoch:number}
   check: {epoch:number}
 }
 export type Call = keyof Bodies
@@ -32,7 +33,11 @@ export interface Receipt extends At {
 export interface CommitReceipt extends Receipt {
   operation:string, grant:string, lines:Line[], resultHash:string, at:number
 }
-export type Refused = {ok:false, reason:string, retryAfterMs?:number, epoch?:number}
+/** A position in one epoch's journal. */
+export type Cut = {epoch:number, seq:string, digest:string}
+/** Entries the original epoch accepted that its copy does not have. */
+export type Lost = {count:number, from:string, through:string}
+export type Refused = {ok:false, reason:string, retryAfterMs?:number, epoch?:number, head?:Cut, lost?:Lost}
 export type Answer = Refused | {
   ok:true, replayed:boolean, state:string, receipt:Receipt
   lines?:Line[], expiresAt?:number, commit?:CommitReceipt, result?:string|null
@@ -51,7 +56,7 @@ export function refuse(reason:string, extra?:Omit<Refused,'ok'|'reason'>):never 
 const roles = {
   use: ['reserve','commit','release','read'],
   manage: ['putGrant','revokeGrant','setMeter','credit','history','copied'],
-  operate: ['export','import','move','check'],
+  operate: ['export','import','move','discard','check'],
 }
 export interface Principal { env:string, caller:string, role:keyof typeof roles, tenants?:string[] }
 export function permits({role}:Principal, call:Call) {
@@ -70,6 +75,7 @@ const int = (min:number, max:number):Check => v => Number.isSafeInteger(v) && (v
 const time = int(0,Date.UTC(9999,0))
 const hash:Check = v => typeof v==='string' && /^[a-f0-9]{64}$/.test(v)
 const amount:Check = v => typeof v==='string' && /^(0|[1-9]\d{0,37})$/.test(v)
+const sequence:Check = v => typeof v==='string' && /^(0|[1-9]\d{0,14})$/.test(v)
 const cursor:Check = v => typeof v==='string' && /^(0|[1-9]\d{0,14}):(0|[1-9]\d{0,14})$/.test(v)
 const list = (item:Check, min:number, max:number):Check => v =>
   Array.isArray(v) && v.length>=min && v.length<=max && Array.from(v).every(item)
@@ -102,7 +108,8 @@ const bodies:Record<Call,Record<string,Check>> = {
   export: {epoch,...page},
   import: {epoch:int(2,2**31),rows:list(v=>!!v && typeof v==='object',0,1000),
     results:list(v=>shape(v,{id:label,result:text}),0,1000)},
-  move: {epoch},
+  move: {epoch,abandon:optional(v=>shape(v,{seq:sequence,digest:hash}))},
+  discard: {epoch:int(2,2**31)},
   check: {epoch},
 }
 

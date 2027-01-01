@@ -1,4 +1,4 @@
-import type {Answer, At, Bodies, Call, Refused} from './contract.ts'
+import type {Answer, At, Bodies, Call, Lost, Refused} from './contract.ts'
 
 export type Send = <C extends Call>(call:C, at:At, body:Bodies[C]) => Promise<any>
 
@@ -20,28 +20,31 @@ export function connect(url:string, token:string, tries=5):Send {
   }
 }
 
-/** Copy an account into its next epoch, then switch. Run it again after any interruption. */
-export async function restore(send:Send, at:At, epoch:number, source:Send=send) {
-  const copy=async(after:string, enough:number)=>{
-    for (;;) {
-      const page=await source('export',at,{epoch,after,limit:1000})
-      if (!page.ok) throw Error('export: '+page.reason)
-      if (!page.rows.length) return after
-      const got=await send('import',at,{epoch:epoch+1,rows:page.rows,results:page.results}) as Refused|{ok:true}
-      // An earlier run already switched. The next step confirms it.
-      if (!got.ok && got.reason==='already_active') return after
-      if (!got.ok) throw Error('import: '+got.reason)
-      after=page.next
-      if (page.rows.length<enough) return after
-    }
+/**
+ * Copy an account into its next epoch, then switch. Run it again after any
+ * interruption. Most of the copy runs while the account serves. It ends at the
+ * first page that reaches the last entry, and `move` copies what came after.
+ */
+export async function restore(send:Send, at:At, epoch:number, source:Send=send, abandon?:{seq:string,digest:string}) {
+  for (let after='0:0';;) {
+    const page=await source('export',at,{epoch,after,limit:1000})
+    if (!page.ok) throw Error('export: '+page.reason)
+    const got=await send('import',at,{epoch:epoch+1,rows:page.rows,results:page.results}) as Refused|{ok:true}
+    // Already switched, or a copy that differs is in the way. The move says which entries.
+    if (!got.ok && ['already_active','invalid_export'].includes(got.reason)) break
+    if (!got.ok) throw Error('import: '+got.reason)
+    after=page.next
+    if (after===page.head) break
   }
-  // Most of the copy runs while the account still serves. A busy account never
-  // runs out of new entries, so stop once a page is small and seal it.
-  let after=await copy('0:0',100)
-  for (let pass=0;;pass++) {
-    const moved=await send('move',at,{epoch})
-    if (moved.ok) return moved as {ok:true,epoch:number}
-    if (moved.reason!=='import_incomplete' || pass) throw Error('move: '+moved.reason)
-    after=await copy(after,0)
+  const moved=await send('move',at,{epoch,...(abandon && {abandon})}) as Refused|{ok:true,epoch:number,lost?:Lost}
+  if (!moved.ok) throw Error('move: '+moved.reason)
+  return moved
+}
+
+/** Recompute every balance. Repeats the call until the whole journal has been replayed. */
+export async function check(send:Send, at:At, epoch:number):Promise<{ok:boolean,reason?:string,through?:string,equal?:boolean,problem?:string}> {
+  for (;;) {
+    const answer=await send('check',at,{epoch})
+    if (!answer.ok || answer.done) return answer
   }
 }

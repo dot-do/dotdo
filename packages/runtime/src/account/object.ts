@@ -1,19 +1,39 @@
-import {createHash, randomUUID} from 'node:crypto'
+import {randomUUID} from 'node:crypto'
 import {DurableOwner, type OwnerOperation} from 'digital-objects/durable-worker'
 import {canonical, readVersion, sha256, ZERO, type Head, type Route, type Version} from 'digital-objects/durable-contract'
 import {
   bytes, changes, cursorOf, inputOf, objectName, parseCursor, Refusal, refuse,
-  type Answer, type At, type Bodies, type Change, type Refused, type Result,
+  type Answer, type At, type Bodies, type Change, type CommitReceipt, type Cut, type Refused, type Result,
 } from './contract.ts'
-import {Ledger, steps, type Step} from './ledger.ts'
+import {derived, Ledger, steps, type Step} from './ledger.ts'
 
 export type Fault = 'before-commit'|'after-commit'
 export interface ObjectEnv { ACCOUNTS: {idFromName(name:string):DurableObjectId} }
-type Cut = {epoch:number, seq:string, digest:string}
-type Live = {now?:number, answer?:Answer, result?:string, fault?:Fault}
+type Live = {answer?:Answer, result?:string, fault?:Fault}
+type Stored = {seq:string, digest:string, version:string}
+/** How far a check has got. Kept in storage, so it survives a restart. */
+type Progress = {schema:number, last:Cut, clock:number, table:number, after:SqlStorageValue[]}
 
 const keep = 48*3_600_000
 const resultPage = 1<<20
+const pauseMs = 3000
+const padded = (seq:string) => seq.padStart(20,'0')
+
+/** The journal's own time, never earlier than the entry before it. */
+function timeOf(row:Version, clock:number) {
+  return Math.max(row.ts,clock,Number(row.session.match(/@(\d{1,15})$/)?.[1] ?? 0))
+}
+function follows(last:Cut, row:Version) {
+  if (row.seq==='1' && row.event==='activate') {
+    return row.epoch===last.epoch+1 && canonical(JSON.parse(row.data).from)===canonical(last)
+  }
+  return row.epoch===last.epoch && BigInt(row.seq)===BigInt(last.seq)+1n && row.prev===last.digest
+}
+const start:Cut = {epoch:1,seq:'0',digest:ZERO}
+const cutOf = ({epoch,seq,digest}:Cut):Cut => ({epoch,seq,digest})
+
+/** The clock stepped back while this call waited. Decide again with the later time. */
+class Stale extends Error {}
 
 /** The transaction found the call already settled, by a racer or an earlier try. */
 class Settled extends Error {
@@ -30,6 +50,9 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   readonly #ledger:Ledger
   readonly #live=new Map<string,Live>()
   readonly #supported:boolean
+  // Once an answer has depended on a time, no later answer may use an earlier one.
+  #seen=0
+  #paused=false
 
   constructor(ctx:DurableObjectState, env:Env) {
     super(ctx,env)
@@ -43,6 +66,10 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
       if (added.length) {
         this.#setMeta('schema',this.steps.length)
         this.#setMeta('oldest',Math.max(...this.steps.map(s=>s.oldest)))
+      }
+      if (this.#meta('counted')!==this.#applied()) {
+        this.#ledger.recount(Number(this.#meta('clock') ?? 0))
+        this.#setMeta('counted',this.#applied())
       }
       return true
     })
@@ -59,7 +86,16 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
     this.#db.exec('INSERT OR REPLACE INTO account_meta(key,value) VALUES(?,?)',key,String(value))
   }
   // A clock that steps back cannot reopen a hold, a grant or a period.
-  #clock(ts:number) { return Math.max(ts,Number(this.#meta('clock') ?? 0)) }
+  #now(ts=Date.now()) { return this.#seen=Math.max(ts,this.#seen,Number(this.#meta('clock') ?? 0)) }
+  /** The last entry the totals include. An older build moves the journal without it. */
+  #applied() {
+    const own=this.#db.exec<{pos:string}>('SELECT pos FROM owner_versions ORDER BY pos DESC LIMIT 1').toArray()[0]
+    return own ? own.pos : cursorOf(this.#archiveHead())
+  }
+  #head(epoch:number):Cut {
+    const own=this.#db.exec<{pos:string,digest:string}>('SELECT pos,digest FROM owner_versions ORDER BY pos DESC LIMIT 1').toArray()[0]
+    return own ? {epoch,seq:BigInt(own.pos).toString(),digest:own.digest} : {epoch,seq:'0',digest:ZERO}
+  }
 
   /** Each name maps to one object, so a route that is not this object's own is refused. */
   protected override async authorize(route:Route, _op:OwnerOperation) {
@@ -92,18 +128,21 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   protected override beforeCommit(row:Version) {
     const live=this.#live.get(row.session)
     if (!live) throw Error('forbidden')
-    const now=this.#clock(row.ts)
+    const now=timeOf(row,0)
+    if (now<this.#now(0)) throw new Stale()
     if (row.event==='activate') {
-      if (this.#active(row.epoch) || this.#meta('moved')) throw Error('fenced')
+      if (this.#active(row.epoch) || this.#meta('moved') || !follows(this.#archiveHead(),row)) refuse('moving')
       this.#setMeta('active',row.seq)
     } else {
       // A move can land between the first check and this transaction.
       this.#serving(row.epoch)
-      const answer=this.#ledger.run(row.event as Change,JSON.parse(row.data),now,row,live.result)!
+      if (this.#paused) refuse('moving')
+      const answer=this.#ledger.run(row.event as Change,JSON.parse(row.data),now,{row,result:live.result})!
       if (answer.ok && answer.replayed) throw new Settled(answer)
       live.answer=answer
     }
     this.#setMeta('clock',now)
+    this.#setMeta('counted',padded(row.seq))
     if (live.fault==='before-commit') {
       this.ctx.abort('fault')
       throw Error('fault')
@@ -113,19 +152,35 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   async change<C extends Change>(at:At, epoch:number, caller:string, call:C, body:Bodies[C], fault?:Fault):Promise<Answer> {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
-      const settled=()=>{
-        this.#serving(epoch)
-        return this.#ledger.run(call,body,this.#clock(Date.now()))
-      }
-      const known=settled()
-      if (known) return known
-      const attempt='attempt' in body ? body.attempt : undefined
-      const act=JSON.stringify(attempt===undefined ? [body.id] : [body.id,attempt])
-      const [type,id]='grant' in body && call!=='reserve' ? ['grant',body.grant] :
-        'meter' in body ? ['meter',body.meter] : ['action',body.id]
       const result=(body as {result?:string}).result
-      const session=randomUUID(), live:Live={result,fault}
       if (result!==undefined) await this.#schedulePrune()
+      const answer=await this.#settle(route,caller,call,body,fault)
+      // The first try may have left its result out. The same 48 hours apply.
+      if (result!==undefined && answer.ok && answer.replayed) {
+        const {at:committed}=answer.receipt as CommitReceipt
+        if (committed+keep>this.#now()) this.#ledger.keep(body.id,result,committed)
+      }
+      return answer
+    })
+  }
+  async #settle<C extends Change>(route:Route, caller:string, call:C, body:Bodies[C], fault?:Fault):Promise<Answer> {
+    const attempt='attempt' in body ? body.attempt : undefined
+    const act=JSON.stringify(attempt===undefined ? [body.id] : [body.id,attempt])
+    const [type,id]='grant' in body && call!=='reserve' ? ['grant',body.grant] :
+      'meter' in body ? ['meter',body.meter] : ['action',body.id]
+    for (let tries=0;tries<5;tries++) {
+      this.#serving(route.epoch)
+      const now=this.#now()
+      const known=this.#ledger.run(call,body,now)
+      if (known) return known
+      // In its own transaction, so that a refusal does not undo it and repeat the work.
+      if (call==='reserve' && this.#ledger.stale(now)) this.ctx.storage.transactionSync(()=>{
+        this.#ledger.sweep(now)
+        this.#setMeta('clock',now)
+      })
+      // The journal must hold the time that decides. Its own is earlier after a step back.
+      const session=randomUUID()+(now>Date.now() ? '@'+now : '')
+      const live:Live={result:(body as {result?:string}).result,fault}
       this.#live.set(session,live)
       try {
         await this.mutate(route,{actor:caller,session,act,key:act,step:call==='commit' ? 1 : call==='release' ? 2 : 0,
@@ -133,16 +188,16 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
       } catch (error) {
         if (error instanceof Settled) return error.answer
         // A racer wrote this attempt first. Its entry is now settled.
-        if (!(error instanceof Error && error.message==='idempotency_conflict')) throw error
+        if (!(error instanceof Stale) && !(error instanceof Error && error.message==='idempotency_conflict')) throw error
       } finally { this.#live.delete(session) }
+      if (!live.answer) continue
       if (fault==='after-commit') {
         await this.ctx.storage.sync()
         this.ctx.abort('fault')
       }
-      const answer=live.answer ?? settled()
-      if (!answer) throw Error('undecided')
-      return answer
-    })
+      return live.answer
+    }
+    throw Error('undecided')
   }
 
   async read(at:At, epoch:number) {
@@ -150,8 +205,9 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
       const route=await this.#enter(at,epoch)
       const {pending,committed}=await this.inspect(route)
       this.#serving(epoch)
-      const now=this.#clock(Date.now())
-      return {ok:true as const,at:now,epoch,head:{seq:committed.seq,digest:committed.digest},pending,...this.#ledger.read(now)}
+      const now=this.#now()
+      return {ok:true as const,at:now,epoch,head:{seq:committed.seq,digest:committed.digest},pending,
+        storedBytes:this.#db.databaseSize,...this.#ledger.read(now)}
     })
   }
 
@@ -161,11 +217,11 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
       const route=await this.#enter(at,epoch)
       if (!exporting) this.#serving(epoch)
       // A reader ahead of this journal has entries it lacks. Never answer that with an empty page.
-      const start=parseCursor(after), known=start.seq==='0' ? start.epoch<=epoch : start.epoch===epoch
-        ? BigInt(start.seq)<=BigInt((await this.head(route)).seq) : !!this.#archiveDigest(start)
+      const from=parseCursor(after), known=from.seq==='0' ? from.epoch<=epoch : from.epoch===epoch
+        ? BigInt(from.seq)<=BigInt(this.#head(epoch).seq) : !!this.#archiveDigest(from)
       if (!known) refuse('invalid_request')
       let rows=this.#archived(after,limit)
-      if (!rows.length) rows=await this.history(route,start.epoch===epoch ? start.seq : '0',limit)
+      if (!rows.length) rows=await this.history(route,from.epoch===epoch ? from.seq : '0',limit)
       const results:Result[]=[]
       if (exporting) {
         let size=0
@@ -180,7 +236,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
         }
       }
       const last=rows.at(-1)
-      return {ok:true as const,rows,next:last ? cursorOf(last) : after,...(exporting && {results})}
+      return {ok:true as const,rows,next:last ? cursorOf(last) : after,head:cursorOf(this.#head(epoch)),...(exporting && {results})}
     })
   }
   #archived(after:string, limit:number):Version[] {
@@ -216,7 +272,7 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
   #archiveHead():Cut {
     const row=this.#db.exec<{epoch:number,pos:number,digest:string}>(
       'SELECT epoch,pos,digest FROM account_archive ORDER BY epoch DESC,pos DESC LIMIT 1').toArray()[0]
-    return row ? {epoch:row.epoch,seq:String(row.pos),digest:row.digest} : {epoch:1,seq:'0',digest:ZERO}
+    return row ? {epoch:row.epoch,seq:String(row.pos),digest:row.digest} : start
   }
   #archiveDigest({epoch,seq}:{epoch:number,seq:string}) {
     return this.#db.exec<{digest:string}>('SELECT digest FROM account_archive WHERE epoch=? AND pos=?',epoch,Number(seq)).toArray()[0]?.digest
@@ -240,103 +296,176 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
             continue
           }
           if (this.#active(epoch)) refuse('already_active')
-          const first=row.seq==='1' && row.event==='activate'
-          if (first ? row.data!==canonical({from:last}) || row.epoch!==last.epoch+1
-            : row.epoch!==last.epoch || BigInt(row.seq)!==BigInt(last.seq)+1n || row.prev!==last.digest) refuse('invalid_export')
+          if (!follows(last,row)) refuse('invalid_export')
           this.#db.exec('INSERT INTO account_archive(epoch,pos,digest,version) VALUES(?,?,?,?)',
             row.epoch,Number(row.seq),row.digest,JSON.stringify(row))
-          try { this.#replay(row,kept) }
-          catch (error) { throw error instanceof Refusal ? new Refusal('invalid_export') : error }
+          const clock=timeOf(row,Number(this.#meta('clock') ?? 0))
+          this.#replay(this.#ledger,row,clock,kept)
+          this.#setMeta('clock',clock)
         }
+        this.#setMeta('counted',this.#applied())
         return {ok:true as const,through:cursorOf(this.#archiveHead())}
       })
     })
   }
-  #replay(row:Version, kept?:Map<string,string>) {
-    const now=this.#clock(row.ts)
-    if (row.event!=='activate') {
-      if (!(changes as readonly string[]).includes(row.event)) throw Error('unknown_event')
-      const body=JSON.parse(row.data) as Bodies['commit']
-      const result=row.event==='commit' ? kept?.get(body.id) : undefined
-      if (result!==undefined && sha256(result)!==body.resultHash) refuse('invalid_export')
-      const answer=this.#ledger.run(row.event as Change,body,now,row,result)
-      if (!answer?.ok || answer.replayed) refuse('invalid_export')
-    }
-    this.#setMeta('clock',now)
+  /** An accepted entry must be accepted again, or this is not the journal that made it. */
+  #replay(ledger:Ledger, row:Version, now:number, kept?:Map<string,string>) {
+    if (row.event==='activate') return
+    if (!(changes as readonly string[]).includes(row.event)) throw Error('unknown_event')
+    const body=JSON.parse(row.data) as Bodies['commit']
+    const result=row.event==='commit' ? kept?.get(body.id) : undefined
+    if (result!==undefined && sha256(result)!==body.resultHash) refuse('invalid_export')
+    let answer:Answer|null=null
+    try { answer=ledger.run(row.event as Change,body,now,{row,result,replaying:true}) }
+    catch (error) { if (!(error instanceof Refusal)) throw error }
+    if (!answer?.ok || answer.replayed) refuse('invalid_export')
   }
 
-  /** How far the copy held here reaches. */
-  async copy(at:At, epoch:number) {
+  // A move, in steps the entrypoint drives. See move.ts for their order.
+  /** The last entry accepted here, and the epoch before it that this one continues. */
+  async tip(at:At, epoch:number) {
     return this.#answer(async()=>{
       await this.#enter(at,epoch)
-      return {ok:true as const,head:this.#archiveHead()}
-    })
-  }
-  /** From here on this object decides nothing. Returns what it had accepted. */
-  async seal(at:At, epoch:number, copy:Cut) {
-    return this.#answer(async()=>{
-      const route=await this.#enter(at,epoch)
       if (!this.#active(epoch)) refuse('moving')
-      const own=this.#db.exec<{pos:string,digest:string}>('SELECT pos,digest FROM owner_versions WHERE pos<=? ORDER BY pos DESC LIMIT 1',
-        (copy.epoch===epoch ? copy.seq : '0').padStart(20,'0')).toArray()[0]
-      // Stop serving only for a copy that has begun and is of this journal.
-      // One that runs past a damaged original is checked by activate().
-      if (!own && this.#db.exec('SELECT 1 FROM owner_versions LIMIT 1').toArray().length) refuse('import_incomplete')
-      if (own && BigInt(own.pos)===BigInt(copy.seq) && own.digest!==copy.digest) refuse('invalid_export')
-      this.#setMeta('moved',epoch+1)
-      const {seq,digest}=await this.head(route)
-      return {ok:true as const,head:{epoch,seq,digest}}
+      return {ok:true as const,head:this.#head(epoch),base:this.#archiveHead()}
     })
   }
-  /** Start deciding, if nothing the sealed epoch accepted is missing here. */
-  async activate(at:At, epoch:number, sealed:Cut) {
+  /** What this epoch holds of earlier ones, and its digest at each position asked for. */
+  async holding(at:At, epoch:number, cuts:{epoch:number,seq:string}[]) {
+    return this.#answer(async()=>{
+      await this.#enter(at,epoch)
+      return {ok:true as const,active:this.#active(epoch),head:this.#archiveHead(),digests:cuts.map(cut=>this.#digestAt(epoch,cut))}
+    })
+  }
+  #digestAt(epoch:number, cut:{epoch:number,seq:string}) {
+    if (cut.seq==='0') return ZERO
+    if (cut.epoch!==epoch) return this.#archiveDigest(cut) ?? null
+    return this.#db.exec<{digest:string}>('SELECT digest FROM owner_versions WHERE pos=?',padded(cut.seq)).toArray()[0]?.digest ?? null
+  }
+  /** Hold off changes while the last entries are copied. It ends by itself. */
+  async pause(at:At, epoch:number) {
+    return this.#answer(async()=>{
+      await this.#enter(at,epoch)
+      if (!this.#paused) setTimeout(()=>{ this.#paused=false },pauseMs)
+      this.#paused=true
+      return {ok:true as const}
+    })
+  }
+  /** Decide nothing from here on, provided that `head` is still the last entry. */
+  async seal(at:At, epoch:number, head:Cut) {
+    return this.#answer(async()=>{
+      await this.#enter(at,epoch)
+      return this.ctx.storage.transactionSync(()=>{
+        if (!this.#active(epoch)) refuse('moving')
+        if (canonical(this.#head(epoch))!==canonical(cutOf(head))) refuse('head_moved')
+        this.#setMeta('moved',epoch+1)
+        return {ok:true as const}
+      })
+    })
+  }
+  async activate(at:At, epoch:number, abandoned?:Cut) {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
       if (!this.#active(epoch)) {
-        if (sealed.seq!=='0') {
-          const known=this.#archiveDigest(sealed)
-          if (!known) refuse('import_incomplete')
-          if (known!==sealed.digest) refuse('invalid_export')
-        }
-        const session=randomUUID()
+        const from=this.#archiveHead()
+        const now=this.#now(), session=randomUUID()+(now>Date.now() ? '@'+now : '')
         this.#live.set(session,{})
         try {
-          // The copy can be longer than a damaged original, never shorter.
-          const from=sealed.seq==='0' && this.#archiveHead().seq==='0' ? sealed : this.#archiveHead()
           await this.mutate(route,{actor:'system:restore',session,act:'activate',key:'activate',step:0,
-            type:'account',id:'epoch',event:'activate',data:canonical({from})})
-        } finally { this.#live.delete(session) }
+            type:'account',id:'epoch',event:'activate',data:canonical({from,...(abandoned && {abandoned})})})
+        } catch (error) { if (!this.#active(epoch)) throw error }
+        finally { this.#live.delete(session) }
       }
       return {ok:true as const,epoch}
     })
   }
+  /** Empty an epoch that has never served, so another copy can be imported. */
+  async discard(at:At, epoch:number) {
+    return this.#answer(async()=>{
+      await this.#enter(at,epoch)
+      return this.ctx.storage.transactionSync(()=>{
+        if (this.#active(epoch) || this.#meta('moved') || this.#head(epoch).seq!=='0') refuse('already_active')
+        this.#drop('account_')
+        this.#drop('check_')
+        for (const step of this.steps) this.#db.exec(step.sql)
+        this.#db.exec("DELETE FROM account_meta WHERE key NOT IN ('schema','oldest')")
+        this.#setMeta('counted',this.#applied())
+        this.#seen=0
+        return {ok:true as const}
+      })
+    })
+  }
+  #drop(prefix:'account_'|'check_') {
+    const tables=this.#db.exec<{name:string}>("SELECT name FROM sqlite_master WHERE type='table' AND substr(name,1,?)=? AND name<>'account_meta'",
+      prefix.length,prefix).toArray()
+    for (const {name} of tables) this.#db.exec('DROP TABLE '+name)
+  }
 
-  /** Replay the whole journal into empty tables, compare, and undo it. */
+  /**
+   * One bounded step of a check. It replays the journal into a second set of
+   * tables, catches up with whatever was accepted meanwhile, then compares one
+   * page at a time. Each step is a transaction, so customers wait for one step.
+   */
   async check(at:At, epoch:number) {
     return this.#answer(async()=>{
       await this.#enter(at,epoch)
-      const hash=()=>createHash('sha256')
-      const live=this.#ledger.digests(hash)
-      let rebuilt:Record<string,string>={}
-      try {
-        this.ctx.storage.transactionSync(()=>{
-          this.#ledger.clear()
-          this.#db.exec("DELETE FROM account_meta WHERE key='clock'")
-          let after='0:0'
-          for (let rows;(rows=this.#archived(after,200)).length;after=cursorOf(rows.at(-1)!)) for (const row of rows) this.#replay(readVersion(row))
-          // The owner's own table, read directly because this transaction cannot wait.
-          for (let pos='';;) {
-            const rows=this.#db.exec<{pos:string,version:string}>('SELECT pos,version FROM owner_versions WHERE pos>? ORDER BY pos LIMIT 200',pos).toArray()
-            if (!rows.length) break
-            for (const row of rows) this.#replay(readVersion(JSON.parse(row.version)))
-            pos=rows.at(-1)!.pos
+      return this.ctx.storage.transactionSync(()=>{
+        const saved=this.#meta('check')
+        const at=saved && JSON.parse(saved) as Progress
+        if (!at || at.schema!==this.steps.length) {
+          this.#drop('check_')
+          for (const step of this.steps) this.#db.exec(step.sql.replaceAll('account_','check_'))
+          this.#setMeta('check',JSON.stringify({schema:this.steps.length,last:start,clock:0,table:0,after:[]} satisfies Progress))
+          return {ok:true as const,done:false as const,through:'0:0'}
+        }
+        const end=(found:{equal:true}|{equal:false,problem:string})=>{
+          this.#drop('check_')
+          this.#db.exec("DELETE FROM account_meta WHERE key='check'")
+          return {ok:true as const,done:true as const,through:cursorOf(at.last),...found}
+        }
+        const shadow=new Ledger(this.#db,'check_')
+        const rows=this.#stored(epoch,at.last)
+        for (const {seq,digest,version} of rows) {
+          let row:Version
+          try { row=readVersion(JSON.parse(version)) } catch { return end({equal:false,problem:'journal'}) }
+          if (row.seq!==seq || row.digest!==digest || !follows(at.last,row)) return end({equal:false,problem:'journal'})
+          at.clock=timeOf(row,at.clock)
+          try { this.#replay(shadow,row,at.clock) }
+          catch (error) {
+            if (error instanceof Refusal) return end({equal:false,problem:'journal'})
+            throw error
           }
-          rebuilt=this.#ledger.digests(hash)
-          throw new Settled({ok:false,reason:'undo'})
-        })
-      } catch (error) { if (!(error instanceof Settled)) throw error }
-      return {ok:true as const,equal:canonical(live)===canonical(rebuilt),live,rebuilt}
+          at.last=cutOf(row)
+        }
+        // Compare only when both sides have seen the same entries.
+        if (!this.#stored(epoch,at.last,1).length) {
+          if (at.table===derived.length) return end(this.#ledger.counts(this.#now()) ? {equal:true} : {equal:false,problem:'held'})
+          // A newer build may have added columns to the live tables. Compare those this one knows.
+          const replayed=shadow.rows(at.table,at.after), live=this.#ledger.rows(at.table,at.after,replayed.columns)
+          if (live.text!==replayed.text) return end({equal:false,problem:live.name})
+          at.after=live.next ?? []
+          if (!live.next) at.table++
+        }
+        this.#setMeta('check',JSON.stringify(at))
+        return {ok:true as const,done:false as const,through:cursorOf(at.last)}
+      })
     })
+  }
+  /** Raw entries after a position, earlier epochs first. At most 250, and about 1 MiB. */
+  #stored(epoch:number, {epoch:after,seq}:Cut, limit=250):Stored[] {
+    const rows:Stored[]=[]
+    let size=0
+    const take=(cursor:Iterable<{pos:string|number,digest:string,version:string}>)=>{
+      for (const {pos,digest,version} of cursor) {
+        rows.push({seq:BigInt(pos).toString(),digest,version})
+        if (rows.length>=limit || (size+=version.length)>1<<20) return
+      }
+    }
+    if (after<epoch) take(this.#db.exec<{pos:number,digest:string,version:string}>(
+      'SELECT pos,digest,version FROM account_archive WHERE (epoch,pos)>(?,?) ORDER BY epoch,pos LIMIT ?',after,Number(seq),limit))
+    if (!rows.length) take(this.#db.exec<{pos:string,digest:string,version:string}>(
+      'SELECT pos,digest,version FROM owner_versions WHERE pos>? ORDER BY pos LIMIT ?',after===epoch ? padded(seq) : '',limit))
+    return rows
   }
 
   // Only results are ever removed.
