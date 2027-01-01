@@ -1,10 +1,14 @@
-# Job holds · draft 2
+# Job holds · draft 3
 
 An addition to the account owner contract (`ACCOUNT.md`, PR #75) for work that takes hours or days. **Nothing here is built.** It waits for the real cases from the first startups. Without `kind`, every call works as `ACCOUNT.md` says.
 
 ## What a hold is
 
 A hold sets aside balance the customer **already has** in this account: a prepaid purchase or included use. It is not a card authorization. It contacts no bank, and payments.do learns nothing from it. If the balance is too small, `reserve` refuses with `over_limit` and the customer buys first. Money returns to a card only through a payments.do refund.
+
+**Uses or money.** A meter counts whole units of anything. Normally a job holds one use of an offer the customer bought. An operation has no price of its own: a 250 USD review is an offer that costs 250 USD and includes one use. If the job gives no result, the use comes back. Money paid for the offer itself returns only under the seller's refund terms, through payments.do.
+
+**Uses beyond those included** are best counted in uses too: set the meter's limit to the included uses plus what the ceiling allows, and work out the bundles owed from `used`. A returned use then never leaves a bundle charged, and two jobs never both pay to start the same one.
 
 ## Reserve a job
 
@@ -46,21 +50,22 @@ Exactly one of these happens. The first to reach the object wins, and the others
 
 The engine cannot guess that an operation is a job. Field names here belong to the definition format.
 
-1. **Longest time**, for example `takes: 5 days`. Having it is what makes the operation a job. It becomes `ttlMs`, at most 31 days.
-2. **Most owed if the buyer cancels after work starts** (optional), as an amount or a share of the price. Left out, nothing is owed.
+- **Longest time**, for example `takes: 5 days`. Having it is what makes the operation a job. It becomes `ttlMs`. The format sets no maximum. This service allows 31 days, so the engine refuses a longer one when it compiles.
+
+Cancellation terms are not in format 1, so a buyer who cancels owes nothing. A later optional field can name the most owed once work has started.
 
 There are no separately paid steps. Each paid step is its own operation with its own price and result. An outcome checked later, such as a placement after 90 days, is a refund promise on a job already charged when its result was delivered.
 
-**No result, no charge:** failure, a missed deadline and a fraud stop always cost nothing. The one exception is a buyer who cancels under terms they saw when ordering.
+**No result, no charge:** failure, a missed deadline and a fraud stop always cost nothing. If cancellation terms are added later, the one exception is a buyer who cancels under terms they saw when ordering.
 
 ## Example
 
 ```json
 {"id":"order_7","attempt":"try_a","grant":"key_1","operation":"Contract.review","kind":"job",
- "anyOf":[[{"meter":"purchase_9","amount":"250000000"}]],"ttlMs":604800000,"requestHash":"<sha256>"}
+ "anyOf":[[{"meter":"purchase_9","amount":"1"}]],"ttlMs":604800000,"requestHash":"<sha256>"}
 ```
 
-Work starts, `key_1` is revoked, and the review is delivered on day 5: `commit` charges up to `250000000`. Had nothing been delivered by day 7, nothing would be owed.
+Work starts, `key_1` is revoked, and the review is delivered on day 5: `commit` spends the use. Had nothing been delivered by day 7, the use would have come back.
 
 ## Counterexamples that must fail
 
