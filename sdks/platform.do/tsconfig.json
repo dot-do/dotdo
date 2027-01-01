@@ -1,8 +1,0 @@
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "composite": false,
-    "types": ["@cloudflare/workers-types", "node"]
-  },
-  "include": ["index.ts", "types.ts"]
-}
