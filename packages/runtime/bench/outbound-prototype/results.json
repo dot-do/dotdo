@@ -1,0 +1,753 @@
+{
+  "fixture": "urls-v1",
+  "node": "v22.23.3",
+  "control": [
+    {
+      "n": 8,
+      "docs": 2453,
+      "out": 2673,
+      "in": 2673,
+      "allOutgoingBytes": 3644
+    },
+    {
+      "n": 1000,
+      "docs": 19905,
+      "out": 27368,
+      "in": 27368,
+      "allOutgoingBytes": 28344
+    },
+    {
+      "n": 32769,
+      "failure": "unavailable: partition row budget exceeded"
+    }
+  ],
+  "documents": [
+    {
+      "n": 8,
+      "width": 0,
+      "pages": 1,
+      "initialBytes": 2828,
+      "first": {
+        "bytes": 2828,
+        "gets": 2
+      },
+      "fullPageEditBytes": 2826,
+      "editRead": {
+        "bytes": 2828,
+        "gets": 2
+      },
+      "writeBytes": 2826,
+      "appendBytes": 2843
+    },
+    {
+      "n": 8,
+      "width": 256,
+      "pages": 1,
+      "initialBytes": 2906,
+      "first": {
+        "bytes": 2906,
+        "gets": 3
+      },
+      "fullPageEditBytes": 2904,
+      "editRead": {
+        "bytes": 2906,
+        "gets": 3
+      },
+      "writeBytes": 2904,
+      "appendBytes": 2921
+    },
+    {
+      "n": 256,
+      "width": 0,
+      "pages": 1,
+      "initialBytes": 7232,
+      "first": {
+        "bytes": 7232,
+        "gets": 2
+      },
+      "fullPageEditBytes": 7238,
+      "editRead": {
+        "bytes": 7232,
+        "gets": 2
+      },
+      "writeBytes": 7230,
+      "appendBytes": 7250
+    },
+    {
+      "n": 256,
+      "width": 256,
+      "pages": 1,
+      "initialBytes": 7310,
+      "first": {
+        "bytes": 7310,
+        "gets": 3
+      },
+      "fullPageEditBytes": 7316,
+      "editRead": {
+        "bytes": 7310,
+        "gets": 3
+      },
+      "writeBytes": 7308,
+      "appendBytes": 2987
+    },
+    {
+      "n": 1000,
+      "width": 0,
+      "pages": 1,
+      "initialBytes": 20284,
+      "first": {
+        "bytes": 20284,
+        "gets": 2
+      },
+      "fullPageEditBytes": 20293,
+      "editRead": {
+        "bytes": 20284,
+        "gets": 2
+      },
+      "writeBytes": 20282,
+      "appendBytes": 20300
+    },
+    {
+      "n": 1000,
+      "width": 256,
+      "pages": 4,
+      "initialBytes": 28091,
+      "first": {
+        "bytes": 7935,
+        "gets": 3
+      },
+      "fullPageEditBytes": 7946,
+      "editRead": {
+        "bytes": 7498,
+        "gets": 3
+      },
+      "writeBytes": 7497,
+      "appendBytes": 7519
+    },
+    {
+      "n": 100000,
+      "width": 0,
+      "pages": 1,
+      "initialBytes": 1749548,
+      "first": {
+        "bytes": 1749544,
+        "gets": 2
+      },
+      "fullPageEditBytes": 1749555,
+      "editRead": {
+        "bytes": 1749544,
+        "gets": 2
+      },
+      "writeBytes": 1749545,
+      "appendBytes": 1749565
+    },
+    {
+      "n": 100000,
+      "width": 64,
+      "pages": 1563,
+      "initialBytes": 5749433,
+      "first": {
+        "bytes": 31265,
+        "gets": 3
+      },
+      "fullPageEditBytes": 31279,
+      "editRead": {
+        "bytes": 9642,
+        "gets": 3
+      },
+      "writeBytes": 9644,
+      "appendBytes": 9660
+    },
+    {
+      "n": 100000,
+      "width": 256,
+      "pages": 391,
+      "initialBytes": 2771637,
+      "first": {
+        "bytes": 34076,
+        "gets": 3
+      },
+      "fullPageEditBytes": 34081,
+      "editRead": {
+        "bytes": 7089,
+        "gets": 3
+      },
+      "writeBytes": 7089,
+      "appendBytes": 7107
+    },
+    {
+      "n": 100000,
+      "width": 1024,
+      "pages": 98,
+      "initialBytes": 2021409,
+      "first": {
+        "bytes": 41167,
+        "gets": 3
+      },
+      "fullPageEditBytes": 41174,
+      "editRead": {
+        "bytes": 35036,
+        "gets": 3
+      },
+      "writeBytes": 35039,
+      "appendBytes": 35056
+    },
+    {
+      "n": 1000000,
+      "width": 0,
+      "failure": "unavailable: partition byte budget exceeded"
+    },
+    {
+      "n": 1000000,
+      "width": 256,
+      "pages": 3907,
+      "initialBytes": 27720351,
+      "first": {
+        "bytes": 35886,
+        "gets": 3
+      },
+      "fullPageEditBytes": 35897,
+      "editRead": {
+        "bytes": 19856,
+        "gets": 3
+      },
+      "writeBytes": 19858,
+      "appendBytes": 19878
+    }
+  ],
+  "incoming": [
+    {
+      "n": 8,
+      "buckets": 1,
+      "largestBucket": 8,
+      "bytes": 2673,
+      "changeBytes": 2543,
+      "changedBuckets": 1,
+      "compactedBytes": 2774
+    },
+    {
+      "n": 256,
+      "buckets": 1,
+      "largestBucket": 256,
+      "bytes": 7157,
+      "changeBytes": 2543,
+      "changedBuckets": 1,
+      "compactedBytes": 9074
+    },
+    {
+      "n": 1000,
+      "buckets": 1,
+      "largestBucket": 1000,
+      "bytes": 27368,
+      "changeBytes": 2546,
+      "changedBuckets": 1,
+      "compactedBytes": 27474
+    },
+    {
+      "n": 100000,
+      "buckets": 16,
+      "largestBucket": 6424,
+      "bytes": 2833673,
+      "changeBytes": 2547,
+      "changedBuckets": 1,
+      "compactedBytes": 177692
+    },
+    {
+      "n": 1000000,
+      "buckets": 128,
+      "largestBucket": 8079,
+      "bytes": 29102608,
+      "changeBytes": 4252,
+      "changedBuckets": 2,
+      "compactedBytes": 454223
+    }
+  ],
+  "cutoffs": [
+    {
+      "limit": 100,
+      "long": false,
+      "layout": "doc-v1",
+      "chunk": 256,
+      "boundary": 100,
+      "inlineBytes": 5401,
+      "nextBytes": 5455,
+      "before": {
+        "bytes": 4414,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 6954,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 4429,
+        "gets": 2
+      },
+      "keptWrite": 4429,
+      "keptEdit": 4439,
+      "crossingWrite": 6954,
+      "nextAppend": 6974,
+      "editFourth": 6964,
+      "parts": 1
+    },
+    {
+      "limit": 100,
+      "long": false,
+      "layout": "out-v1",
+      "chunk": 256,
+      "boundary": 100,
+      "inlineBytes": 5401,
+      "nextBytes": 5455,
+      "before": {
+        "bytes": 4414,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 7239,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 4429,
+        "gets": 2
+      },
+      "keptWrite": 4429,
+      "keptEdit": 4439,
+      "crossingWrite": 7239,
+      "nextAppend": 7258,
+      "editFourth": 7246,
+      "parts": 1
+    },
+    {
+      "limit": 100,
+      "long": true,
+      "layout": "doc-v1",
+      "chunk": 256,
+      "boundary": 100,
+      "inlineBytes": 56901,
+      "nextBytes": 57470,
+      "before": {
+        "bytes": 54268,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 57303,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 54778,
+        "gets": 2
+      },
+      "keptWrite": 54778,
+      "keptEdit": 54792,
+      "crossingWrite": 57303,
+      "nextAppend": 57809,
+      "editFourth": 57317,
+      "parts": 1
+    },
+    {
+      "limit": 100,
+      "long": true,
+      "layout": "doc-v1",
+      "chunk": 56,
+      "boundary": 100,
+      "inlineBytes": 56901,
+      "nextBytes": 57470,
+      "before": {
+        "bytes": 54268,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 34568,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 54778,
+        "gets": 2
+      },
+      "keptWrite": 54778,
+      "keptEdit": 54792,
+      "crossingWrite": 60391,
+      "nextAppend": 29399,
+      "editFourth": 34576,
+      "parts": 2
+    },
+    {
+      "limit": 100,
+      "long": true,
+      "layout": "out-v1",
+      "chunk": 256,
+      "boundary": 100,
+      "inlineBytes": 56901,
+      "nextBytes": 57470,
+      "before": {
+        "bytes": 54268,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 57561,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 54778,
+        "gets": 2
+      },
+      "keptWrite": 54778,
+      "keptEdit": 54792,
+      "crossingWrite": 57561,
+      "nextAppend": 58069,
+      "editFourth": 57549,
+      "parts": 1
+    },
+    {
+      "limit": 100,
+      "long": true,
+      "layout": "out-v1",
+      "chunk": 56,
+      "boundary": 100,
+      "inlineBytes": 56901,
+      "nextBytes": 57470,
+      "before": {
+        "bytes": 54268,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 34765,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 54778,
+        "gets": 2
+      },
+      "keptWrite": 54778,
+      "keptEdit": 54792,
+      "crossingWrite": 60797,
+      "nextAppend": 29610,
+      "editFourth": 34750,
+      "parts": 2
+    },
+    {
+      "limit": 500,
+      "long": false,
+      "layout": "doc-v1",
+      "chunk": 256,
+      "boundary": 500,
+      "inlineBytes": 27001,
+      "nextBytes": 27055,
+      "before": {
+        "bytes": 11477,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 9922,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 11490,
+        "gets": 2
+      },
+      "keptWrite": 11490,
+      "keptEdit": 11499,
+      "crossingWrite": 16579,
+      "nextAppend": 9728,
+      "editFourth": 9931,
+      "parts": 2
+    },
+    {
+      "limit": 500,
+      "long": false,
+      "layout": "out-v1",
+      "chunk": 256,
+      "boundary": 500,
+      "inlineBytes": 27001,
+      "nextBytes": 27055,
+      "before": {
+        "bytes": 11477,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 10219,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 11490,
+        "gets": 2
+      },
+      "keptWrite": 11490,
+      "keptEdit": 11499,
+      "crossingWrite": 17157,
+      "nextAppend": 10019,
+      "editFourth": 10225,
+      "parts": 2
+    },
+    {
+      "limit": 500,
+      "long": true,
+      "layout": "doc-v1",
+      "chunk": 256,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 64983,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62471,
+      "crossingWrite": 64983,
+      "nextAppend": 65478,
+      "editFourth": 64999,
+      "parts": 1
+    },
+    {
+      "limit": 500,
+      "long": true,
+      "layout": "doc-v1",
+      "chunk": 56,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 34779,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62471,
+      "crossingWrite": 70787,
+      "nextAppend": 8311,
+      "editFourth": 34787,
+      "parts": 3
+    },
+    {
+      "limit": 500,
+      "long": true,
+      "layout": "out-v1",
+      "chunk": 256,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 65235,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62471,
+      "crossingWrite": 65235,
+      "nextAppend": 65737,
+      "editFourth": 65249,
+      "parts": 1
+    },
+    {
+      "limit": 500,
+      "long": true,
+      "layout": "out-v1",
+      "chunk": 56,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 34973,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62471,
+      "crossingWrite": 71390,
+      "nextAppend": 8517,
+      "editFourth": 34982,
+      "parts": 3
+    },
+    {
+      "limit": 1000,
+      "long": false,
+      "layout": "doc-v1",
+      "chunk": 256,
+      "boundary": 1000,
+      "inlineBytes": 54001,
+      "nextBytes": 54055,
+      "before": {
+        "bytes": 20237,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 10339,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 20255,
+        "gets": 2
+      },
+      "keptWrite": 20255,
+      "keptEdit": 20262,
+      "crossingWrite": 30511,
+      "nextAppend": 9938,
+      "editFourth": 10348,
+      "parts": 4
+    },
+    {
+      "limit": 1000,
+      "long": false,
+      "layout": "out-v1",
+      "chunk": 256,
+      "boundary": 1000,
+      "inlineBytes": 54001,
+      "nextBytes": 54055,
+      "before": {
+        "bytes": 20237,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 10643,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 20255,
+        "gets": 2
+      },
+      "keptWrite": 20255,
+      "keptEdit": 20262,
+      "crossingWrite": 31664,
+      "nextAppend": 10231,
+      "editFourth": 10653,
+      "parts": 4
+    },
+    {
+      "limit": 1000,
+      "long": true,
+      "layout": "doc-v1",
+      "chunk": 256,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 64983,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62431,
+      "crossingWrite": 64983,
+      "nextAppend": 65478,
+      "editFourth": 64959,
+      "parts": 1
+    },
+    {
+      "limit": 1000,
+      "long": true,
+      "layout": "doc-v1",
+      "chunk": 56,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 34779,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62431,
+      "crossingWrite": 70787,
+      "nextAppend": 8311,
+      "editFourth": 34755,
+      "parts": 3
+    },
+    {
+      "limit": 1000,
+      "long": true,
+      "layout": "out-v1",
+      "chunk": 256,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 65235,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62431,
+      "crossingWrite": 65235,
+      "nextAppend": 65737,
+      "editFourth": 65221,
+      "parts": 1
+    },
+    {
+      "limit": 1000,
+      "long": true,
+      "layout": "out-v1",
+      "chunk": 56,
+      "boundary": 115,
+      "inlineBytes": 65436,
+      "nextBytes": 66005,
+      "before": {
+        "bytes": 61940,
+        "gets": 2
+      },
+      "after": {
+        "bytes": 34973,
+        "gets": 3
+      },
+      "keptRead": {
+        "bytes": 62455,
+        "gets": 2
+      },
+      "keptWrite": 62455,
+      "keptEdit": 62431,
+      "crossingWrite": 71390,
+      "nextAppend": 8517,
+      "editFourth": 34956,
+      "parts": 3
+    }
+  ]
+}

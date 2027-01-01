@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When should a document move its links into pages?</title>
+<style>
+:root{color-scheme:light;--paper:#f6f6f1;--ink:#162d27;--muted:#55655f;--line:#d6ded7;--green:#10634e;--wash:#e3f1e9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.48 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1010px;margin:auto;padding:36px 24px 45px}
+header,.row,.group,.controls,.tabs,.steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header,.row{justify-content:space-between}
+.eyebrow,h3,.label{font-size:11px;font-weight:720;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{display:flex;align-items:center;gap:9px;color:var(--green)}
+.mark{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-radius:4px;box-shadow:4px 4px 0 var(--wash);margin-right:3px}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(34px,5.5vw,57px)/1.06 Georgia,serif;letter-spacing:-.04em;margin:14px 0 11px}
+h2{font-size:18px;letter-spacing:-.02em}
+p,small{color:var(--muted)}
+.intro{max-width:780px;font-size:16px}
+button{appearance:none;cursor:pointer;font:inherit;font-size:13px;font-weight:570;color:var(--ink);background:white;border:1px solid var(--line);border-radius:7px;padding:9px 14px}
+button:hover:enabled{border-color:var(--green)}
+button:focus-visible,summary:focus-visible{outline:3px solid #549e89;outline-offset:3px}
+button[aria-pressed=true],button.primary{background:var(--green);border-color:var(--green);color:white}
+button:disabled{cursor:default;background:none;color:var(--muted);border-style:dashed}
+button.reset{background:transparent;color:var(--green);border:none;padding:5px}
+.controls{gap:14px 28px;margin:25px 0 16px}
+.group{gap:4px}
+.group .label{width:100%;margin-bottom:3px}
+.board,.walk{border:1px solid var(--line);border-radius:15px;background:#fff;overflow:hidden}
+.board{display:grid;grid-template-columns:1fr 1fr}
+.stat{padding:19px 24px;background:var(--wash)}
+.stat:nth-child(2){border-left:1px solid #c8dfd2}
+.big{font-size:clamp(31px,5vw,45px);font-weight:590;letter-spacing:-.05em;line-height:1.25}
+.big em{font-style:normal;font-size:.53em;letter-spacing:-.025em;font-weight:500}
+.section{padding:20px 24px;min-width:0}
+.section+.section{border-left:1px solid var(--line)}
+.section>p,.stat p{font-size:13px;margin-top:5px}
+.slot{padding:14px;background:var(--paper);border-radius:9px;margin:14px 0}
+code{display:block;font:13px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--green)}
+.slot p{font-size:13px;margin-top:7px}
+.target{padding:12px 0 6px;border-top:1px solid var(--line);margin-top:10px}
+.target strong{font-size:14px}
+.target p{font-size:13px;overflow-wrap:anywhere}
+.target .count{font-weight:650;color:var(--green);font-size:14px}
+.notice{grid-column:1/-1;border-top:1px solid var(--line);color:var(--green);padding:13px 24px;font-size:14px;font-weight:540}
+.walk{padding:18px 24px;margin-top:18px}
+.tabs{border-bottom:1px solid var(--line);margin-bottom:12px;gap:18px}
+.tabs button,.tabs button[aria-pressed=true]{border:none;border-radius:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);padding:8px 0}
+.tabs button[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.steps{margin-top:12px}
+.steps button{font-size:13px;padding:8px 11px}
+summary{font-weight:630;cursor:pointer;color:var(--green);padding:16px 0 4px}
+ol{padding:0;list-style:none;columns:2;column-gap:22px}
+li{font-size:13px;border-bottom:1px solid var(--line);break-inside:avoid;padding:6px 2px;overflow-wrap:anywhere}
+li span{color:var(--muted);margin-right:12px}
+li.focus{background:var(--wash);color:var(--green)}
+footer{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.6}
+@media(max-width:700px){main{padding:20px 14px}.stat,.section,.walk{padding:14px}.board{grid-template-columns:1fr 1fr}.section{grid-column:1/-1}.section+.section{border-left:0;border-top:1px solid var(--line)}.controls{gap:12px 16px;margin-top:18px}button{padding:9px 10px}.big em{display:block;font-size:15px}.stat p{font-size:12px}.notice{padding:12px 14px}.tabs{gap:12px}.tabs button{font-size:12px}.label,h3,.eyebrow{font-size:10px}ol{columns:1}.intro{font-size:15px}}
+.measure{padding:18px 24px;border:1px solid var(--line);border-radius:15px;background:white;margin-top:18px}
+.measure p{font-size:12px;line-height:1.5;margin-top:9px}
+.measure table{table-layout:fixed;border-spacing:0;width:100%;font-size:14px;text-align:right;margin-top:9px}
+.measure th,.measure td{padding:8px 9px;line-height:1.35}
+.measure thead th{font-weight:560;font-size:12px;color:var(--muted);vertical-align:bottom}
+.measure tr>:first-child{text-align:left;width:24%}
+.measure tbody th{font-weight:570}
+.measure .chosen{background:var(--wash);color:var(--green);font-weight:650}
+.measure .limit{text-align:left;font-size:13px}
+.measure .controls{margin:14px 0;gap:10px 20px}
+#trial{font-size:14px;color:var(--green);font-weight:570}
+.sub{margin:30px 0 6px}
+@media(max-width:600px){.measure{padding:14px}.measure table{font-size:12px}.measure th,.measure td{padding:8px 3px}.measure thead th,.measure .limit{font-size:11px}.measure tr>:first-child{width:25%}}
+</style>
+<main>
+<header><div class="eyebrow"><span class="mark"></span>Collection study · Offline prototype</div><button class="reset" id="reset">Reset demo ↺</button></header>
+<h1>When should links move into pages?</h1>
+<p class="intro">Choose a limit. See what happens when one more URL pushes the list over that count or 64 KiB, whichever comes first.</p>
+<section class="measure" aria-label="Moving the list into pages">
+<div class="controls">
+<div class="group" id="limits" role="group" aria-label="Inline limit"><div class="label">Inline limit</div></div>
+<div class="group" id="lengths" role="group" aria-label="URL size"><div class="label">URL size</div></div>
+<div class="group" id="widths" role="group" aria-label="Links per page"><div class="label">Links per page</div></div>
+</div>
+<p id="trial" role="status"></p>
+<table aria-label="Bytes for the same collection at the first link over the selected limit">
+<thead><tr><th scope="col">Layout</th><th scope="col">Write at limit + 1</th><th scope="col">Read first 25</th><th scope="col">Edit link 04</th></tr></thead>
+<tbody id="choices"></tbody>
+</table>
+<p id="conclusion"></p>
+<p>These are measured bytes including the document and lookup metadata. Each row stores the same list once. Document pages store URL arrays. Outbound rows store one relationship per URL. The highlighted row reads the fewest bytes. The backlink index and journal are excluded.</p>
+</section>
+<h2 class="sub">Explore a collection and its backlinks</h2>
+<p class="intro">A curator saves URLs in append order. The collection stores the destinations. A separate index stores only backlinks. Change one URL and see how much of the collection must be rewritten.</p>
+<div class="controls">
+<div class="group" id="sizes" role="group" aria-label="Collection size"><div class="label">Links in collection</div></div>
+<div class="group" id="layouts" role="group" aria-label="Storage layout"><div class="label">Storage layout</div></div>
+<div class="group" id="viewers" role="group" aria-label="Backlink visibility"><div class="label">Backlinks visible to</div></div>
+</div>
+<div class="board">
+<div class="stat"><h3>Entries rewritten per edit</h3><div class="big" id="written"></div><p id="where"></p></div>
+<div class="stat"><h3>First 25 links</h3><div class="big" id="shown"></div><p id="read"></p></div>
+<section class="section">
+<div class="row"><h2>Web standards</h2><small id="version"></small></div>
+<p>Public collection · Fixed order</p>
+<div class="slot"><h3>Link 04 · HTTP reference</h3><code id="url"></code><p id="next"></p></div>
+<button id="edit" class="primary">Change destination</button>
+</section>
+<section class="section">
+<h2>Backlinks by destination</h2>
+<p id="audience"></p>
+<div id="backs"></div>
+</section>
+<div class="notice" id="notice" role="status" aria-live="polite"></div>
+</div>
+<section class="measure" aria-labelledby="measured">
+<div class="row"><h2 id="measured">Local Parquet measurements</h2><span class="label" id="sample"></span></div>
+<table aria-label="Measured storage, first read and edit writes in KiB">
+<thead><tr><th scope="col">Layout</th><th scope="col">Initial storage</th><th scope="col">First read</th><th scope="col">Edit link 04</th></tr></thead>
+<tbody id="measurements"></tbody>
+</table>
+<p>Measured on separate synthetic URL catalogs. All sizes are in KiB (1,024 bytes). The first read returns up to 25 links. The edit column counts new bytes written. All three include lookup metadata and exclude the backlink index and journal.</p>
+</section>
+<section class="walk">
+<div class="row"><h2>Try a walkthrough</h2><button class="reset" id="restart">Restart steps ↺</button></div>
+<div class="tabs" id="tabs" role="group" aria-label="Choose walkthrough"></div>
+<p id="hint"></p>
+<div class="steps" id="steps"></div>
+</section>
+<details><summary id="summary"></summary><ol id="urls"></ol></details>
+<footer>The model illustrates visibility and edits. The fixed layouts below the threshold experiment use either a single document or 256 links per page with a separate page directory. The million-link single document is hypothetical. Measurements come from offline runs with synthetic URLs.</footer>
+</main>
+<script>
+// Pure model. Only link 4 can change. The tail is represented by a count.
+const collectionModel = (() => {
+  const urls = ['www.w3.org/TR/json-ld11/', 'schema.org/Thing', 'www.w3.org/TR/rdf11-concepts/',
+    'www.rfc-editor.org/rfc/rfc7231', 'url.spec.whatwg.org/', 'html.spec.whatwg.org/',
+    'www.rfc-editor.org/rfc/rfc3986','www.w3.org/TR/vocab-dcat-3/']
+  const targets = [urls[3], 'www.rfc-editor.org/rfc/rfc9110']
+  const initial = () => ({size:1000, pages:false, curator:false, revision:1})
+  function reduce(s, action) {
+    return action === 'edit' ? {...s, revision:s.revision+1} : {...s, ...action}
+  }
+  function view(s) {
+    const current=(s.revision-1)%2, entries=s.pages?Math.min(s.size,256):s.size
+    const visible = [
+      {name:'Web standards · Link 04',target:current,private:false},
+      {name:'Personal shortlist · Link 02',target:0,private:true}
+    ].filter(link=>!link.private || s.curator)
+    const backlinks=targets.map((url,i)=>({
+      url, names:visible.filter(link=>link.target===i).map(link=>link.name),
+      delta:s.revision===1 ? 0 : i===current?1:-1
+    }))
+    return {entries,documents:s.pages?Math.ceil(s.size/256):1,backlinks,
+      current:targets[current], next:targets[1-current],
+      first:Array.from({length:Math.min(s.size,25)},(_,i)=>i===3?targets[current]:urls[i]||'standards.example/reference/'+(i+1))}
+  }
+  return {initial,reduce,view}
+})()
+</script>
+<script>
+const $=id=>document.getElementById(id), num=n=>n.toLocaleString('en-US')
+// urls-v1, results.json → documents. Columns are initialBytes, first.bytes, fullPageEditBytes.
+const readings={
+  8: [[2828,2828,2826],[2906,2906,2904]],
+  1000: [[20284,20284,20293],[28091,7935,7946]],
+  100000: [[1749548,1749544,1749555],[2771637,34076,34081]],
+  1000000: ["unavailable: partition byte budget exceeded",[27720351,35886,35897]]
+}
+function showReadings(size,pages){
+  $('sample').textContent=num(size)+' links · KiB'
+  $('measurements').innerHTML=readings[size].map((reading,i)=>{
+    const cells=Array.isArray(reading)
+      ?reading.map(bytes=>'<td title="'+num(bytes)+' bytes">'+(bytes/1024).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</td>').join('')
+      :'<td colspan="3" class="limit">Initial write exceeded the 16 MiB partition limit. No read or edit ran.</td>'
+    return '<tr class="'+(i===Number(pages)?'chosen':'')+'"><th scope="row">'+(i?'256 per page':'One document')+'</th>'+cells+'</tr>'
+  }).join('')
+}
+const walks=[
+  {name:'Change URL',hint:'Replace the older HTTP reference. Watch one backlink move, then restore the original URL without changing the order.',
+   steps:[['Replace URL','edit'],['Restore URL','edit']]},
+  {name:'Grow the list',hint:'Keep link 04 in place. Compare a single document with fixed pages as the collection grows.',
+   start:{size:8}, steps:[['Grow to 1,000',{size:1000}],['Grow to 100,000',{size:100000}],['Use pages',{pages:true}],['Grow to 1 million',{size:1000000}],['Replace URL','edit']]},
+  {name:'Check privacy',hint:'Preview backlinks as two readers. Each total includes only the collections that reader can open.',
+   start:{size:8,pages:true},steps:[['Preview as curator',{curator:true}],['Replace public URL','edit'],['Preview as visitor',{curator:false}]]}
+]
+let s,walk=0,step=0
+const groups=[
+  ['sizes','size',[[8,'8'],[1000,'1k'],[100000,'100k'],[1000000,'1M']]],
+  ['layouts','pages',[[false,'One document'],[true,'256 per page']]],
+  ['viewers','curator',[[false,'Visitor'],[true,'Curator']]]
+]
+function button(parent,label,run){
+  const b=document.createElement('button')
+  b.textContent=label
+  b.onclick=run
+  $(parent).append(b)
+  return b
+}
+function start(i){
+  walk=i;step=0
+  s={...collectionModel.initial(),...walks[i].start}
+  render()
+}
+function change(action,guided=false){
+  s=collectionModel.reduce(s,action)
+  if(guided)step++
+  else step=-1
+  render()
+}
+for(const [id,key,opts] of groups)for(const [value,label] of opts){
+  button(id,label,()=>change({[key]:value}))
+}
+walks.forEach((w,i)=>button('tabs',w.name,()=>start(i)))
+// One row for each measured combination. Compare the same revision under all three layouts.
+// limit, long, width, layout, last inline, raw bytes, pages, inline write/read/edit, paged write/read/edit
+const trials=[[100,0,256,"doc-v1",100,5455,1,4429,4429,4439,6954,6954,6964],[100,0,256,"out-v1",100,5455,1,4429,4429,4439,7239,7239,7246],[100,1,256,"doc-v1",100,57470,1,54778,54778,54792,57303,57303,57317],[100,1,56,"doc-v1",100,57470,2,54778,54778,54792,60391,34568,34576],[100,1,256,"out-v1",100,57470,1,54778,54778,54792,57561,57561,57549],[100,1,56,"out-v1",100,57470,2,54778,54778,54792,60797,34765,34750],[500,0,256,"doc-v1",500,27055,2,11490,11490,11499,16579,9922,9931],[500,0,256,"out-v1",500,27055,2,11490,11490,11499,17157,10219,10225],[500,1,256,"doc-v1",115,66005,1,62455,62455,62471,64983,64983,64999],[500,1,56,"doc-v1",115,66005,3,62455,62455,62471,70787,34779,34787],[500,1,256,"out-v1",115,66005,1,62455,62455,62471,65235,65235,65249],[500,1,56,"out-v1",115,66005,3,62455,62455,62471,71390,34973,34982],[1000,0,256,"doc-v1",1000,54055,4,20255,20255,20262,30511,10339,10348],[1000,0,256,"out-v1",1000,54055,4,20255,20255,20262,31664,10643,10653],[1000,1,256,"doc-v1",115,66005,1,62455,62455,62431,64983,64983,64959],[1000,1,56,"doc-v1",115,66005,3,62455,62455,62431,70787,34779,34755],[1000,1,256,"out-v1",115,66005,1,62455,62455,62431,65235,65235,65221],[1000,1,56,"out-v1",115,66005,3,62455,62455,62431,71390,34973,34956]]
+let cap=1000, long=0, width=256
+for(const n of [100,500,1000])button('limits',num(n),()=>{cap=n;showTrial()})
+for(const [i,name] of ['Short · 51 B','Long · 566 B'].entries())button('lengths',name,()=>{long=i;width=i?56:256;showTrial()})
+for(const n of [256,56])button('widths',n,()=>{width=n;showTrial()})
+function showTrial(){
+  $('widths').hidden=!long
+  $('widths').style.display=long?'flex':'none'
+  for(const [group,index] of [['limits',[100,500,1000].indexOf(cap)],['lengths',long],['widths',width===256?0:1]]){
+    $(group).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',index===i))
+  }
+  const [doc,out]=trials.filter(t=>t[0]===cap && t[1]===long && t[2]===width)
+  const data=[doc.slice(7,10),doc.slice(10),out.slice(10)]
+  const best=Math.min(...data.map(row=>row[1]))
+  const names=['Keep inline','Document pages','Outbound rows']
+  $('trial').textContent='Link '+num(doc[4]+1)+' exceeds the '+(doc[4]===cap?'count':'64 KiB')+' limit. The list uses '+num(doc[5])+' bytes of JSON and fills '+doc[6]+(doc[6]===1?' page.':' pages.')
+  $('choices').innerHTML=data.map((row,i)=>'<tr class="'+(row[1]===best?'chosen':'')+'"><th scope="row">'+names[i]+'</th>'+row.map(n=>'<td>'+num(n)+'</td>').join('')+'</tr>').join('')
+  $('conclusion').textContent=(best===data[0][1]?'Keeping this list inline uses fewer bytes for the first read.':'Document pages cut the first read by '+Math.round(100*(1-data[1][1]/data[0][1]))+'% compared with keeping this list inline.')+' Paged layouts use three storage requests. Inline uses two.'
+}
+showTrial()
+$('reset').onclick=()=>{cap=1000;long=0;width=256;showTrial();start(0)}
+$('restart').onclick=()=>start(walk)
+$('edit').onclick=()=>change('edit')
+function render(){
+  const v=collectionModel.view(s)
+  showReadings(s.size,s.pages)
+  for(const [id,key,opts] of groups)$(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',s[key]===opts[i][0]))
+  $('written').textContent=num(v.entries)
+  $('where').textContent=s.pages?'Page 1 of '+num(v.documents)+' holds link 04.':'All '+num(s.size)+' links share a document.'
+  $('shown').innerHTML=num(v.first.length)+' <em>of '+num(s.size)+' shown</em>'
+  $('read').textContent='One document opened · '+num(v.entries)+' entries'
+  $('version').textContent='Revision '+s.revision
+  $('url').textContent='https://'+v.current
+  $('next').textContent='Next edit → '+v.next
+  $('edit').textContent=s.revision%2?'Change destination':'Restore original URL'
+  $('audience').textContent=s.curator?'Curator preview · Includes your own private lists':'Visitor preview · Public lists only'
+  $('backs').innerHTML=v.backlinks.map((b,i)=>'<div class="target"><div class="row"><strong>RFC '+(i?'9110':'7231')+'</strong><span class="count">'+b.names.length+' visible'+(b.delta===0?'':b.delta===1?' · 1 added':' · 1 removed')+'</span></div><p>'+(b.names.join('<br>')||'No visible backlinks')+'</p></div>').join('')
+  $('notice').textContent='Per URL change · '+num(v.entries)+' entries in one document · 1 backlink removed · 1 added'
+  $('summary').textContent='See the first '+v.first.length+' links in order'
+  $('urls').innerHTML=v.first.map((u,i)=>'<li class="'+(i===3?'focus':'')+'"><span>'+String(i+1).padStart(2,'0')+'</span>https://'+u+'</li>').join('')
+  const w=walks[walk]
+  $('tabs').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',walk===i))
+  $('hint').textContent=step<0?'Free exploration. Start the walkthrough to reset the example.':w.hint
+  $('steps').replaceChildren()
+  if(step<0){button('steps','Start walkthrough',()=>start(walk)).className='primary';return}
+  w.steps.forEach(([label,action],i)=>{
+    const b=button('steps',(i<step?'✓ ':i+1+'. ')+label,()=>change(action,true))
+    b.disabled=i!==step
+    if(i===step)b.className='primary'
+  })
+  if(step===w.steps.length)button('steps','Run again',()=>start(walk))
+}
+start(0)
+</script>
+</html>
