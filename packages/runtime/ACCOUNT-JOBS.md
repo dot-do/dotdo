@@ -39,17 +39,19 @@ Exactly one of these happens. The first to reach the object wins, and the others
 - **Who can cancel:** the buyer, with any valid key of the account, and the seller. Both ask the startup's own operation, never this object.
 - **Who decides the amount:** the terms, fixed when the buyer orders and kept with the job. The startup's code may propose a part charge. The engine commits at most what the terms allow, and neither the code nor the buyer can go above them. This object does not know why a job ended. It only enforces the ceiling and that the ending happens once.
 - **No extension and no silent charge.** A job that needs longer is a new `reserve`, which the buyer accepts. The engine should warn the seller before `expiresAt`.
-- **Longer than 31 days:** commit at a point agreed in the terms and refund later if the outcome fails. For a placement checked after 90 days, charge when the placement is made.
+- **Longer than 31 days:** make the earlier result the thing sold, and refund later if the outcome fails. For a placement checked after 90 days, charge when the placement is made.
 - **Cancel and delivery at the same moment:** one wins. If `commit` won, cancellation answers `already_committed`, and any money back is a refund.
 
 ## What the definition must say
 
-The engine cannot guess that an operation is a job, so the definition marks it:
+The engine cannot guess that an operation is a job. Field names here belong to the definition format.
 
-1. that the operation is a job;
-2. its longest duration, at most 31 days, which becomes `ttlMs`;
-3. its cancellation terms: the most that can be owed once work has started, as an amount or a share of the price. Left out, nothing is owed;
-4. when the charge is made, if that is earlier than delivery of the final outcome.
+1. **Longest time**, for example `takes: 5 days`. Having it is what makes the operation a job. It becomes `ttlMs`, at most 31 days.
+2. **Most owed if the buyer cancels after work starts** (optional), as an amount or a share of the price. Left out, nothing is owed.
+
+There are no separately paid steps. Each paid step is its own operation with its own price and result. An outcome checked later, such as a placement after 90 days, is a refund promise on a job already charged when its result was delivered.
+
+**No result, no charge:** failure, a missed deadline and a fraud stop always cost nothing. The one exception is a buyer who cancels under terms they saw when ordering.
 
 ## Example
 
