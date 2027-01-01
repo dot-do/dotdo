@@ -1,6 +1,12 @@
 # [dotdo](https://dotdo.dev)
 
-**Edge-native runtime for Durable Objects.** The missing Node.js for V8 isolates—extended primitives, graph-based state, and zero cold starts.
+Give every object control of its own state and rules so it can safely resume interrupted work.
+
+[Orchestrator brief](DEV.md) · [Runtime roadmap](ROADMAP.md) · [Contributor instructions](AGENTS.md)
+
+dotdo is an open runtime built on Cloudflare Durable Objects. Consider two requests for the last seat. The object that owns the seat decides which request succeeds. If the reply gets lost, the caller needs the recorded decision when it retries. The [recovery checks](ROADMAP.md#recover-one-decision) spell out what to prove.
+
+The examples below describe the interfaces on this branch. Check the revision you use before relying on an example across versions.
 
 ```typescript
 import { DOBase, $ } from 'dotdo'
@@ -54,7 +60,7 @@ A Durable Object adds **persistent state** to that isolate:
 
 - **SQLite storage** (10GB per instance)
 - **Single-threaded consistency** (no locks needed)
-- **Guaranteed delivery** (exactly-once semantics)
+- **Persistent state** for recording decisions across retries
 - **Location pinning** (data residency compliance)
 
 dotdo extends this foundation with the primitives edge applications need.
