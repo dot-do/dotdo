@@ -6,13 +6,13 @@ One SQLite Durable Object holds one customer account of one tenant: its grants, 
 
 ## Address
 
-`{tenant, env, ns, account}` names an account. Callers reach it through the `Accounts` entrypoint on a private service binding. The binding's `props` are `{env, caller, role, tenants?}`. They fix `env`, the caller's name and what it may do, and can restrict tenants. Missing or malformed props refuse every call. A caller cannot widen them in a request. Tenant, namespace and account come from a verified key, never from the customer's request.
+`{tenant, env, ns, account}` names an account. Callers reach it through the `Accounts` entrypoint on a private service binding. The binding's `props` are `{env, caller, role, tenants?}`. They fix `env`, the caller's name and what it may do, and can restrict tenants. Missing or malformed props refuse every call. Never bind another Worker to the Durable Object itself: its methods trust their caller. A caller cannot widen them in a request. Tenant, namespace and account come from a verified key, never from the customer's request.
 
 | Role | Calls |
 |---|---|
 | `use` | `reserve` `commit` `release` `read` |
 | `manage` | `use`, and `putGrant` `revokeGrant` `setMeter` `credit` `history` `copied` |
-| `operate` | `manage`, and `export` `import` `move` `check` |
+| `operate` | `manage`, and `export` `import` `move` `discard` `check` |
 
 ## Meters
 
@@ -30,15 +30,15 @@ A meter counts whole units as decimal strings of up to 38 digits: calls, or mill
 | `putGrant({id, grant, operations, expiresAt})` | Creates or replaces a customer key's permission. `expiresAt` is epoch milliseconds or `null` | `grant_revoked` (a revoked grant stays revoked) |
 | `revokeGrant({id, grant})` | Takes effect for every later decision and ends the grant's open holds. An unknown grant is recorded as revoked | |
 | `setMeter({id, meter, period, limit, from?, expiresAt?})` | Sets a limit, replacing earlier credits. Lowering it below use blocks new holds and keeps history | `period_fixed` (`period` and `from` cannot change: use a new meter) |
-| `credit({id, meter, amount})` | Raises a `none` meter's limit once per payment event | `no_meter` |
-| `reserve({id, attempt, grant, operation, anyOf, ttlMs, requestHash})` | Holds the first alternative that fits, before the work starts | `no_grant` `grant_revoked` `grant_expired` `not_allowed` `no_meter` `over_limit` `in_progress`, or the way this attempt ended |
+| `credit({id, meter, amount})` | Raises a `none` meter's limit once per payment event | `no_meter`, also when the meter has expired. A limit past 38 digits is `invalid_request` |
+| `reserve({id, attempt, grant, operation, anyOf, ttlMs, requestHash})` | Holds the first alternative that fits, before the work starts | `no_grant` `grant_revoked` `grant_expired` `not_allowed` `no_meter` `over_limit` `too_many_open` `in_progress`, or the way this attempt ended |
 | `commit({id, attempt, lines, resultHash, result?})` | Turns the hold into use and keeps the result | `no_reservation` `hold_expired` `already_released` `wrong_meters` `over_hold` `grant_revoked` `grant_expired` |
 | `release({id, attempt, reason})` | Ends the hold and charges nothing | `no_reservation` `already_committed` |
-| `read()` | Meters, grants and open holds now (the first 1,000, with the full count in `openHolds`), and how many journal entries of this epoch no copy has confirmed (`pending`) | |
-| `history({after, limit})` | The hash-chained journal, for copies. Returns `{rows, next}` | |
+| `read()` | Meters, grants and open holds now (the first 1,000, with the full count in `openHolds`), the object's `storedBytes`, and how many journal entries of this epoch no copy has confirmed (`pending`) | |
+| `history({after, limit})` | The hash-chained journal, for copies. Returns `{rows, next, head}`. It has all there is when `next` equals `head` | |
 | `copied({through, digest})` | Records how far a copy has got. `pending` never blocks a customer | |
 
-Every change returns `{ok: true, replayed, state†, receipt}` or `{ok: false, reason}`. A refusal changes nothing and is not journaled. Any call can also refuse with `invalid_request`, `forbidden`, `id_reused`, `moving` (a restore is finishing: try again) or `unsupported_schema` (this build is too old for the stored data).
+Every change returns `{ok: true, replayed, state†, receipt}` or `{ok: false, reason}`. A refusal changes nothing and is not journaled. Any call can also refuse with `invalid_request`, `forbidden`, `id_reused`, `moving` (a restore is finishing, usually well under a second: try again) or `unsupported_schema` (this build is too old for the stored data).
 
 Anything else, a thrown error or HTTP 5xx, means **unknown**. The change may have happened. Repeat the identical call.
 
@@ -50,6 +50,8 @@ Anything else, a thrown error or HTTP 5xx, means **unknown**. The change may hav
 
 **Authorised every time.** Every `reserve`, replay included, first checks the grant it presents, as of now. A revoked key cannot fetch an earlier result. A second valid key can retry.
 
+**Open holds.** An account holds at most 1,000 reservations at once. The next is `too_many_open`. Expired holds do not count.
+
 **Attempts.** `attempt` is a random id the caller makes for one try.
 
 | The action is | Same attempt | Another attempt |
@@ -57,6 +59,8 @@ Anything else, a thrown error or HTTP 5xx, means **unknown**. The change may hav
 | held | Original receipt, `replayed: true` | `in_progress` with `retryAfterMs` |
 | committed | Original receipts, `state: "committed"`, the chosen lines and the stored result | The same |
 | released, expired or ended by a revoke | `already_released`, `hold_expired` or `grant_revoked` | A new hold, with its own lines |
+
+When the grant behind an open hold has expired, nobody can commit it. Another attempt with a valid grant then takes over at once, and the old attempt ends as `grant_expired`.
 
 An attempt that ended stays ended. Its `commit` refuses, even when a later attempt has committed.
 
@@ -66,7 +70,7 @@ An attempt that ended stays ended. Its `commit` refuses, even when a later attem
 
 `lines` must name exactly the chosen meters (`wrong_meters`), each at or below its hold (`over_hold`). `"0"` is allowed.
 
-`result` is an optional string of at most 64 KiB of UTF-8 whose SHA-256 is `resultHash`. It is stored in the same transaction, outside the journal, which holds only `resultHash`. It is kept for at least 48 hours and then pruned in bounded steps. A later replay still says committed, with `result: null`. Results never appear in `history`.
+`result` is an optional string of at most 64 KiB of UTF-8 whose SHA-256 is `resultHash`. It is stored in the same transaction, outside the journal, which holds only `resultHash`. It is kept for at least 48 hours and then pruned in bounded steps. A later replay still says committed, with `result: null`. The object does not count or limit how often a caller then redoes the work, so the caller must. A `commit` that left the result out can be repeated with it during those 48 hours, and it is then kept. Results never appear in `history`.
 
 `commit` and `release` carry no grant. An exact replay returns the original receipt, even after the grant is revoked. A different body under the same `id` and `attempt` is `id_reused`. Repeating a `commit` without `result`, or with it, is the same body.
 
@@ -77,7 +81,7 @@ All other changes (`putGrant`, `revokeGrant`, `setMeter`, `credit`) compare the 
 Times are epoch milliseconds. Amounts are decimal strings. What is left is `limit - used - held`, and can be below zero after a limit is lowered.
 
 ```json
-{"ok":true,"at":1798822956870,"epoch":1,"head":{"seq":"4","digest":"<sha256>"},"pending":4,
+{"ok":true,"at":1798822956870,"epoch":1,"head":{"seq":"4","digest":"<sha256>"},"pending":4,"storedBytes":102400,
  "meters":[
    {"meter":"free-calls","period":"day","limit":"100","expiresAt":null,"start":1798761600000,"used":"0","held":"1"},
    {"meter":"purchase_9","period":"month","from":1798822955361,"limit":"5000","expiresAt":1830358956361,"start":1798822955361,"used":"0","held":"0"}],
@@ -108,17 +112,28 @@ An account lives in one object per **epoch**, starting at 1. A restore copies it
 | Call (`operate`) | Does |
 |---|---|
 | `export({epoch, after, limit})` | `history` of one named epoch, with the unpruned results. Works after the epoch has moved |
-| `import({epoch, rows, results})` | Verifies each page's chain and adds it to an epoch that is not active yet. Repeating a page is harmless |
-| `move({epoch})` | Stops `epoch`, then activates `epoch + 1` if its copy contains everything `epoch` accepted. Otherwise `import_incomplete`: import the rest and repeat. Refuses without stopping `epoch` when nothing was copied or the copy is of another journal |
-| `check({epoch})` | Recomputes every balance from the journal and compares it with the live tables. Changes nothing |
+| `import({epoch, rows, results})` | Verifies each page's chain and adds it to an epoch that has not served yet. Repeating a page is harmless |
+| `move({epoch, abandon?})` | Copies the last entries, then switches the account to `epoch + 1` |
+| `discard({epoch})` | Empties an epoch that has never served, so another copy can be imported. Otherwise `already_active` |
+| `check({epoch})` | Replays the whole journal, verifies its chain and compares every balance with the live tables |
 
-The old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.
+**When `move` switches.** Only after `epoch + 1` has shown that it holds the exact last entry of `epoch`, and only if that is still its last entry. Until then `epoch` keeps serving, whatever `move` answers. If new entries keep arriving, it holds changes off (`moving`) for at most 3 seconds, which end by themselves. Far behind, it answers `import_incomplete`: import more and repeat. After the switch the old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.
+
+**When the two differ.** A copy may continue past the original, if the original lost its last entries and accepted none since. Any other difference is `diverged`, or `already_active` when the next epoch serves and the old one has accepted more. Both come with `head`, the original's last entry, and `lost: {count, from, through}`, the entries the copy lacks. `move` never chooses. Either `discard` the copy, or repeat with `abandon: {seq, digest}` naming that `head`. The answer then reports `lost` again, and the choice is journaled.
+
+**`check`** works in short steps beside live calls, in tables of its own that took about 15% more space in a local test, until it ends. One call may answer `done: false`: repeat it. The last answer is `{done: true, equal, problem?}`, where `problem` is `journal`, `held` or the table that differs. It changes no balance.
 
 An altered page, or one from another account, is `invalid_export`. New entries for an epoch that already serves are `already_active`.
 
 Cursors are `"<epoch>:<seq>"`, and `"0:0"` is the start, so a copy continues correctly across a restore. A cursor ahead of the journal is `invalid_request`, never an empty page.
 
-**Limits.** The journal, actions and ids are never removed, and one object stores at most 10 GB. A restore pauses the account (`moving`) while the last entries are copied. The pointer to the new epoch lives in the old object, so deleting that object loses it.
+## Limits
+
+- **Lifetime.** Each charge stores about 11.7 KB (measured locally, 2,000 charges, without results) and nothing but results is ever removed. One object holds 10 GB, so an account ends after about 860,000 charges. Watch `storedBytes`. `check` needs free space too.
+- **Clock.** Time never runs backwards in an account. If the host's clock jumps forward and an entry is journaled, the account stays at that time until the real clock catches up: periods do not roll over and holds do not expire meanwhile.
+- **Pointer.** The pointer to the new epoch lives in the old object. Deleting that object loses it.
+- **Late results.** A result added to an earlier commit while a restore is copying may not carry over.
+- **Signatures.** Journals are hashed, not signed. The `operate` role is trusted.
 
 ## Example
 
@@ -143,6 +158,6 @@ On a service binding this is `env.ACCOUNTS.reserve(at, body)`. The Test address 
 | `commit` of `req_1` with `amount: "2001"` | `over_hold` |
 | `commit` of `req_1` naming `free-calls`, or no meter | `wrong_meters` |
 | `commit` after `release`, or after the hold expired | `already_released`, `hold_expired` |
-| `commit` by `try_a` after `try_b` took over | `hold_expired` |
+| `commit` by `try_a` after `try_b` took over | `hold_expired`, `already_released`, `grant_revoked` or `grant_expired`: how `try_a` ended |
 | tenant A's grant id sent to tenant B's account | `no_grant` |
 | `amount` of `"-1"`, `"1.5"`, `"01"`, `1` or `""`, or a field this page does not name | `invalid_request` |
