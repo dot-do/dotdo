@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildWorker } from '../build.mjs'
-import { Miniflare } from 'miniflare'
+import { localWorker, postJson } from '../miniflare.mjs'
 import { startWorkerd, workerdVersion } from '../workerd.ts'
 
 const dir = import.meta.dirname
@@ -49,26 +48,13 @@ export async function simulate<T>(
   { script, key }: Fixture,
   run: (remote: (cmd: Command) => Promise<unknown>) => Promise<T>
 ): Promise<T> {
-  const mf = new Miniflare({
-    host: '127.0.0.1',
-    port: 0,
-    cf: false,
-    modules: true,
-    compatibilityDate: '2026-07-01',
+  const mf = localWorker({
     script,
     bindings: { ROLE: 'managed', KEY: key },
     durableObjects: { PROBES: { className: 'Probe', useSQLite: true } },
   })
   try {
-    await mf.ready
-    return await run(async (cmd) => {
-      const response = await mf.dispatchFetch('http://local.test/apply', {
-        method: 'POST',
-        body: JSON.stringify(cmd),
-      })
-      assert.equal(response.status, 200)
-      return response.json()
-    })
+    return await run(cmd => postJson(mf, 'apply', cmd))
   } finally {
     await mf.dispose()
   }

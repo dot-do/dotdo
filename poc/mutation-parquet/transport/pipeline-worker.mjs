@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
-import { digest } from '../shared.mjs'
+import { assertBenchmarkAccount } from './pipeline-session.mjs'
 import { retry, temporaryWorker } from '../hosted/temporary-worker.mjs'
 
 const gate = `
@@ -20,11 +20,10 @@ export default { async fetch(request, env) {
 `
 
 export async function withWorker({ account, token, bindings, script, cleanup, settleMs = 0, sqliteProbe = false, mobility = false }, run) {
-  assert(await digest(account) === '8646c1593d4c9231e9c550befb9fd152b955ea1ca153c63fb08a8e7ddb62ceff')
-  assert(bindings.every(b => !['AUTH_HASH','EXPIRES'].includes(b.name)))
+  await assertBenchmarkAccount(account)
   const name = 'pq-transport-' + randomBytes(10).toString('hex')
   const worker = await temporaryWorker({ account, token, name })
-  const { bearer, marker, origin, namespaces } = worker
+  const { bearer, origin, namespaces } = worker
   if (sqliteProbe) assert.equal((await namespaces()).length, 0)
   let attempts = 0
   async function post(route, anonymous = false, command) {
@@ -39,21 +38,10 @@ export async function withWorker({ account, token, bindings, script, cleanup, se
     if (!r.ok || !data) throw Error('Worker invocation HTTP ' + r.status)
     return { ...data, clientMs: Date.now() - start }
   }
-  const upload = new FormData()
-  upload.set('metadata', JSON.stringify({
-    ...(sqliteProbe && { migrations: { new_tag: 'v1', steps: [{ new_sqlite_classes: ['Probe'] }] } }),
-    main_module: 'index.mjs', compatibility_date: '2026-07-01', limits: { cpu_ms: 10000 },
-    observability: { enabled: false }, bindings: [...bindings,
-      marker,
-      { name: 'EXPIRES', type: 'json', json: Date.now() + 600000 }],
-  }))
   const entry = sqliteProbe ? gate + "\nexport { Probe } from './trial.mjs'" : gate
-  for (const [key, text] of [['index.mjs', entry], ['trial.mjs', script]]) {
-    upload.set(key, new Blob([text], { type: 'application/javascript+module' }), key)
-  }
   console.error('Temporary Worker', name)
   try {
-    await worker.deploy(upload)
+    await worker.deploy({ script: entry, modules: { 'trial.mjs': script }, bindings, expires: Date.now() + 600000 })
     if (settleMs) await pause(settleMs)
     await retry(async () => assert((await post('/ready')).ready), 10)
     cleanup.unauthorizedStatus = await post('/ready', true)

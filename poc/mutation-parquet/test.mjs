@@ -232,6 +232,12 @@ test('the reducer rejects incomplete, duplicate and nonnumeric partials', async 
   assert.throws(() => combine([job], []), /missing map/)
   assert.throws(() => combine([job], [result, result]), /duplicate map/)
   assert.throws(() => combine([job], [{ ...result, sum: null }]), /unsafe integer/)
+  const inflated = task => {
+    task.part.rows++
+    return { ...result, rows: task.part.rows }
+  }
+  await assert.rejects(rollup([job], [inflated]), /invalid map row count/)
+  assert.equal(part.rows, 1)
   await app.ingest([{ ...fixture(ns, 2), data: '{"count":"no"}' }])
   await app.flush()
   assert.equal((await rollup([job], [app.map])).rows, 1)

@@ -11,6 +11,7 @@ export interface R2SqlOptions {
   fetch?: typeof fetch
 }
 
+/** Deduplicated counts and the engine's reported scan costs. */
 export interface R2SqlResult extends AnalyticsResult {
   data: { mutations: number; type?: string }[]
   metrics: { bytes_scanned: number; files_scanned: number }
@@ -34,7 +35,7 @@ function integer(value: unknown): number {
   return n
 }
 
-const maxTypes = 500
+const MAX_TYPES = 500
 
 /** Read-only historical mutation counts over an append-only Basin Catalog Iceberg table. */
 export class R2SqlEngine implements QueryEngine {
@@ -65,6 +66,7 @@ export class R2SqlEngine implements QueryEngine {
         AND environment = '${environment}' AND gen = ${gen}`
   }
 
+  /** Describe the underlying Basin SQL engine. */
   capabilities(): QueryEngineCapabilities {
     return {
       name: 'r2-sql', latencyProfile: 'cold', maxMemoryMB: 0, // Server-managed, no client memory budget
@@ -72,6 +74,7 @@ export class R2SqlEngine implements QueryEngine {
     }
   }
 
+  /** Count distinct mutations in a half-open interval, optionally by type. */
   async query(q: AnalyticsQuery): Promise<R2SqlResult> {
     check(Array.isArray(q.metrics) && q.metrics.length === 1, 'expected one metric')
     const byType = q.metrics[0] === 'mutationsByType'
@@ -96,7 +99,7 @@ export class R2SqlEngine implements QueryEngine {
       GROUP BY obj, gen, seq
     )
     SELECT ${byType ? 'kind, ' : ''}COUNT(*) AS mutations, COALESCE(SUM(conflict_count), 0) AS conflicts
-    FROM positions${byType ? ' GROUP BY kind ORDER BY kind LIMIT ' + (maxTypes + 1) : ''}`
+    FROM positions${byType ? ' GROUP BY kind ORDER BY kind LIMIT ' + (MAX_TYPES + 1) : ''}`
     const response = await this.#fetch(this.#endpoint, {
       method: 'POST', redirect: 'manual',
       headers: { Authorization: 'Bearer ' + this.#token, 'Content-Type': 'application/json' },
@@ -107,7 +110,7 @@ export class R2SqlEngine implements QueryEngine {
     check(record(body) && body.success === true && record(body.result), 'query failed')
     const { rows, metrics } = body.result
     check(Array.isArray(rows) && record(metrics), 'invalid response')
-    check(byType ? rows.length <= maxTypes : rows.length === 1, 'unexpected group count')
+    check(byType ? rows.length <= MAX_TYPES : rows.length === 1, 'unexpected group count')
     const data = rows.map(row => {
       check(record(row) && integer(row.conflicts) === 0, 'conflicting mutation')
       const mutations = integer(row.mutations)

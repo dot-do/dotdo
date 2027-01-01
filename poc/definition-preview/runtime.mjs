@@ -42,16 +42,14 @@ export async function buildPreviewBundle({ mdxWorkspace } = {}) {
 
 /** Development can build from trusted tools. A supplied artifact always needs a separate pin. */
 export async function loadPreviewRuntime({ mdxWorkspace, bundle, expectedRuntimeDigest } = {}) {
-  if (bundle !== undefined && mdxWorkspace !== undefined) throw Error('Select one preview runtime source')
-  if (bundle !== undefined || expectedRuntimeDigest !== undefined) {
-    if (typeof expectedRuntimeDigest !== 'string' || !/^[0-9a-f]{64}$/.test(expectedRuntimeDigest)) {
-      throw Error('Expected a SHA-256 runtime pin')
-    }
+  const prebuilt = bundle !== undefined
+  if (prebuilt && mdxWorkspace !== undefined) throw Error('Select one preview runtime source')
+  if (prebuilt && !(bundle instanceof Uint8Array)) throw Error('Expected preview bundle bytes')
+  if ((prebuilt || expectedRuntimeDigest !== undefined) &&
+      (typeof expectedRuntimeDigest !== 'string' || !/^[0-9a-f]{64}$/.test(expectedRuntimeDigest))) {
+    throw Error('Expected a SHA-256 runtime pin')
   }
-  if (bundle !== undefined && !(bundle instanceof Uint8Array)) throw Error('Expected preview bundle bytes')
-  const { bundle: bytes, runtimeDigest } = bundle === undefined
-    ? await buildPreviewBundle({ mdxWorkspace })
-    : artifact(bundle)
+  const { bundle: bytes, runtimeDigest } = prebuilt ? artifact(bundle) : await buildPreviewBundle({ mdxWorkspace })
   if (expectedRuntimeDigest !== undefined && runtimeDigest !== expectedRuntimeDigest) {
     throw Error('Preview runtime digest mismatch')
   }

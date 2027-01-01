@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import test, { type TestContext } from 'node:test'
+
 import type { OrgId } from '@dotdo/types'
-import { Analytics, R2SqlEngine } from '../src/index.ts'
+
+import { Analytics, analyticsQuery, R2SqlEngine } from '../src/index.ts'
 
 const options = {
   accountId: 'a'.repeat(32), bucket: 'lake-test', token: 'local-test',
@@ -105,6 +107,8 @@ test('invalid configuration and unsupported selectors fail before sending', asyn
     { period: { start: new Date(NaN), end: period.end } },
     { period: { start: period.start, end: period.start } },
   ]) await assert.rejects(engine.query({ ...total, ...invalid }))
+  const query = analyticsQuery().metrics('mutations').period(period.start, period.end).filter('__proto__', 'x')
+  await assert.rejects(engine.query(query.build()), /unsupported filter/)
   assert.equal(calls, 0)
 })
 

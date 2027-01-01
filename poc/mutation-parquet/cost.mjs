@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 // Optional local calibration. Collect the SQLite cursor counters after consumption.
 // The projection and its SQL are unchanged. Do not infer hosted CPU time from this.
 async function sample(reverseEdges) {
-  const { build } = await import('esbuild')
-  const { Miniflare } = await import('miniflare')
+  const { buildModule } = await import('./build.mjs')
+  const { localWorker, postJson } = await import('./miniflare.mjs')
   const { fixture } = await import('./fixture.mjs')
   const { normalizePolicy } = await import('./policy.mjs')
   const policy = normalizePolicy({ defaults: { reverseEdges }, reverse: { buckets: 2 } })
@@ -40,30 +40,22 @@ async function sample(reverseEdges) {
       return env.WRITERS.getByName('meter').fetch(request)
     } }
   `
-  const bundle = await build({ stdin: { contents, resolveDir: import.meta.dirname },
-    bundle: true, format: 'esm', write: false, target: 'es2022' })
-  const mf = new Miniflare({ host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
-    script: bundle.outputFiles[0].text, bindings: { BUCKETS: 1, POLICY: policy }, r2Buckets: ['FILES'],
+  const { text: script } = await buildModule({ stdin: { contents, resolveDir: import.meta.dirname }, target: 'es2022' })
+  const mf = localWorker({ script, bindings: { BUCKETS: 1, POLICY: policy }, r2Buckets: ['FILES'],
     durableObjects: { WRITERS: { className: 'Meter', useSQLite: true } } })
   const ns = 'test.example/cost'
-  async function post(path, value) {
-    const reply = await mf.dispatchFetch('http://local.test/' + path, { method: 'POST', body: JSON.stringify(value) })
-    const body = await reply.json()
-    assert.ok(reply.ok, JSON.stringify(body))
-    return body
-  }
   let seq = 0
   const results = []
   try {
     for (const [length, withEdge, offset] of [[500, true, 0], [100, false, 0], [100, true, 0],
       [1, true, 100], [100, true, 101]]) {
       const rows = Array.from({ length }, (_, i) => fixture(ns, ++seq, { index: offset + i, withEdge }))
-      const ingest = await post('ingest', rows)
+      const ingest = await postJson(mf, 'ingest', rows)
       assert.equal(ingest.result.accepted, length)
-      const publish = await post('publish', { ns, branch: 'main' })
+      const publish = await postJson(mf, 'publish', { ns, branch: 'main' })
       const record = { length, withEdge, offset, ingest, publish }
       if (reverseEdges === 'global') {
-        record.reverse = await post('index', { scopes: [{ ns }] })
+        record.reverse = await postJson(mf, 'index', { scopes: [{ ns }] })
       }
       results.push(record)
     }

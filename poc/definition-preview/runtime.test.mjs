@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { fork, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -42,8 +42,32 @@ test('pinned bytes are checked before import and the caller must select one sour
   await assert.rejects(loadPreviewRuntime({ bundle }), /SHA-256 runtime pin/)
   await assert.rejects(loadPreviewRuntime({ bundle, expectedRuntimeDigest: 'a'.repeat(64) }), /digest mismatch/)
   await assert.rejects(loadPreviewRuntime({ bundle, mdxWorkspace: '.' }), /one preview runtime source/)
+  await assert.rejects(loadPreviewRuntime({ bundle: 'text', expectedRuntimeDigest: 'a'.repeat(64) }), /bundle bytes/)
   await assert.rejects(loadPreviewRuntime({ mdxWorkspace: '.', expectedRuntimeDigest: '' }), /SHA-256 runtime pin/)
   await assert.rejects(loadPreviewRuntime(), /mdxWorkspace/)
+})
+
+test('the local server honors preview methods and limits bodies', { ...integration, timeout: 10000 }, async t => {
+  const cwd = temporaryDirectory(t)
+  writeFileSync(join(cwd, options.uri), source)
+  writeFileSync(join(cwd, 'runtime.bundle'), built.bundle)
+  const child = fork(new URL('./serve.mjs', import.meta.url), [options.uri, options.namespace, '0'], {
+    cwd, env: { PREVIEW_RUNTIME_BUNDLE: 'runtime.bundle', PREVIEW_RUNTIME_SHA256: built.runtimeDigest },
+  })
+  t.after(() => child.kill())
+  const { origin, runtimeDigest } = await new Promise((resolve, reject) => {
+    child.once('message', resolve)
+    child.once('error', reject)
+    child.once('exit', code => reject(Error('Preview exited with ' + code)))
+  })
+  assert.equal(runtimeDigest, built.runtimeDigest)
+  for (const [path, method, allow] of [['/listings/demo-mls%3A701', 'PUT', 'GET'], ['/mcp', 'GET', 'POST']]) {
+    const response = await fetch(origin + path, { method })
+    assert.equal(response.status, 405)
+    assert.equal(response.headers.get('allow'), allow)
+  }
+  const oversized = await fetch(origin + '/mcp', { method: 'POST', body: 'x'.repeat(16385) })
+  assert.equal(oversized.status, 413)
 })
 
 test('the same pinned compiler reads both kinds of document and preserves scenarios', integration, async () => {

@@ -45,4 +45,6 @@ test('R2 branch history projects into digital-objects with ordered merge parents
   await assert.rejects(sync(h, { ...pin, parents: [right,left] }), /pin mismatch/)
   await db.update(main.target, { tree: 'corrupt' })
   await assert.rejects(sync(h, pin), /snapshot conflict/)
+  await db.update(main.target, { commit: left })
+  await assert.rejects(lineage(main.key), /snapshot identity mismatch/)
 })

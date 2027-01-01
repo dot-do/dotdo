@@ -125,9 +125,11 @@ export class Analytics {
     const { view, cached } = entry
     if (!force && cached && Date.now() < cached.expiresAt) return cached.result
 
-    entry.pending = this.query(view.query)
+    // Own a clone before publishing freshness, even for an explicit refresh.
+    entry.pending = this.query(view.query).then(result => structuredClone(result))
     try {
       const result = await entry.pending
+      if (this.materializedViews.get(viewName) !== entry) return result
       view.lastRefreshed = new Date()
       entry.cached = { result, expiresAt: view.lastRefreshed.getTime() + view.refreshInterval }
       return result
@@ -166,7 +168,7 @@ export class AnalyticsQueryBuilder {
   private _metrics: string[] = []
   private _period?: Period
   private _groupBy?: AnalyticsQuery['groupBy']
-  private _filters: Record<string, unknown> = {}
+  private readonly _filters = new Map<string, unknown>()
 
   metrics(...metrics: string[]): this {
     this._metrics.push(...metrics)
@@ -194,7 +196,7 @@ export class AnalyticsQueryBuilder {
   }
 
   filter(key: string, value: unknown): this {
-    this._filters[key] = value
+    this._filters.set(key, value)
     return this
   }
 
@@ -210,7 +212,7 @@ export class AnalyticsQueryBuilder {
       metrics: [...this._metrics],
       period: { start: new Date(this._period.start), end: new Date(this._period.end) },
       groupBy: this._groupBy,
-      filters: Object.keys(this._filters).length > 0 ? { ...this._filters } : undefined,
+      filters: this._filters.size ? Object.fromEntries(this._filters) : undefined,
     }
   }
 }

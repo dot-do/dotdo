@@ -21,6 +21,8 @@ All six scenarios passed without data retries. The controller made 19 HTTP reque
 
 ## Running it
 
+Live trials use the shared [Wrangler launcher and Node helper](https://github.com/dot-do/platform/tree/772d208a6e59e6fb05778d487086101dec56d531/bin) in `~/.local/bin` for both account and token checks. Local tests need neither Wrangler nor a Cloudflare login.
+
 Run `node hosted/run.mjs --semantics` from the POC directory only when authorized to create temporary resources and incur Cloudflare charges. The script requires exactly one Semantics.dev row in Wrangler OAuth's `whoami` output and verifies the SHA-256 of its account ID against a pin. It creates new random Worker and private R2 names and deploys two SQLite Durable Object classes. Only the temporary workers.dev endpoint is enabled. Authorization requires a random bearer from the controller. The Worker holds its hash and expires access after 15 minutes. The controller checks rejection without authorization and removes the resources in `finally`, then checks their absence. A forcibly terminated controller may require manual cleanup using the unique name printed at startup.
 
 ## Workload

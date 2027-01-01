@@ -1,24 +1,26 @@
 import { buildWorker } from './build.mjs'
-import { Miniflare, Response as EdgeResponse } from 'miniflare'
+import { Response as EdgeResponse } from 'miniflare'
+import { localWorker, postJson } from './miniflare.mjs'
 import { openAsBlob } from 'node:fs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ranges, segments } from './reader.mjs'
-import { normalizePolicy, policyFor } from './policy.mjs'
+import { defaultCompaction, normalizePolicy, policyFor } from './policy.mjs'
 import { openHead, querySnapshot } from './reverse.mjs'
 import { bucket, check, digest, headKey } from './shared.mjs'
 import { History } from './branches/history.mjs'
 
-const bundle = buildWorker(import.meta.dirname)
+let bundle
 
 export async function start({ shards = 1, buckets = 1, persist, peers, policy, packed = false } = {}) {
   const settings = normalizePolicy(policy)
   if (packed) check(buckets === 1 && shards === 1 && !Object.keys(settings.namespaces).length &&
-    settings.defaults.reverseEdges === 'global' && settings.defaults.maxDeltas === 4 &&
-    settings.defaults.compactRatio === 0.25, 'packed experiment needs a single global layout with default compaction')
+    settings.defaults.reverseEdges === 'global' &&
+    Object.entries(defaultCompaction).every(([key, value]) => settings.defaults[key] === value),
+    'packed experiment needs a single global layout with default compaction')
   for (const n of [shards, buckets]) check(Number.isInteger(n) && n > 0 && n <= 64, 'invalid layout')
-  const mf = new Miniflare({
-    host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+  bundle ??= buildWorker(import.meta.dirname)
+  const mf = localWorker({
     script: await bundle, bindings: { BUCKETS: buckets, POLICY: settings, PACKED: packed },
     durableObjects: {
       WRITERS: { className: packed ? 'Packed' : 'Projector', useSQLite: true },
@@ -36,15 +38,13 @@ export async function start({ shards = 1, buckets = 1, persist, peers, policy, p
     r2Buckets: ['FILES'],
     ...(persist && { durableObjectsPersist: join(persist, 'do'), r2Persist: join(persist, 'r2') }),
   })
-  await mf.ready
-  const files = await mf.getR2Bucket('FILES')
+  const files = await mf.getR2Bucket('FILES').catch(async error => {
+    await mf.dispose()
+    throw error
+  })
   const writers = Array.from({ length: shards }, (_, i) => 'layout-' + shards + '-' + buckets + '-' + i)
-  async function call(path, body, writer = '', source = '') {
-    const response = await mf.dispatchFetch('http://local.test/' + path + '?' + new URLSearchParams({ writer, source }),
-      { method: 'POST', body: JSON.stringify(body) })
-    if (!response.ok) throw new Error(await response.text())
-    return response.json()
-  }
+  const call = (path, body, writer = '', source = '') =>
+    postJson(mf, path + '?' + new URLSearchParams({ writer, source }), body)
   const pin = (ns, branch) => openHead(files, { ns, branch })
   async function indexAll(force) {
     const scopes = []

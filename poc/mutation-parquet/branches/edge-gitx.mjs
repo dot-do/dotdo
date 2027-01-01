@@ -1,11 +1,10 @@
 import { buildWorker } from '../build.mjs'
-import { Miniflare } from 'miniflare'
+import { localWorker } from '../miniflare.mjs'
 import { digest } from '../shared.mjs'
 
 export async function openEdgeMirror({ persist } = {}) {
   const script = await buildWorker(import.meta.dirname, 'edge-worker.mjs')
-  const mf = new Miniflare({
-    host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+  const mf = localWorker({
     script, durableObjects: { MIRRORS: { className: 'Mirror', useSQLite: true } },
     ...(persist && { durableObjectsPersist: persist }),
   })

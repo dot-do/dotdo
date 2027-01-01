@@ -81,7 +81,9 @@ The strict path requires generation 1, stable source ownership, owner-prefixed d
 
 A source with a gap has to resend its missing prefix. A changed batch boundary or conflict fails explicitly. Replay unordered Pipeline files through the general projector or first reconstruct and verify the original batches. The two writers need separate destinations. They cannot concurrently own the same head.
 
-Each strict writer owns one namespace and branch and a single bucket per table. Its durable inbox supplies a bounded prefix for each flush. A head records the last included batch. The writer loads old Parquet only when rebuilding after four deltas, at 25% overlay rows, or near the size cap. The [tests](packed.test.mjs) include a failed commit, restart, redelivery, tombstones and reconstruction. Both writers retain all history. **Safe archival and pruning are prerequisites for steady state.** With the assumed 800 bytes per change and 100/s, a 10 GB log would fill in roughly 35 hours.
+Each strict writer owns one namespace and branch and a single bucket per table. Each flush processes up to 8 MiB of new UTF-8 batches. SQLite records the published head’s ETag and batch position. The head carries a rolling digest per owner. After a lost checkpoint, the writer rereads the entire published prefix to verify those digests. This allows a different arrival order across owners while rejecting changed bytes or batch boundaries. Older heads need their original SQLite checkpoint to acquire digests on the next write.
+
+The writer loads old Parquet only when rebuilding after four deltas, at 25% overlay rows, or near the size cap. The [tests](packed.test.mjs) include a failed commit, restart, redelivery, tombstones and reconstruction. Both writers retain all history. **Safe archival and pruning are prerequisites for steady state.** With the assumed 800 bytes per change and 100/s, a 10 GB log would fill in roughly 35 hours.
 
 ### Monthly sensitivity
 

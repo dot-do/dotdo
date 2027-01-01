@@ -1,4 +1,4 @@
-import { bucket, check, digest } from './shared.mjs'
+import { bucket, check, digest, MAX_ROWS, utf8Size } from './shared.mjs'
 import { encode, putSegment, serializeSourceBatch } from './projector.mjs'
 
 // One real SQLite DO per source. Its append-only batches stand in for committed
@@ -62,7 +62,7 @@ export async function scatter(env, { rows, job, source, lanes }) {
     const body = JSON.stringify({ source, edges })
     const response = await env.PEERS.fetch('https://peers/' + lane + '/' + job, { method: 'POST', body })
     check(response.ok, 'shuffle failed: ' + await response.text())
-    return new TextEncoder().encode(body).length
+    return utf8Size(body)
   }))
   return { bytes: sizes.reduce((a, b) => a + b), rows: rows.length, targets: sizes.flatMap((n, i) => n ? [i] : []) }
 }
@@ -92,8 +92,9 @@ export class Reverse {
     }
     const all = this.sql.exec('SELECT source FROM receipts ORDER BY source').toArray()
     check(all.length === senders.length && all.every((r, i) => r.source === senders[i]), 'incomplete shuffle')
-    const rows = this.sql.exec(`SELECT ? AS ns, ? AS branch, 'in' AS dir, * FROM edges ORDER BY id,verb,ref LIMIT 16385`, ns, branch).toArray()
-    check(rows.length <= 16384, 'split oversized reverse partition')
+    const rows = this.sql.exec(`SELECT ? AS ns, ? AS branch, 'in' AS dir, * FROM edges ORDER BY id,verb,ref LIMIT ?`,
+      ns, branch, MAX_ROWS + 1).toArray()
+    check(rows.length <= MAX_ROWS, 'split oversized reverse partition')
     return Response.json(rows.length ? await putSegment(this.env.FILES, encode(rows), rows.length) : null)
   }
 }

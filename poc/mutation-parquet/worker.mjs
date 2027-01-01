@@ -1,6 +1,6 @@
 import { backlinks, pinSources, querySnapshot, syncReverse } from './reverse.mjs'
 import { normalizePolicy } from './policy.mjs'
-import { check } from './shared.mjs'
+import { check, outgoingKey } from './shared.mjs'
 import { scatter } from './bulk.mjs'
 export { Source, Reverse } from './bulk.mjs'
 export { Mapper } from './mapreduce.mjs'
@@ -31,7 +31,7 @@ async function handle(request, env) {
       check(log.ok, 'source log unavailable')
       for (const edge of await log.json()) {
         // Source intervals are in order. Keep just the final operation for a key.
-        latest.set(JSON.stringify([edge.id, edge.verb, edge.ref]), edge)
+        latest.set(outgoingKey(edge), edge)
       }
     }
     return Response.json(await scatter(env, { ...task, rows: [...latest.values()] }))
@@ -42,8 +42,7 @@ async function handle(request, env) {
     if (pathname === '/scatter') return Response.json(await scatter(env, { ...query, rows: result.rows }))
     return Response.json(result)
   }
-  const stub = env.WRITERS.getByName(writer)
-  return stub.fetch(request)
+  return env.WRITERS.getByName(writer).fetch(request)
 }
 
 export default {

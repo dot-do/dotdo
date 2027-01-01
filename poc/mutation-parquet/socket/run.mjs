@@ -1,12 +1,11 @@
 import { buildWorker } from '../build.mjs'
-import { Miniflare } from 'miniflare'
+import { localWorker, postJson } from '../miniflare.mjs'
 import { setTimeout as wait } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 
 export async function start() {
   const script = await buildWorker(import.meta.dirname)
-  const mf = new Miniflare({
-    host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+  const mf = localWorker({
     script, durableObjects: {
       SENDERS: { className: 'Sender', useSQLite: true },
       RECEIVERS: { className: 'Receiver', useSQLite: true },
@@ -14,11 +13,7 @@ export async function start() {
   })
   return {
     dispose: () => mf.dispose(),
-    async call(path, args) {
-      const result = await mf.dispatchFetch('http://local.test/' + path, { method: 'POST', body: JSON.stringify(args) })
-      if (!result.ok) throw Error(await result.text())
-      return result.json()
-    },
+    call: (path, args) => postJson(mf, path, args),
   }
 }
 

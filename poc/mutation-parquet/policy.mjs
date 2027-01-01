@@ -1,7 +1,8 @@
 import { check } from './shared.mjs'
 
-const defaults = { maxDeltas: 4, compactRatio: 0.25, reverseEdges: 'local', reverseMinRows: 1 }
-const reverse = { buckets: 4, maxDeltas: 4, compactRatio: 0.25 }
+export const defaultCompaction = Object.freeze({ maxDeltas: 4, compactRatio: 0.25 })
+const defaults = { ...defaultCompaction, reverseEdges: 'local', reverseMinRows: 1 }
+const reverse = { buckets: 4, ...defaultCompaction }
 
 function record(value, label, shape) {
   check(value && typeof value === 'object' && !Array.isArray(value), 'invalid ' + label)

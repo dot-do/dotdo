@@ -1,5 +1,6 @@
 // Single-writer, disposable projection. History owns every branch and commit.
 import { loadModule } from '../build.mjs'
+import { pointer } from './snapshot.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
@@ -28,8 +29,8 @@ export async function openObjects(source = process.env.DIGITAL_OBJECTS_SOURCE) {
       assert(seen.size < 256, 'history budget')
       seen.add(key)
       const { tree, parents, variant = false } = await history.load('commits', key)
-      assert(parents.length <= 2 && new Set(parents).size === parents.length)
-      if (key === commit) assert.deepEqual(pin, { version: 1, ns, branch, commit, tree, parents }, 'pin mismatch')
+      const record = pointer({ version: 1, ns, branch, commit: key, tree, parents })
+      if (key === commit) assert.deepEqual(pin, record, 'pin mismatch')
       const data = { ns, commit: key, tree, parents, variant }
       const old = await db.get(subject)
       if (old) {
@@ -77,16 +78,17 @@ export async function openObjects(source = process.env.DIGITAL_OBJECTS_SOURCE) {
       const snapshot = await db.get(subject)
       assert(snapshot?.noun === 'Snapshot' && snapshot.data.ns === ref.data.ns)
       const { commit, parents } = snapshot.data
-      if (graph.has(commit)) return
-      graph.set(commit, [])
+      assert.equal(subject, snapshotId(ref.data.ns, commit), 'snapshot identity mismatch')
+      if (graph.has(commit)) return commit
+      const ordered = []
+      graph.set(commit, ordered)
       const edges = await db.edges(subject, 'parent', 'out')
       for (const edge of edges.sort((a,b) => a.data.ordinal - b.data.ordinal)) {
-        assert.equal(edge.data.ordinal, graph.get(commit).length)
-        const parent = await db.get(edge.object)
-        graph.get(commit).push(parent.data.commit)
-        await walk(edge.object)
+        assert.equal(edge.data.ordinal, ordered.length)
+        ordered.push(await walk(edge.object))
       }
-      assert.deepEqual(graph.get(commit), parents)
+      assert.deepEqual(ordered, parents)
+      return commit
     }
     await walk(ref.data.target)
     return graph

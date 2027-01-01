@@ -1,12 +1,12 @@
-import { bucket, check, digest, headKey, publishHead } from './shared.mjs'
+import { bucket, check, DEFAULT_READ_BYTES, digest, headKey, MAX_RANGES, MAX_ROWS, publishHead } from './shared.mjs'
 
-function combineReads(responses, maxBytes) {
+function combineReads(responses, maxBytes = DEFAULT_READ_BYTES) {
   const rows = responses.flatMap(r => r.rows)
   const stats = { writers: responses.length }
   for (const { stats: counts } of responses) {
     for (const [field, n] of Object.entries(counts)) stats[field] = (stats[field] ?? 0) + n
   }
-  check(rows.length <= 16384 && stats.bytes <= (maxBytes ?? 8 << 20) && stats.ranges <= 256, 'combined read budget exceeded')
+  check(rows.length <= MAX_ROWS && stats.bytes <= maxBytes && stats.ranges <= MAX_RANGES, 'combined read budget exceeded')
   return { rows, stats }
 }
 

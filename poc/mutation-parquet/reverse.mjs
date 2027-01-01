@@ -1,14 +1,13 @@
-import { bucket, check, headKey, publishHead } from './shared.mjs'
+import { bucket, check, finishAll, headKey, MAX_ROWS, publishHead } from './shared.mjs'
 import { policyFor } from './policy.mjs'
 import { encode, putSegment } from './projector.mjs'
-import { project, ranges, readSegment, readStats, segments, select } from './reader.mjs'
+import { predicates, project, ranges, readStats, segmentReader, segments, select } from './reader.mjs'
 import { matchTarget, urlTarget } from './targets.mjs'
 import { fingerprint, mayContain } from './indexing/prune.mjs'
 
 const rootKey = 'reverse/current.json'
 const scope = p => JSON.stringify([p.ns, p.branch])
 const key = r => JSON.stringify([r.ns, r.branch, r.id, r.verb, r.ref])
-const limit = 16384
 const address = ref => urlTarget(ref)?.host ?? ref
 const invert = row => ({ ...row, id: row.ref, ref: row.id, dir: 'in', host: address(row.ref) })
 
@@ -44,25 +43,24 @@ export async function openHead(files, { ns, branch = 'main' }, stats) {
 
 function keep(map, row) {
   map.set(key(row), row)
-  check(map.size <= limit, 'reverse row budget exceeded')
+  check(map.size <= MAX_ROWS, 'reverse row budget exceeded')
 }
 
 async function writeRun(files, prev, updates, policy) {
   const { maxDeltas, compactRatio } = policy
   let deltas = prev?.deltas ?? []
-  const read = ranges(files)
-  const stats = readStats()
+  const read = segmentReader(ranges(files), readStats())
   const fold = async parts => {
     const merged = new Map()
     for (const file of parts) {
-      for (const row of await readSegment(file, read, stats, 8 << 20, {})) keep(merged, row)
+      for (const row of await read(file)) keep(merged, row)
     }
     for (const row of updates.values()) keep(merged, row)
     updates = merged
   }
   const threshold = (prev?.rows ?? 0) * compactRatio
   const possibleNew = deltas.reduce((n, p) => n + p.rows, updates.size)
-  const checkSize = prev && prev.rows + possibleNew > limit
+  const checkSize = prev && prev.rows + possibleNew > MAX_ROWS
   if (deltas.length && (checkSize || deltas.length >= maxDeltas || possibleNew >= threshold)) {
     await fold(deltas)
     deltas = []
@@ -92,8 +90,7 @@ export async function syncReverse(files, policy, { scopes, force = false, failBe
   // policies changed and keep the old objects available to pinned readers.
   const root = old && !force ? await old.json() : { buckets, parts: {}, coverage: {} }
   check(root.buckets === buckets, 'changed reverse partition count requires compactReverse()')
-  const read = ranges(files)
-  const stats = readStats()
+  const read = segmentReader(ranges(files), readStats(), { maxBytes: 32 << 20, coalesce })
   const groups = new Map()
   let changed = 0
   // Each scope is independent. Preserve base-before-delta order inside
@@ -105,7 +102,7 @@ export async function syncReverse(files, policy, { scopes, force = false, failBe
     const rows = pending.reduce((n, p) => n + p.rows, 0)
     if (!rows || (!force && rows < policyFor(policy, pin.ns).reverseMinRows)) return
     for (const part of pending) {
-      for (const row of await readSegment(part, read, stats, 32 << 20, { dir: { $eq: 'out' } }, undefined, coalesce)) {
+      for (const row of await read(part, { dir: { $eq: 'out' } })) {
         check(scope(row) === scope(pin), 'wrong indexed scope')
         const edge = invert(row)
         const i = bucket(edge.host, buckets)
@@ -117,8 +114,7 @@ export async function syncReverse(files, policy, { scopes, force = false, failBe
     changed++
   }
   for (let i = 0; i < scopes.length; i += concurrency) {
-    const done = await Promise.allSettled(scopes.slice(i, i + concurrency).map(consume))
-    for (const outcome of done) if (outcome.status === 'rejected') throw outcome.reason
+    await finishAll(scopes.slice(i, i + concurrency).map(consume))
   }
   const result = { written: 0, bytes: 0, headBytes: 0, scopes: changed }
   if (!changed && !(force && old)) return result
@@ -162,10 +158,9 @@ export async function backlinks(files, query, snapshot) {
 }
 
 async function incoming(files, pins, read, query, url) {
-  const { where = {}, columns, includeDeleted, maxBytes = 8 << 20 } = query
-  for (const [field, value] of Object.entries(where)) {
-    check(['id', 'dir', 'verb', 'ref', 'type'].includes(field) && typeof value === 'string', 'unsupported filter')
-  }
+  const { where = {}, columns, includeDeleted, maxBytes } = query
+  const filter = predicates('rels', where)
+  check(where.dir === undefined || where.dir === 'in', 'unsupported direction')
   const head = files && pins.some(p => p.reverseEdges === 'global') && await files.get(rootKey)
   const root = head ? await head.json() : null
   const stats = { ...readStats(), reverseHeadBytes: head?.size ?? 0, pendingFiles: 0, indexedScopes: 0 }
@@ -185,15 +180,12 @@ async function incoming(files, pins, read, query, url) {
   }
   stats.indexedScopes = indexed.size
   const host = url?.host ?? (where.id !== undefined ? address(where.id) : undefined)
-  const coalesce = Boolean(url) && query.coalesce === true
-  const readEdges = (part, predicates) =>
-    readSegment(part, read, stats, maxBytes, predicates, undefined, coalesce, query.maxCoalescedBytes)
+  const readEdges = segmentReader(read, stats, url ? query : { maxBytes })
   if (indexed.size) {
     const partitions = host === undefined ? Object.values(root.parts) : [root.parts[bucket(host, root.buckets)]].filter(Boolean)
-    const predicates = Object.fromEntries(Object.entries(where).map(([k, v]) => [k, { $eq: v }]))
-    if (host !== undefined) predicates.host = { $eq: host }
+    if (host !== undefined) filter.host = { $eq: host }
     for (const partition of partitions) for (const part of segments(partition)) {
-      for (const row of await readEdges(part, predicates)) {
+      for (const row of await readEdges(part, filter)) {
         if (indexed.has(scope(row)) && (!url || url.test(row.id))) keep(latest, row)
       }
     }
@@ -234,14 +226,9 @@ async function queryPin(files, pin, read, query) {
     return select(pin, read, query)
   }
   const result = await incoming(files, [pin], read, query)
-  if (where.dir !== undefined) {
-    check(where.dir === 'in', 'unsupported direction')
-    return result
-  }
-  const forward = await select(pin, read, { ...query, where: { ...where, dir: 'out' },
-    maxBytes: (query.maxBytes ?? 8 << 20) - result.stats.bytes })
-  for (const field of Object.keys(forward.stats)) result.stats[field] += forward.stats[field]
-  check(result.stats.ranges <= 256 && forward.rows.length + result.rows.length <= limit, 'combined read budget exceeded')
+  if (where.dir === 'in') return result
+  const forward = await select(pin, read, { ...query, where: { ...where, dir: 'out' } }, result.stats)
+  check(forward.rows.length + result.rows.length <= MAX_ROWS, 'combined read budget exceeded')
   result.rows.push(...forward.rows)
   return result
 }

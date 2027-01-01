@@ -1,4 +1,5 @@
 import { parquetReadObjects } from 'hyparquet'
+import { fixtureKeys } from './trials.mjs'
 import { ranges, select } from '../reader.mjs'
 import { backlinks, syncReverse } from '../reverse.mjs'
 import { digest, headKey, check } from '../shared.mjs'
@@ -204,31 +205,40 @@ async function run(env, sources, writers, edit) {
     headBytes: total('headBytes'), reverse, verified: checked }
 }
 
-export default {
-  async fetch(request, env) {
-    const auth = request.headers.get('Authorization')
-    if (request.method !== 'POST' || !env.AUTH_HASH || !(Date.now() < env.EXPIRES) ||
-      !auth || await digest(auth) !== env.AUTH_HASH) return new Response(null, { status: 403 })
-    const path = new URL(request.url).pathname
+// Both hosted workloads use the same access gate and cleanup rules.
+export async function serveTrial(request, env, execute, selected) {
+  const auth = request.headers.get('Authorization')
+  if (request.method !== 'POST' || !env.AUTH_HASH || !(Date.now() < env.EXPIRES) ||
+    !auth || await digest(auth) !== env.AUTH_HASH) return new Response(null, { status: 403 })
+  const path = new URL(request.url).pathname
+  try {
     if (path === '/ready') {
       // The edge script can become reachable before its SQLite classes propagate.
       const size = await call(env.SOURCES, 'probe', 'probe', {})
       const mode = env.POLICY?.defaults?.reverseEdges
-      return Response.json({ ready: Number.isFinite(size) && ['local', 'global'].includes(mode) &&
-        (env.BUCKETS === 4 || (env.BUCKETS === 1 && mode === 'global')) })
+      const packed = env.BUCKETS === 1 && mode === 'global'
+      const standard = !selected && env.BUCKETS === 4 && ['local', 'global'].includes(mode)
+      return Response.json({ ready: Number.isFinite(size) && (packed || standard) })
     }
     if (path === '/clear') {
-      const listed = await env.FILES.list({ limit: 300 })
-      check(!listed.truncated && listed.objects.every(o => /^(reverse\/current\.json|heads\/[a-f0-9]{64}\.json|[a-f0-9]{64}\.parquet)$/.test(o.key)), 'unexpected keys')
-      if (listed.objects.length) await env.FILES.delete(listed.objects.map(o => o.key))
-      return Response.json({ deleted: listed.objects.length })
+      const page = await env.FILES.list({ limit: 300 })
+      check(!page.truncated, 'incomplete listing')
+      const keys = fixtureKeys(page.objects, selected)
+      if (keys.length) await env.FILES.delete(keys)
+      return Response.json({ deleted: keys.length })
     }
-    const args = /^\/(load|edit)\/(1|10|100)\/(1|4)$/.exec(path)
-    if (!args) return new Response(null, { status: 404 })
-    try {
-      return Response.json({ colo: request.cf?.colo, ...await run(env, Number(args[2]), Number(args[3]), args[1] === 'edit') })
-    } catch (err) {
-      return Response.json({ error: String(err.message).slice(0, 180) }, { status: 500 })
-    }
+    const result = await execute(path, env, selected)
+    return result ? Response.json({ colo: request.cf?.colo, ...result }) : new Response(null, { status: 404 })
+  } catch (error) {
+    return Response.json({ error: String(error.message).slice(0, 180) }, { status: 500 })
+  }
+}
+
+export default {
+  fetch(request, env) {
+    return serveTrial(request, env, path => {
+      const args = /^\/(load|edit)\/(1|10|100)\/(1|4)$/.exec(path)
+      if (args) return run(env, Number(args[2]), Number(args[3]), args[1] === 'edit')
+    })
   },
 }

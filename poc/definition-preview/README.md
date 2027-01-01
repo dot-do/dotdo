@@ -42,7 +42,7 @@ artifact_dir="$(mktemp -d)"
 node runtime.mjs "$artifact_dir/runtime.bundle"
 ```
 
-The last command prints a digest and writes the bundle to a new file. Omit the output path to print only the digest. With no `MDX_WORKSPACE`, tests requiring built tools skip. The full suite checks a relocated build, a modified parser dependency, a plain Node process with only the launcher and artifact, and both document kinds.
+The last command prints a digest and writes the bundle to a new file. Omit the output path to print only the digest. With no `MDX_WORKSPACE`, tests requiring built tools skip. The full suite checks a relocated build, a modified parser dependency, a plain Node process with only the launcher and artifact, and both document kinds. It also starts the preview server on a temporary loopback port to verify method handling and the 16 KiB request limit.
 
 For local iteration, call `await loadPreviewRuntime({ mdxWorkspace })` once at startup. Pass `expectedRuntimeDigest` to check a known pin. For portable reuse, deliver the artifact to the host and supply a separately approved pin. The following path requires no build tools or source checkout.
 

@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+
 import type { OrgId } from '@dotdo/types'
+
 import { Analytics, analyticsQuery, type AnalyticsQuery, type MaterializedView, type QueryEngine } from '../src/index.ts'
 
 const period = { start: new Date(1000), end: new Date(2000) }
 const query = { metrics: ['count'], period }
 const orgId = 'shop' as OrgId
+
+function countsView(refreshInterval = 1000): MaterializedView {
+  return { name: 'counts', query, refreshInterval }
+}
 
 function fixture(scope: { orgId?: OrgId, doId?: string } = {}) {
   const calls: AnalyticsQuery[] = []
@@ -48,7 +54,7 @@ test('usage and multi-metric reads return zero for missing values and reject mal
 test('a materialized view shares one refresh, isolates reads and invalidates on replacement', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 })
   const { analytics, calls } = fixture()
-  const view: MaterializedView = { name: 'counts', query, refreshInterval: 50 }
+  const view = countsView(50)
   const read = () => analytics.getMaterialized(view.name)
   await assert.rejects(read(), /not found/)
   analytics.registerMaterializedView(view)
@@ -72,7 +78,7 @@ test('a materialized view shares one refresh, isolates reads and invalidates on 
 
 test('failed refreshes can be retried without marking the view fresh', async t => {
   const { analytics, engine } = fixture()
-  const view: MaterializedView = { name: 'counts', query, refreshInterval: 1000 }
+  const view = countsView()
   analytics.registerMaterializedView(view)
   t.mock.method(engine, 'query', async () => { throw Error('read failed') }, { times: 1 })
   await assert.rejects(analytics.getMaterialized(view.name), /read failed/)
@@ -81,9 +87,38 @@ test('failed refreshes can be retried without marking the view fresh', async t =
   assert.ok(view.lastRefreshed)
 })
 
+test('the cache owns its result and rejects unusable results before marking a view fresh', async t => {
+  const { analytics, engine } = fixture()
+  const view = countsView()
+  const row = { count: 1 }
+  let invalid = true
+  t.mock.method(engine, 'query', async () => ({
+    data: [invalid ? { count: () => 1 } : row], period, computedAt: new Date(),
+  }))
+  analytics.registerMaterializedView(view)
+  await assert.rejects(analytics.refreshMaterializedView(view.name), { name: 'DataCloneError' })
+  assert.equal(view.lastRefreshed, undefined)
+  invalid = false
+  await analytics.refreshMaterializedView(view.name)
+  row.count = 2
+  assert.deepEqual((await analytics.getMaterialized(view.name)).data, [{ count: 1 }])
+})
+
+test('a late refresh cannot update a re-registered view', async () => {
+  const { analytics, calls } = fixture()
+  const view = countsView()
+  analytics.registerMaterializedView(view)
+  const first = analytics.getMaterialized(view.name)
+  analytics.registerMaterializedView(view)
+  await first
+  assert.equal(view.lastRefreshed, undefined)
+  await analytics.getMaterialized(view.name)
+  assert.equal(calls.length, 2)
+})
+
 test('refreshing a shared view definition does not extend another instance’s cached result', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1000 })
-  const view = { name: 'counts', query, refreshInterval: 50 }
+  const view = countsView(50)
   const first = fixture()
   const second = fixture()
   first.analytics.registerMaterializedView(view)

@@ -1,6 +1,6 @@
 // Real sibling ref transaction and schema on an ephemeral local SQLite DO.
 // Only the fixture target exists in this isolated ref transaction.
-import { Miniflare } from 'miniflare'
+import { localWorker } from '../miniflare.mjs'
 import { buildModule } from '../build.mjs'
 import assert from 'node:assert/strict'
 
@@ -29,8 +29,7 @@ export class Probe {
 }
 export default {fetch(req,env){return env.REPO.getByName('test').fetch(req)}}
 `}})
-const mf=new Miniflare({host:'127.0.0.1',port:0,cf:false,modules:true,compatibilityDate:'2026-07-01',
-  script,durableObjects:{REPO:{className:'Probe',useSQLite:true}}})
+const mf=localWorker({ script, durableObjects: {REPO:{className:'Probe',useSQLite:true}}})
 try{
   const r=await mf.dispatchFetch('http://localhost/check')
   assert(r.ok)

@@ -1,5 +1,6 @@
 // Run only with explicit authorization. Nothing is deployed by npm test.
 import assert from 'node:assert/strict'
+import { accountApi, temporaryBucket } from './temporary-bucket.mjs'
 import { retry, temporaryWorker } from './temporary-worker.mjs'
 import { session } from '../transport/pipeline-session.mjs'
 import { randomBytes } from 'node:crypto'
@@ -8,19 +9,19 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { buildWorker } from '../build.mjs'
 import { normalizePolicy } from '../policy.mjs'
 import { digest } from '../shared.mjs'
-import { campaign, followup } from './trials.mjs'
+import { campaign, fixtureKeys, followup, trials } from './trials.mjs'
 
 const inline = process.argv[3] === '--inline'
 const tune = inline || process.argv[3] === '--tune'
+const selected = inline ? followup : tune ? trials : undefined
 const packed = tune || process.argv[3] === '--packed'
 const globalIndex = packed || process.argv[3] === '--global'
 const buckets = packed ? 1 : 4
 assert.deepEqual(process.argv.slice(2), globalIndex ? ['--semantics', process.argv[3]] : ['--semantics'], 'Expected --semantics [--global|--packed|--tune|--inline]')
 const { account, token } = await session()
 const name = 'pq-cdc-' + randomBytes(10).toString('hex')
-const bucket = '/r2/buckets/' + name
 const worker = await temporaryWorker({ account, token, name })
-const { bearer, origin, marker, namespaces } = worker
+const { bearer, origin, namespaces } = worker
 const policy = normalizePolicy({ defaults: { reverseEdges: globalIndex ? 'global' : 'local' } })
 const entry = tune ? 'tune.mjs' : packed ? 'packed-worker.mjs' : 'worker.mjs'
 const script = await buildWorker(import.meta.dirname, entry, { minify: true })
@@ -29,39 +30,15 @@ const results = { started: new Date().toISOString(), writer: packed ? 'Packed' :
   projectorSha256: await digest(source), bundleSha256: await digest(script),
   policy, ...(tune && { mode: inline ? 'inline' : 'tune' }), runs: [], cleanup: {} }
 
-async function api(route, method = 'GET', data, absentCode) {
-  const headers = { authorization: 'Bearer ' + token }
-  let body = data
-  if (data) {
-    headers['content-type'] = 'application/json'
-    body = JSON.stringify(data)
-  }
-  const r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + account + route,
-    { method, headers, body, redirect: 'error', signal: AbortSignal.timeout(30000) })
-  const reply = await r.json().catch(() => ({}))
-  const code = reply.errors?.[0]?.code
-  if (absentCode && r.status === 404 && code === absentCode) return null
-  if (!r.ok || reply.success === false) throw Error(method + ' ' + route + ' status ' + r.status + ' code ' + code)
-  return reply
-}
-const noBucket = async () => await api(bucket, 'GET', null, 10006) === null
-assert(await noBucket() && !(await namespaces()).length, 'name collision')
-const upload = new FormData()
+const bucket = await temporaryBucket(accountApi({ account, token }), name)
+assert(!(await namespaces()).length, 'name collision')
 const json = (name, value) => ({ name, type: 'json', json: value })
-upload.set('metadata', JSON.stringify({
-  main_module: 'index.mjs', compatibility_date: '2026-07-01', limits: { cpu_ms: 10000 },
-  observability: { enabled: false },
-  migrations: { new_tag: 'v1', steps: [{ new_sqlite_classes: ['Projector','Source'] }] },
-  bindings: [
-    { name: 'FILES', type: 'r2_bucket', bucket_name: name },
-    { name: 'WRITERS', type: 'durable_object_namespace', class_name: 'Projector' },
-    { name: 'SOURCES', type: 'durable_object_namespace', class_name: 'Source' },
-    marker,
-    json('BUCKETS', buckets), json('POLICY', policy), json('EXPIRES', Date.now() + 900000),
-    json('INLINE', inline),
-  ],
-}))
-upload.set('index.mjs', new Blob([script], { type: 'application/javascript+module' }), 'index.mjs')
+const bindings = [
+  { name: 'FILES', type: 'r2_bucket', bucket_name: name },
+  { name: 'WRITERS', type: 'durable_object_namespace', class_name: 'Projector' },
+  { name: 'SOURCES', type: 'durable_object_namespace', class_name: 'Source' },
+  json('BUCKETS', buckets), json('POLICY', policy), json('INLINE', inline),
+]
 let requests = 0
 async function invoke(route, anonymous = false) {
   assert(++requests <= (tune ? 250 : 50), 'request cap')
@@ -74,13 +51,11 @@ async function invoke(route, anonymous = false) {
   return { ...data, clientMsIncludingVerification: Date.now() - start }
 }
 const cleanup = results.cleanup
-let bucketCreated = false, ready = false
+let ready = false
 console.log('Temporary Semantics.dev names:', name)
 try {
-  const created = await api('/r2/buckets', 'POST', { name, storage_class: 'Standard' })
-  assert(created?.success === true && created.result?.name === name, 'Bucket creation unconfirmed')
-  bucketCreated = true
-  await worker.deploy(upload)
+  await bucket.create()
+  await worker.deploy({ script, bindings, expires: Date.now() + 900000 })
   // A probe pair may be reachable before cold source placements have propagated.
   // The global-only run begins with 100 sources and has no earlier test cases.
   if (globalIndex) await pause(45000)
@@ -91,7 +66,7 @@ try {
   const active = await namespaces()
   assert(active.length === 2 && active.every(x => x.use_sqlite), 'expected two SQLite classes')
   if (tune) {
-    await campaign(invoke, results.runs, console.log, inline ? followup : undefined)
+    await campaign(invoke, results.runs, console.log, selected)
   } else for (const sources of globalIndex ? [100] : [1, 10, 100]) for (const writers of globalIndex ? [4] : [1, 4]) {
     const route = '/' + sources + '/' + writers
     const initial = await invoke('/load' + route)
@@ -109,16 +84,7 @@ try {
     }
     await worker.remove(cleanup)
   } finally {
-    if (bucketCreated) await retry(async () => {
-      if (await noBucket()) return
-      // Fallback when the Worker could not perform deletion. Only fixture keys qualify.
-      const { result: keys } = await api(bucket + '/objects?limit=300')
-      assert(keys.length < 300 && keys.every(x => /^(reverse\/(?:current|[A-H][0-3])\.json|heads\/[a-f0-9]{64}\.json|[a-f0-9]{64}\.parquet)$/.test(x.key)))
-      for (const { key } of keys) await api(bucket + '/objects/' + key, 'DELETE')
-      await api(bucket, 'DELETE')
-      assert(await noBucket())
-    })
-    cleanup.bucketAbsent = await noBucket()
+    await bucket.remove(cleanup, objects => fixtureKeys(objects, selected))
     await retry(async () => assert.equal((await namespaces()).length, 0))
     cleanup.classesAbsent = true
     console.log('Cleanup:', cleanup)

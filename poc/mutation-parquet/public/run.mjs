@@ -4,13 +4,12 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Miniflare } from 'miniflare'
-import { parquetReadObjects } from 'hyparquet'
+import { localWorker } from '../miniflare.mjs'
 import { encode } from '../projector.mjs'
+import { publicPlaces, scope } from './places.mjs'
 
 const sha = text => createHash('sha256').update(text).digest('hex')
 const shard = id => parseInt(sha(id).slice(0, 2), 16)
-const scope = 'example.test/public'
 const key = i => 'Place/' + i
 const n = 4096
 function fixture(i) {
@@ -19,10 +18,7 @@ function fixture(i) {
 }
 
 export async function compile(runs, hotIds, assets) {
-  const rows = new Map()
-  for (const file of runs) for (const r of await parquetReadObjects({ file })) {
-    if (r.ns === scope && r.branch === 'main') rows.set(r.id, r)
-  }
+  const places = await publicPlaces([runs])
   const buckets = Array.from({ length: 256 }, () => [])
   const hot = new Map()
   function store(value) {
@@ -31,11 +27,8 @@ export async function compile(runs, hotIds, assets) {
     assets.set(hash, bytes)
     return hash
   }
-  for (const { id, type, deleted, data } of rows.values()) {
-    if (type !== 'Place' || deleted !== 0) continue
-    const { name } = JSON.parse(data)
-    assert.equal(typeof name, 'string')
-    const doc = { id, name }
+  for (const doc of places) {
+    const { id } = doc
     // Each key has one location. The client tests the exact hot set first.
     if (hotIds.has(id)) hot.set(id, store(doc))
     else buckets[shard(id)].push(doc)
@@ -91,8 +84,7 @@ export async function run() {
       assert(!bytes.includes('REDACTED'))
       await writeFile(join(dir, hash + '.json'), bytes)
     }
-    mf = new Miniflare({
-      host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+    mf = localWorker({
       assets: { directory: dir, routerConfig: { has_user_worker: true }, assetConfig: { html_handling: 'none' } },
       script: 'const lookup = new Map(' + JSON.stringify([...oracle]) + ');' +
         `export default { async fetch(request) {

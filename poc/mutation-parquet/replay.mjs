@@ -10,19 +10,22 @@ async function deliver(app, key) {
   const decoder = new TextDecoder('utf-8', { fatal: true })
   let pending = '', accepted = 0
   const batch = []
+  function append(line) {
+    assert.ok(Buffer.byteLength(line) <= 1 << 20, 'oversized mutation')
+    batch.push(JSON.parse(line))
+  }
   for await (const bytes of file.body) {
     pending += decoder.decode(bytes, { stream: true })
     let end
     while ((end = pending.indexOf('\n')) !== -1) {
-      assert.ok(end <= 1 << 20, 'oversized mutation')
-      batch.push(JSON.parse(pending.slice(0, end)))
+      append(pending.slice(0, end))
       pending = pending.slice(end + 1)
       if (batch.length === 100) accepted += await app.ingest(batch.splice(0))
     }
-    assert.ok(pending.length <= 1 << 20, 'oversized mutation')
+    assert.ok(Buffer.byteLength(pending) <= 1 << 20, 'oversized mutation')
   }
   pending += decoder.decode()
-  if (pending) batch.push(JSON.parse(pending))
+  if (pending) append(pending)
   if (batch.length) accepted += await app.ingest(batch)
   return accepted
 }
@@ -32,6 +35,8 @@ const mutation = seq => fixture(ns, seq, { index: (seq - 1) % 180 })
 const owner = mutation(380)
 const app = await start()
 try {
+  await app.files.put('oversized', JSON.stringify({ ...mutation(1), content: 'é'.repeat(512 * 1024) }))
+  await assert.rejects(deliver(app, 'oversized'), /oversized mutation/)
   // Small deterministic fixtures. The fourth file is deliberately absent from the first delivery.
   for (const [key, from, to] of [['bad', 1, 120], ['first', 1, 120], ['middle', 121, 240],
                                  ['newest', 241, 360], ['tail', 361, owner.seq]]) {

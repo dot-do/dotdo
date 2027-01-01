@@ -41,7 +41,10 @@ function directory(jobs) {
 }
 
 export function combine(jobs, results) {
-  const pending = directory(jobs)
+  return reduce(directory(jobs), results)
+}
+
+function reduce(pending, results) {
   const total = { rows: 0, sum: 0, bytes: 0, ranges: 0, selected: 0, groups: 0 }
   for (const result of results) {
     const part = pending.get(result?.name)
@@ -61,16 +64,18 @@ export function combine(jobs, results) {
 export async function rollup(jobs, lanes, status) {
   check(lanes.length > 0 && lanes.every(lane => typeof lane === 'function'), 'missing map lanes')
   const pinned = structuredClone(jobs)
-  directory(pinned)
+  // Record identities and bounds once, before any lane can modify its input.
+  const pending = directory(pinned)
+  const names = [...pending.keys()]
   const results = []
   let next = 0
   await Promise.all(lanes.map(async lane => {
     while (next < pinned.length) {
       const index = next++
       const result = await lane({ ...pinned[index], status })
-      check(result?.name === identity(pinned[index].part), 'wrong map result')
+      check(result?.name === names[index], 'wrong map result')
       results[index] = result
     }
   }))
-  return combine(pinned, results)
+  return reduce(pending, results)
 }

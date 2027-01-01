@@ -1,5 +1,5 @@
 import { parquetWriteBuffer } from 'hyparquet-writer'
-import { bucket, check, digest, headKey, publishHead } from './shared.mjs'
+import { bucket, check, digest, headKey, MAX_ROWS, publishHead, utf8Size } from './shared.mjs'
 import { normalizePolicy, policyFor } from './policy.mjs'
 import { annotate } from './indexing/prune.mjs'
 
@@ -43,7 +43,7 @@ export function serializeSourceBatch(rows, { packed }) {
       row.seq === seq + i && row.id.startsWith(obj + ':'), 'invalid source batch')
   }
   const payload = JSON.stringify(rows)
-  if (packed) check(new TextEncoder().encode(payload).length <= 1 << 20, 'batch budget exceeded')
+  if (packed) check(utf8Size(payload) <= 1 << 20, 'batch budget exceeded')
   return payload
 }
 
@@ -96,6 +96,17 @@ export async function putSegment(files, bytes, rows, prior) {
   const footer = new DataView(bytes).getUint32(bytes.byteLength - 8, true) + 8
   const put = await files.put(name, bytes, { sha256: name.slice(0, 64) })
   return { name, size: put.size, etag: put.etag, rows, footer }
+}
+
+// Block intake through the conditional head write and SQLite checkpoint.
+export function publishLocked(ctx, publish) {
+  return ctx.blockConcurrencyWhile(async () => {
+    try {
+      return Response.json(await publish())
+    } catch (err) {
+      return Response.json({ error: err.message }, { status: 500 })
+    }
+  })
 }
 
 export class Projector {
@@ -215,7 +226,7 @@ export class Projector {
       if (!incremental || row.createdRev > last) totalRows++
       revision = Math.max(revision, row.revision)
       for (const value of Object.values(row)) if (typeof value === 'string') chars += value.length
-      check(totalRows <= 16384 && chars <= 8 * 1024 * 1024, 'segment too large, increase buckets and replay')
+      check(totalRows <= MAX_ROWS && chars <= 8 * 1024 * 1024, 'segment too large, increase buckets and replay')
       rows.push(row)
     }
     if (!rows.length || revision === last) return
@@ -297,13 +308,6 @@ export class Projector {
     if (pathname === '/size') return Response.json(this.sql.databaseSize)
     check(pathname === '/publish', 'unexpected route')
     const { ns, branch, failBeforeHead } = await request.json()
-    // Simple baseline: block intake during this one namespace's I/O. No concurrent dirty clear.
-    return this.ctx.blockConcurrencyWhile(async () => {
-      try {
-        return Response.json(await this.publish(ns, branch, failBeforeHead))
-      } catch (err) {
-        return Response.json({ error: err.message }, { status: 500 })
-      }
-    })
+    return publishLocked(this.ctx, () => this.publish(ns, branch, failBeforeHead))
   }
 }

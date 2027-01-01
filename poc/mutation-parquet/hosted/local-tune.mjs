@@ -1,5 +1,5 @@
 import { buildWorker } from '../build.mjs'
-import { Miniflare } from 'miniflare'
+import { localWorker } from '../miniflare.mjs'
 import assert from 'node:assert/strict'
 import { campaign, trials, followup } from './trials.mjs'
 const inline = process.argv.includes('--inline')
@@ -7,8 +7,7 @@ import { normalizePolicy } from '../policy.mjs'
 import { digest } from '../shared.mjs'
 
 const script = await buildWorker(import.meta.dirname, 'tune.mjs', { minify: true })
-const mf = new Miniflare({
-  host: '127.0.0.1', port: 0, cf: false, modules: true, compatibilityDate: '2026-07-01',
+const mf = localWorker({
   script, bindings: {
     AUTH_HASH: await digest('local'), EXPIRES: Date.now() + 900000,
     BUCKETS: 1, POLICY: normalizePolicy({ defaults: { reverseEdges: 'global' } }), INLINE: inline,

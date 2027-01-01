@@ -36,7 +36,7 @@ function snapshot(definition) {
     throw new TypeError('Expected a named Listing preview with zero or one synthetic row')
   }
   const row = rows.length ? listing(Object.getOwnPropertyDescriptor(rows, 0)?.value) : null
-  return { kind, name, row }
+  return { kind, name, exampleId: row?.id ?? '', lookup: id => row?.id === id ? row : null }
 }
 
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -95,14 +95,15 @@ const pages = {
      <p><a href="/cli.mjs">CLI</a> · <code>node cli.mjs &lt;origin&gt; &lt;id&gt;</code></p>`,
 }
 
-function page(url, { kind, name, row }, lookup) {
-  const id = url.searchParams.get('id') ?? row?.id ?? ''
+function page(url, { kind, name, exampleId, lookup }) {
+  const id = url.searchParams.get('id') ?? exampleId
   const found = lookup(id)
-  const path = esc(listingPrefix + encodeURIComponent(id))
   const detail = pages[url.pathname](id, found)
-  const example = found
-    ? `<p><a href="${path}">GET ${path}</a></p><pre>${esc(JSON.stringify(found, null, 2))}</pre>`
-    : !row ? '<p>No listing is available in this snapshot.</p>' : ''
+  let example = exampleId ? '' : '<p>No listing is available in this snapshot.</p>'
+  if (found) {
+    const path = listingPrefix + encodeURIComponent(found.id)
+    example = `<p><a href="${path}">GET ${path}</a></p><pre>${esc(JSON.stringify(found, null, 2))}</pre>`
+  }
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(name)} · Test</title>
@@ -118,7 +119,6 @@ input{max-width:65%}button{background:#115c54;color:white;border:0}</style>
 
 export function createPreview(definition) {
   const data = snapshot(definition)
-  const lookup = id => data.row?.id === id ? data.row : null
   return {
     surfaces: [...Object.keys(pages), listingPrefix + '{id}', '/mcp', ...Object.keys(clients)],
     async fetch(request) {
@@ -126,8 +126,8 @@ export function createPreview(definition) {
       const path = url.pathname
       const allow = path === '/mcp' ? 'POST' : 'GET'
       if (request.method !== allow) return new Response(null, { status: 405, headers: { ...headers, Allow: allow } })
-      if (path === '/mcp') return tool(request, lookup)
-      if (Object.hasOwn(pages, path)) return page(url, data, lookup)
+      if (path === '/mcp') return tool(request, data.lookup)
+      if (Object.hasOwn(pages, path)) return page(url, data)
       if (Object.hasOwn(clients, path)) return new Response(clients[path], {
         headers: { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' },
       })
@@ -135,7 +135,7 @@ export function createPreview(definition) {
         let id
         try { id = decodeURIComponent(path.slice(listingPrefix.length)) }
         catch { return json({ error: 'Invalid listing ID' }, 400) }
-        const row = lookup(id)
+        const row = data.lookup(id)
         if (row) return json(row)
       }
       return json({ error: 'Not found' }, 404)

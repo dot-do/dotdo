@@ -3,8 +3,11 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import test from 'node:test'
+import { buildWorker } from './build.mjs'
 import { fixture } from './fixture.mjs'
 import { start } from './local.mjs'
+import { localWorker, postJson } from './miniflare.mjs'
+import { headKey } from './shared.mjs'
 
 const ns = 'strict.example'
 const options = { packed: true, policy: { defaults: { reverseEdges: 'global' } } }
@@ -60,6 +63,45 @@ test('an oversized batch leaves the source position available for a smaller retr
   assert.equal((await app.produce([row(1)])).accepted, 1)
 })
 
+test('a flush bounds the UTF-8 bytes of pending batches and leaves the next batch intact', async t => {
+  const app = await start(options)
+  t.after(() => app.close())
+  const content = 'é'.repeat(480_000)
+  for (let seq = 1; seq <= 9; seq++) await app.produce([{ ...row(seq, 0), content }])
+  assert.equal((await app.flush())[0].through, 8)
+  assert.equal((await app.flush())[0].through, 9)
+  assert.deepEqual(await app.flush(), [])
+})
+
+test('a repeated publish with no new input leaves the existing checkpoint alone', async t => {
+  // Call the writer directly because local.flush() skips writers without pending rows.
+  const mf = localWorker({
+    script: await buildWorker(import.meta.dirname), r2Buckets: ['FILES'],
+    durableObjects: { WRITERS: { className: 'Packed', useSQLite: true } },
+  })
+  t.after(() => mf.dispose())
+  const publish = () => postJson(mf, 'publish?writer=test', { ns, branch: 'main' })
+  await postJson(mf, 'ingest?writer=test', [row(1)])
+  assert.equal((await publish()).sqlWrites, 1)
+  assert.equal((await publish()).sqlWrites, 0)
+})
+
+test('a different packed head at the checkpoint position cannot be extended', async t => {
+  const app = await start(options)
+  t.after(() => app.close())
+  await app.produce([row(1)])
+  await app.flush()
+  const key = await headKey(ns, 'main')
+  const head = await app.pin(ns)
+  const changed = { ...head, packedHashes: { owner: '0'.repeat(64) } }
+  await app.files.put(key, JSON.stringify(changed))
+  await app.produce([row(2)])
+  await assert.rejects(app.flush(), /packed head/)
+  assert.deepEqual(await app.pin(ns), changed)
+  await app.files.put(key, JSON.stringify(head))
+  assert.equal((await app.flush())[0].through, 2)
+})
+
 test('a packed checkpoint can recover only from the published inbox prefix', async t => {
   const persist = await mkdtemp(join(tmpdir(), 'packed-recovery-'))
   let app = await start({ persist, ...options })
@@ -81,12 +123,43 @@ test('a packed checkpoint can recover only from the published inbox prefix', asy
   await app.produce([{ ...row(1), obj: 'other', id: 'other:0' }])
   await assert.rejects(app.flush(), /published prefix/)
   await restart()
+  // The batch count and both watermarks match, but the second edge was removed.
+  await app.produce([row(1)])
+  await app.produce([row(2, 1, 1)])
+  await assert.rejects(app.flush(), /published prefix/)
+  assert.deepEqual(await app.pin(ns), head)
+  await restart()
   await app.produce([row(1)])
   await app.produce([row(2)])
   const [recovered] = await app.flush()
   assert.equal(recovered.written, 0)
+  assert.equal(recovered.sqlWrites, 1)
   assert.deepEqual(await app.pin(ns), head)
   assert.deepEqual(await app.flush(), [])
+})
+
+test('recovery preserves batch boundaries per owner while allowing a different arrival order', async t => {
+  const persist = await mkdtemp(join(tmpdir(), 'packed-owners-'))
+  let app = await start({ persist, ...options })
+  t.after(async () => { await app.close(); await rm(persist, { recursive: true }) })
+  const other = { ...row(1), obj: 'other', id: 'other:0' }
+  await app.produce([row(1), row(2)])
+  await app.produce([other])
+  await app.flush()
+  await app.produce([row(3)])
+  await app.flush()
+  const head = await app.pin(ns)
+  for (const changed of [true, false]) {
+    await app.close()
+    await rm(join(persist, 'do'), { recursive: true })
+    app = await start({ persist, ...options })
+    await app.produce([other])
+    const batches = changed ? [[row(1)], [row(2), row(3)]] : [[row(1), row(2)], [row(3)]]
+    for (const batch of batches) await app.produce(batch)
+    if (changed) await assert.rejects(app.flush(), /published prefix/)
+    else assert.equal((await app.flush())[0].written, 0)
+    assert.deepEqual(await app.pin(ns), head)
+  }
 })
 
 test('packed restart, duplicate delivery, compaction and pinned inverse reads keep the same rows', async t => {

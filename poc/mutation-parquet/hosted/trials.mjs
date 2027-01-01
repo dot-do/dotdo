@@ -1,26 +1,31 @@
 // A fixed campaign. No network, accounts or deployment by importing this file.
+import { check, finishAll } from '../shared.mjs'
+
+const initial = { callers: 1, sources: 100, width: 50, parallel: false, reducer: false }
+const concurrent = { ...initial, callers: 10 }
+const parallel = { ...concurrent, parallel: true }
+const reducer = { ...parallel, reducer: true }
+const large = { ...reducer, width: 150 }
 const layouts = {
-  A: { callers: 1, sources: 100, width: 50, parallel: false, reducer: false },
-  B: { callers: 10, sources: 100, width: 50, parallel: false, reducer: false },
-  C: { callers: 10, sources: 100, width: 50, parallel: true, reducer: false },
-  D: { callers: 10, sources: 100, width: 50, parallel: true, reducer: true },
-  E: { callers: 10, sources: 10, width: 500, parallel: true, reducer: true },
-  F: { callers: 10, sources: 100, width: 150, parallel: true, reducer: true },
-  G: { callers: 10, sources: 100, width: 150, parallel: true, reducer: true },
-  H: { callers: 10, sources: 100, width: 150, parallel: true, reducer: true, inline: true },
+  A: initial, B: concurrent, C: parallel, D: reducer,
+  E: { ...reducer, sources: 10, width: 500 },
+  F: large, G: large, H: { ...large, inline: true },
 }
-export const trials = ['ABCDE', 'DECAB', 'BDAEC', 'F'].flatMap((order, i) =>
-  [...order].map(code => ({ id: code + i, ...layouts[code] })))
-export const followup = ['GH', 'HG', 'GH'].flatMap((order, i) =>
-  [...order].map(code => ({ id: code + i, ...layouts[code] })))
+const schedule = orders => orders.flatMap((order, i) => [...order].map(code => ({ id: code + i, ...layouts[code] })))
+export const trials = schedule(['ABCDE', 'DECAB', 'BDAEC', 'F'])
+export const followup = schedule(['GH', 'HG', 'GH'])
+
+// Validate the full listing before either the Worker or the controller deletes anything.
+export function fixtureKeys(objects, selected) {
+  const reverse = new Set(selected ? selected.map(t => 'reverse/' + t.id + '.json') : ['reverse/current.json'])
+  const keys = objects.map(o => o.key)
+  check(keys.length < 300 && keys.every(key => reverse.has(key) ||
+    /^(heads\/[a-f0-9]{64}\.json|[a-f0-9]{64}\.parquet)$/.test(key)), 'unexpected keys')
+  return keys
+}
 
 export async function campaign(invoke, results, log = () => {}, selected = trials) {
-  // Let each existing call finish even when another fails before cleaning up.
-  async function groups(n, path) {
-    const done = await Promise.allSettled(Array.from({ length: n }, (_, i) => invoke(path + '/' + i)))
-    for (const item of done) if (item.status === 'rejected') throw item.reason
-    return done.map(item => item.value)
-  }
+  const groups = (n, path) => finishAll(Array.from({ length: n }, (_, i) => invoke(path + '/' + i)))
   await groups(10, '/warm')
   for (const trial of selected) {
     const { id, callers, sources, width } = trial, count = width * sources

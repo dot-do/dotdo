@@ -2,11 +2,20 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { annotate } from './prune.mjs'
 import { fixture, measure } from './run.mjs'
-import { backlinks } from '../reverse.mjs'
+import { backlinks, querySnapshot } from '../reverse.mjs'
 import { digest } from '../shared.mjs'
 
 const delta = pin => pin.rels[0].deltas[0]
 const q = {target:'schema.org.ai/Dataset',verb:'type',coalesce:true}
+
+test('both edge directions stop before exceeding one physical range budget', async () => {
+  const { query, pins: [pin] } = await fixture(1)
+  // Each direction fits on its own. Reuse the fixture to simulate 33 base/delta pairs.
+  const snapshot = { ...pin, reverseEdges: false, rels: Array(33).fill(pin.rels[0]) }
+  const files = query()
+  await assert.rejects(querySnapshot({ ns: pin.ns, table: 'rels', snapshot }, { files }), /budget/)
+  assert.equal(files.stats.ranges, 256)
+})
 
 test('sparse, dense, absence and base lookup agree with independent source replay', async () => {
   const {cases:[sparse,miss,dense,base]} = await measure()

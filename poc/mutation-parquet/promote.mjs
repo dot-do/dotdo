@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { parquetReadObjects } from 'hyparquet'
+import { publicPlaces, scope } from './public/places.mjs'
+import { segments } from './reader.mjs'
 import { digest, headKey } from './shared.mjs'
 
 const { PARQUEDB_DIR, VEMI_DIR } = process.env
@@ -13,55 +14,29 @@ const load = file => import(pathToFileURL(join(PARQUEDB_DIR, file)))
 const { buildPointSegment } = await load('src/point.ts')
 const { openSmallRelease } = await load('examples/geonames/small.ts')
 
-const scope = 'example.test/public'
 const partitions = process.argv.slice(2).map(file => [file])
 const fromHead = !partitions.length
 if (fromHead) {
   const head = JSON.parse(await readFile(join('.local/export', await headKey(scope, 'main')), 'utf8'))
   assert(head.ns === scope && head.branch === 'main', 'Wrong public head')
   for (const base of Object.values(head.docs)) {
-    partitions.push([base, ...(base.deltas ?? [])].map(({ name }) => {
+    partitions.push(segments(base).map(({ name }) => {
       assert.match(name, /^[a-f0-9]{64}\.parquet$/)
       return join('.local/export', name)
     }))
   }
 }
 
-async function readDocs(file) {
-  const input = await readFile(file)
-  if (/^[a-f0-9]{64}\.parquet$/.test(basename(file)))
-    assert.equal(await digest(input) + '.parquet', basename(file), 'Corrupt docs file')
-  return parquetReadObjects({ file: new Uint8Array(input).buffer,
-    columns: ['ns', 'branch', 'id', 'type', 'deleted', 'data'] })
-}
-
-const seen = new Set()
-const points = []
-for (const runs of partitions) {
-  // Only the pinned head declares a valid oldest-to-newest overlay order.
-  // Resolve every replacement before checking public type or tombstone.
-  const latest = new Map()
+async function* readDocs(runs) {
   for (const file of runs) {
-    const ids = new Set()
-    for (const row of await readDocs(file)) {
-      if (row.ns !== scope || row.branch !== 'main') {
-        assert(!fromHead, 'Wrong scope in public docs segment')
-        continue
-      }
-      assert(!ids.has(row.id), 'Duplicate ID in docs segment')
-      ids.add(row.id)
-      latest.set(row.id, row)
-    }
-  }
-  for (const { id, type, deleted, data } of latest.values()) {
-    assert(!seen.has(id), 'Overlapping inputs. Supply only the compacted docs snapshot.')
-    seen.add(id)
-    if (type !== 'Place' || deleted !== 0) continue
-    const { name } = JSON.parse(data)
-    assert(typeof name === 'string', 'Expected a public Place name')
-    points.push({ id, json: JSON.stringify({ id, name }) })
+    const input = await readFile(file)
+    if (/^[a-f0-9]{64}\.parquet$/.test(basename(file)))
+      assert.equal(await digest(input) + '.parquet', basename(file), 'Corrupt docs file')
+    yield new Uint8Array(input).buffer
   }
 }
+const places = await publicPlaces(partitions.map(readDocs), { pinned: fromHead })
+const points = places.map(doc => ({ id: doc.id, json: JSON.stringify(doc) }))
 assert(points.length, 'No eligible public fixtures')
 const { descriptor, bytes } = await buildPointSegment(points, { blockRows: 64 })
 assert(bytes.length <= 256 * 1024, 'This demo supports one small file. Split the projection first.')

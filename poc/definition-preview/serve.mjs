@@ -17,23 +17,20 @@ const preview = compile(source, { uri, namespace })
 const sourceDigest = hash('sha256', bytes)
 const server = createServer(async (req, res) => {
   try {
-    if (req.headers.host !== address() || !req.url.startsWith('/') || !['GET','POST'].includes(req.method)) {
-      return res.writeHead(400).end()
-    }
+    if (req.headers.host !== address() || !req.url.startsWith('/')) return res.writeHead(400).end()
     const chunks = []
     let size = 0
     for await (const chunk of req) {
       size += chunk.length
       if (size > 16384) return res.writeHead(413).end()
-      chunks.push(chunk)
+      if (req.method === 'POST') chunks.push(chunk)
     }
     const request = new Request('http://' + address() + req.url, {
-      method: req.method, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
-      headers: { 'content-type': 'application/json' },
+      method: req.method, body: chunks.length ? Buffer.concat(chunks, size) : undefined,
     })
     const response = await preview.fetch(request)
     res.writeHead(response.status, Object.fromEntries(response.headers))
-    res.end(Buffer.from(await response.arrayBuffer()))
+    res.end(await response.bytes())
   } catch { res.writeHead(400).end() }
 })
 const address = () => '127.0.0.1:' + server.address().port

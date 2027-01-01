@@ -1,5 +1,5 @@
 // macOS-only local probe. Run from this directory. Never imports the projector.
-import { Miniflare } from 'miniflare'
+import { localWorker } from './miniflare.mjs'
 import { execFileSync } from 'node:child_process'
 import { Agent, request } from 'node:http'
 import { cpus, release, tmpdir, totalmem } from 'node:os'
@@ -84,8 +84,7 @@ async function measure(keys, wave) {
   }
   async function activate() {
     guard()
-    mf = new Miniflare({ host: '127.0.0.1', port: 0, cf: false, modules: true, script,
-      compatibilityDate: '2026-07-01', durableObjectsPersist: dir,
+    mf = localWorker({ script, durableObjectsPersist: dir,
       durableObjects: { SOURCES: { className: 'Source', useSQLite: true } } })
     origin = await mf.ready
     assert.equal(origin.hostname, '127.0.0.1')

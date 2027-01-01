@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
 import { buildModule } from '../build.mjs'
 import { parquetMetadataAsync, parquetReadObjects } from 'hyparquet'
-import { Miniflare } from 'miniflare'
+import { localWorker, postJson } from '../miniflare.mjs'
 import { fixture } from '../fixture.mjs'
 import { validate } from '../projector.mjs'
 import { digest } from '../shared.mjs'
@@ -12,7 +12,7 @@ async function bundle(contents) {
   const stdin = { contents, resolveDir: import.meta.dirname }
   return (await buildModule({ stdin, minify: true, target: 'es2022' })).text
 }
-const script = await bundle('export { default, Sorter } from "./worker.mjs"')
+let script
 const owners = 100
 const owner = i => 's' + String(i).padStart(3, '0')
 const ns = 'sort.example'
@@ -84,16 +84,13 @@ async function verify(lanes, replies, expected) {
 
 async function lane(i, count, input, extra = {}) {
   const low = owner(i * owners / count), high = owner((i + 1) * owners / count)
-  const mf = new Miniflare({
-    script: extra.script ?? script, modules: true, host: '127.0.0.1', port: 0, cf: false, compatibilityDate: '2026-07-01',
+  if (!extra.script) script ??= bundle('export { default, Sorter } from "./worker.mjs"')
+  const mf = localWorker({
+    script: extra.script ?? await script,
     bindings: { LOW: low, HIGH: high, ...extra.bindings }, r2Buckets: ['FILES'],
     durableObjects: { SORTERS: { className: 'Sorter', useSQLite: true }, ...extra.durableObjects },
   })
-  const call = async (mode, data) => {
-    const res = await mf.dispatchFetch('http://sort.local/' + mode, { method: 'POST', body: JSON.stringify(data) })
-    if (!res.ok) throw Error(await res.text())
-    return res.json()
-  }
+  const call = (mode, data) => postJson(mf, mode, data)
   try {
     const rows = input.filter(r => low <= r.obj && r.obj < high)
     await assert.rejects(call('stage', [{ ...rows[0], id: high + ':x' }]), /wrong owner/)
@@ -158,7 +155,7 @@ async function trial(input, expected, count) {
   }
 }
 
-export { bundle, owner, owners, data, oracle, verify, lane }
+export { bundle, owners, data, oracle, verify, lane }
 
 if (import.meta.main) {
   const trials = []

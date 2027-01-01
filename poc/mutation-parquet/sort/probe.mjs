@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { buildWorker } from '../build.mjs'
-import { Miniflare } from 'miniflare'
+import { localWorker } from '../miniflare.mjs'
 
 const script = await buildWorker(import.meta.dirname, 'keys.mjs', { minify: true })
-const mf = new Miniflare({ script, modules: true, host: '127.0.0.1', port: 0, cf: false, compatibilityDate: '2026-07-01' })
+const mf = localWorker({ script })
 const call = body => mf.dispatchFetch('http://sort.local/keys', { method: 'POST', body })
 const keys = Array.from({ length: 5000 }, (_, i) => {
   const owner = 's' + String(Math.floor(i / 50)).padStart(3, '0')

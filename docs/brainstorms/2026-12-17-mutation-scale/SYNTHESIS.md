@@ -1,0 +1,49 @@
+# Which changes buy an order of magnitude?
+
+December 17, 2026 · [Question and evidence](SEED.md) · [Working prototype](../../../poc/mutation-parquet/README.md)
+
+**Give every published version an immutable identity. Reuse its files for branches, announce sealed history by reference when it pays, and serve approved public snapshots as static assets.** Keep committed source DOs authoritative for live mutations. Keep the conditional R2 ref authoritative for each published branch. Treat GitX, digital-objects, reverse indexes and static releases as rebuildable views of a selected commit.
+
+## Four perspectives
+
+| Discipline | Main claim | Evidence and boundary |
+|---|---|---|
+| [A · Edge distribution](lens-A-edge-distribution.md) | Compile public answers, including exact misses, to versioned URL pages. | [2,048 local answers](../../../poc/mutation-parquet/public/README.md), zero user Worker invocations. With session caching, 311 static GETs versus 910 dynamic GETs. Transferred bodies were 6.65× larger. |
+| [B · Distributed scheduling](lens-B-distributed-scheduling.md) | Reserve capacity through verified publication before accepting another epoch. | [272,000 producer acknowledgements](../../../poc/mutation-parquet/transport/climb.md). The proposed 80,000 verified/s is a target only. Sustainable throughput is still open. |
+| [C · Information theory](lens-C-information-theory.md) | Deduplicate data across services by announcing the durable source interval. | [Hosted delivery](../../../poc/mutation-parquet/transport/notice.md) recovered 48,000 changes through 12 references. Including isolation tags, 9,120× fewer serialized bytes entered the transport. The same data moved through R2. |
+| [D · Database indexing](lens-D-database-indexing.md) | Include target and verb fingerprints with each outgoing delta. | [Local sparse private graph query](../../../poc/mutation-parquet/indexing/README.md) fell from 98 to 4 GETs with a pinned source list. Cold reads improved 1.94×. Dense reads stayed flat. |
+
+The two strongest general results concern reuse. A stable commit lets a reader amortize the cost of discovering a complete source list and lets a fork share everything its parent already published. A stable log segment lets independent consumers replay one copy. Neither property requires one writer per namespace. Both require immutable bytes plus durable knowledge of exactly which source versions they cover.
+
+## What to ship first
+
+1. **Name the cut.** For every authorized namespace and branch, publish a private manifest with a source vector, file hashes, parent commits, schema versions and reverse coverage. A writer owns an ordered range of one source generation. Resolve cross-owner lookups against the same manifest. Only advance the head after validating the sealed interval and all expected participants. The current multi-owner catalog and single-namespace history work separately. Wiring them together is the next implementation step.
+2. **Fork by reference.** [Fifty local forks](../../../poc/mutation-parquet/branches/bench.md) wrote 7,300 bytes versus 67.2 MB for physical copies. That was 9,207× less incremental storage, 8× fewer operations and 12.8× lower median serial latency. The reference cost grows with label size. The retention cost grows with live history. Share a pinned base and write private key overlays. Treat variants as opt-in experiments. Reconcile document and outgoing links together and publish a two-parent merge only after all conflicts are resolved.
+3. **Use the incremental transfer that fits.** Under high load, distribute 4,000-row private logs across independent producers and announce the immutable references. Under sparse or latency-sensitive load, flush by oldest age and use a [compact envelope](../../../poc/mutation-parquet/envelope/README.md). With a new PUT per 100 changes the reference path loses to the compact representation. In the 4,000-row scenario a 24-hour log, one reread and 25 ms extra CPU per batch model a 16.7× marginal cost reduction versus compact rows. Holding that log for 30 days reduces the advantage to 2.4×. A real workload needs measured CPU, retention, distributions, billable units and included usage.
+4. **Make the read budget explicit.** For exact private backlinks, use the pinned reverse base plus only candidate deltas, including deletions. A missing, stale or oversized hint falls back to reading the affected files. For new hot-target shards, stripe by source hash and track complete coverage before advancing the directory. For public reads, compile immutable generations of approved fields. Publish a version manifest last. Keep authenticated and mutable reads on the private path.
+5. **Mirror the commit.** Dispatch small verified records to the [GitX adapter](../../../poc/mutation-parquet/branches/gitx.md) and [digital-objects graph](../../../poc/mutation-parquet/branches/objects.md). Rebuild mirrors from committed history after interruption. Cloudflare [Artifacts](https://developers.cloudflare.com/artifacts/) is a potential remote for code and commit records. The tested local GitX codec and native Git combination needs a durable transaction for a hosted ref update. Keep application merge rules and source authorization outside the Git transport.
+
+## Operating modes
+
+| Objective | Choose | Tradeoff |
+|---|---|---|
+| Fresh data | Direct durable outbox, bounded batches, concurrent immutable uploads and reverse reads | Publish on age. Keep the archive off the query critical path. |
+| Sustained ingestion | Disjoint owner ranges, independent producers, bounded in-flight epochs, congestion feedback from the oldest unverified change | The [earlier high-rate Semantics ramp](../../../../sb-pocs/poc/results/pipelines-rate-ramp.md) saw sink lag before the advertised [ingress ceiling](https://developers.cloudflare.com/basin-pipelines/platform/limits/). Shard on measured drain. |
+| Lowest archive cost | Reference large sealed logs. Send small or sparse updates in a compact envelope. | At 100 changes/s a 4,000-row batch adds up to 40 s of fill delay. Keep every transition for the promised replay window. |
+| Lowest public serving cost | Direct [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) matches and a local client index | Versioned, intentionally public data only. Dynamic dispatch and Worker-first routes need separate accounting. |
+| Interactive forks and experiments | Branch references plus [copy-on-write overlays](../../../poc/mutation-parquet/branches/README.md) | Compaction and reachability-aware pruning become essential as history grows. |
+| Cold fork, audit or repair | [Bookmark-pinned SQLite export](../../../poc/mutation-parquet/export/fork.md) plus WAL, digest validation and logical replay | Observed account throttle of 10 starts/minute. Cold delay, full-database transfer and incomplete-history detection apply. |
+
+### Where the approaches disagree
+
+**Sockets versus RPC.** [A live local connection](../../../poc/mutation-parquet/socket/README.md) survived receiver reconstruction. [Outbound connections prevent hibernation](https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/). A 50-batch connection saves request fees only while extra active duration stays below about 83–87 ms per batch under the modeled marginal rates. Use RPC by default and exercise a short returned RPC capability for an already-active batch. Reserve persistent sockets for demonstrably continuous traffic.
+
+**Snippets versus assets.** Prefer a direct asset match when the answer is public. Prior [Enterprise measurements](../../../../sb-pocs/poc/results/snippet-enterprise.md) justify testing more ambitious routing on that zone, but the [published limits](https://developers.cloudflare.com/rules/snippets/#limits) and observed package ceiling favor small public lookup logic. A separate dynamic dispatcher changes the request economics. This round changed no zone rules.
+
+**Timestamps versus bookmarks.** A confirmed cold version could be selected later by timestamp. The first experiment's early timestamp failed six times, while both exact bookmarks succeeded. Persist a bookmark per source at important cuts and retain independent application history for longer-lived branches. [The planner](../../../poc/mutation-parquet/export/plan.md) estimates 8.33 hours to rotate through 1,000 objects at a shared allowance of two starts/minute. [The scoped telemetry](../../../poc/mutation-parquet/export/meters-1797516106610.json) returned no groups, even for seeded writes. The export fee remains unconfirmed. [Standalone workerd](../../../poc/mutation-parquet/export/restore.md) recovered all 2,000 rows from the main file and WAL and survived a subsequent write. Clustered workerd needs its own import path.
+
+## Next acceptance test
+
+Publish one logical namespace under continuous load while the next prefix fills. Begin with one epoch and four writer partitions, then add cohorts only when their complete reverse results pass. Include a hot shared target, a late owner, deletes, retries, an interrupted upload, an experiment fork and a merge during compaction. Require stable oldest-unverified age, no dropped events, bounded memory and exact replays after restart. Count verified changes per second and cumulative spend per million committed changes with the same freshness target. The [earlier 6,393/s result](../../../poc/mutation-parquet/OPTIMIZATION.md) was a warmed burst. This round has **no demonstrated 10× sustained end-to-end publication win**.
+
+Unmeasured work includes a production GitX receiver, live Artifacts pushes, clustered workerd import, live Workers for Platforms asset billing, safe retention garbage collection, billing attribution for exports and a long-running saturation curve.

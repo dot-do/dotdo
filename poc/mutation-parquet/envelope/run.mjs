@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
 import { buildWorker } from '../build.mjs'
-import { Miniflare } from 'miniflare'
+import { localWorker, postJson } from '../miniflare.mjs'
 import { fields, limits } from './codec.mjs'
 
 const script = await buildWorker(import.meta.dirname)
-const mf = new Miniflare({ host: '127.0.0.1', port: 0, cf: false, script, modules: true, compatibilityDate: '2026-07-01' })
+const mf = localWorker({ script })
 const money = n => +n.toFixed(2)
 const trials = []
 try {
@@ -15,9 +15,7 @@ try {
     for (let round = 0; round < 4; round++) {
       for (const [v, width] of round % 2 ? configs.toReversed() : configs) {
         const start = performance.now()
-        const res = await mf.dispatchFetch('http://local.test/', { method: 'POST', body: JSON.stringify({ shape, v, width }) })
-        assert.equal(res.status, 200)
-        const stats = await res.json()
+        const stats = await postJson(mf, '', { shape, v, width })
         const ms = money(performance.now() - start)
         assert.equal(stats.recovered, 5000)
         assert.equal(stats.inputBytes + stats.rows, stats.ndjsonBytes)

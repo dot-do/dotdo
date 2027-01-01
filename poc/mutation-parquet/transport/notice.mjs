@@ -2,20 +2,22 @@
 // benchmark JSON sink. Never change the sink or delete by prefix or age.
 import assert from 'node:assert/strict'
 import { buildWorker } from '../build.mjs'
+import { finishAll } from '../shared.mjs'
 import { randomBytes } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { session } from './pipeline-session.mjs'
 import { withWorker } from './pipeline-worker.mjs'
+import { accountApi, temporaryBucket } from '../hosted/temporary-bucket.mjs'
 import { retry } from '../hosted/temporary-worker.mjs'
 import { eventFields, temporaryResources } from './pipeline-streams.mjs'
 import { audit, scoped, decode } from './notice-proof.mjs'
 import { width } from './notice-worker.mjs'
 assert.deepEqual(process.argv.slice(2),['--semantics'])
 const {account,token}=await session()
-const base='https://api.cloudflare.com/client/v4/accounts/'+account
+const api=accountApi({account,token},60000)
 const run='m'+randomBytes(12).toString('hex')
-const privateBucket='/r2/buckets/'+run
+const bucket=await temporaryBucket(api,run)
 const sinkBucket='/r2/buckets/sb-poc-pipe'
 const pipeline='/pipelines/v1/'
 const sink='sb_poc_pipe_json'
@@ -24,28 +26,17 @@ const report={start:new Date().toISOString(),run,width,cleanup,arms:[],files:[]}
 const fields=[...eventFields,{name:'tag',type:'string',required:true}]
 let stop=false
 for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>{stop=true})
-async function api(path,method='GET',value,absent,raw=false){
-  const r=await fetch(base+path,{method,redirect:'error',signal:AbortSignal.timeout(60000),
-    headers:{authorization:'Bearer '+token,...(value?{'content-type':'application/json'}:{})},
-    body:value?JSON.stringify(value):undefined})
-  if(raw&&r.ok)return Buffer.from(await r.arrayBuffer())
-  const j=await r.json().catch(()=>({}))
-  const code=j.errors?.[0]?.code
-  if(absent&&r.status===404&&code===absent)return null
-  if(!r.ok || j.success===false)throw Error(method+' '+path.split('/')[1]+' '+r.status+' code '+code)
-  if(j.result_info?.total_count != null && Array.isArray(j.result))assert(j.result_info.total_count===j.result.length)
-  return j.result
-}
 const list=async()=>{
   const objects=await api(sinkBucket+'/objects?prefix=json%2F&per_page=1000')
   assert(objects.length<1000 && objects.every(o=>o.key.startsWith('json/')))
   return objects
 }
 const sinkPath=k=>sinkBucket+'/objects/'+k
-const filePath=k=>privateBucket+'/objects/'+k
+const referenceKeys=new Set([0,1].flatMap(wave =>
+  Array.from({length:6},(_,i)=>run+'-ref-'+wave+'-'+i*width+'.jsonl')))
 const read=async k=>{
-  assert(k.startsWith(run+'-ref-') && /^[a-z0-9-]+\.jsonl$/.test(k))
-  return api(filePath(k),'GET',null,null,true)
+  assert(referenceKeys.has(k))
+  return api(bucket.path+'/objects/'+k,'GET',null,null,true)
 }
 const created=new Map()
 async function create(kind,name,config){
@@ -64,13 +55,12 @@ async function preflight(){
   assert((await api(sinkBucket+'/domains/custom')).domains.length===0)
   const notify=await api('/event_notifications/r2/sb-poc-pipe/configuration','GET',null,11015)
   assert(!notify||notify.queues.length===0)
-  assert(await api(privateBucket,'GET',null,10006)===null)
   const objects=await list()
   assert(objects.every(o=>Date.parse(o.last_modified)<Date.now()-86400000))
   return new Set(objects.map(o=>o.key))
 }
 const initial=await preflight()
-let bucket=false,active=false
+let active=false
 const owned=new Map()
 const scan=async checker=>{
   for(const o of await list()) {
@@ -84,8 +74,7 @@ const scan=async checker=>{
 }
 try {
   const script = await buildWorker(import.meta.dirname, 'notice-worker.mjs')
-  await api('/r2/buckets','POST',{name:run,storage_class:'Standard'})
-  bucket=true
+  await bucket.create()
   const stream=await create('streams',run,{http:{enabled:false,authentication:true},schema:{fields}})
   assert(stream.http?.enabled===false)
   const transform=await create('pipelines',run+'_pipe',{sql:'INSERT INTO '+sink+' SELECT * FROM '+run})
@@ -101,10 +90,8 @@ try {
     for(const [mode,wave] of [['raw',0],['ref',0],['ref',1],['raw',1]]) {
       assert(!stop)
       const start=Date.now()
-      const calls=await Promise.allSettled([0,1,2].map(i=>invoke('/'+mode+'/'+wave+'/'+i)))
+      const jobs=await finishAll([0,1,2].map(i=>invoke('/'+mode+'/'+wave+'/'+i)))
       const elapsedMs=Date.now()-start
-      const jobs=calls.filter(r=>r.status==='fulfilled').map(r=>r.value)
-      if(jobs.length!==3)throw calls.find(r=>r.status==='rejected').reason
       assert(jobs.every(j=>j.batches.length===2 && j.mode===mode && j.wave===String(wave)))
       const count=6*width
       report.arms.push({mode,wave,count,elapsedMs,rate:Math.round(count*1000/elapsedMs),jobs})
@@ -143,15 +130,9 @@ try {
       cleanup.priorFilesPresent=initial.size
     })
   })
-  if(bucket)await attempt(()=>retry(async()=>{
-    if(await api(privateBucket,'GET',null,10006)!==null){
-      const objects=await api(privateBucket+'/objects?per_page=100')
-      assert(objects.length<=12 && objects.every(o=>o.key.startsWith(run+'-ref-') && /^[a-z0-9-]+\.jsonl$/.test(o.key)))
-      for(const o of objects)await api(filePath(o.key),'DELETE')
-      await api(privateBucket,'DELETE')
-    }
-    assert(await api(privateBucket,'GET',null,10006)===null)
-    cleanup.bucketAbsent=true
+  await attempt(()=>bucket.remove(cleanup,objects=>{
+    assert(objects.length<=referenceKeys.size && objects.every(o=>referenceKeys.has(o.key)))
+    return objects.map(o=>o.key)
   }))
   if(errors.length) { report.ok=false;cleanup.errors=errors }
   report.finish=new Date().toISOString()

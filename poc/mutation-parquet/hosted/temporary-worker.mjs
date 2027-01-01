@@ -11,10 +11,25 @@ export async function retry(fn, attempts = 6, wait = pause) {
   }
 }
 
-export async function temporaryWorker({ account, token, name }, send = fetch, wait = pause) {
+export function temporaryWorker(options, send, wait) {
+  return workerClient(options, send, wait)
+}
+
+// Long-running trials can finish in a later process. The saved capability
+// and the originally observed SQLite namespace must both still match.
+export async function removeSavedWorker({ account, token }, { name, bearer, namespace }, send, wait) {
+  assert(/^[a-z0-9-]+$/.test(name) && /^Bearer [a-f0-9]{64}$/.test(bearer) &&
+    /^[a-f0-9]{32}$/.test(namespace), 'Invalid saved Worker identity')
+  const { remove } = await workerClient({ account, token, name }, send, wait, { bearer, namespace })
+  const cleanup = {}
+  await remove(cleanup)
+  return cleanup
+}
+
+async function workerClient({ account, token, name }, send = fetch, wait = pause, saved) {
   const base = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/workers'
   const path = '/scripts/' + name
-  const bearer = 'Bearer ' + randomBytes(32).toString('hex')
+  const bearer = saved?.bearer ?? 'Bearer ' + randomBytes(32).toString('hex')
   const marker = { name: 'AUTH_HASH', type: 'plain_text', text: await digest(bearer) }
   let attempted = false
 
@@ -36,9 +51,6 @@ export async function temporaryWorker({ account, token, name }, send = fetch, wa
   }
 
   const settings = () => api(path + '/settings')
-  const { subdomain } = (await api('/subdomain')).result
-  assert(/^[a-z0-9-]+$/.test(subdomain) && await settings() === null, 'Account subdomain or name conflict')
-  const origin = 'https://' + name + '.' + subdomain + '.workers.dev'
 
   async function namespaces() {
     const found = []
@@ -50,7 +62,20 @@ export async function temporaryWorker({ account, token, name }, send = fetch, wa
     throw Error('Namespace inventory incomplete')
   }
 
-  async function deploy(upload) {
+  async function deploy({ script, bindings, expires, modules = {} }) {
+    assert(typeof script === 'string' && Number.isSafeInteger(expires) && expires > Date.now(), 'Invalid trial upload')
+    assert(bindings.every(b => !['AUTH_HASH', 'EXPIRES'].includes(b.name)), 'Reserved trial binding')
+    const classes = bindings.filter(b => b.type === 'durable_object_namespace').map(b => b.class_name)
+    const upload = new FormData()
+    upload.set('metadata', JSON.stringify({
+      main_module: 'index.mjs', compatibility_date: '2026-07-01', limits: { cpu_ms: 10000 },
+      observability: { enabled: false },
+      ...(classes.length && { migrations: { new_tag: 'v1', steps: [{ new_sqlite_classes: classes }] } }),
+      bindings: [...bindings, marker, { name: 'EXPIRES', type: 'json', json: expires }],
+    }))
+    for (const [file, text] of Object.entries({ ...modules, 'index.mjs': script })) {
+      upload.set(file, new Blob([text], { type: 'application/javascript+module' }), file)
+    }
     attempted = true
     await api(path, 'PUT', upload)
     await api(path + '/subdomain', 'POST', { enabled: true, previews_enabled: false })
@@ -68,13 +93,26 @@ export async function temporaryWorker({ account, token, name }, send = fetch, wa
   }
 
   async function remove(cleanup) {
-    if (!attempted) return
+    if (!attempted && !saved) return
     await retry(async () => {
-      if (await owned()) await api(path, 'DELETE')
+      if (await owned()) {
+        if (saved) {
+          const active = await namespaces()
+          assert(active.length === 1 && active[0].use_sqlite && active[0].id === saved.namespace,
+            'Unrecognized SQLite namespace')
+        }
+        await api(path, 'DELETE')
+      }
       assert(await settings() === null, 'Worker cleanup incomplete')
+      if (saved) assert(!(await namespaces()).length, 'Namespace cleanup incomplete')
     }, 6, wait)
     cleanup.workerAbsent = true
+    if (saved) cleanup.classesAbsent = true
   }
 
-  return { bearer, marker, origin, namespaces, deploy, owned, remove }
+  if (saved) return { remove }
+  const { subdomain } = (await api('/subdomain')).result
+  assert(/^[a-z0-9-]+$/.test(subdomain) && await settings() === null, 'Account subdomain or name conflict')
+  const origin = 'https://' + name + '.' + subdomain + '.workers.dev'
+  return { bearer, origin, namespaces, deploy, owned, remove }
 }

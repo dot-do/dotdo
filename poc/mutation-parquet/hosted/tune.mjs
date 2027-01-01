@@ -2,7 +2,7 @@ import { parquetReadObjects } from 'hyparquet'
 import { Packed } from '../packed-projector.mjs'
 import { digest, headKey, check } from '../shared.mjs'
 import { syncReverse, backlinks } from '../reverse.mjs'
-import { call, row } from './worker.mjs'
+import { call, row, serveTrial } from './worker.mjs'
 import { trials, followup } from './trials.mjs'
 import { withReceipts } from './receipt.mjs'
 export { Source } from './worker.mjs'
@@ -152,43 +152,27 @@ async function verify(env, trial) {
   return { rows: docs, edges, inverse: rows.length, lookupMs, ranges: stats.ranges, parquetBytes: stats.bytes }
 }
 
+async function execute(path, env, selected) {
+  const warm = /^\/warm\/(\d)$/.exec(path)
+  if (warm) {
+    await Promise.all(Array.from({ length: 10 }, (_, j) => call(env.SOURCES, source(+warm[1] * 10 + j), 'touch', {})))
+    return { ready: true }
+  }
+  const match = /^\/tune\/([A-H][0-3])\/(ready|send|commit|verify)(?:\/(\d))?$/.exec(path)
+  const trial = match && selected.find(t => t.id === match[1])
+  if (!trial || (match[2] === 'send') !== (match[3] !== undefined)) return
+  if (match[2] === 'ready') {
+    const names = scopes(trial.id).map(s => s.ns)
+    if (trial.reducer) names.push('reverse')
+    await Promise.all(names.map(name => call(env.WRITERS, name, 'size', {})))
+    return { ready: true }
+  }
+  if (match[2] === 'send') return send(env, trial, +match[3])
+  return match[2] === 'commit' ? commit(env, trial) : verify(env, trial)
+}
+
 export default {
-  async fetch(request, env) {
-    const auth = request.headers.get('Authorization')
-    if (request.method !== 'POST' || !env.AUTH_HASH || !(Date.now() < env.EXPIRES) ||
-      !auth || await digest(auth) !== env.AUTH_HASH) return new Response(null, { status: 403 })
-    const path = new URL(request.url).pathname
-    const colo = request.cf?.colo
-    try {
-      if (path === '/ready') {
-        const size = await call(env.SOURCES, 'probe', 'probe', {})
-        return Response.json({ ready: Number.isFinite(size) && env.POLICY.defaults.reverseEdges === 'global' })
-      }
-      if (path === '/clear') {
-        const page = await env.FILES.list({ limit: 300 })
-        check(!page.truncated && page.objects.every(o => /^(reverse\/[A-H][0-3]\.json|heads\/[a-f0-9]{64}\.json|[a-f0-9]{64}\.parquet)$/.test(o.key)), 'unexpected keys')
-        if (page.objects.length) await env.FILES.delete(page.objects.map(o => o.key))
-        return Response.json({ deleted: page.objects.length })
-      }
-      const warm = /^\/warm\/(\d)$/.exec(path)
-      if (warm) {
-        await Promise.all(Array.from({ length: 10 }, (_, j) => call(env.SOURCES, source(+warm[1] * 10 + j), 'touch', {})))
-        return Response.json({ colo, ready: true })
-      }
-      const match = /^\/tune\/([A-H][0-3])\/(ready|send|commit|verify)(?:\/(\d))?$/.exec(path)
-      const trial = match && (env.INLINE ? followup : trials).find(t => t.id === match[1])
-      if (!trial) return new Response(null, { status: 404 })
-      if (match[2] === 'ready') {
-        const names = scopes(trial.id).map(s => s.ns)
-        if (trial.reducer) names.push('reverse')
-        await Promise.all(names.map(name => call(env.WRITERS, name, 'size', {})))
-        return Response.json({ colo, ready: true })
-      }
-      const result = match[2] === 'send' ? await send(env, trial, +match[3]) :
-        match[2] === 'commit' ? await commit(env, trial) : await verify(env, trial)
-      return Response.json({ colo, ...result })
-    } catch (error) {
-      return Response.json({ error: String(error.message).slice(0, 180) }, { status: 500 })
-    }
+  fetch(request, env) {
+    return serveTrial(request, env, execute, env.INLINE ? followup : trials)
   },
 }
