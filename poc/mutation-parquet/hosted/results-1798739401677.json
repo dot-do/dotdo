@@ -1,0 +1,314 @@
+{
+  "started": "2026-12-31T17:48:51.993Z",
+  "writer": "Packed",
+  "buckets": 1,
+  "projectorSha256": "6faa9b9725947cb9fc9ef5f9055f428b583927ea9bbe8a024c648f79d185a309",
+  "bundleSha256": "083c0ffc9e665526f16c5cf318185c98c96289165a1f5d5f6b6abfb4d1b04509",
+  "policy": {
+    "defaults": {
+      "maxDeltas": 4,
+      "compactRatio": 0.25,
+      "reverseEdges": "global",
+      "reverseMinRows": 1
+    },
+    "namespaces": {},
+    "reverse": {
+      "buckets": 4,
+      "maxDeltas": 4,
+      "compactRatio": 0.25
+    }
+  },
+  "runs": [
+    {
+      "sources": 100,
+      "writers": 4,
+      "initial": {
+        "colo": "CMH",
+        "accepted": 5000,
+        "retries": 0,
+        "bytes": 2763634,
+        "intakeMs": 3507,
+        "publicationMs": 865,
+        "intakeSqlWrites": 108,
+        "checkpointSqlWrites": 4,
+        "totalMs": 4372,
+        "publishedPerSec": 1144,
+        "parquetPuts": 8,
+        "parquetBytes": 1537820,
+        "headPuts": 4,
+        "headBytes": 6774,
+        "reverse": {
+          "target": "https://schema.org.ai/Dataset",
+          "sync": {
+            "written": 1,
+            "bytes": 53525,
+            "headBytes": 2562,
+            "scopes": 4,
+            "elapsedMs": 1760
+          },
+          "indexed": {
+            "all": {
+              "rows": 5000,
+              "elapsedMs": 857,
+              "stats": {
+                "files": 1,
+                "groups": 20,
+                "selected": 20,
+                "ranges": 21,
+                "bytes": 53521,
+                "footerBytes": 17684,
+                "reverseHeadBytes": 2562,
+                "pendingFiles": 0,
+                "indexedScopes": 4,
+                "sourceHeads": 4,
+                "sourceHeadBytes": 6774
+              }
+            },
+            "restricted": {
+              "rows": 1250,
+              "elapsedMs": 552,
+              "stats": {
+                "files": 1,
+                "groups": 20,
+                "selected": 20,
+                "ranges": 21,
+                "bytes": 53521,
+                "footerBytes": 17684,
+                "reverseHeadBytes": 2562,
+                "pendingFiles": 0,
+                "indexedScopes": 1,
+                "sourceHeads": 1,
+                "sourceHeadBytes": 1693
+              }
+            }
+          }
+        },
+        "verified": [
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 0,
+            "out": 1250,
+            "headBytes": 1693,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 9864,
+              "footerBytes": 6292
+            },
+            "outgoing": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5581,
+              "footerBytes": 4036
+            }
+          },
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 0,
+            "out": 1250,
+            "headBytes": 1693,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 9861,
+              "footerBytes": 6304
+            },
+            "outgoing": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5565,
+              "footerBytes": 4034
+            }
+          },
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 0,
+            "out": 1250,
+            "headBytes": 1694,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 9923,
+              "footerBytes": 6302
+            },
+            "outgoing": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5529,
+              "footerBytes": 4030
+            }
+          },
+          {
+            "sourcesChecked": 25,
+            "docs": 1250,
+            "in": 0,
+            "out": 1250,
+            "headBytes": 1694,
+            "point": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 9936,
+              "footerBytes": 6311
+            },
+            "outgoing": {
+              "files": 1,
+              "groups": 5,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 5533,
+              "footerBytes": 4034
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 10090
+      },
+      "edit": {
+        "colo": "CMH",
+        "accepted": 1,
+        "retries": 0,
+        "bytes": 546,
+        "intakeMs": 68,
+        "publicationMs": 387,
+        "intakeSqlWrites": 1,
+        "checkpointSqlWrites": 1,
+        "totalMs": 455,
+        "publishedPerSec": 2,
+        "parquetPuts": 2,
+        "parquetBytes": 3224,
+        "headPuts": 1,
+        "headBytes": 2125,
+        "reverse": {
+          "target": "https://schema.org.ai/Dataset",
+          "tail": {
+            "all": {
+              "rows": 4999,
+              "elapsedMs": 783,
+              "stats": {
+                "files": 2,
+                "groups": 21,
+                "selected": 21,
+                "ranges": 23,
+                "bytes": 54693,
+                "footerBytes": 18512,
+                "reverseHeadBytes": 2562,
+                "pendingFiles": 1,
+                "indexedScopes": 4,
+                "sourceHeads": 4,
+                "sourceHeadBytes": 7206
+              }
+            },
+            "restricted": {
+              "rows": 1249,
+              "elapsedMs": 625,
+              "stats": {
+                "files": 2,
+                "groups": 21,
+                "selected": 21,
+                "ranges": 23,
+                "bytes": 54693,
+                "footerBytes": 18512,
+                "reverseHeadBytes": 2562,
+                "pendingFiles": 1,
+                "indexedScopes": 1,
+                "sourceHeads": 1,
+                "sourceHeadBytes": 2125
+              }
+            }
+          },
+          "sync": {
+            "written": 1,
+            "bytes": 1301,
+            "headBytes": 2808,
+            "scopes": 1,
+            "elapsedMs": 842
+          },
+          "indexed": {
+            "all": {
+              "rows": 4999,
+              "elapsedMs": 930,
+              "stats": {
+                "files": 2,
+                "groups": 21,
+                "selected": 21,
+                "ranges": 23,
+                "bytes": 54818,
+                "footerBytes": 18598,
+                "reverseHeadBytes": 2808,
+                "pendingFiles": 0,
+                "indexedScopes": 4,
+                "sourceHeads": 4,
+                "sourceHeadBytes": 7206
+              }
+            },
+            "restricted": {
+              "rows": 1249,
+              "elapsedMs": 655,
+              "stats": {
+                "files": 2,
+                "groups": 21,
+                "selected": 21,
+                "ranges": 23,
+                "bytes": 54818,
+                "footerBytes": 18598,
+                "reverseHeadBytes": 2808,
+                "pendingFiles": 0,
+                "indexedScopes": 1,
+                "sourceHeads": 1,
+                "sourceHeadBytes": 2125
+              }
+            }
+          }
+        },
+        "verified": [
+          {
+            "sourcesChecked": 25,
+            "headBytes": 2125,
+            "point": {
+              "files": 1,
+              "groups": 1,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 1483,
+              "footerBytes": 1293
+            },
+            "outgoing": {
+              "files": 1,
+              "groups": 1,
+              "selected": 1,
+              "ranges": 2,
+              "bytes": 1093,
+              "footerBytes": 828
+            }
+          }
+        ],
+        "clientMsIncludingVerification": 4813
+      }
+    }
+  ],
+  "cleanup": {
+    "deletedObjects": 17,
+    "workerAbsent": true,
+    "bucketAbsent": true,
+    "classesAbsent": true
+  },
+  "unauthenticatedStatus": 403,
+  "requests": 5,
+  "finished": "2026-12-31T17:50:01.677Z"
+}
