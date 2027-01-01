@@ -50,7 +50,7 @@ Anything else, a thrown error or HTTP 5xx, means **unknown**. The change may hav
 
 **Authorised every time.** Every `reserve`, replay included, first checks the grant it presents, as of now. A revoked key cannot fetch an earlier result. A second valid key can retry.
 
-**Open holds.** An account holds at most 1,000 reservations at once. The next is `too_many_open`. Expired holds do not count.
+**Open holds.** An account holds at most 1,000 reservations at once. The next is `too_many_open`. Expired holds do not count. The cap is shared by all grants of the account, so one key can fill it for up to an hour. Revoking that grant ends its holds and frees them.
 
 **Attempts.** `attempt` is a random id the caller makes for one try.
 
@@ -85,8 +85,8 @@ Times are epoch milliseconds. Amounts are decimal strings. What is left is `limi
  "meters":[
    {"meter":"free-calls","period":"day","limit":"100","expiresAt":null,"start":1798761600000,"used":"0","held":"1"},
    {"meter":"purchase_9","period":"month","from":1798822955361,"limit":"5000","expiresAt":1830358956361,"start":1798822955361,"used":"0","held":"0"}],
- "grants":[{"grant":"key_1","operations":["LegalEntity.lookup"],"expiresAt":null,"revoked":false}],
- "holds":[{"id":"req_1","attempt":"try_a","grant":"key_1","operation":"LegalEntity.lookup","expiresAt":1798822986625,
+ "grants":[{"grant":"key_1","operations":["JobListing.search"],"expiresAt":null,"revoked":false}],
+ "holds":[{"id":"req_1","attempt":"try_a","grant":"key_1","operation":"JobListing.search","expiresAt":1798822986625,
            "lines":[{"meter":"free-calls","amount":"1"}]}],
  "openHolds":1}
 ```
@@ -103,6 +103,7 @@ Times are epoch milliseconds. Amounts are decimal strings. What is left is `limi
 
 - **Killed before commit:** the hold expires after `ttlMs` (at most one hour) and charges nothing. Retry with the same `id` and a new `attempt`.
 - **Killed after commit, before the reply:** `reserve` again with the same `id`. It answers `state: "committed"` with the result. Send it; nothing is charged again. If the result has been pruned, redo the read.
+- **Grant expired in flight:** `commit` refuses with `grant_expired`, and the hold keeps its balance until the caller releases it, its `ttlMs` ends or a new attempt with a valid grant takes over. The caller should `release`.
 - **Revoked in flight:** `commit` refuses and the hold has ended. This suits reads, where nothing has left yet. An external effect such as a payment needs the effect runner in `digital-objects`, not this contract.
 
 ## Restore
@@ -113,15 +114,28 @@ An account lives in one object per **epoch**, starting at 1. A restore copies it
 |---|---|
 | `export({epoch, after, limit})` | `history` of one named epoch, with the unpruned results. Works after the epoch has moved |
 | `import({epoch, rows, results})` | Verifies each page's chain and adds it to an epoch that has not served yet. Repeating a page is harmless |
-| `move({epoch, abandon?})` | Copies the last entries, then switches the account to `epoch + 1` |
+| `move({epoch, expect?})` | Copies the last entries, then switches the account to `epoch + 1`. `expect: {epoch, seq, digest}` names the entry it must start from |
 | `discard({epoch})` | Empties an epoch that has never served, so another copy can be imported. Otherwise `already_active` |
 | `check({epoch})` | Replays the whole journal, verifies its chain and compares every balance with the live tables |
 
-**When `move` switches.** Only after `epoch + 1` has shown that it holds the exact last entry of `epoch`, and only if that is still its last entry. Until then `epoch` keeps serving, whatever `move` answers. If new entries keep arriving, it holds changes off (`moving`) for at most 3 seconds, which end by themselves. Far behind, it answers `import_incomplete`: import more and repeat. After the switch the old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.
+**When `move` switches.** An epoch starts at one exact entry. That is the last entry of `epoch`, or the one named in `expect`. It is checked in the same transaction that starts the new epoch. Until the old epoch is sealed it keeps serving, whatever `move` answers. If new entries keep arriving, `move` holds changes off (`moving`) for at most 3 seconds at a time, and each pause ends by itself. Far behind, it answers `import_incomplete`: import more and repeat. After the switch the old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.
 
-**When the two differ.** A copy may continue past the original, if the original lost its last entries and accepted none since. Any other difference is `diverged`, or `already_active` when the next epoch serves and the old one has accepted more. Both come with `head`, the original's last entry, and `lost: {count, from, through}`, the entries the copy lacks. `move` never chooses. Either `discard` the copy, or repeat with `abandon: {seq, digest}` naming that `head`. The answer then reports `lost` again, and the choice is journaled.
+**When `move` refuses.** It reports `head`, the original's last entry, and `copy`, the last entry in `epoch + 1`. `lost: {count, from, through}` are the entries a switch would leave out. When the storage that held them is gone, `count` and `through` are `null`.
 
-**`check`** works in short steps beside live calls, in tables of its own that took about 15% more space in a local test, until it ends. One call may answer `done: false`: repeat it. The last answer is `{done: true, equal, problem?}`, where `problem` is `journal`, `held` or the table that differs. It changes no balance.
+| Answer | It means | Do |
+|---|---|---|
+| `diverged`, and `head` has entries | The copy is not from this journal, or the original lost entries and then accepted others | `discard` the copy and restore again. Only if the copy is the better one, repeat `move` with `expect` set to `copy` |
+| `diverged`, and `head.seq` is `0` or below `copy.seq` | The original lost its storage or its last entries | If you trust the copy, repeat with `expect` set to `copy`. Otherwise `discard` it and restore from a copy elsewhere |
+| `diverged`, and `lost.from` is in `epoch + 1` | The new epoch may have served, and its storage is gone or another copy is in its place | Repeat with `expect` set to `head` |
+| `already_active` | The new epoch started, and lacks `lost` or started somewhere other than `expect` | Nothing can be switched. Recover the entries in `lost` by hand from `export` of `epoch` |
+
+A switch that leaves entries out needs `expect`. Its answer carries `lost`, and so does the first entry of the new epoch. `restore()` in [restore.ts](src/account/restore.ts) stops at the first refused page. Given a copy elsewhere, it passes that copy's last entry as `expect`, so entries that only the original has are left out and reported in `lost`.
+
+- If the account stays `moving`, or anything interrupted a restore, repeat `move`. If the copy was discarded meanwhile, repeat the restore: the sealed original can still be exported.
+- `head_moved` is internal to a move: the original accepted another entry after the proof. `move` then looks again.
+- An epoch without entries asks the next one before it serves, so each new account also creates one empty object.
+
+**`check`** works in short steps beside live calls, in tables of its own that took about 15% more space in a local test, until it ends. One call may answer `done: false`: repeat it. The last answer is `{done: true, equal, problem?}`, where `problem` is `journal`, `held` or the table that differs. It changes no balance. A balance altered after its page was compared is found by the next run.
 
 An altered page, or one from another account, is `invalid_export`. New entries for an epoch that already serves are `already_active`.
 
@@ -130,16 +144,16 @@ Cursors are `"<epoch>:<seq>"`, and `"0:0"` is the start, so a copy continues cor
 ## Limits
 
 - **Lifetime.** Each charge stores about 11.7 KB (measured locally, 2,000 charges, without results) and nothing but results is ever removed. One object holds 10 GB, so an account ends after about 860,000 charges. Watch `storedBytes`. `check` needs free space too.
-- **Clock.** Time never runs backwards in an account. If the host's clock jumps forward and an entry is journaled, the account stays at that time until the real clock catches up: periods do not roll over and holds do not expire meanwhile.
-- **Pointer.** The pointer to the new epoch lives in the old object. Deleting that object loses it.
+- **Clock.** Time never runs backwards in an account. If the host's clock jumps forward and an entry is journaled, the account stays at that time until the real clock catches up: periods do not roll over and holds do not expire meanwhile. A refusal writes nothing, so the time it was decided at is remembered only while the object stays in memory. After a restart, time resumes from the last stored entry or the host's clock, whichever is later.
+- **Pointer.** The pointer to the new epoch lives in the old object. If that object loses all its storage, it finds the next epoch again. If it is put back to a point before the switch, it serves its old entries until `move` is repeated. If nothing but its storage held an entry, that entry is gone.
 - **Late results.** A result added to an earlier commit while a restore is copying may not carry over.
 - **Signatures.** Journals are hashed, not signed. The `operate` role is trusted.
 
 ## Example
 
 ```json
-{"call":"reserve","at":{"tenant":"studio","env":"test","ns":"lei.example","account":"acct_1"},
- "body":{"id":"req_1","attempt":"try_a","grant":"key_1","operation":"LegalEntity.lookup",
+{"call":"reserve","at":{"tenant":"studio","env":"test","ns":"careers.example","account":"acct_1"},
+ "body":{"id":"req_1","attempt":"try_a","grant":"key_1","operation":"JobListing.search",
          "anyOf":[[{"meter":"free-calls","amount":"1"}],[{"meter":"spend-usd","amount":"2000"}]],
          "ttlMs":30000,"requestHash":"<sha256>"}}
 ```

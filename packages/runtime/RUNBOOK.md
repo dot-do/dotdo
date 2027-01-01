@@ -258,6 +258,6 @@ Another Worker in the same Cloudflare account binds to it privately. The binding
 
 To change the stored tables, append a step in [ledger.ts](src/account/ledger.ts) and never edit an earlier one. `oldest` names the first build that can still run on the result. An older build refuses data past that point with `unsupported_schema`. To undo a deployment whose steps kept `oldest`, run `wrangler rollback`.
 
-The second step keeps running totals of open holds. The first build (`b8a0ceb9`) can run on upgraded data, and the totals are recounted when a newer build returns. Its `check` and `import` refuse a journal in which an attempt took over from an expired grant, so run those on the current build.
+The second step keeps running totals of open holds. The first build (`b8a0ceb9`) can run on upgraded data, and the totals are recounted when a newer build returns. Its `check` and `import` refuse a journal in which an attempt took over from an expired grant, so run those on the current build. The same holds for an epoch whose first entry records a loss. Finish or repeat a `move` on the current build too.
 
 `node test/account/scale.ts 50000` times `reserve`, `import`, `check` and live calls against a long journal. No `limits.cpu_ms` is set: the [default is 30 seconds per request](https://developers.cloudflare.com/durable-objects/platform/limits/), and no single step comes near it.
