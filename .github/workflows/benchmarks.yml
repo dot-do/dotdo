@@ -1,10 +1,7 @@
 name: Performance Benchmarks
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   benchmark:
@@ -87,37 +84,3 @@ jobs:
                 });
               }
             }
-
-  update-baseline:
-    runs-on: ubuntu-latest
-    needs: benchmark
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run benchmark tests
-        run: pnpm run benchmark
-
-      - name: Update baseline
-        run: pnpm run benchmark:update
-
-      - name: Commit baseline update
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: 'chore: update benchmark baseline [skip ci]'
-          file_pattern: tests/benchmarks/benchmarks.json

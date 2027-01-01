@@ -1,9 +1,8 @@
 name: Release
 
+# Manual only. Merging to main must never publish to npm by itself.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
