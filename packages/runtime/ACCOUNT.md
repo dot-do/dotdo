@@ -92,7 +92,7 @@ An account lives in one object per **epoch**, starting at 1. A restore copies it
 |---|---|
 | `export({epoch, after, limit})` | `history` of one named epoch, with the unpruned results. Works after the epoch has moved |
 | `import({epoch, rows, results})` | Verifies each page's chain and adds it to an epoch that is not active yet. Repeating a page is harmless |
-| `move({epoch})` | Stops `epoch`, then activates `epoch + 1` if its copy contains everything `epoch` accepted. Otherwise `import_incomplete`: import the rest and repeat |
+| `move({epoch})` | Stops `epoch`, then activates `epoch + 1` if its copy contains everything `epoch` accepted. Otherwise `import_incomplete`: import the rest and repeat. Refuses without stopping `epoch` when nothing was copied or the copy is of another journal |
 | `check({epoch})` | Recomputes every balance from the journal and compares it with the live tables. Changes nothing |
 
 The old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.

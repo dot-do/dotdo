@@ -37,9 +37,11 @@ async function serve(env:Env, who:unknown, call:Call, at:unknown, body:unknown, 
       return object(epoch).check(at,epoch)
     }
     case 'move': {
-      // Sealing comes first and is final. Two epochs never decide at once.
+      // Sealing comes before activation and is final. Two epochs never decide at once.
       const {epoch}=body as Bodies['move']
-      const sealed=await object(epoch).seal(at,epoch)
+      const copy=await object(epoch+1).copy(at,epoch+1)
+      if (!copy.ok) return copy
+      const sealed=await object(epoch).seal(at,epoch,copy.head)
       return sealed.ok ? object(epoch+1).activate(at,epoch+1,sealed.head) : sealed
     }
   }

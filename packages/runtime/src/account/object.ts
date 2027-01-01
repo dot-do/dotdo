@@ -265,11 +265,24 @@ export class Account<Env extends ObjectEnv = ObjectEnv> extends DurableOwner<Env
     this.#setMeta('clock',now)
   }
 
+  /** How far the copy held here reaches. */
+  async copy(at:At, epoch:number) {
+    return this.#answer(async()=>{
+      await this.#enter(at,epoch)
+      return {ok:true as const,head:this.#archiveHead()}
+    })
+  }
   /** From here on this object decides nothing. Returns what it had accepted. */
-  async seal(at:At, epoch:number) {
+  async seal(at:At, epoch:number, copy:Cut) {
     return this.#answer(async()=>{
       const route=await this.#enter(at,epoch)
       if (!this.#active(epoch)) refuse('moving')
+      const own=this.#db.exec<{pos:string,digest:string}>('SELECT pos,digest FROM owner_versions WHERE pos<=? ORDER BY pos DESC LIMIT 1',
+        (copy.epoch===epoch ? copy.seq : '0').padStart(20,'0')).toArray()[0]
+      // Stop serving only for a copy that has begun and is of this journal.
+      // One that runs past a damaged original is checked by activate().
+      if (!own && this.#db.exec('SELECT 1 FROM owner_versions LIMIT 1').toArray().length) refuse('import_incomplete')
+      if (own && BigInt(own.pos)===BigInt(copy.seq) && own.digest!==copy.digest) refuse('invalid_export')
       this.#setMeta('moved',epoch+1)
       const {seq,digest}=await this.head(route)
       return {ok:true as const,head:{epoch,seq,digest}}

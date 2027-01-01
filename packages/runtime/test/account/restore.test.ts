@@ -99,6 +99,9 @@ test('a restore under load keeps every acknowledged charge, once',async()=>{
 test('an incomplete, altered or foreign copy never takes over',async()=>{
   const a=await open('guard'), b=await open('neighbour')
   const page=await dev.send('export',a.where,{epoch:1,after:'0:0',limit:1000})
+  // Without a copy, a move does not stop the account.
+  assert.deepEqual(await dev.send('move',a.where,{epoch:1}),no('import_incomplete'))
+  assert.equal((await a.read()).ok,true)
   const take=(rows:unknown[],results:unknown[]=page.results,where=a.where,epoch=2)=>dev.send('import',where,{epoch,rows,results} as any)
   const {digest:_d,h:_h,schema:_s,...fields}=page.rows[5] as Version
   const forged=sealVersion({...fields,data:fields.data.replace('"5"','"1"')})
@@ -109,6 +112,11 @@ test('an incomplete, altered or foreign copy never takes over',async()=>{
   assert.deepEqual(await take(page.rows,[{id:'done',result:'forged'}]),bad)
   assert.deepEqual(await take(page.rows,page.results,b.where),bad)
   assert.deepEqual(await take(page.rows,page.results,a.where,1),no('invalid_request'))
+  // A well-formed copy of some other journal cannot stop the account either.
+  const other=await open('other'), {digest:_a,h:_b,schema:_c,...start1}=(await other.journal())[0] as Version
+  assert.equal((await take([sealVersion({...start1,act:'forged'})],[],other.where)).ok,true)
+  assert.deepEqual(await dev.send('move',other.where,{epoch:1}),bad)
+  assert.equal((await other.read()).ok,true)
   // Nothing above was kept. A partial copy is, and cannot be activated.
   assert.deepEqual(await take(page.rows.slice(0,8)),{ok:true,through:'1:8'})
   assert.deepEqual(await dev.send('move',a.where,{epoch:1}),no('import_incomplete'))
@@ -137,6 +145,18 @@ test('an object refuses another account, writes that bypass its rules, and notic
   await dev.object(a.where,'tamper')
   assert.equal((await dev.send('check',a.where,{epoch:1})).equal,false)
   assert.deepEqual(used(await a.read()),['1','9'])
+})
+
+test('an export restores an account whose own storage was lost',async t=>{
+  const a=await open('lost'), before=await a.read()
+  const fresh=await start()
+  t.after(()=>fresh.close())
+  assert.deepEqual(await restore(fresh.send,a.where,1,dev.send),{ok:true,epoch:2})
+  const b=account(fresh.send,a.where)
+  assert.deepEqual(state(await b.read()),state(before))
+  assert.deepEqual(await b.commit('done','a','4'),{...a.done,replayed:true})
+  assert.equal((await b.reserve('done','z')).result,'answer')
+  assert.equal((await fresh.send('check',a.where,{epoch:2})).equal,true)
 })
 
 test('a restore interrupted at any step finishes when repeated',async()=>{
