@@ -1,6 +1,6 @@
-# Job holds · draft 1
+# Job holds · draft 2
 
-An addition to the account owner contract (`ACCOUNT.md`, PR #75) for work that takes hours or days. **Nothing here is built.** Without `kind`, every call works as `ACCOUNT.md` says.
+An addition to the account owner contract (`ACCOUNT.md`, PR #75) for work that takes hours or days. **Nothing here is built.** It waits for the real cases from the first startups. Without `kind`, every call works as `ACCOUNT.md` says.
 
 ## What a hold is
 
@@ -21,7 +21,7 @@ A hold sets aside balance the customer **already has** in this account: a prepai
 
 Use counts in the period in which the job was accepted. A meter that expires during the job can still be charged.
 
-The caller stores `id` and `attempt` durably before it starts work, so a restarted worker can finish and commit.
+The engine keeps a durable record of each job: `id`, `attempt`, the definition version and its terms. It stores that record **before** it calls `reserve`, so a lost reply can be repeated. A sweep compares `read().holds`, which marks jobs with `kind`, with those records and releases any hold without a live job. The startup's code never sees `id` or `attempt`: it reports progress or a result, and the engine commits or releases.
 
 ## How a job ends
 
@@ -31,12 +31,15 @@ Exactly one of these happens. The first to reach the object wins, and the others
 |---|---|---|
 | Delivered | `commit` with the actual amounts | Those amounts, never more than held |
 | Seller cannot deliver | `release` | Nothing |
-| Cancelled | `release`, or `commit` for work already done | What the definition's cancellation terms say. **No terms: nothing** |
+| Cancelled before work starts | `release` | Nothing |
+| Cancelled after work starts | `commit` for part, or `release` | At most what the terms allow. **No terms for a part charge: nothing** |
+| Stopped for fraud or a frozen identity | `revokeGrant({id, grant, endJobs: true})` | Nothing. Ends every open job of that key in the same transaction |
 | 31 days, or its shorter `ttlMs`, pass | None | Nothing. The hold is released and a later `commit` refuses with `hold_expired` |
 
 - **Who can cancel:** the buyer, with any valid key of the account, and the seller. Both ask the startup's own operation, never this object.
-- **Who decides the amount:** the engine, from the terms of the definition version the job was accepted under. This object does not know why a job ended. It only enforces the ceiling and that the ending happens once.
+- **Who decides the amount:** the terms, fixed when the buyer orders and kept with the job. The startup's code may propose a part charge. The engine commits at most what the terms allow, and neither the code nor the buyer can go above them. This object does not know why a job ended. It only enforces the ceiling and that the ending happens once.
 - **No extension and no silent charge.** A job that needs longer is a new `reserve`, which the buyer accepts. The engine should warn the seller before `expiresAt`.
+- **Longer than 31 days:** commit at a point agreed in the terms and refund later if the outcome fails. For a placement checked after 90 days, charge when the placement is made.
 - **Cancel and delivery at the same moment:** one wins. If `commit` won, cancellation answers `already_committed`, and any money back is a refund.
 
 ## What the definition must say
@@ -45,7 +48,8 @@ The engine cannot guess that an operation is a job, so the definition marks it:
 
 1. that the operation is a job;
 2. its longest duration, at most 31 days, which becomes `ttlMs`;
-3. its cancellation terms: what is owed once work has started, as an amount or a share of the price, or nothing.
+3. its cancellation terms: the most that can be owed once work has started, as an amount or a share of the price. Left out, nothing is owed;
+4. when the charge is made, if that is earlier than delivery of the final outcome.
 
 ## Example
 
@@ -64,5 +68,6 @@ Work starts, `key_1` is revoked, and the review is delivered on day 5: `commit` 
 | `commit` of more than was held | `over_hold` |
 | `commit` after the hold expired, or after a cancellation released it | `hold_expired`, `already_released` |
 | `release` after delivery was charged | `already_committed` |
+| `commit` after `revokeGrant` with `endJobs` | `grant_revoked` |
 | `kind: "job"` with `ttlMs` over 31 days, a quick call with `ttlMs` over 1 hour, or any other `kind` | `invalid_request` |
 | The same `id` with another `kind` | `id_reused` |
