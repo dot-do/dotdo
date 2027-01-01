@@ -34,7 +34,7 @@ A meter counts whole units as decimal strings of up to 38 digits: calls, or mill
 | `reserve({id, attempt, grant, operation, anyOf, ttlMs, requestHash})` | Holds the first alternative that fits, before the work starts | `no_grant` `grant_revoked` `grant_expired` `not_allowed` `no_meter` `over_limit` `in_progress`, or the way this attempt ended |
 | `commit({id, attempt, lines, resultHash, result?})` | Turns the hold into use and keeps the result | `no_reservation` `hold_expired` `already_released` `wrong_meters` `over_hold` `grant_revoked` `grant_expired` |
 | `release({id, attempt, reason})` | Ends the hold and charges nothing | `no_reservation` `already_committed` |
-| `read()` | Meters, grants and open holds now, and how many journal entries no copy has confirmed (`pending`) | |
+| `read()` | Meters, grants and open holds now (the first 1,000, with the full count in `openHolds`), and how many journal entries of this epoch no copy has confirmed (`pending`) | |
 | `history({after, limit})` | The hash-chained journal, for copies. Returns `{rows, next}` | |
 | `copied({through, digest})` | Records how far a copy has got. `pending` never blocks a customer | |
 
@@ -97,7 +97,11 @@ An account lives in one object per **epoch**, starting at 1. A restore copies it
 
 The old object keeps its journal, refuses every change and points to the new epoch. The entrypoint follows that pointer, so callers keep the same address. Earlier receipts, holds, grants, meters and results carry over unchanged.
 
-Cursors are `"<epoch>:<seq>"`, and `"0:0"` is the start, so a copy continues correctly across a restore.
+An altered page, or one from another account, is `invalid_export`. New entries for an epoch that already serves are `already_active`.
+
+Cursors are `"<epoch>:<seq>"`, and `"0:0"` is the start, so a copy continues correctly across a restore. A cursor ahead of the journal is `invalid_request`, never an empty page.
+
+**Limits.** The journal, actions and ids are never removed, and one object stores at most 10 GB. A restore pauses the account (`moving`) while the last entries are copied. The pointer to the new epoch lives in the old object, so deleting that object loses it.
 
 ## Example
 
