@@ -27,7 +27,7 @@ export async function start({dir,later=0,faults=true}:{dir?:string,later?:number
   }
   const ACCOUNT_KEYS=JSON.stringify(Object.fromEntries([
     key('ops',['studio','other'],'operate'),key('use',['studio'],'use'),key('manage',['studio'],'manage'),key('other',['other'],'operate')]))
-  const to=(props?:object)=>({name:'accounts',entrypoint:'Accounts',...(props && {props})})
+  const to=(props?:Record<string,unknown>)=>({name:'accounts',entrypoint:'Accounts',...(props && {props})})
   const common={modules:true as const,compatibilityDate:'2026-07-14',compatibilityFlags:['nodejs_compat']}
   const mf=new Miniflare({host:'127.0.0.1',port:0,cf:false,...(dir && {durableObjectsPersist:dir}),workers:[
     {...common,name:'accounts',script:await script(),bindings:{ACCOUNT_ENV:'test',ACCOUNT_KEYS,LATER:later,...(faults && {FAULT_TEST:'on'})},
