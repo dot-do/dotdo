@@ -236,3 +236,28 @@ For a separate opt-in Iceberg comparison only, use `node preview/analytics.ts --
 - The [sparse tenant comparison](bench/SPARSE.md) covers authorized hot targets and cold restart locally. The [S3 aggregate query](../../poc/mutation-parquet/handoff/evidence/usage-1797524081579-1797525145185.json) still lacks Worker and owner groups after the extra diagnostics.
 - From the repository root run `node poc/mutation-parquet/handoff/release-audit.ts --full` to check the archived workload decisions, cleanup, independent window bindings, metering receipts and cost boundaries. Retain the emitted evidence root with the release revision. This is an offline check against the recorded receipts. Repeat the nine-call private account census after any new run.
 - Consult the [current ledger](../../poc/mutation-parquet/handoff/RELEASE.md), [measurement protocol](bench/PROTOCOL.md) and [scoring criteria](../../poc/mutation-parquet/handoff/SCORE.md) for remaining gates and limits.
+
+## Account Worker in Test
+
+[ACCOUNT.md](ACCOUNT.md) is the contract and [src/account](src/account) the Worker, `test-dotdo-accounts`. Run from `packages/runtime`, with `PLATFORM_ROOT` and `CLOUDFLARE_ACCOUNT_ID` set. Until `ACCOUNT_KEYS` exists every HTTP request is refused. Keys are written once, to a private file, and only their hashes reach the Worker.
+
+```sh
+"$PLATFORM_ROOT/bin/wrangler-lock" deploy --config src/account/wrangler.jsonc
+node test/account/keys.ts <url> | "$PLATFORM_ROOT/bin/wrangler-lock" secret put ACCOUNT_KEYS --config src/account/wrangler.jsonc
+node test/account/hosted.ts <url>
+```
+
+Another Worker in the same Cloudflare account binds to it privately. The binding decides who it is:
+
+```json
+{"services":[{"binding":"ACCOUNTS","service":"test-dotdo-accounts","entrypoint":"Accounts",
+  "props":{"env":"test","caller":"platform","role":"manage","tenants":["studio"]}}]}
+```
+
+`FAULT_TEST: "on"` lets an HTTP caller kill its own account object with `x-fault: before-commit` or `after-commit`. Leave it out of any live deployment.
+
+To change the stored tables, append a step in [ledger.ts](src/account/ledger.ts) and never edit an earlier one. `oldest` names the first build that can still run on the result. An older build refuses data past that point with `unsupported_schema`. To undo a deployment whose steps kept `oldest`, run `wrangler rollback`.
+
+The second step keeps running totals of open holds. The first build (`b8a0ceb9`) can run on upgraded data, and the totals are recounted when a newer build returns. Its `check` and `import` refuse a journal in which an attempt took over from an expired grant, so run those on the current build. The same holds for an epoch whose first entry records a loss. Finish or repeat a `move` on the current build too.
+
+`node test/account/scale.ts 50000` times `reserve`, `import`, `check` and live calls against a long journal. No `limits.cpu_ms` is set: the [default is 30 seconds per request](https://developers.cloudflare.com/durable-objects/platform/limits/), and no single step comes near it.
