@@ -1,5 +1,6 @@
 import {after, before, test} from 'node:test'
 import assert from 'node:assert/strict'
+import {check} from '../../src/account/restore.ts'
 import {account, at, no, start, used} from './start.ts'
 
 let dev:Awaited<ReturnType<typeof start>>
@@ -125,7 +126,7 @@ test('killed after the commit and before the reply, a retry finds the charge and
   assert.deepEqual([again.state,again.result,again.commit],['committed','found',done.receipt])
   assert.deepEqual(used(await a.read()),['1','0'])
   assert.equal((await a.journal()).length,5)
-  assert.equal((await dev.send('check',a.where,{epoch:1})).equal,true)
+  assert.equal((await check(dev.send,a.where,1)).equal,true)
 })
 
 test('without FAULT_TEST the fault header is refused',async t=>{

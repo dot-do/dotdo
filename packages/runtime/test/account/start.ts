@@ -47,6 +47,7 @@ export async function start({dir,later=0,faults=true}:{dir?:string,later?:number
     send:as('ops'),as,post,keys,url,close:()=>mf.dispose(),
     clock:(now:number|string)=>post('/clock',String(new Date(now).getTime())),
     object:async(at:At,method:string,...args:unknown[])=>(await post('/object',JSON.stringify({at,epoch:1,method,args}))).json() as Promise<any>,
+    objectIn:async(epoch:number,at:At,method:string,...args:unknown[])=>(await post('/object',JSON.stringify({at,epoch,method,args}))).json() as Promise<any>,
     async bound(binding:string,call:string,at:unknown,body:unknown={}) {
       const caller=await mf.getWorker('caller') as unknown as {fetch(url:string,init:object):Promise<Response>}
       const res=await caller.fetch('http://caller/',{method:'POST',body:JSON.stringify({binding,call,at,body})})

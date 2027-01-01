@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
-import {connect, restore} from '../../src/account/restore.ts'
+import {check as recompute, connect, restore} from '../../src/account/restore.ts'
 import {account, answerHash, no, used} from './start.ts'
 
 const url=process.argv[2]
@@ -89,10 +89,12 @@ await check('restore into a new epoch: same receipts, result, balance and journa
   await me.reserve('r','a','3')
   const done=await me.commit('r','a','2',{result:'answer'})
   await me.reserve('held','a','5')
-  const before=await a('check',me.where,{epoch:1})
+  const balances=async()=>{ const {meters,grants,holds}=await me.read(); return {meters,grants,holds} }
+  const before=await balances()
+  assert.equal((await recompute(a,me.where,1)).equal,true)
   assert.deepEqual(await restore(a,me.where,1),{ok:true,epoch:2})
-  const after=await a('check',me.where,{epoch:2})
-  assert.deepEqual([before.equal,after.equal,after.live],[true,true,before.live])
+  assert.equal((await recompute(a,me.where,2)).equal,true)
+  assert.deepEqual(await balances(),before)
   assert.deepEqual(await me.commit('r','a','2'),{...done,replayed:true})
   assert.equal((await me.reserve('r','b')).result,'answer')
   assert.equal((await me.commit('held','a','5')).receipt.epoch,2)

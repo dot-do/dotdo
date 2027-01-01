@@ -9,13 +9,13 @@ Date.now=()=>real()+offset
 
 const later=[
   {sql:'ALTER TABLE account_grants ADD COLUMN note TEXT',oldest:1},
-  {sql:'ALTER TABLE account_meters ADD COLUMN unit TEXT',oldest:3},
+  {sql:'ALTER TABLE account_meters ADD COLUMN unit TEXT',oldest:4},
 ]
 type TestEnv=Env & {LATER?:number}
 export class Account extends Base<TestEnv> {
   protected override get steps() { return [...super.steps,...later.slice(0,this.env.LATER ?? 0)] }
+  sql(query:string, ...args:SqlStorageValue[]) { return this.ctx.storage.sql.exec(query,...args).toArray() }
   prune() { return this.alarm() }
-  tamper() { this.ctx.storage.sql.exec("UPDATE account_usage SET used='1'") }
 }
 export default {
   async fetch(req:Request, env:TestEnv) {

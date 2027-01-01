@@ -149,6 +149,9 @@ test('malformed input is refused on both faces',async()=>{
     assert.deepEqual(await dev.bound('FULL','read',where),no('invalid_request'))
   }
   assert.deepEqual(await dev.bound('FULL','reserve',at,{id:'r'}),no('invalid_request'))
+  for (const abandon of [{seq:'1'},{seq:1,digest:'0'.repeat(64)},{seq:'01',digest:'0'.repeat(64)},'1:1']) {
+    assert.deepEqual(await dev.send('move',at,{epoch:1,abandon} as any),no('invalid_request'))
+  }
   const own=JSON.stringify({at,body:{}})
   assert.equal((await dev.post('/v1/read',own.replace('"body":{}','"body":{"__proto__":1}'))).status,400)
   assert.equal((await dev.post('/v1/read',own.replace('}}','},"more":1}'))).status,400)

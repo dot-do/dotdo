@@ -1,6 +1,7 @@
 import {after, before, test} from 'node:test'
 import assert from 'node:assert/strict'
 import {startOf} from '../../src/account/ledger.ts'
+import {check, restore} from '../../src/account/restore.ts'
 import {account, at, no, start, used} from './start.ts'
 
 let dev:Awaited<ReturnType<typeof start>>
@@ -81,7 +82,7 @@ test('a hold counts in the period it was taken in',async()=>{
     assert.equal((await a.commit('old','a','2')).ok,true)
     assert.deepEqual(used(await a.read()),['0','0'])
     assert.equal((await a.reserve('new','a','2')).ok,true)
-    assert.equal((await dev.send('check',a.where,{epoch:1})).equal,true)
+    assert.equal((await check(dev.send,a.where,1)).equal,true)
   }
 })
 
@@ -143,4 +144,68 @@ test('results are kept 48 hours, then pruned in steps, and the charge is still r
   const again=await a.reserve('r0','b')
   assert.deepEqual([again.state,again.result,again.commit.lines],['committed',null,[{meter:'spend',amount:'1'}]])
   assert.deepEqual(used(await a.read()),['120','0'])
+})
+
+test('a clock that steps back cannot undo an answer, and the journal replays to the same result',async()=>{
+  const a=await open('stepback','2034-01-01T10:00:00Z','2')
+  await a.reserve('r','a','2')
+  await dev.clock('2034-01-01T10:01:30Z')
+  assert.deepEqual(await a.commit('r','a','2'),no('hold_expired'))
+  await dev.clock('2034-01-01T10:00:20Z')
+  // Nothing was journaled at 10:01:30, but an answer depended on it.
+  assert.deepEqual(await a.commit('r','a','2'),no('hold_expired'))
+  assert.equal((await a.reserve('s','a','2')).expiresAt>=Date.parse('2034-01-01T10:02:30Z'),true)
+  assert.ok((await a.commit('s','a','2')).receipt.at>=Date.parse('2034-01-01T10:01:30Z'))
+  assert.equal((await check(dev.send,a.where,1)).equal,true)
+  const before=await a.read()
+  await restore(dev.send,a.where,1)
+  assert.deepEqual((await a.read()).meters,before.meters)
+  assert.equal((await a.commit('s','a','2')).replayed,true)
+})
+
+test('a result left out of the first commit can be added for 48 hours',async()=>{
+  const a=await open('late','2034-02-01T00:00:00Z')
+  for (const id of ['r','s']) {
+    await a.reserve(id,'a')
+    await a.commit(id,'a')
+  }
+  assert.equal((await a.reserve('r','b')).result,null)
+  await dev.clock('2034-02-02T23:59:00Z')
+  assert.equal((await a.commit('r','a','1',{result:'answer'})).replayed,true)
+  assert.equal((await a.reserve('r','b')).result,'answer')
+  await dev.clock('2034-02-03T00:00:30Z')
+  assert.equal((await a.commit('s','a','1',{result:'answer'})).replayed,true)
+  assert.equal((await a.reserve('s','b')).result,null)
+  // Its 48 hours began with the commit.
+  await dev.object(a.where,'prune')
+  assert.equal((await a.reserve('r','b')).result,null)
+})
+
+test('a hold whose grant has expired gives way to a new attempt at once',async()=>{
+  const a=await open('lapsed','2034-03-01T10:00:00Z','5')
+  await a.grant('short',Date.parse('2034-03-01T10:00:10Z'))
+  await a.reserve('r','a','5',{grant:'short'})
+  assert.equal((await a.reserve('r','b','5')).reason,'in_progress')
+  await dev.clock('2034-03-01T10:00:11Z')
+  // Its amount is free again too.
+  assert.equal((await a.reserve('r','b','5')).replayed,false)
+  assert.deepEqual(used(await a.read()),['0','5'])
+  // Renewing the grant does not bring the old hold back.
+  await a.grant('short',Date.parse('2034-03-01T11:00:00Z'))
+  assert.deepEqual(await a.commit('r','a','5'),no('grant_expired'))
+  assert.equal((await a.reserve('r','a','5')).reason,'in_progress')
+  assert.equal((await a.commit('r','b','5')).ok,true)
+  assert.deepEqual(used(await a.read()),['5','0'])
+  assert.equal((await check(dev.send,a.where,1)).equal,true)
+})
+
+test('a credit cannot raise an expired meter or pass 38 digits',async()=>{
+  const a=await open('credit','2034-04-01T10:00:00Z','9'.repeat(37),{expiresAt:Date.parse('2034-04-01T11:00:00Z')})
+  const credit=(id:string,amount:string)=>dev.send('credit',a.where,{id,meter:'spend',amount})
+  assert.deepEqual(await credit('a','9'.repeat(38)),no('invalid_request'))
+  assert.equal((await credit('b','1')).ok,true)
+  await dev.clock('2034-04-01T11:00:00Z')
+  assert.deepEqual(await credit('c','1'),no('no_meter'))
+  assert.equal((await credit('b','1')).replayed,true)
+  assert.equal((await a.read()).meters[0].limit,'1'+'0'.repeat(37))
 })

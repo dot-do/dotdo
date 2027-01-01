@@ -4,7 +4,7 @@ import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {sealVersion, type Version} from 'digital-objects/durable-contract'
-import {restore, type Send} from '../../src/account/restore.ts'
+import {check, restore, type Send} from '../../src/account/restore.ts'
 import {account, at, no, start, used} from './start.ts'
 
 let dev:Awaited<ReturnType<typeof start>>
@@ -30,17 +30,16 @@ const state=(s:any)=>({meters:s.meters,grants:s.grants,holds:s.holds,openHolds:s
 
 test('a restored account gives the same answers, and the old object sends callers on',async()=>{
   const a=await open('restore')
-  const before=await a.read(), live=(await dev.send('check',a.where,{epoch:1}))
+  const before=await a.read()
   const first=await a.reserve('done','z')
-  assert.equal(live.equal,true)
+  assert.equal((await check(dev.send,a.where,1)).equal,true)
   assert.deepEqual(await restore(dev.send,a.where,1),{ok:true,epoch:2})
   // Repeating a finished restore changes nothing.
   assert.deepEqual(await restore(dev.send,a.where,1),{ok:true,epoch:2})
   const now=await a.read()
   assert.equal(now.epoch,2)
   assert.deepEqual(state(now),state(before))
-  const copy=await dev.send('check',a.where,{epoch:2})
-  assert.deepEqual([copy.equal,copy.live],[true,live.live])
+  assert.equal((await check(dev.send,a.where,2)).equal,true)
   // Old receipts, results, holds and refusals carry over.
   assert.deepEqual(await a.reserve('done','z'),first)
   assert.deepEqual(await a.commit('done','a','4'),{...a.done,replayed:true})
@@ -58,7 +57,7 @@ test('a restored account gives the same answers, and the old object sends caller
   assert.deepEqual(await restore(dev.send,a.where,2),{ok:true,epoch:3})
   assert.deepEqual(await a.commit('held','a',[{meter:'free',amount:'1'},{meter:'spend',amount:'7'}]),{...late,replayed:true})
   assert.deepEqual(state(await a.read()).meters,(await a.read()).meters)
-  assert.equal((await dev.send('check',a.where,{epoch:3})).equal,true)
+  assert.equal((await check(dev.send,a.where,3)).equal,true)
   assert.deepEqual(used(await a.read()),['11','2'])
 })
 
@@ -93,15 +92,12 @@ test('a restore under load keeps every acknowledged charge, once',async()=>{
     const [id,receipt]=JSON.parse(line)
     assert.deepEqual((await a.commit(id,'a','0')).receipt,receipt)
   }
-  assert.equal((await dev.send('check',a.where,{epoch:2})).equal,true)
+  assert.equal((await check(dev.send,a.where,2)).equal,true)
 })
 
 test('an incomplete, altered or foreign copy never takes over',async()=>{
   const a=await open('guard'), b=await open('neighbour')
   const page=await dev.send('export',a.where,{epoch:1,after:'0:0',limit:1000})
-  // Without a copy, a move does not stop the account.
-  assert.deepEqual(await dev.send('move',a.where,{epoch:1}),no('import_incomplete'))
-  assert.equal((await a.read()).ok,true)
   const take=(rows:unknown[],results:unknown[]=page.results,where=a.where,epoch=2)=>dev.send('import',where,{epoch,rows,results} as any)
   const {digest:_d,h:_h,schema:_s,...fields}=page.rows[5] as Version
   const forged=sealVersion({...fields,data:fields.data.replace('"5"','"1"')})
@@ -115,15 +111,13 @@ test('an incomplete, altered or foreign copy never takes over',async()=>{
   // A well-formed copy of some other journal cannot stop the account either.
   const other=await open('other'), {digest:_a,h:_b,schema:_c,...start1}=(await other.journal())[0] as Version
   assert.equal((await take([sealVersion({...start1,act:'forged'})],[],other.where)).ok,true)
-  assert.deepEqual(await dev.send('move',other.where,{epoch:1}),bad)
+  assert.equal((await dev.send('move',other.where,{epoch:1})).reason,'diverged')
   assert.equal((await other.read()).ok,true)
-  // Nothing above was kept. A partial copy is, and cannot be activated.
+  // Nothing above was kept. A partial copy is, and the move copies the rest.
   assert.deepEqual(await take(page.rows.slice(0,8)),{ok:true,through:'1:8'})
-  assert.deepEqual(await dev.send('move',a.where,{epoch:1}),no('import_incomplete'))
-  for (const answer of [await a.read(),await a.reserve('n','a'),await a.commit('done','a','4'),await dev.send('move',a.where,{epoch:2})]) {
-    assert.deepEqual(answer,no('moving'))
-  }
-  assert.deepEqual(await restore(dev.send,a.where,1),{ok:true,epoch:2})
+  assert.deepEqual(await dev.send('move',a.where,{epoch:2}),no('moving'))
+  assert.equal((await a.read()).epoch,1)
+  assert.deepEqual(await dev.send('move',a.where,{epoch:1}),{ok:true,epoch:2})
   assert.equal((await a.commit('done','a','4')).replayed,true)
   const {digest:_x,h:_y,schema:_z,...last}=page.rows.at(-1) as Version
   const extra=sealVersion({...last,seq:'13',prev:page.rows.at(-1).digest,act:'more'})
@@ -141,10 +135,10 @@ test('an object refuses another account, writes that bypass its rules, and notic
   const {tenant,env,ns,branch,variant,owner,obj,gen,epoch}=row
   assert.match(await dev.object(a.where,'mutate',{tenant,env,ns,branch,variant,owner,obj,gen,epoch},{actor:'x',session:'x',act:'x',key:'x',
     step:0,type:'grant',id:'x',event:'putGrant',data:'{}'}),/forbidden/)
-  assert.equal((await dev.send('check',a.where,{epoch:1})).equal,true)
-  await dev.object(a.where,'tamper')
-  assert.equal((await dev.send('check',a.where,{epoch:1})).equal,false)
-  assert.deepEqual(used(await a.read()),['1','9'])
+  assert.equal((await check(dev.send,a.where,1)).equal,true)
+  await dev.object(a.where,'sql',"UPDATE account_usage SET used='1'")
+  const {equal,problem}=await check(dev.send,a.where,1) as any
+  assert.deepEqual([equal,problem,used(await a.read())],[false,'usage',['1','9']])
 })
 
 test('an export restores an account whose own storage was lost',async t=>{
@@ -156,7 +150,7 @@ test('an export restores an account whose own storage was lost',async t=>{
   assert.deepEqual(state(await b.read()),state(before))
   assert.deepEqual(await b.commit('done','a','4'),{...a.done,replayed:true})
   assert.equal((await b.reserve('done','z')).result,'answer')
-  assert.equal((await fresh.send('check',a.where,{epoch:2})).equal,true)
+  assert.equal((await check(fresh.send,a.where,2)).equal,true)
 })
 
 test('a restore interrupted at any step finishes when repeated',async()=>{
@@ -193,7 +187,7 @@ test('a newer build upgrades live data, and the older one runs on it or refuses'
     assert.deepEqual(await b.commit('done','a','4'),{...a.done,replayed:true})
     await b.reserve(id,'a')
     assert.equal((await b.commit(id,'a')).ok,true)
-    assert.equal((await now.send('check',a.where,{epoch:1})).equal,true)
+    assert.equal((await check(now.send,a.where,1)).equal,true)
   }
   assert.equal(used(await (await swap(2)).read())[0],'7')
   // That step says older builds can no longer run on the data.
