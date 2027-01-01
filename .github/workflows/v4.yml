@@ -2,9 +2,9 @@ name: v4 workspace
 
 on:
   pull_request:
-    branches: [v4]
+    branches: [v4, main]
   push:
-    branches: [v4]
+    branches: [v4, main]
 
 permissions:
   contents: read
