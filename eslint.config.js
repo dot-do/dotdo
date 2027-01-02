@@ -102,6 +102,9 @@ export default [
   // Test files - even more relaxed
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/tests/**/*.ts'],
+    // App tests also match this block, but the base parser excludes app/**.
+    languageOptions: { parser: tsparser },
+    plugins: { '@typescript-eslint': tseslint },
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',
       'no-unused-expressions': 'off',

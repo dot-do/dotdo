@@ -492,7 +492,7 @@ export class Redis {
   }
 
   // JSON commands
-  async json = {
+  json = {
     get: async <T = unknown>(key: string, path?: string): Promise<T | null> => {
       const args = ['JSON.GET', key]
       if (path) args.push(path)
@@ -728,7 +728,7 @@ export class QStash {
   /**
    * Create a schedule
    */
-  async schedules = {
+  schedules = {
     create: async (options: {
       destination: string
       cron: string
@@ -772,7 +772,7 @@ export class QStash {
   /**
    * Topics management
    */
-  async topics = {
+  topics = {
     create: async (name: string, endpoints?: string[]) => {
       return this.request<{ name: string; endpoints: string[] }>('/v2/topics', {
         method: 'POST',
@@ -818,7 +818,7 @@ export class QStash {
   /**
    * Dead letter queue management
    */
-  async dlq = {
+  dlq = {
     list: async (options?: { limit?: number; cursor?: string }) => {
       const params = new URLSearchParams()
       if (options?.limit) params.set('limit', String(options.limit))
@@ -852,7 +852,7 @@ export class QStash {
   /**
    * Message management
    */
-  async messages = {
+  messages = {
     get: async (messageId: string) => {
       return this.request<any>(`/v2/messages/${messageId}`)
     },

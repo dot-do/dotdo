@@ -71,6 +71,8 @@ export default defineWorkersConfig({
   plugins: [patchDuckDBForWorkers()],
   resolve: {
     alias: {
+      // Match the @/* paths mapping used by the runtime in tsconfig.json.
+      '@': resolve(__dirname, '../..'),
       // Map the import path to the actual file location
       '@duckdb/duckdb-wasm/dist/duckdb-browser-blocking.mjs': DUCKDB_BROWSER_BLOCKING,
       // NOTE: DO NOT alias 'cloudflare:workers' here!

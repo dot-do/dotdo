@@ -16,7 +16,7 @@
     "dotdo": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "vinxi": "^0.6.3"
+    "vinxi": "^0.5.11"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241230.0",
