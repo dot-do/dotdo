@@ -1,5 +1,7 @@
 # Architecture: dotdo vs workers.do
 
+This comparison records an earlier division of work. Follow the [runtime roadmap](ROADMAP.md) for current scope. Hosted services, product policy and named agent profiles belong to their respective operators.
+
 This document clarifies the distinction between **dotdo** (this repository) and **workers.do**, explaining how they relate and where each fits in the ecosystem.
 
 ## Summary
