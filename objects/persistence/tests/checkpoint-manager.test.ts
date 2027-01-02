@@ -509,7 +509,7 @@ describe('CheckpointManager', () => {
       const oldSnapshot = await manager.createSnapshot()
 
       // Simulate schema upgrade
-      (manager as { schemaVersion: number }).schemaVersion = 99
+      manager.schemaVersion = 99
 
       // Should warn or error about version mismatch
       await expect(manager.restoreFromSnapshot(oldSnapshot))

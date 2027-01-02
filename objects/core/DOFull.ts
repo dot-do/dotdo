@@ -454,7 +454,7 @@ export class DO<E extends Env = Env> extends DOBase<E> {
         env: this.env as unknown as import('../../types/CloudflareBindings').CloudflareEnv,
         ctx: this.ctx,
         emitEvent: (verb: string, data?: unknown) => this.emitEvent(verb, data),
-        log: (message: string, data?: unknown) => this._logger.debug(`[${this.ns}] ${message}`, data ? { data } : undefined),
+        log: (message: string, data?: unknown) => this.logger.debug(`[${this.ns}] ${message}`, data ? { data } : undefined),
       })
     }
     return this._shardModule
@@ -480,7 +480,7 @@ export class DO<E extends Env = Env> extends DOBase<E> {
         env: this.env as unknown as import('../../types/CloudflareBindings').CloudflareEnv,
         ctx: this.ctx,
         emitEvent: (verb: string, data?: unknown) => this.emitEvent(verb, data),
-        log: (message: string, data?: unknown) => this._logger.debug(`[${this.ns}] ${message}`, data ? { data } : undefined),
+        log: (message: string, data?: unknown) => this.logger.debug(`[${this.ns}] ${message}`, data ? { data } : undefined),
       })
     }
     return this._geoModule
