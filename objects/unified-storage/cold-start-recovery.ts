@@ -167,8 +167,7 @@ export class ColdStartRecovery {
    * Force rebuild from Iceberg (ignores SQLite)
    */
   async forceRebuildFromIceberg(): Promise<RecoveryResult> {
-    this.startTime = performance.now()
-    this.state.clear()
+    this.beginRecovery()
 
     if (!this.iceberg) {
       return this.createResult('empty', 0, 0)
@@ -216,9 +215,15 @@ export class ColdStartRecovery {
   // PRIVATE METHODS
   // ==========================================================================
 
-  private async doRecover(): Promise<RecoveryResult> {
+  private beginRecovery(): void {
     this.startTime = performance.now()
     this.state.clear()
+    // A replay key only represents a change while its reconstructed state exists.
+    this.idempotencyTracker.clear()
+  }
+
+  private async doRecover(): Promise<RecoveryResult> {
+    this.beginRecovery()
 
     let sqliteLoaded = 0
     let sqliteFailed = false

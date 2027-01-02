@@ -56,7 +56,7 @@ function createMockSql(data: {
   }
 }
 
-function createMockIceberg(events: IdempotentDomainEvent[] = []): IcebergReader {
+function createMockIceberg(events: DomainEvent[] = []): IcebergReader {
   return {
     getRecords: vi.fn(async () => events),
   }
@@ -434,6 +434,33 @@ describe('ColdStartRecovery - Idempotency', () => {
   // ==========================================================================
 
   describe('idempotency across cold start cycles', () => {
+    it.each([
+      ['recover', 'forceRebuildFromIceberg'],
+      ['forceRebuildFromIceberg', 'recover'],
+    ] as const)('restores one seat reservation across %s then %s despite duplicate delivery', async (first, second) => {
+      const reservation = createIdempotentEvent(
+        'thing.created',
+        { $id: 'seat-A1', $type: 'Reservation', holder: 'alice' },
+        { idempotencyKey: 'reserve-A1', ts: 1704067200000 }
+      )
+      const iceberg = createMockIceberg([reservation, { ...reservation, ts: reservation.ts + 1 }])
+      const recovery = new ColdStartRecovery({ namespace: 'test.do', sql: createMockSql(), iceberg })
+
+      const initial = await recovery[first]()
+      expect(initial.state.get('seat-A1')).toMatchObject({ holder: 'alice', $version: 1 })
+
+      const rebuilt = await recovery[second]()
+      expect(iceberg.getRecords).toHaveBeenCalledTimes(2)
+      expect(rebuilt.state.get('seat-A1')).toMatchObject({
+        holder: 'alice',
+        $version: 1,
+        $createdAt: reservation.ts,
+      })
+      expect(rebuilt.state.size).toBe(1)
+      expect(rebuilt.eventsReplayed).toBe(1)
+      expect(rebuilt.duplicatesSkipped).toBe(1)
+    })
+
     it('should persist idempotency state across cold starts', async () => {
       /**
        * Scenario: DO cold starts, recovers, then cold starts again before
@@ -686,7 +713,7 @@ describe('ColdStartRecovery - Idempotency', () => {
           // Note: no idempotencyKey
         },
       ]
-      const iceberg = createMockIceberg(legacyEvents as IdempotentDomainEvent[])
+      const iceberg = createMockIceberg(legacyEvents)
 
       const recovery = new ColdStartRecovery({
         namespace: 'test.do',
