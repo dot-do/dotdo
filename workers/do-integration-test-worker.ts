@@ -12,6 +12,7 @@
  */
 
 import { DO } from '../objects/core/DOBase'
+import { runMigrations } from '../db/drizzle/migrations'
 import type { Env } from '../objects/core/DOBase'
 import { sql } from 'drizzle-orm'
 import { RpcTarget } from 'cloudflare:workers'
@@ -993,123 +994,8 @@ class DocumentsRpc extends RpcTarget {
 // SCHEMA INITIALIZATION SQL
 // ============================================================================
 
-/**
- * Schema statements for integration tests.
- * Each statement creates a table or index needed for ThingsStore to work.
- */
-const SCHEMA_STATEMENTS = [
-  // Nouns table (type registry) - includes all columns from db/nouns.ts
-  `CREATE TABLE IF NOT EXISTS nouns (
-    noun TEXT PRIMARY KEY,
-    plural TEXT,
-    description TEXT,
-    schema TEXT,
-    do_class TEXT,
-    sharded INTEGER DEFAULT 0,
-    shard_count INTEGER DEFAULT 1,
-    shard_key TEXT,
-    storage TEXT DEFAULT 'hot',
-    ttl_days INTEGER,
-    indexed_fields TEXT,
-    ns_strategy TEXT DEFAULT 'tenant',
-    replica_regions TEXT,
-    consistency_mode TEXT DEFAULT 'eventual',
-    replica_binding TEXT
-  )`,
-
-  // Things table (entity storage)
-  `CREATE TABLE IF NOT EXISTS things (
-    id TEXT NOT NULL,
-    type INTEGER NOT NULL,
-    branch TEXT,
-    name TEXT,
-    data TEXT,
-    deleted INTEGER DEFAULT 0,
-    visibility TEXT DEFAULT 'user'
-  )`,
-
-  // Indexes for things table
-  `CREATE INDEX IF NOT EXISTS things_id_idx ON things(id)`,
-  `CREATE INDEX IF NOT EXISTS things_type_idx ON things(type)`,
-  `CREATE INDEX IF NOT EXISTS things_branch_idx ON things(branch)`,
-  `CREATE INDEX IF NOT EXISTS things_id_branch_idx ON things(id, branch)`,
-
-  // Relationships table
-  `CREATE TABLE IF NOT EXISTS relationships (
-    id TEXT PRIMARY KEY,
-    verb TEXT NOT NULL,
-    "from" TEXT NOT NULL,
-    "to" TEXT NOT NULL,
-    data TEXT,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  )`,
-
-  // Indexes for relationships table
-  `CREATE INDEX IF NOT EXISTS relationships_from_idx ON relationships("from")`,
-  `CREATE INDEX IF NOT EXISTS relationships_to_idx ON relationships("to")`,
-  `CREATE INDEX IF NOT EXISTS relationships_verb_idx ON relationships(verb)`,
-
-  // Objects table (DO registry)
-  `CREATE TABLE IF NOT EXISTS objects (
-    ns TEXT NOT NULL,
-    id TEXT NOT NULL,
-    class TEXT NOT NULL,
-    relation TEXT,
-    shard_key TEXT,
-    shard_index INTEGER,
-    region TEXT,
-    is_primary INTEGER,
-    cached TEXT,
-    created_at TEXT NOT NULL,
-    PRIMARY KEY (ns, id)
-  )`,
-
-  // Events table (append-only event log)
-  `CREATE TABLE IF NOT EXISTS events (
-    id TEXT PRIMARY KEY,
-    verb TEXT NOT NULL,
-    source TEXT NOT NULL,
-    data TEXT,
-    action_id TEXT,
-    sequence INTEGER NOT NULL,
-    streamed INTEGER DEFAULT 0,
-    streamed_at TEXT,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  )`,
-
-  // Indexes for events table
-  `CREATE INDEX IF NOT EXISTS events_verb_idx ON events(verb)`,
-  `CREATE INDEX IF NOT EXISTS events_source_idx ON events(source)`,
-  `CREATE INDEX IF NOT EXISTS events_sequence_idx ON events(sequence)`,
-  `CREATE INDEX IF NOT EXISTS events_streamed_idx ON events(streamed)`,
-
-  // Actions table (workflow action log)
-  `CREATE TABLE IF NOT EXISTS actions (
-    id TEXT PRIMARY KEY,
-    verb TEXT NOT NULL,
-    target TEXT NOT NULL,
-    actor TEXT,
-    input TEXT,
-    output TEXT,
-    options TEXT,
-    durability TEXT DEFAULT 'try',
-    status TEXT DEFAULT 'pending',
-    error TEXT,
-    request_id TEXT,
-    session_id TEXT,
-    workflow_id TEXT,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    started_at TEXT,
-    completed_at TEXT,
-    duration INTEGER
-  )`,
-
-  // Indexes for actions table
-  `CREATE INDEX IF NOT EXISTS actions_target_idx ON actions(target)`,
-  `CREATE INDEX IF NOT EXISTS actions_actor_idx ON actions(actor)`,
-  `CREATE INDEX IF NOT EXISTS actions_status_idx ON actions(status)`,
-  `CREATE INDEX IF NOT EXISTS actions_verb_idx ON actions(verb)`,
-
+// Only the document RPC helpers need tables outside the runtime migrations.
+const DOCUMENT_SCHEMA_STATEMENTS = [
   // Documents table (schema-free JSON document storage)
   `CREATE TABLE IF NOT EXISTS documents (
     "$id" TEXT PRIMARY KEY,
@@ -1150,8 +1036,6 @@ const SCHEMA_STATEMENTS = [
  */
 export class TestDO extends DO<Env> {
   static readonly $type = 'TestDO'
-
-  private schemaInitialized = false
 
   // RPC wrappers - initialized lazily after schema is ready
   private _thingsRpc?: ThingsRpc
@@ -1518,44 +1402,17 @@ export class TestDO extends DO<Env> {
   }
 
   /**
-   * Initialize SQLite schema on first access.
-   * This creates the tables needed for ThingsStore operations.
-   */
-  private async initSchema(): Promise<void> {
-    if (this.schemaInitialized) return
-
-    try {
-      // Run each schema statement
-      for (const statement of SCHEMA_STATEMENTS) {
-        try {
-          await this.db.run(sql.raw(statement))
-        } catch (err) {
-          // Ignore "already exists" errors
-          const msg = err instanceof Error ? err.message : String(err)
-          if (!msg.includes('already exists')) {
-            console.error('[TestDO] Schema statement failed:', err)
-          }
-        }
-      }
-
-      this.schemaInitialized = true
-    } catch (error) {
-      // Schema might already exist, that's fine
-      console.error('[TestDO] Schema init error:', error)
-      this.schemaInitialized = true
-    }
-  }
-
-  /**
    * Ensure schema is initialized before any RPC or fetch operations.
-   * Called automatically by blockConcurrencyWhile in constructor.
    */
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
 
-    // Initialize schema during construction using blockConcurrencyWhile
     ctx.blockConcurrencyWhile(async () => {
-      await this.initSchema()
+      // RPC can run before fetch. Share DOBase's migration journal so the first
+      // fetch never reapplies ALTER TABLE to a manually pre-created schema.
+      runMigrations(ctx.storage.sql as Parameters<typeof runMigrations>[0])
+      for (const statement of DOCUMENT_SCHEMA_STATEMENTS) ctx.storage.sql.exec(statement)
+
       // Also initialize ns from storage if available
       const storedNs = await ctx.storage.get<string>('ns')
       if (storedNs) {
