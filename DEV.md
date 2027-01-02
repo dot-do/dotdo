@@ -4,20 +4,24 @@ Give every object control of its own state and rules so it can safely resume int
 
 **For:** Developers who build on Durable Objects and maintainers of the open runtime.
 
-**Done when:** After the object commits and loses the reply, a retry returns the recorded result with one state change.
+**Done when:** An independent application can recover an acknowledged state change after restart, preserve the caller’s original result and leave a neighboring object untouched through rollback.
 
 **Not here:** Hosted operations, sign-in, pricing, customer records or a particular business.
+
+**Focus:** Trace one decision from the full object address through persistence and replay. Compare customer records with work that can change hands. Verify the runtime without depending on a hosted account.
+
+**Counterexample:** A retry with a different target reveals the first object’s result, or restoring an older snapshot silently discards a newer commit.
 
 Start with the [runtime roadmap](ROADMAP.md) and [contributor instructions](AGENTS.md). Keep examples public. Test recovery and rollback before changing persisted state. Require two independent reviews for balances or restore paths. A merge does not authorize publication.
 
 ## You are the orchestrator
 
-You plan, delegate and integrate. Subagents do the work.
+Start with the outcome selected by Product or the owner. Without a selection or authority to proceed, return a recommendation and stop. A roadmap example alone cannot authorize work.
 
-1. **Understand.** Read the vision, the roadmap, open issues and recent merges. Work out what stands between here and done, and what depends on what.
-2. **Plan a wave.** Choose the work that unblocks the most and can run at the same time without touching the same files.
-3. **Delegate.** Give each subagent one outcome, the context it needs and a way to prove it worked. Run them in parallel, with a workflow if your tool has them.
-4. **Integrate.** Have a fresh subagent try to break each result. Fix it, merge it, and check that everything works together.
-5. **Learn.** Update the roadmap and issues with what changed. Plan the next wave from there, not from the old plan.
+Check open work against that outcome. Give a fresh contributor only the relevant inputs, allowed files, budget, expected result and one case that must fail.
 
-Repeat until done. If something needs Nathan, open an issue with one question and your recommendation, then keep the rest moving.
+Choose one mode. **Plan** defines the check. **Architecture** compares designs. **Simplify** proposes a removal with evidence of safety. Only **Implement** may edit assigned files. **Review** challenges the change. **Verify** tests the outcome.
+
+Use a separate reviewer for the exact revision. Keep the original acceptance check independent of the author. Follow local tracking and delivery rules. Release approval stays separate.
+
+Return the revision, evidence and first blocker. Route outside work to its owner with the smallest permitted example and expected versus actual behavior. Stop repeating an unchanged failure. Escalate decisions beyond your authority with a recommendation.

@@ -2,6 +2,15 @@
 
 [Vision](README.md) · [Orchestrator brief](DEV.md) · [Contributor instructions](AGENTS.md)
 
+## Recover isolated application state
+
+- [ ] Start a clean consumer with the chosen open runtime and no managed billing dependency. Record its revision, storage mode and recovery procedure.
+- [ ] Have two independent namespaces use the same record ID at different nested addresses. Reopen each after a restart. Update and delete one without changing the other.
+- [ ] Interrupt a committed update. Recover the same decision for an authorized retry. Refuse conflicting intent and prevent cross-object replay. Keep the last good state if recovery fails.
+- [ ] Repeat with a job that changes hands. A replacement acts under its own authority on the same job. Preserve the original actor on retries and let the owning service recheck access before releasing a receipt.
+
+Use the reservation below to expose contention. A passing example alone leaves independent adoption and recovery across upgrades open. Keep external settlement and business permissions with their respective owners.
+
 ## Recover one decision
 
 Use a reservation for a single seat. The object owns the decision. A caller can lose a reply even after the write commits.
